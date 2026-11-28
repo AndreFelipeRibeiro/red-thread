@@ -95,6 +95,18 @@ Published 2026-11-27 by Andre; every changed set and component read Current afte
 - **Foundations:** Color · Roles has 89 roles (`surface-raised` under Surfaces; `spotlight-dim` and `welcome-scrim` after `veil-light`); the `neutral-24` swatch; the `text-display-sm` row reads 30px.
 - **Ticket:** [First visit: a graphic welcome on Connections, and coach marks that build on today's hints](https://app.notion.com/p/4259e188029f81638bd8f0ddc816756e), Batch 31 (with the code).
 
+## DS · 2026-11-28 · File reorganization (no publish needed)
+
+- **Pages:** the list now runs Cover, Read me, Changelog, then "--- Foundations ---", "--- Components ---" and "--- Archive ---".
+  - New pages: Read me, Typography, Layout, Elevation.
+  - Renamed: Foundations → Color, Primitives → Base controls, App bar & controls → App bar & navigation, Lists & meters → Lists & rows.
+  - Posters: its set and catalog labels moved into a Poster section on Cards & posters, and the emptied page was removed.
+- **Color:** the page leads with the 38 primitives. Below them, Color · Roles is 14 family cards with four specimens per row. Each role is drawn the way it's used, on the Light and Dark page backgrounds side by side: a fill, ink on its fill, text, a wash, an edge, a ring, a line, a bar or dots. Overlays sit over striped artwork. Andre picked this on Explorations "08 · Color roles display" (A · v1). It replaces the two small swatches per role, which hid dark colors in Dark. The frame is 7,729 px tall (it was 8,140).
+- **Foundations frames:** 1,440 px wide, 400 px apart (Grid stays 2,000).
+- **Components:** one section per component on all seven component pages (54 sections), with the code file, use and status in each header. Desktop sits left and phone right. Guide promo and Guide header have their variants stacked.
+- **IDs:** unchanged. Every component still reads Current, so there was nothing to publish. Save a named version with this name.
+- **Ticket:** [DS file reorganization](https://app.notion.com/p/4269e188029f8120afc6c9b92ba62b00).
+
 ## Screens · 2026-11-26 · Solid bars, radii, three color merges
 
 - **App Screens:** took today's three Design System releases with Update all ("Foundations reboot, four color merges", "Solid bars, named corner radii", "Three color merges").
