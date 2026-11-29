@@ -12,10 +12,12 @@
 //
 // Uses the Playwright that qa/ installs (bash qa/setup.sh), rendering in
 // headless Chromium so the SVG is drawn exactly as the app draws it: as a mask.
-// Icons have no light or dark mode, so they take the designer's favicon
-// colours (Andre, 2026-11-02): the logo red on the navy tile of the
-// "dark bg" option, which reads on both light and dark browser chrome. The
-// "light bg" option is the same with TILE = '#FFFFFF'.
+// Icons have no light or dark mode, so they take one tile for both. Since
+// 2026-11-29 (Andre; Notion "Favicon: the light tile") that is the launch
+// kit's light thumbnail (Social Media and OG link preview file, "Thumbnail ·
+// light"): the logo red on its light gray gradient, without the dot grid,
+// which would only be noise at 16-48px. Before that it was the navy tile of
+// the designer's "dark bg" option (2026-11-02), TILE = '#0A0E27'.
 import path from 'node:path';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
@@ -26,7 +28,8 @@ const { chromium } = createRequire(import.meta.url)(path.join(ROOT, 'qa', 'node_
 const svg = fs.readFileSync(path.join(ROOT, 'src', 'assets', 'logo-mark.svg'), 'utf8');
 const mask = 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
 const BRAND = '#C41E3A';   // the logo's red
-const TILE = '#0A0E27';    // the favicon's navy (its "dark bg" option)
+// The thumbnail's light gray, top to bottom (#F5F5F5 to #EEEEEE).
+const TILE = 'linear-gradient(180deg, #F5F5F5, #EEEEEE)';
 
 const ICONS = [
   // The tab icon keeps transparent corners; the tile is the icon.
