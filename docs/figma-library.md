@@ -79,7 +79,7 @@ surface uses them, so they have no Figma counterpart until one does.
 
 | Figma | Node | Code |
 | --- | --- | --- |
-| Spatial card (Seen × Release × Ring: None, Up next, Guide stop, Selected (2026-11-27: the selected title at its own size, phase-color border, ring and glow; the app draws no enlarged copy); rings are token-bound spread shadows standing in for the code's outlines; Char mark and Year switches: a picked or searched character's Char mark takes the year line's place, so the card keeps its height, V5 Batch 26) | `14:59` | `src/app/spatial-card.tsx` `SpatialCard`, `CardMark`, `CardText` |
+| Spatial card (Seen × Release × Ring: None, Up next, Guide stop, Selected (2026-11-27: the selected title at its own size, phase-color border, ring and glow; the app draws no enlarged copy); rings are token-bound spread shadows standing in for the code's outlines; Char mark and Year switches: a picked or searched character's Char mark takes the year line's place, so the card keeps its height, V5 Batch 26; the phase dot's visibility is bound to Year, so a Char mark line has no phase dot, 2026-11-28, Batch 34) | `14:59` | `src/app/spatial-card.tsx` `SpatialCard`, `CardMark`, `CardText` |
 | Score chip (IMDb, RT) | `24:25` | `src/app/list-parts.tsx` `ScoreChip` |
 | Phase badge (1–6) | `24:44` | `list-parts.tsx` `PhaseBadge` |
 | Poster (Title: one variant per catalog title id, 64; on the Posters page, 168 × 252, live TMDB posters at w500 over the poster's own color, checked 2026-11-19) | `100:696` | `src/app/poster.tsx` `PosterArt`; paths in `src/data/media-data.ts` |
@@ -96,6 +96,7 @@ surface uses them, so they have no Figma counterpart until one does.
 | Zoom control | `20:32` | `src/app/spatial-chrome.tsx` `ZoomControl` |
 | Title count | `20:35` | `spatial-chrome.tsx` `ContextSummary` |
 | Band label | `20:38` | `spatial-chrome.tsx` `BandLabel` |
+| Thread label (Kind = Name, Count; text properties Name and Count): a name on the canvas's lines, for the title in focus (selected or hovered) and the pair view, a hovered ring card's spoke, and once under a selected title in its ring (V5 Batch 34, Notion "Connections: fewer labels") | `353:691` | `src/app/app.tsx` `FloatingConnections` (`labelEls`) |
 | Phone nav bar (View: Titles, Connections; the current tab, since 2026-11-27) | `295:780` (Titles `22:42`) | `src/app/phone-header.tsx` `MobileNavBar` |
 | Details panel | `19:104` | `src/app/title-details.tsx` `DrawerFrame`, `TitleDetailsBody` |
 | Status actions | `19:24` | `src/app/status-actions.tsx` `TitleStatusActions` (inline) |

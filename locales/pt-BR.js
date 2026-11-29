@@ -312,6 +312,8 @@ window.MCU_LOCALES['pt-BR'] = {
     'details.hideWith': 'Ocultar os outros títulos de {name}',
     'details.withName': 'Outros títulos com {name}',
     'details.openTitle': 'Abrir {title}',
+    'labels.more': '+{n} outros',
+    'labels.leadIn': '{name} · em {n} destes',
     'details.followThread': { one: 'Seguir o fio · {n} título', other: 'Seguir o fio · {n} títulos' },
     'thread.back': 'Voltar aos detalhes',
     'thread.connected': { one: '{n} conectado', other: '{n} conectados' },

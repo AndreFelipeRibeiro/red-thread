@@ -23,6 +23,16 @@ Those entries are rebuilt from CHANGELOG.md, the git history of
 Notion tickets. To see one of those states in Figma, open the file's version
 history (File → Show version history) at the entry's date.
 
+## DS · 2026-11-28 · Fewer labels
+
+Published 2026-11-28 by Andre. App Screens: "Screens · 2026-11-28 · Fewer labels".
+
+- **Thread label** (new, Details & thread, `353:691`): Kind = Name | Count, text properties Name and Count. Name is a character on the canvas, its dot and outline in the character's color (a data color, set per instance) on `background`, text `art/text-tag` in `foreground`; Count is "+N more", in `border` with no dot. Shown for the title in focus, selected or hovered, every line of the pair view, and a hovered ring card's spoke. A 2px hard shadow, as the app draws it (`labelEls`, `src/app/app.tsx`).
+- **As built** (2026-11-28, after Andre's review): no "+K more threads" count (it read as unclear); a long line with one character gets its name where it fits, placed last, otherwise it stays unnamed; the pair view and a hovered ring card list everyone they share (up to eight). The component's description says so. Explorations › Fewer labels: "Round 3 · v3 · as built · 2026-11-28".
+- **Spatial card** (`14:59`), every variant: the phase dot (`phase`, in the meta `line`) shows with the year only, its visibility bound to Year, so a card whose Char mark takes the year's place has no dot (Andre, 2026-11-28: "Drop the phase dot on Char-mark cards"; beside a portrait the phase color read as the character's). `src/app/spatial-card.tsx` `CardText`.
+- **App Screens:** Connections — Light / Dark (Civil War's ring): the first circle's cards show the Spatial card's Char mark in place of the year, as the build draws them, and with the published update no phase dot. The library Thread label under Civil War, "Steve Rogers · in 9 of these" (Kind = Name, Steve's color), at the frame's card scale (0.73). Follow the thread — Light / Dark: no change. Explorations › Fewer labels, Round 3: its labels swapped for the library Thread label.
+- **Ticket:** "Connections: fewer labels (none on hover, one per bundle, never stacked)" · Batch 34 (code).
+
 ## DS · 2026-11-28 · Canvas lines and selected card
 
 Published 2026-11-28 by Andre. App Screens: "Screens · 2026-11-28 · Canvas lines".

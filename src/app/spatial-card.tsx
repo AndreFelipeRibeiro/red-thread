@@ -337,12 +337,14 @@ export function CardText({ title, skipped = false, query, mark, pop = false, tou
         <Highlight text={I18N.titleName(title)} query={query}/>
       </div>
       {/* While a search or a pick reaches this card through a character, the
-          year line becomes who it is here for: the phase dot, a portrait and
-          the name, in the same type and height, so the card keeps its 330px
-          (Notion "Titles: show the picked character…", design v3; the badge
-          that used to go under it was cut off). A title-only match keeps it. */}
+          year line becomes who it is here for: a portrait and the name, in
+          the same type and height, so the card keeps its 330px (Notion
+          "Titles: show the picked character…", design v3; the badge that used
+          to go under it was cut off). A title-only match keeps it. No phase
+          dot here: beside a portrait it read as the character's color (red
+          for Phase 3 next to Steve Rogers' blue ring; Andre, 2026-11-28,
+          "Drop the phase dot on Char-mark cards"). The year line keeps it. */}
       {!overview && mark && <div className={cn('card-year card-line card-mark-line flex min-w-0 items-center gap-x-[5px] text-muted-foreground', pop ? 'text-card-meta-pop leading-[1.35]' : fit ? 'text-card-meta-lg leading-[1.3]' : 'text-card-meta leading-[1.35]', skipped && 'opacity-40')}>
-        <span className={cn('card-phase flex-none rounded-full', pop ? 'size-[8px]' : 'size-[7px]')} style={{ background: phaseColor }} role="img" aria-label={tr('phase.label', { n: title.phase })} title={tr('phase.label', { n: title.phase })}/>
         <window.CharMark mark={mark} title={title} card size={pop ? 17 : fit ? 15 : 14} className="gap-[5px]"/>
       </div>}
       {!overview && !mark && <div className={cn('card-year card-line flex min-w-0 items-center gap-x-[5px] text-muted-foreground tabular-nums', pop ? 'text-card-meta-pop leading-[1.35]' : fit ? 'text-card-meta-lg leading-[1.3]' : 'text-card-meta leading-[1.35]', skipped && 'opacity-40')}>

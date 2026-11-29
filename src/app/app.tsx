@@ -14,6 +14,7 @@ import * as B from './banners';
 import * as S from './shell';
 import ReactDOM from 'react-dom/client';
 import { addressFor, homePath, stateParams } from '@/share-card/addresses';
+import { LEADS } from '@/data/leads';
 
 // Red Thread — the app shell and the floating (Spatial) canvas layout
 
@@ -446,12 +447,47 @@ function connectionCounts(titles) {
 
 // How far below a row the arc joining two of its cards may dip (see control()).
 const ARC_MAX = 80;
+
+// Who a bundle of lines names first (Notion "Connections: fewer labels", the
+// C rules): a pinned or hovered character; then the two titles' main
+// characters (src/data/leads.ts), a main character in both beating one in a
+// single title and the list's order breaking ties; then reach, the number of
+// titles the character is in; then continuity, a thread that carries on to
+// the next title; then A–Z, so the order never shuffles. The cast lists are
+// not in billing order, so they can't decide this.
+let REACH = null;
+function reachOf(p) {
+  if (!REACH) {
+    REACH = {};
+    window.TITLES.forEach(t => new Set(t.cast.map(primeOf)).forEach(q => { REACH[q] = (REACH[q] || 0) + 1; }));
+  }
+  return REACH[p] || 0;
+}
+function rankShared(chars, a, b, activeChars, starts) {
+  const la = (LEADS[a] || []).map(primeOf), lb = (LEADS[b] || []).map(primeOf);
+  const active = new Set((activeChars || []).map(primeOf));
+  const key = (ch) => {
+    const p = primeOf(ch), ia = la.indexOf(p), ib = lb.indexOf(p);
+    const lead = ((ia >= 0 ? 1 : 0) + (ib >= 0 ? 1 : 0)) * 10 - Math.min(ia >= 0 ? ia : 9, ib >= 0 ? ib : 9);
+    return [active.has(p) ? 0 : 1, -lead, -reachOf(p), starts && starts.has(b + '|' + p) ? 0 : 1];
+  };
+  return [...chars].sort((x, y) => {
+    const kx = key(x), ky = key(y);
+    for (let i = 0; i < kx.length; i++) if (kx[i] !== ky[i]) return kx[i] - ky[i];
+    return I18N.charName(x).localeCompare(I18N.charName(y));
+  });
+}
 // The one width of every line on Connections: a character's thread, a
 // selected title's lines, Follow the thread, a guide's route and the threads
 // among its stops, lit or resting. Only the opacity tells the states apart
 // (Andre, 2026-11-28: "slightly thicker", "all the same size across the
 // board"; Notion "Connections: one line width everywhere").
 const LINE_W = 2.25;
+// A line's hover and click area (an invisible stroke over it), in canvas
+// units: wide enough to close the gap between two lines of one bundle (at most
+// 9 at the middle of a same-row arc, 7 elsewhere), so the pointer anywhere
+// across a bundle finds it (Andre, 2026-11-28).
+const HIT_W = 12;
 
 // Control point of a connection's curve. Titles on the same row (neighbours
 // on a timeline or grid) would be joined by a line hidden behind the cards,
@@ -478,8 +514,102 @@ function lineCurve(p1, p2, offset, lane, straight) {
   const c = lineControl(p1, p2, offset, lane, straight);
   return `M ${c.x1} ${c.y1} Q ${c.cx} ${c.cy} ${c.x2} ${c.y2}`;
 }
+// The cards' glide (spatial-card.tsx, MOVE): 600ms on cubic-bezier(.2,.8,.2,1).
+// The lines move on the same clock, so each end stays on its card's center.
+const GLIDE_MS = 600;
+const glideEase = (() => {
+  const x1 = 0.2, y1 = 0.8, x2 = 0.2, y2 = 1;
+  const bz = (t, a, b) => 3 * a * t * (1 - t) * (1 - t) + 3 * b * t * t * (1 - t) + t * t * t;
+  return (x) => {
+    let lo = 0, hi = 1;
+    for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (bz(m, x1, x2) < x) lo = m; else hi = m; }
+    return bz((lo + hi) / 2, y1, y2);
+  };
+})();
+const lerpGeom = (f, g, e) => ({ x1: f.x1 + (g.x1 - f.x1) * e, y1: f.y1 + (g.y1 - f.y1) * e, cx: f.cx + (g.cx - f.cx) * e, cy: f.cy + (g.cy - f.cy) * e, x2: f.x2 + (g.x2 - f.x2) * e, y2: f.y2 + (g.y2 - f.y2) * e });
+const geomPath = (c) => `M ${c.x1} ${c.y1} Q ${c.cx} ${c.cy} ${c.x2} ${c.y2}`;
 
-function FloatingConnections({ visibleTitles, positions, hoveredTitle, activeChar, activeChars, litIds, onHoverConnection, hoveredConnection, selectedId, focusId, pair, onPickConnection, shownIds, route, drawChar, spokes = null, dragId = null }) {
+function FloatingConnections({ visibleTitles, positions, hoveredTitle, activeChar, activeChars, litIds, onHoverConnection, hoveredConnection, selectedId, focusId, pair, onPickConnection, shownIds, route, drawChar, spokes = null, dragId = null, glide = true }) {
+  // The lines glide with the cards (Andre, 2026-11-28, opening the pair view:
+  // "can we more seamless animate the transition between these 2 states,
+  // including the lines"). When the cards move (the pair view, a selected
+  // title's ring, back), each line runs from where it was drawn to where it
+  // lands on the cards' own 600ms curve: its ends with the cards' centers, its
+  // bend morphing from the old shape (an arc under a row) to the new one (the
+  // pair's line). A line that wasn't drawn starts from where its two cards
+  // were. The names wait, hidden, and fade in when the lines land. Not while
+  // a card is dragged or just dropped (the drag draws its lines), not under
+  // a new sort or filter (the lines are hidden until the cards land,
+  // linesSettling: glide is false), and not with reduced motion.
+  const threadsRef = useRef(null), labelsRef = useRef(null);
+  const glideRef = useRef({ geom: new Map(), from: null, to: null, e: 1, raf: 0, dragged: false });
+  useLayoutEffect(() => {
+    const G = glideRef.current, svg = threadsRef.current;
+    if (!svg) return;
+    // Where each card is drawn now: mid-glide, between the last two layouts.
+    const shownAt = (id) => {
+      const a = G.from && G.from[id], b = G.to && G.to[id];
+      if (!a || !b) return b || a || positions[id];
+      return { x: a.x + (b.x - a.x) * G.e, y: a.y + (b.y - a.y) * G.e };
+    };
+    const lines = [];
+    svg.querySelectorAll('path[data-ch]').forEach(p => {
+      const a = p.getAttribute('data-a'), b = p.getAttribute('data-b');
+      if (!positions[a] || !positions[b]) return;
+      const off = +(p.getAttribute('data-off') || 0), lane = +(p.getAttribute('data-lane') || 0), straight = p.getAttribute('data-straight') === '1';
+      lines.push({ p, k: a + '|' + b + '|' + p.getAttribute('data-ch'), a, b, off, lane, straight, to: lineControl(positions[a], positions[b], off, lane, straight) });
+    });
+    const reduce = document.documentElement.classList.contains('reduce-motion') || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const skip = !glide || !!dragId || G.dragged || reduce || !G.to;
+    G.dragged = !!dragId;
+    const moved = !skip && lines.some(l => { const f = G.geom.get(l.k); return f && (Math.abs(f.x1 - l.to.x1) > 0.5 || Math.abs(f.y1 - l.to.y1) > 0.5 || Math.abs(f.x2 - l.to.x2) > 0.5 || Math.abs(f.y2 - l.to.y2) > 0.5 || Math.abs(f.cx - l.to.cx) > 0.5 || Math.abs(f.cy - l.to.cy) > 0.5); });
+    const lbl = labelsRef.current;
+    if (!moved) {
+      // Nothing moved (a hover, a new name): keep a glide that is running.
+      if (G.raf && !skip) return;
+      // Otherwise every line is drawn where it lands. A glide cut short (a
+      // new sort hides the lines, a card is grabbed) left lines part-way, and
+      // React only rewrites a line whose own shape changed, so the rest stayed
+      // there, pinned to where the cards had been (Andre, 2026-11-28: the
+      // character view and the way back looked messy).
+      if (G.raf) lines.forEach(l => l.p.setAttribute('d', geomPath(l.to)));
+      cancelAnimationFrame(G.raf); G.raf = 0;
+      G.geom = new Map(lines.map(l => [l.k, l.to])); G.from = null; G.to = { ...positions }; G.e = 1;
+      if (lbl) { lbl.style.transition = ''; lbl.style.opacity = ''; }
+      return;
+    }
+    cancelAnimationFrame(G.raf);
+    lines.forEach(l => { l.from = G.geom.get(l.k) || lineControl(shownAt(l.a), shownAt(l.b), l.off, l.lane, l.straight); l.p.setAttribute('d', geomPath(l.from)); });
+    G.from = Object.fromEntries(Object.keys(positions).map(id => [id, shownAt(id)])); G.to = { ...positions }; G.e = 0;
+    if (lbl) { lbl.style.transition = 'none'; lbl.style.opacity = '0'; }
+    const t0 = performance.now();
+    const step = (now) => {
+      const x = Math.min(1, (now - t0) / GLIDE_MS), e = glideEase(x);
+      G.e = e;
+      lines.forEach(l => {
+        // Where the line lands, read again each frame: a render during the
+        // glide can change its lane or bend (a hovered spoke fans out).
+        const pa = G.to[l.a], pb = G.to[l.b];
+        if (!l.p.isConnected || !pa || !pb) return;
+        l.to = lineControl(pa, pb, +(l.p.getAttribute('data-off') || 0), +(l.p.getAttribute('data-lane') || 0), l.p.getAttribute('data-straight') === '1');
+        const c = lerpGeom(l.from, l.to, e); G.geom.set(l.k, c); l.p.setAttribute('d', geomPath(c));
+      });
+      if (x < 1) { G.raf = requestAnimationFrame(step); return; }
+      G.raf = 0; G.from = null;
+      if (lbl) { lbl.style.transition = ''; requestAnimationFrame(() => { lbl.style.opacity = ''; }); }
+    };
+    G.raf = requestAnimationFrame(step);
+  }, [positions, glide, dragId]);
+  useEffect(() => () => cancelAnimationFrame(glideRef.current.raf), []);
+  // The bundle last sent to onHoverConnection. The hoveredConnection prop
+  // lags a render behind: within one pointer move the pointer leaves one
+  // line's area and enters the next, and the new line compared itself with
+  // the stale prop, skipped, and the leave's "nothing" won, so the tooltip
+  // flickered off with the pointer still on the bundle (Andre's recording,
+  // 2026-11-28).
+  const sentHover = useRef(null);
+  // Cleared elsewhere (the pair view opened, the layout changed): forget it.
+  if (!hoveredConnection) sentHover.current = null;
   // An open guide: one route through its stops in guide order, dashed on to
   // the destination. It used to be drawn in place of the character threads;
   // since the guide line puts the stops in one row, the threads among them
@@ -581,36 +711,21 @@ function FloatingConnections({ visibleTitles, positions, hoveredTitle, activeCha
   // Card rectangles, so labels can avoid sitting on a card: every card on
   // screen, dimmed ones included (a name over a faded card's text still reads
   // as clutter); a connections ring hides the rest, so only its cards count.
-  const cardRects = visibleTitles.filter(t => !shownIds || shownIds.has(t.id)).map(t => positions[t.id]).filter(Boolean)
+  // The pair view fades every other card to a ghost and its lines run across
+  // them, so only its two titles count there (Andre, 2026-11-28: the pair
+  // view showed no names at all, its every spot sat on a faded card).
+  const cardRects = visibleTitles.filter(t => pair ? (t.id === pair.a || t.id === pair.b) : (!shownIds || shownIds.has(t.id))).map(t => positions[t.id]).filter(Boolean)
     .map(p => ({ x0: p.x - 6, y0: p.y - 6, x1: p.x + CARD_W + 6, y1: p.y + CARD_H + 6 }));
-  const coveredBy = (x, y, w, h) => cardRects.find(r => x + w / 2 > r.x0 && x - w / 2 < r.x1 && y + h / 2 > r.y0 && y - h / 2 < r.y1);
-  // Best spot for a label near point(t0) on its curve: the closest point along
-  // the curve that no card covers; failing that, just above or below the card
-  // in the way; failing that, the original point (labels draw above the cards
-  // either way, so they stay readable).
-  function placeLabel(point, t0, w, h) {
-    let best = null, bestCost = Infinity;
-    const steps = [0, -0.08, 0.08, -0.16, 0.16, -0.24, 0.24, -0.32, 0.32];
-    steps.forEach(d => {
-      const t = Math.min(0.92, Math.max(0.08, t0 + d));
-      const p = point(t);
-      const r = coveredBy(p.x, p.y, w, h);
-      if (!r) {
-        const cost = Math.abs(d);
-        if (cost < bestCost) { best = p; bestCost = cost; }
-        return;
-      }
-      [r.y0 - h / 2 - 2, r.y1 + h / 2 + 2].forEach(y => {
-        if (coveredBy(p.x, y, w, h)) return;
-        const cost = 0.4 + Math.abs(d) + Math.abs(y - p.y) / 400;
-        if (cost < bestCost) { best = { x: p.x, y }; bestCost = cost; }
-      });
-    });
-    return best || point(t0);
-  }
-
-  // First pass: render lines + endpoints, collect labels for collision resolution
-  const labels = [];
+  // The lines' names (Notion "Connections: fewer labels", direction C, "Fit,
+  // then +N"): for the title in focus, selected (Follow the thread, a guide,
+  // a pinned character's row) or hovered (Andre, 2026-11-28: "bring names
+  // back on hover with the new rules"), and the pair of two titles. A
+  // selected title's ring names nothing on its spokes, its cards say who they
+  // share (ringMarks) and its lead is named once under it; hovering one of
+  // its cards names that card's spoke. The lines between two titles are one
+  // bundle and get one place; the bundles are placed below.
+  const bundles = new Map();
+  const labelFocus = !!focusId && (!spokes || focusId !== spokes.focus);
 
   // A pinned character's thread draws itself (Notion V4 Tasks, "Micro-
   // interaction: a pinned character's thread draws itself"): each of its lit
@@ -630,6 +745,43 @@ function FloatingConnections({ visibleTitles, positions, hoveredTitle, activeCha
     segs.forEach((c, i) => drawRank.set(c.a + '__' + c.b, Math.round(i * step)));
   }
 
+  const hitEls = [];
+  const hoverOnly = !!hoveredConnection && !focusId && !activeChar && !pair;
+  // Where two bundles' areas overlap (they cross, or leave one card side by
+  // side), the pointer takes the bundle whose line is nearest it, not the one
+  // drawn on top (Andre, 2026-11-28: "test that in scenarios in which multiple
+  // groups of connections cross near each other").
+  const hoverNearest = (e, conn) => {
+    const x = e.clientX, y = e.clientY;
+    let best = conn;
+    const under = document.elementsFromPoint(x, y).filter(el => el.getAttribute && el.getAttribute('data-hit'));
+    if (under.length > 1) {
+      let bd = Infinity;
+      for (const el of under) {
+        const L = el.getTotalLength(), m = el.getScreenCTM();
+        if (!L || !m) continue;
+        const at = (l) => { const q = el.getPointAtLength(l); return Math.hypot(q.x * m.a + q.y * m.c + m.e - x, q.x * m.b + q.y * m.d + m.f - y); };
+        // Coarse along the line, then finer around the closest sample.
+        let bl = 0, bdl = Infinity;
+        for (let k = 0; k <= 32; k++) { const d = at(L * k / 32); if (d < bdl) { bdl = d; bl = L * k / 32; } }
+        for (let k = -8; k <= 8; k++) { const l = Math.min(L, Math.max(0, bl + k * L / 256)); bdl = Math.min(bdl, at(l)); }
+        if (bdl < bd) { bd = bdl; best = { a: el.getAttribute('data-a'), b: el.getAttribute('data-b') }; }
+      }
+      best = connections.find(c => c.a === best.a && c.b === best.b) || conn;
+    }
+    const was = sentHover.current;
+    if (was && was.a === best.a && was.b === best.b) return;
+    sentHover.current = { a: best.a, b: best.b };
+    onHoverConnection({ a: best.a, b: best.b, characters: best.characters, x, y });
+  };
+  // Leaving a line for another line's area sends nothing: the line entered
+  // says which bundle the pointer is on.
+  const leaveLine = (e) => {
+    const to = e.relatedTarget;
+    if (to && to.getAttribute && to.getAttribute('data-hit')) return;
+    sentHover.current = null;
+    onHoverConnection(null);
+  };
   const lineEls = connections.map(conn => {
     const p1 = positions[conn.a], p2 = positions[conn.b];
     if (!p1 || !p2) return null;
@@ -638,13 +790,21 @@ function FloatingConnections({ visibleTitles, positions, hoveredTitle, activeCha
     const involvesFocus = focusId && (focusId === conn.a || focusId === conn.b);
     const anyFocus = focusId || hoveredConnection || activeChar || pair;
     // The ring's spokes: one line per title, in its first shared character's
-    // color, labeled "Tony Stark +3" (a bundle of one line per character
-    // tangled at The Avengers' 30). A hovered or pinned person narrows them to
-    // that person's own lines.
+    // color (a bundle of one line per character tangled at The Avengers' 30);
+    // the spokes carry no names, the ring's cards do (ringMarks). A hovered or
+    // pinned person narrows them to that person's own lines.
+    // A spoke is drawn in its top-ranked character's color, the one its card
+    // names (rankShared), not the first in the cast list; the spoke of a
+    // hovered card fans out into one line per shared character, each in its
+    // own color, and is named like any bundle (Andre, 2026-11-28: "shouldn't
+    // that be various lines of different colors to indicate all the other
+    // characters connecting these 2 titles").
+    const spokeHovered = spokes && focusId && focusId !== spokes.focus && (conn.a === focusId || conn.b === focusId);
+    const ranked = spokes ? rankShared(conn.characters, conn.a, conn.b, null, null) : null;
     const chars = !spokes ? conn.characters
       : activeChar ? conn.characters.filter(ch => activeChars && activeChars.some(a => primeOf(a) === primeOf(ch)))
-      : conn.characters.slice(0, 1);
-    const spokeMore = spokes && !activeChar ? conn.characters.length - 1 : 0;
+      : spokeHovered ? ranked
+      : ranked.slice(0, 1);
     const N = chars.length;
 
     return chars.map((ch, i) => {
@@ -670,23 +830,23 @@ function FloatingConnections({ visibleTitles, positions, hoveredTitle, activeCha
       // width"). The ring's spokes no longer thicken with the characters they
       // share.
       const strokeW = LINE_W;
-      const showLabel = emphasized && (isPair || involvesFocus) && (!spokes || isHovered || spokes.inner.has(conn.b) || !!activeChar);
       const drawDelay = emphasized && drawChar && primeOf(ch) === primeOf(drawChar) ? drawRank.get(conn.a + '__' + conn.b) : undefined;
       const draw = drawDelay !== undefined ? { className: 'thread-draw', pathLength: 1, style: { '--d': drawDelay + 'ms' } } : null;
 
       // While a card is dragged, its lines follow it frame by frame and
       // their names wait for the drop, where they are placed again.
-      if (showLabel && !(dragId && (conn.a === dragId || conn.b === dragId))) {
-        // Spread labels along the curve based on N: t in (0.15..0.85), then
-        // move each to the nearest spot not covered by a card (see placeLabel).
-        const t0 = N === 1 ? 0.5 : 0.15 + (i / (N - 1)) * 0.7;
-        const labelText = I18N.charName(ch) + (spokeMore ? ' +' + spokeMore : '');
-        const labelW = labelPillWidth(labelText);
-        const lp = placeLabel(t => pointOnCurve(p1, p2, offset, t, i, isPair), t0, labelW, 22);
-        labels.push({ x: lp.x, y: lp.y, w: labelW, h: 22, color: charObj.color, text: labelText, key: conn.a + '__' + conn.b + '__' + ch });
+      if (emphasized && (isPair || (labelFocus && involvesFocus)) && !(dragId && (conn.a === dragId || conn.b === dragId))) {
+        const k = conn.a + '__' + conn.b;
+        let bd = bundles.get(k);
+        if (!bd) { bd = { a: conn.a, b: conn.b, p1, p2, isPair, chars: [], colors: {}, off0: offset, lane0: i }; bundles.set(k, bd); }
+        // A pinned or hovered character's spoke is one line standing for all
+        // its characters: its label names them all.
+        (spokes && activeChar ? conn.characters : [ch]).forEach(c => {
+          if (!bd.chars.includes(c) && window.CHARACTERS[c]) { bd.chars.push(c); bd.colors[c] = window.CHARACTERS[c].color; }
+        });
       }
 
-      return (
+      const line = (
         <g key={ch+i+conn.a+conn.b}>
           {/* Every lit line is a plain stroke: no halo, glow or end dots, in
               every state (a pinned character, a guide, a selected title, a
@@ -708,78 +868,140 @@ function FloatingConnections({ visibleTitles, positions, hoveredTitle, activeCha
             opacity={baseOpacity}
             strokeLinecap="round"
             pointerEvents="stroke"
-            onMouseEnter={(e)=>onHoverConnection({a:conn.a,b:conn.b,characters:conn.characters,x:e.clientX,y:e.clientY})}
-            onMouseLeave={()=>onHoverConnection(null)}
+            onMouseEnter={(e)=>hoverNearest(e, conn)}
+            onMouseLeave={leaveLine}
           />
         </g>
       );
+      // The line's hover and click area, wider than the line, drawn over
+      // every line: a bundle's lines sit up to 9 apart, and the pointer in a
+      // gap between two of them found nothing (Andre, 2026-11-28). HIT_W
+      // covers the gap, so a bundle reads as one band. A faded line keeps
+      // only its own thin stroke, and the lit lines' areas lie on top, so
+      // where bundles cross the pointer finds the one that is lit; on the
+      // plain canvas, where only the hovered bundle fades the rest, every
+      // line keeps its area and its place, so the pointer can move on to the
+      // next bundle. It carries
+      // the line's data-a/-b/-lane/-off, so a dragged card redraws it, and no
+      // data-ch, so it never counts as a line.
+      if (!dimmed || hoverOnly) hitEls.push({ em: emphasized && !hoverOnly, el: (
+        <path key={'hit_'+ch+i+conn.a+conn.b} d={curve(p1,p2,offset,i,isPair)} data-hit="1"
+          data-a={conn.a} data-b={conn.b} data-lane={i} data-off={offset} data-straight={isPair ? '1' : undefined}
+          fill="none" stroke="transparent" strokeWidth={HIT_W} strokeLinecap="round" pointerEvents="stroke" style={{ cursor: 'pointer' }}
+          onClick={(e) => { e.stopPropagation(); if (onPickConnection) onPickConnection({ a: conn.a, b: conn.b }); }}
+          onMouseEnter={(e)=>hoverNearest(e, conn)} onMouseMove={(e)=>hoverNearest(e, conn)}
+          onMouseLeave={leaveLine}/>) });
+      return line;
     });
   });
 
-  // Resolve label collisions: simple iterative push-apart
-  // Sort by y then x for stable ordering
-  labels.sort((a, b) => a.y - b.y || a.x - b.x);
-  const padX = 14, padY = 10;
-  for (let pass = 0; pass < 12; pass++) {
-    let moved = false;
-    for (let i = 0; i < labels.length; i++) {
-      for (let j = i + 1; j < labels.length; j++) {
-        const a = labels[i], b = labels[j];
-        const dx = b.x - a.x;
-        const dy = b.y - a.y;
-        const minDX = (a.w + b.w)/2 + padX;
-        const minDY = (a.h + b.h)/2 + padY;
-        if (Math.abs(dx) < minDX && Math.abs(dy) < minDY) {
-          // Resolve along axis with smaller overlap
-          const overlapX = minDX - Math.abs(dx);
-          const overlapY = minDY - Math.abs(dy);
-          if (overlapY <= overlapX) {
-            const push = (overlapY / 2) + 1;
-            const dir = dy >= 0 ? 1 : -1;
-            a.y -= push * dir;
-            b.y += push * dir;
-          } else {
-            const push = (overlapX / 2) + 1;
-            const dir = dx >= 0 ? 1 : -1;
-            a.x -= push * dir;
-            b.x += push * dir;
+  // Place the bundles, biggest first, then the nearest (direction C):
+  //   - neighbors (two cards side by side): up to three names stacked under
+  //     the bundle, then "+N more"; the pair view and a ring's hovered card
+  //     list every one, up to eight;
+  //   - titles further apart: one name, "Name +N", and a longer arc with one
+  //     character its name, placed last, where it fits;
+  //   - never stacked on each other: a label keeps clear of every card and
+  //     label; one that doesn't fit slides along its curve, then drops a
+  //     level (3, 2, "Name +N"), and if it still doesn't fit its line goes
+  //     unnamed (the details panel lists every connection). There is no
+  //     "+K more threads" count any more (Andre, 2026-11-28: "I am still
+  //     unsure what this 'x more threads' means").
+  const labels = [];
+  const placed = cardRects.map(r => [r.x0, r.y0, r.x1, r.y1]);
+  const fits = (x0, y0, x1, y1) => !placed.some(([a0, b0, a1, b1]) => x0 < a1 + 4 && a0 < x1 + 4 && y0 < b1 + 4 && b0 < y1 + 4);
+  const keep = (x0, y0, x1, y1) => placed.push([x0 - 1, y0 - 1, x1 + 1, y1 + 1]);
+  // A selected title's ring: its lead is named once, under it, with how many
+  // of the ring's titles share them ("Tony Stark · in 11 of these"); while a
+  // character from the cast is hovered or pinned, that character instead.
+  const rp = spokes && positions[spokes.focus];
+  const lead = spokes && (activeChar || (LEADS[spokes.focus] || [])[0]);
+  if (rp && lead && window.CHARACTERS[lead] && !(dragId && dragId === spokes.focus)) {
+    const k = connections.filter(c => c.characters.some(ch => primeOf(ch) === primeOf(lead))).length;
+    if (k) {
+      const text = tr('labels.leadIn', { name: I18N.charName(lead), n: k });
+      const w = labelPillWidth(text), cx = rp.x + CARD_W / 2, cy = rp.y + CARD_H + 22;
+      // Placed first, so a hovered spoke's name keeps clear of it.
+      keep(cx - w / 2, cy - 11, cx + w / 2, cy + 11);
+      labels.push({ x: cx, y: cy, w, h: 22, color: window.CHARACTERS[lead].color, text, key: 'ring-lead' });
+    }
+  }
+  const starts = new Set();
+  connections.forEach(c => c.characters.forEach(ch => starts.add(c.a + '|' + primeOf(ch))));
+  const T_STEPS = [0.5, 0.45, 0.55, 0.4, 0.6, 0.35, 0.65];
+  [...bundles.values()]
+    .sort((x, y) => y.chars.length - x.chars.length || Math.abs(x.p1.x - x.p2.x) - Math.abs(y.p1.x - y.p2.x))
+    .forEach(bd => {
+      const chs = rankShared(bd.chars, bd.a, bd.b, activeChars, starts);
+      const n = chs.length;
+      const sameRow = Math.abs(bd.p1.y - bd.p2.y) < CARD_H * 0.5;
+      const adjacent = bd.isPair || !!spokes || (sameRow && Math.abs(bd.p1.x - bd.p2.x) < CARD_W * 1.5);
+      // An arc between cards of one row hangs below them: its names start
+      // under the cards, not on them.
+      const floor = sameRow && !bd.isPair ? Math.max(bd.p1.y, bd.p2.y) + CARD_H + 15 : -Infinity;
+      // In a ring only the hovered card's spoke is named, so it lists every
+      // shared character (up to eight) before it falls back to three.
+      const levels = n > 1 && adjacent ? (spokes || bd.isPair ? [Math.min(n, 8), 3, 2, 1] : [3, 2, 1]) : [1];
+      for (const lvl of levels) {
+        const rows = lvl === 1
+          ? [{ text: I18N.charName(chs[0]) + (n > 1 ? ' +' + (n - 1) : ''), color: bd.colors[chs[0]] }]
+          : [...chs.slice(0, lvl).map(c => ({ text: I18N.charName(c), color: bd.colors[c] })),
+             ...(n > lvl ? [{ text: tr('labels.more', { n: n - lvl }), color: null }] : [])];
+        rows.forEach(r => { r.w = labelPillWidth(r.text); });
+        // Along the curve first; a hovered card's spoke in the ring can run
+        // behind other cards, so its names may then sit under the card, or
+        // above it.
+        const hp = spokes && positions[focusId];
+        const spots = [];
+        for (const t of T_STEPS) for (const dx of [0, -24, 24]) {
+          const pt = pointOnCurve(bd.p1, bd.p2, bd.off0, t, bd.lane0, bd.isPair);
+          spots.push([pt.x + dx, Math.max(pt.y, floor)]);
+        }
+        // The pair view's stack hangs just under its lines first, so no
+        // name sits on one.
+        if (bd.isPair) [0.58, 0.5, 0.42].forEach(t => {
+          const pt = pointOnCurve(bd.p1, bd.p2, bd.off0, t, bd.lane0, bd.isPair);
+          spots.unshift([pt.x, pt.y + 22 + Math.abs(bd.off0) / 2]);
+        });
+        if (hp) {
+          spots.push([hp.x + CARD_W / 2, hp.y + CARD_H + 22]);
+          spots.push([hp.x + CARD_W / 2, hp.y - 22 - (rows.length - 1) * 27]);
+        }
+        for (const [cx, cy] of spots) {
+          const rects = rows.map((r, i) => [cx - r.w / 2, cy - 11 + i * 27, cx + r.w / 2, cy + 11 + i * 27]);
+          if (rects.every(r => fits(...r))) {
+            rects.forEach(r => keep(...r));
+            rows.forEach((r, i) => labels.push({ x: cx, y: cy + i * 27, w: r.w, h: 22, color: r.color, text: r.text, key: bd.a + '__' + bd.b + '__' + i }));
+            return;
           }
-          moved = true;
         }
       }
-    }
-    if (!moved) break;
-  }
-  // Pushing labels apart can move one onto a card: step it just above or
-  // below that card, whichever is nearer and free.
-  labels.forEach(l => {
-    const r = coveredBy(l.x, l.y, l.w, l.h);
-    if (!r) return;
-    const spots = [r.y1 + l.h / 2 + 2, r.y0 - l.h / 2 - 2].filter(y => !coveredBy(l.x, y, l.w, l.h))
-      .sort((a, b) => Math.abs(a - l.y) - Math.abs(b - l.y));
-    if (spots.length) l.y = spots[0];
-  });
+    });
 
+  // A count ("+4 more") is the same pill in the border's
+  // gray, with no dot, its text centered.
   const labelEls = labels.map(l => (
-    <g key={'lbl_' + l.key} style={{pointerEvents:'none'}}>
+    <g key={'lbl_' + l.key} data-label={l.color ? 'name' : 'count'} style={{pointerEvents:'none'}}>
       <rect x={l.x - l.w/2} y={l.y - l.h/2 + 2} width={l.w} height={l.h} rx={l.h/2} fill="#000" opacity="0.45"/>
       <rect x={l.x - l.w/2} y={l.y - l.h/2} width={l.w} height={l.h} rx={l.h/2}
-        style={{ fill: 'var(--background)' }} stroke={l.color} strokeWidth="1.2" opacity="0.97"/>
-      <circle cx={l.x - l.w/2 + 11} cy={l.y} r={3.5} fill={l.color}/>
+        style={{ fill: 'var(--background)', ...(l.color ? {} : { stroke: 'var(--border)' }) }} stroke={l.color || undefined} strokeWidth="1.2" opacity="0.97"/>
+      {l.color && <circle cx={l.x - l.w/2 + 11} cy={l.y} r={3.5} fill={l.color}/>}
       {/* The canvas's art size for a line of metadata (src/index.css). */}
-      <text className="text-card-meta" x={l.x - l.w/2 + 20} y={l.y + 3.6} fontWeight="500" style={{ fill: 'var(--foreground)', fontFamily: 'var(--font-sans)' }}>{l.text}</text>
+      <text className="text-card-meta" x={l.color ? l.x - l.w/2 + 20 : l.x} textAnchor={l.color ? undefined : 'middle'} y={l.y + 3.6} fontWeight="500" style={{ fill: 'var(--foreground)', fontFamily: 'var(--font-sans)' }}>{l.text}</text>
     </g>
   ));
 
   return (
     <>
     {routeEl}
-    <svg className={S.THREADS} style={{position:'absolute', top:0, left:0, width:'100%', height:'100%', pointerEvents:'none', overflow:'visible'}}>
+    <svg ref={threadsRef} className={S.THREADS} style={{position:'absolute', top:0, left:0, width:'100%', height:'100%', pointerEvents:'none', overflow:'visible'}}>
       {lineEls}
+      {hitEls.filter(h => !h.em).map(h => h.el)}
+      {hitEls.filter(h => h.em).map(h => h.el)}
       <style>{`.connection-layer path { pointer-events: stroke; }`}</style>
     </svg>
     {/* Labels above the cards (z-index: shell.tsx), so none hides behind one. */}
-    <svg className={S.LABELS} style={{position:'absolute', top:0, left:0, width:'100%', height:'100%', pointerEvents:'none', overflow:'visible'}}>
+    <svg ref={labelsRef} className={S.LABELS} style={{position:'absolute', top:0, left:0, width:'100%', height:'100%', pointerEvents:'none', overflow:'visible'}}>
       {labelEls}
     </svg>
     </>
@@ -1956,6 +2178,42 @@ function App() {
     });
     return out;
   }, [search, searchCharMatches, highlightedChar, pinnedActor, pinnedChars, lang]);
+  // A selected title's ring names its connections on the cards, not on the
+  // spokes (Notion "Connections: fewer labels", the ring's "names on the
+  // cards", Andre 2026-11-28): each card of the first circle says who else it
+  // shares with the selected title in the Char mark line, in place of its
+  // year: the top-ranked name, "+N", up to three faces. The selected title's
+  // lead is left out, since it is named once under the selected card.
+  const ringMarks = useMemo(() => {
+    if (isTouch || !ringIds || threadLine || !selectedId || guide || pair) return null;
+    const ft = window.TITLES.find(t => t.id === selectedId);
+    if (!ft) return null;
+    const mine = new Map();
+    ft.cast.forEach(c => { const p = primeOf(c); if (!mine.has(p)) mine.set(p, c); });
+    const lead = (LEADS[selectedId] || [])[0];
+    const out = {};
+    // A character hovered or pinned from the cast (Clint Barton): every card
+    // of the ring that has them names them, whatever its circle (Andre,
+    // 2026-11-28: his lines lit, "but his name doesn't appear on the canvas").
+    if (activeChar) {
+      const p = primeOf(activeChar);
+      const own = mine.get(p) || activeChar;
+      (ringOrder || []).forEach(id => {
+        const t = window.TITLES.find(x => x.id === id);
+        if (t && t.cast.some(c => primeOf(c) === p)) out[id] = { groups: [{ chars: [own], name: I18N.charName(own), actor: null, actorMatched: false }] };
+      });
+      return out;
+    }
+    (ringOrder || []).slice(0, RING_CAPS[0]).forEach(id => {
+      const t = window.TITLES.find(x => x.id === id);
+      if (!t) return;
+      const shared = [];
+      t.cast.forEach(c => { const own = mine.get(primeOf(c)); if (own && !shared.includes(own) && !(lead && primeOf(own) === primeOf(lead))) shared.push(own); });
+      if (!shared.length) return;
+      out[id] = { groups: rankShared(shared, selectedId, id, null, null).map(c => ({ chars: [c], name: I18N.charName(c), actor: null, actorMatched: false })) };
+    });
+    return out;
+  }, [isTouch, ringIds, threadLine, selectedId, guide, pair, ringOrder, activeChar, lang]);
   // One portrayal reuses its own set; a performer needs the union, memoised so
   // the canvas is not handed a fresh Set on every render.
   const pinnedVisibleIds = useMemo(() => {
@@ -2101,7 +2359,10 @@ function App() {
   // A line lights after the pointer rests on it (LINE_IN), so crossing one on
   // the way to a card changes nothing. While a card is held, hovering other
   // cards and lines changes nothing.
-  const HOVER_IN = 120, HOVER_OUT = 160, LINE_IN = 160;
+  // Leaving a line lets go after LINE_OUT, so a pointer slipping a pixel off
+  // a bundle's edge and back keeps it lit (Andre's recording, 2026-11-28: the
+  // tooltip blinked off with the pointer resting on the bundle).
+  const HOVER_IN = 120, HOVER_OUT = 160, LINE_IN = 160, LINE_OUT = 120;
   const hoverTimer = useRef(0);
   const lineTimer = useRef(0);
   const hoverCard = useCallback((id) => {
@@ -2113,7 +2374,7 @@ function App() {
     if (dragRef.current) return;
     clearTimeout(lineTimer.current);
     if (c) lineTimer.current = setTimeout(() => setHoveredConnection(c), LINE_IN);
-    else setHoveredConnection(null);
+    else lineTimer.current = setTimeout(() => setHoveredConnection(null), LINE_OUT);
   }, []);
   useEffect(() => () => { clearTimeout(hoverTimer.current); clearTimeout(lineTimer.current); }, []);
   useEffect(() => {
@@ -4253,6 +4514,7 @@ function App() {
         <FloatingConnections
           visibleTitles={lineTitles}
           positions={positions}
+          glide={!linesSettling}
           hoveredTitle={hoveredTitle}
           activeChar={activeChar}
           activeChars={activeChars}
@@ -4262,7 +4524,13 @@ function App() {
           dragId={dragLabelId}
           hoveredConnection={hoveredConnection}
           selectedId={selectedId}
-          focusId={pair ? null : hoverFocusId}
+          // In a guide, the current stop is the lines' focus, as a selected
+          // title is: its lines are lit and named. Opening a guide clears the
+          // selection, so a guide reached by a click named nothing, while the
+          // same address loaded fresh did (Andre, 2026-11-28: "why the
+          // connections (character labels) are not showing on the guides").
+          // The cards' dimming keeps to hoverFocusId, so no stop fades.
+          focusId={pair ? null : (hoverFocusId || (guide && !isTouch ? (stepId || drawerId) : null))}
           pair={pair}
           onPickConnection={pickConnection}
           shownIds={shownIds}
@@ -4312,7 +4580,7 @@ function App() {
               isUpNext={upNextCardId === t.id && !tour} isPeek={!isTouch && peekId === t.id}
               isGuideAt={!!guide && (stepId || drawerId) === t.id}
               curColor={highlightedChar ? window.CHARACTERS[highlightedChar].color : null}
-              mark={charMarks ? charMarks[t.id] : null}
+              mark={(charMarks && charMarks[t.id]) || (ringMarks && ringMarks[t.id]) || null}
               searchQuery={search}
               scale={view.scale}
               touch={isTouch}
