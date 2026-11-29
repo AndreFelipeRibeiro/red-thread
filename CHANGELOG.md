@@ -13,6 +13,96 @@ landed related files separately; each is listed rather than implying those were
 separate product releases. The merge checkpoint is included explicitly.
 
 
+## V5 Batch 34 — Connections: fewer labels (none on hover, one per bundle, never stacked)
+
+Recorded: 2026-11-28 21:31 EST (-0500). Committed at 21:29 as [9a733fd](https://github.com/AndreFelipeRibeiro/red-thread/commit/9a733fd), pushed to `version/5.0` (V5 staging) at 21:29 with the batch at [876dce1](https://github.com/AndreFelipeRibeiro/red-thread/commit/876dce1). Full regression on the pushed tree (frozen copy, tree ca2884d): all 95 check runs clean, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on staging; staging serves `/page-dates.json` with `X-Robots-Tag: noindex`.
+
+- Lines are named once per bundle, never stacked, and hovering a line no longer adds a label. A bundle with more names than fit says "+N more". A selected title's first circle names who each card shares with it on the card itself (the Char mark line, in place of the year), and the selected card names its lead ("in N of these").
+- `src/data/leads.ts` holds each title's main characters, which choose and order the names.
+- Five tickets in one commit: the labels, the bundle hover area, the glide, the guide stop's names and the Char mark's dot all change FloatingConnections' drawing code.
+- Figma: "DS · 2026-11-28 · Fewer labels", published by Andre; App Screens updated (Connections Light and Dark). Not run: the figma-components check for the Thread label and the Spatial card.
+- Not checked: real iPhone Safari.
+
+## V5 Batch 34 — Connections: a bundle's hover area covers the gaps between its lines
+
+Recorded: 2026-11-28 21:31 EST (-0500). Committed at 21:29 as [9a733fd](https://github.com/AndreFelipeRibeiro/red-thread/commit/9a733fd), pushed to `version/5.0` (V5 staging) at 21:29 with the batch at [876dce1](https://github.com/AndreFelipeRibeiro/red-thread/commit/876dce1). Full regression on the pushed tree (frozen copy, tree ca2884d): all 95 check runs clean, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on staging; staging serves `/page-dates.json` with `X-Robots-Tag: noindex`.
+
+- A bundle of lines is one hover target, gaps included, and leaving it lets go after 120 ms, so a pointer resting on the bundle's edge no longer flickers its tooltip (Andre's recording).
+- Checked in `qa/test-labels.js`. Not checked: a trackpad on a real device.
+
+## V5 Batch 34 — Connections: lines glide with the cards
+
+Recorded: 2026-11-28 21:31 EST (-0500). Committed at 21:29 as [9a733fd](https://github.com/AndreFelipeRibeiro/red-thread/commit/9a733fd), pushed to `version/5.0` (V5 staging) at 21:29 with the batch at [876dce1](https://github.com/AndreFelipeRibeiro/red-thread/commit/876dce1). Full regression on the pushed tree (frozen copy, tree ca2884d): all 95 check runs clean, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on staging; staging serves `/page-dates.json` with `X-Robots-Tag: noindex`.
+
+- When the cards glide to new places, their lines move on the same 600 ms clock and easing, so each end stays on its card (not with reduced motion).
+- Checked in `qa/test-labels.js`. Not checked: Safari's frame rate.
+
+## V5 Batch 34 — Guides: the current stop names its lines
+
+Recorded: 2026-11-28 21:31 EST (-0500). Committed at 21:29 as [9a733fd](https://github.com/AndreFelipeRibeiro/red-thread/commit/9a733fd), pushed to `version/5.0` (V5 staging) at 21:29 with the batch at [876dce1](https://github.com/AndreFelipeRibeiro/red-thread/commit/876dce1). Full regression on the pushed tree (frozen copy, tree ca2884d): all 95 check runs clean, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on staging; staging serves `/page-dates.json` with `X-Robots-Tag: noindex`.
+
+- In a guide on desktop, the current stop's lines are lit and named, as a selected title's are. A guide opened by a click named nothing, while the same address loaded fresh did. The cards' dimming is unchanged, so no stop fades.
+
+## V5 Batch 34 — Connections: no phase dot beside a Char mark
+
+Recorded: 2026-11-28 21:31 EST (-0500). Committed at 21:29 as [9a733fd](https://github.com/AndreFelipeRibeiro/red-thread/commit/9a733fd), pushed to `version/5.0` (V5 staging) at 21:29 with the batch at [876dce1](https://github.com/AndreFelipeRibeiro/red-thread/commit/876dce1). Full regression on the pushed tree (frozen copy, tree ca2884d): all 95 check runs clean, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on staging; staging serves `/page-dates.json` with `X-Robots-Tag: noindex`.
+
+- A card whose Char mark line names a character drops the phase dot beside the portrait, where it read as the character's color; the year line keeps it. Figma: the Spatial card in "DS · 2026-11-28 · Fewer labels".
+
+## V5 Batch 34 — Details: cast list in main-character order
+
+Recorded: 2026-11-28 21:31 EST (-0500). Committed at 21:29 as [876dce1](https://github.com/AndreFelipeRibeiro/red-thread/commit/876dce1), pushed to `version/5.0` (V5 staging) at 21:29 with the batch at [876dce1](https://github.com/AndreFelipeRibeiro/red-thread/commit/876dce1). Full regression on the pushed tree (frozen copy, tree ca2884d): all 95 check runs clean, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on staging; staging serves `/page-dates.json` with `X-Robots-Tag: noindex`.
+
+- A title's cast lists its main characters first, in their order, then the rest as the data lists them; Thor read Jane Foster, Sif, Odin and Heimdall before Thor.
+- Two tickets in one commit with the lit shared names: they change the same cast block in `src/app/title-details.tsx`. New `qa/test-labels.js` covers this batch's Connections and Details changes.
+
+## V5 Batch 34 — Details: light up who a hovered ring card shares
+
+Recorded: 2026-11-28 21:31 EST (-0500). Committed at 21:29 as [876dce1](https://github.com/AndreFelipeRibeiro/red-thread/commit/876dce1), pushed to `version/5.0` (V5 staging) at 21:29 with the batch at [876dce1](https://github.com/AndreFelipeRibeiro/red-thread/commit/876dce1). Full regression on the pushed tree (frozen copy, tree ca2884d): all 95 check runs clean, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on staging; staging serves `/page-dates.json` with `X-Robots-Tag: noindex`.
+
+- On desktop, while a card of the selected title's ring is hovered, the cast lights the people the two titles share and fades the rest.
+- Not checked: Safari.
+
+## V5 Batch 34 — Connections: a selected title lands in the center
+
+Recorded: 2026-11-28 21:31 EST (-0500). Committed at 21:29 as [faafc8e](https://github.com/AndreFelipeRibeiro/red-thread/commit/faafc8e), pushed to `version/5.0` (V5 staging) at 21:29 with the batch at [876dce1](https://github.com/AndreFelipeRibeiro/red-thread/commit/876dce1). Full regression on the pushed tree (frozen copy, tree ca2884d): all 95 check runs clean, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on staging; staging serves `/page-dates.json` with `X-Robots-Tag: noindex`.
+
+- Selecting a title now keeps its card in the middle and fits the zoom to the farthest card of its first circle on either side. Centering the circle's bounding box put a title with a lopsided circle off center: Ironheart landed 204 px left of the middle.
+- New `qa/test-ringcenter.js`. Behavior only, so nothing changes in Figma.
+
+## V5 Batch 34 — Catalog: add Thanos, the Watcher, Kate Bishop, Jennifer Walters and Eyes of Wakanda's cast
+
+Recorded: 2026-11-28 21:31 EST (-0500). Committed at 21:29 as [8785ba9](https://github.com/AndreFelipeRibeiro/red-thread/commit/8785ba9), pushed to `version/5.0` (V5 staging) at 21:29 with the batch at [876dce1](https://github.com/AndreFelipeRibeiro/red-thread/commit/876dce1). Full regression on the pushed tree (frozen copy, tree ca2884d): all 95 check runs clean, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on staging; staging serves `/page-dates.json` with `X-Robots-Tag: noindex`.
+
+- Six characters join their titles: Thanos, the Watcher ("O Vigia"), Kate Bishop, Jennifer Walters, and Eyes of Wakanda's Noni and the Lion. They are added at the end of each cast, so existing order is unchanged, and post-credits cameos still don't count. 106 characters (100 before).
+- Portraits from TMDB, checked to load; Portuguese addresses from `tools/pt-slugs.mjs`. Sources are in `docs/CATALOG-AUDIT.md`. Eyes of Wakanda still connects to no other title.
+
+## V5 Batch 34 — Findability 17: IndexNow sends only new, changed and removed pages, and every sitemap entry gets a true lastmod
+
+Recorded: 2026-11-28 21:31 EST (-0500). Committed at 21:29 as [04aa430](https://github.com/AndreFelipeRibeiro/red-thread/commit/04aa430), pushed to `version/5.0` (V5 staging) at 21:29 with the batch at [876dce1](https://github.com/AndreFelipeRibeiro/red-thread/commit/876dce1). Full regression on the pushed tree (frozen copy, tree ca2884d): all 95 check runs clean, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on staging; staging serves `/page-dates.json` with `X-Robots-Tag: noindex`.
+
+- Each build fingerprints what every address serves to crawlers and compares it with production's `/page-dates.json` (served `noindex`): unchanged pages keep their date, and new and changed ones get the build's. Every sitemap entry's `lastmod` is the day its page last changed.
+- `node tools/indexnow.js` now sends only what a deploy added, changed or removed, and `--all` sends every address. The first production run after this merge sends all 392 once, since production has no list yet. It must run before anything else is pushed to `main`.
+- `qa/test-previews.js` checks the dates and the list; the `ship-batch` skill and README describe the new run.
+
+## V5 Batch 34 — Figma: number work pages, newest on top, in every file
+
+Recorded: 2026-11-28 21:31 EST (-0500). Committed at 21:29 as [6a3ea70](https://github.com/AndreFelipeRibeiro/red-thread/commit/6a3ea70), pushed to `version/5.0` (V5 staging) at 21:29 with the batch at [876dce1](https://github.com/AndreFelipeRibeiro/red-thread/commit/876dce1). Full regression on the pushed tree (frozen copy, tree ca2884d): all 95 check runs clean, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on staging; staging serves `/page-dates.json` with `X-Robots-Tag: noindex`.
+
+- `docs/STANDARDS.md` and `docs/WORKFLOW.md`: a work page in any Red Thread Figma file is named `NN · <name>`, the newest on top; the library's own pages and a file's sections keep their order. Docs only.
+
+## V5 Batch 34 — close-ticket: set Awaiting review on its own and re-read it
+
+Recorded: 2026-11-28 21:31 EST (-0500). Committed at 21:29 as [82a0fca](https://github.com/AndreFelipeRibeiro/red-thread/commit/82a0fca), pushed to `version/5.0` (V5 staging) at 21:29 with the batch at [876dce1](https://github.com/AndreFelipeRibeiro/red-thread/commit/876dce1). Full regression on the pushed tree (frozen copy, tree ca2884d): all 95 check runs clean, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on staging; staging serves `/page-dates.json` with `X-Robots-Tag: noindex`.
+
+- The `close-ticket` skill sets Awaiting review in a property update of its own and reads it back, since a status sent with a content edit can be dropped. Skill text only.
+
+## V5 Batch 34 — Docs: the Design System file's new page map
+
+Recorded: 2026-11-28 21:31 EST (-0500). Committed at 17:24 as [322340e](https://github.com/AndreFelipeRibeiro/red-thread/commit/322340e), pushed to `version/5.0` (V5 staging) at 21:29 with the batch at [876dce1](https://github.com/AndreFelipeRibeiro/red-thread/commit/876dce1). Full regression on the pushed tree (frozen copy, tree ca2884d): all 95 check runs clean, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on staging; staging serves `/page-dates.json` with `X-Robots-Tag: noindex`.
+
+- `docs/figma-library.md` describes the Design System file's reorganized pages (Read me; Foundations as Color, Typography, Layout and Elevation; one section per component) and `docs/design-system-changelog.md` logs "DS · 2026-11-28 · File reorganization". Docs only; Notion: DS file reorganization (Design).
+
 ## V5 Batch 33 — Connections: one line width (2.25 px) and no glow on any line
 
 Recorded: 2026-11-28 16:00 EST (-0500). Committed at 15:57 as [11af63c](https://github.com/AndreFelipeRibeiro/red-thread/commit/11af63c), pushed to `version/5.0` (V5 staging) at 15:58 with the batch at [0aaaebb](https://github.com/AndreFelipeRibeiro/red-thread/commit/0aaaebb). Full regression on the pushed tree (frozen copy, tree 39ebe10): all 93 check runs clean, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on staging. Merged to `main` (production) at 16:09 as [396b3a2](https://github.com/AndreFelipeRibeiro/red-thread/commit/396b3a2), the staging tree plus the CHANGELOG commit, so no new regression; `qa/smoke.js` clean on production; IndexNow accepted the live sitemap's 392 addresses (200).
