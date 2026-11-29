@@ -13,6 +13,35 @@ landed related files separately; each is listed rather than implying those were
 separate product releases. The merge checkpoint is included explicitly.
 
 
+## V5 Batch 35 — Connections: hover lights only the lines you can follow on screen
+
+Recorded: 2026-11-29 02:15 EST (-0500). Committed at 02:13 as [2f9d6f9](https://github.com/AndreFelipeRibeiro/red-thread/commit/2f9d6f9), pushed to `version/5.0` (V5 staging) at 02:13 with the batch at [8bf7aa5](https://github.com/AndreFelipeRibeiro/red-thread/commit/8bf7aa5). Full regression on the pushed tree (frozen copy, tree 6227057): all 95 check runs clean, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on staging.
+
+- While a title is only hovered, its lines light only to cards on screen or just past its edge (40px); a line to a card far off screen stays at rest, unnamed. Endgame lit 77 lines before, now the 17 that can be followed at that view.
+- Selection, Follow the thread, the pair view and guides keep every line.
+- Checked in `qa/test-labels.js` (The First Avenger at the default view). Not checked: a real trackpad, Safari. At a close zoom a hovered title may light only one or two lines; its card still shows its full count.
+
+## V5 Batch 35 — Connections: line hover waits while the pointer is moving fast
+
+Recorded: 2026-11-29 02:15 EST (-0500). Committed at 02:13 as [93190ab](https://github.com/AndreFelipeRibeiro/red-thread/commit/93190ab), pushed to `version/5.0` (V5 staging) at 02:13 with the batch at [8bf7aa5](https://github.com/AndreFelipeRibeiro/red-thread/commit/8bf7aa5). Full regression on the pushed tree (frozen copy, tree 6227057): all 95 check runs clean, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on staging.
+
+- A line lights only once the pointer slows below 500px a second over it, or rests there 60ms, then the usual delay; a pointer heading for a card along a bundle no longer lights it in passing.
+- Checked in `qa/test-labels.js` (a fast pass along the Hulk to Avengers line lights nothing; stopping lights it). Not checked: a real trackpad or mouse feel.
+
+## V5 Batch 35 — Favicon: the light tile
+
+Recorded: 2026-11-29 02:15 EST (-0500). Committed at 02:13 as [adf916b](https://github.com/AndreFelipeRibeiro/red-thread/commit/adf916b), pushed to `version/5.0` (V5 staging) at 02:13 with the batch at [8bf7aa5](https://github.com/AndreFelipeRibeiro/red-thread/commit/8bf7aa5). Full regression on the pushed tree (frozen copy, tree 6227057): all 95 check runs clean, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on staging.
+
+- The favicon, the browser tab icon and the home-screen icon are the red pin on the launch kit's light gray (#F5F5F5 to #EEEEEE, no dot grid) instead of the navy tile; `tools/make-icons.js` draws them.
+- Checked: `qa/test-previews.js`, before/after at real sizes (Google light and dark, tabs, iPhone home), staging serves the new files. Google picks up a new favicon on its own schedule. Not checked: a real iPhone home screen.
+
+## V5 Batch 35 — Figma check: the 20 newer App Screens frames are listed
+
+Recorded: 2026-11-29 02:15 EST (-0500). Committed at 02:13 as [8bf7aa5](https://github.com/AndreFelipeRibeiro/red-thread/commit/8bf7aa5), pushed to `version/5.0` (V5 staging) at 02:13 with the batch at [8bf7aa5](https://github.com/AndreFelipeRibeiro/red-thread/commit/8bf7aa5). Full regression on the pushed tree (frozen copy, tree 6227057): all 95 check runs clean, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on staging.
+
+- `tools/figma/screens.json` lists the Startup screen, First visit and About frames (desktop and phone, Light and Dark); the structure check reads 50 of 50 frames clean. Follow the thread opens Civil War's thread, as its rebuilt frame shows.
+- `docs/figma-library.md` and `docs/design-system-changelog.md` record "DS · 2026-11-29 · App Screens catch-up", published by Andre (Shelf header, App bar View = Guides, phone Filters, the runtime line, the Thread view's close).
+
 ## V5 Batch 34 — Connections: fewer labels (none on hover, one per bundle, never stacked)
 
 Recorded: 2026-11-28 21:31 EST (-0500). Committed at 21:29 as [9a733fd](https://github.com/AndreFelipeRibeiro/red-thread/commit/9a733fd), pushed to `version/5.0` (V5 staging) at 21:29 with the batch at [876dce1](https://github.com/AndreFelipeRibeiro/red-thread/commit/876dce1). Full regression on the pushed tree (frozen copy, tree ca2884d): all 95 check runs clean, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on staging; staging serves `/page-dates.json` with `X-Robots-Tag: noindex`. Merged to `main` (production) at 21:52 as [9323cfc](https://github.com/AndreFelipeRibeiro/red-thread/commit/9323cfc), the staging tree plus the CHANGELOG commit, so no new regression; `qa/smoke.js` clean on production; production serves `/page-dates.json` with `X-Robots-Tag: noindex`; IndexNow's first run since Findability 17 sent all 404 addresses (the 392 before plus the 12 new character pages), accepted (200).
