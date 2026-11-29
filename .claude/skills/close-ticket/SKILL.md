@@ -18,8 +18,12 @@ Moved verbatim from AGENTS.md ("Backlog workflow"), 2026-11-21. AGENTS.md keeps 
   is named by the ticket's short name ([docs/WORKFLOW.md](../../../docs/WORKFLOW.md),
   "The paper trail"). Add your stage's line, with its links, when you
   finish that stage. The **Figma** field holds only the selected frame.
-- Ready: Status = Awaiting review. The page body keeps the request, the
-  changes, the verification actually done and the remaining limits. A
+- Ready: Status = Awaiting review, the moment the work and its QA are done,
+  set in a property update of its own and then re-read: a status sent with a
+  content edit can be dropped while the content saves, so the board keeps
+  showing In progress (Andre, 2026-11-28, on the catalog ticket). The page
+  body keeps the request, the changes, the verification actually done and
+  the remaining limits. A
   ticket that changes how something looks has its "Figma: library + App
   Screens updated" item ticked first (the Figma gate in the `ship-batch` skill
   checks it again before the push).
