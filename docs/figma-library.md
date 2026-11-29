@@ -92,13 +92,13 @@ surface uses them, so they have no Figma counterpart until one does.
 | Phone Up next | `63:705` | `src/app/upnext.tsx` (phone card) |
 | Logo / mark, Logo / wordmark | `17:2`, `17:3` | `src/assets/logo-mark.svg`, `logo-wordmark.svg` (CSS masks in the app) |
 | Startup loader (Motion: Bounce, the pin at rest in the animation's 78 px box; Reduced, the still pin and the ring). The bounce itself is designed in LottieFiles Creator ("Red Thread loader – Bounce") and shipped as CSS keyframes, not drawn here. No `components.json` entry: the app replaces the startup screen before the check can capture it; `qa/test-boot.js` checks it instead | `234:716` | `index.html` `#mcu-boot`, `boot.js`, `src/index.css` (`boot-bounce`, `boot-ripple-*`) |
-| App bar (View: Titles, Connections; the view switch's current page, since 2026-11-27) | `295:762` (Titles `17:57`) | `src/app/toolbar.tsx` `Toolbar`, `header-controls.tsx` (`StatusCounts`, `SortMenu`, `PickerButton`) |
+| App bar (View: Titles, Connections, Guides; the view switch's current page, since 2026-11-27; Guides, with no Sort or Filters, since 2026-11-29) | `295:762` (Titles `17:57`) | `src/app/toolbar.tsx` `Toolbar`, `header-controls.tsx` (`StatusCounts`, `SortMenu`, `PickerButton`) |
 | Zoom control | `20:32` | `src/app/spatial-chrome.tsx` `ZoomControl` |
 | Title count | `20:35` | `spatial-chrome.tsx` `ContextSummary` |
 | Band label | `20:38` | `spatial-chrome.tsx` `BandLabel` |
 | Thread label (Kind = Name, Count; text properties Name and Count): a name on the canvas's lines, for the title in focus (selected or hovered) and the pair view, a hovered ring card's spoke, and once under a selected title in its ring (V5 Batch 34, Notion "Connections: fewer labels") | `353:691` | `src/app/app.tsx` `FloatingConnections` (`labelEls`) |
 | Phone nav bar (View: Titles, Connections; the current tab, since 2026-11-27) | `295:780` (Titles `22:42`) | `src/app/phone-header.tsx` `MobileNavBar` |
-| Details panel | `19:104` | `src/app/title-details.tsx` `DrawerFrame`, `TitleDetailsBody` |
+| Details panel (the runtime line under Set in, since 2026-11-29) | `19:104` | `src/app/title-details.tsx` `DrawerFrame`, `TitleDetailsBody` |
 | Status actions | `19:24` | `src/app/status-actions.tsx` `TitleStatusActions` (inline) |
 | Cast row | `19:14` | `title-details.tsx` `CastConnections` |
 | Follow the thread | `19:29` | `title-details.tsx` `FollowThreadButton` |
@@ -109,7 +109,7 @@ surface uses them, so they have no Figma counterpart until one does.
 | Guide card (State: Following, Not followed, Complete) | `147:696` | `guides-ui.tsx` (guide shelves) |
 | Picker poster (Seen) | `23:13` | `src/app/picker.tsx` |
 | Picker dialog | `23:43` | `picker.tsx` |
-| Phone app bar | `34:662` | `src/app/phone-header.tsx` `MobileTopBar` |
+| Phone app bar (Sort, then Filters, since 2026-11-29) | `34:662` | `src/app/phone-header.tsx` `MobileTopBar` |
 | Sort menu | `38:699` | `src/app/header-controls.tsx` `SortMenu` (desktop popover) |
 | Account menu | `38:729` | `src/app/account.tsx` `AccountPanel` |
 | Filters panel | `38:797` | `header-controls.tsx` `FiltersPanel` (desktop popover) |
@@ -123,7 +123,7 @@ surface uses them, so they have no Figma counterpart until one does.
 | Character card (Device = Desktop, Phone) | `81:729` | `src/app/char-card.tsx` `CharCard` (the pinned character's floating card; B.WIDGET, B.W_* in `banners.tsx`) |
 | Retired / Character banner, Retired / Character pill | `42:655`, `43:656` | Replaced by the Character card (2026-11-18); kept until the Screens file no longer uses them |
 | Thread stop | `44:632` | `title-details.tsx` `ThreadView` row (also the rows of `TrailView`) |
-| Thread view | `44:650` | `title-details.tsx` `ThreadView` |
+| Thread view (the drawer's close × at the top right, since 2026-11-29) | `44:650` | `title-details.tsx` `ThreadView` |
 | Guide header (State: In progress, Complete) | `172:774` | `guides-ui.tsx` (g-head) |
 | Guide stop (Up next, Default, Seen) | `45:670` | `guides-ui.tsx` (g-stop) |
 | Phone guide header (State: In progress, Complete) | `172:1009` | `guides-ui.tsx` (g-head, phones) |
@@ -131,6 +131,7 @@ surface uses them, so they have no Figma counterpart until one does.
 | Phone guide destination (State: Watchlist off, On Watchlist; "Then: …" after the stops) | `192:1629` | `guides-ui.tsx` `GuideDest` (phones) |
 | Phone guide stop (Up next, Default, Seen) | `64:704` | `guides-ui.tsx` (g-stop, phones) |
 | Phone guide promo (State: Not started, Complete: every stop a small seen poster) | `167:815` | `guides-ui.tsx` `GuidesHero` (phones) |
+| Shelf header (Label; See all and Arrows switches): the heading of a Guides shelf, since 2026-11-29 | `368:4320` | `guides-ui.tsx` (`g-shelf-head`) |
 | About dialog (Device: Desktop, Phone; the Welcome drawing and descriptor, three rows each led by a drawing, credits) | `119:1765` | `src/app/about.tsx` `AboutContent` in `ModalDialog` (desktop) or `Sheet` (phones) |
 | First visit welcome (Device: Desktop dialog, Phone sheet; the Welcome drawing, the descriptor, Show me around, Skip; Notion "First visit", 2026-11-27) | `300:1309` | `src/app/about.tsx` (the first visit's welcome) in `ModalDialog` or `Sheet` |
 | Tour card (Device: Desktop, Phone × Step: 1–5; × in the corner, the step's drawing (Desktop only), kicker, title, body, progress dashes, Back and Next → or Finish) | `300:2756` | `src/app/first-visit.tsx` `TourCard` |

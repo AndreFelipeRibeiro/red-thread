@@ -4,11 +4,11 @@
   "frames": [
     {"name": "Titles (desktop)", "light": "16:4664", "dark": "16:5009", "device": "desktop", "url": "?view=list"},
     {"name": "Connections with a title open (desktop)", "light": "16:6270", "dark": "16:6661", "device": "desktop", "url": "?view=spatial&title=iron-man", "loose": {"VECTOR": 15}},
-    {"name": "Guides (desktop)", "light": "17:2384", "dark": "17:2624", "device": "desktop", "url": "?view=guides", "loose": {"TEXT": 2}},
+    {"name": "Guides (desktop)", "light": "17:2384", "dark": "17:2624", "device": "desktop", "url": "?view=guides"},
     {"name": "Guide page, Thor (desktop)", "light": "17:2641", "dark": "17:2876", "device": "desktop", "url": "?view=guides&guide=thor"},
     {"name": "Guide page, Thor, complete (desktop)", "light": "77:7009", "dark": "77:7439", "device": "desktop"},
     {"name": "Guide page, Before Doomsday (desktop)", "light": "82:7456", "dark": "97:7866", "device": "desktop"},
-    {"name": "Follow the thread (desktop)", "light": "17:2888", "dark": "17:3142", "device": "desktop", "url": "?view=spatial&title=iron-man&explore=thread", "loose": {"VECTOR": 4}},
+    {"name": "Follow the thread (desktop)", "light": "17:2888", "dark": "17:3142", "device": "desktop", "url": "?view=spatial&title=civil-war&explore=thread", "loose": {"VECTOR": 59}},
     {"name": "Settings over Titles (desktop)", "light": "16:5024", "dark": "16:5152", "device": "desktop"},
     {"name": "Search open (desktop)", "light": "19:3906", "dark": "19:4033", "device": "desktop"},
     {"name": "Filters open (desktop)", "light": "19:4050", "dark": "19:4138", "device": "desktop"},
@@ -16,6 +16,16 @@
     {"name": "Character pinned, Titles (desktop)", "light": "19:4270", "dark": "19:4565", "device": "desktop"},
     {"name": "Titles (phone)", "light": "17:4759", "dark": "17:4964", "device": "phone", "url": "?view=list"},
     {"name": "Details sheet over Titles (phone)", "light": "17:4952", "dark": "17:5267", "device": "phone", "url": "?view=list&title=iron-man", "loose": {"RECTANGLE": 1}},
-    {"name": "Character pinned, Titles (phone)", "light": "33:7655", "dark": "33:7876", "device": "phone"}
+    {"name": "Character pinned, Titles (phone)", "light": "33:7655", "dark": "33:7876", "device": "phone"},
+    {"name": "Startup screen (desktop)", "light": "114:9580", "dark": "114:9595", "device": "desktop", "loose": {"TEXT": 1}},
+    {"name": "First visit · 0 Welcome (desktop)", "light": "151:13290", "dark": "151:21539", "device": "desktop", "loose": {"VECTOR": 15, "RECTANGLE": 1}},
+    {"name": "First visit · 4 Watch your way (desktop)", "light": "151:13913", "dark": "151:21574", "device": "desktop", "loose": {"VECTOR": 15}},
+    {"name": "First visit · 6 Finish (desktop)", "light": "151:14570", "dark": "151:21610", "device": "desktop", "loose": {"VECTOR": 15, "RECTANGLE": 1}},
+    {"name": "About (desktop)", "light": "160:12806", "dark": "160:13861", "device": "desktop", "loose": {"VECTOR": 15, "RECTANGLE": 1}},
+    {"name": "Startup screen (phone)", "light": "114:9605", "dark": "114:9615", "device": "phone", "loose": {"TEXT": 1}},
+    {"name": "First visit · 0 Welcome (phone)", "light": "151:17149", "dark": "151:19804", "device": "phone", "loose": {"VECTOR": 15, "RECTANGLE": 1}},
+    {"name": "First visit · 1 Look around (phone)", "light": "151:17853", "dark": "151:19838", "device": "phone", "loose": {"VECTOR": 15}},
+    {"name": "First visit · 6 Finish (phone)", "light": "151:18407", "dark": "151:19871", "device": "phone", "loose": {"VECTOR": 15, "RECTANGLE": 1}},
+    {"name": "About (phone)", "light": "160:20065", "dark": "160:21118", "device": "phone", "loose": {"VECTOR": 15, "RECTANGLE": 1}}
   ]
 }

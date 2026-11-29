@@ -23,6 +23,19 @@ Those entries are rebuilt from CHANGELOG.md, the git history of
 Notion tickets. To see one of those states in Figma, open the file's version
 history (File → Show version history) at the entry's date.
 
+## DS · 2026-11-29 · App Screens catch-up
+
+Published 2026-11-29 by Andre. App Screens: "Screens · 2026-11-29 · App Screens catch-up".
+
+- **Shelf header** (new, Guides & Up next, `368:4320`): the heading of a Guides shelf (Stories, Characters, Events): the label (`text-label`, semibold, uppercase, 0.04em, `muted-foreground`), See all (Button ghost xs at 28 tall) and the round outline scroll arrows (Icon button outline, 28, radius 14, 16px chevrons); text property Label, switches See all and Arrows. `src/app/guides-ui.tsx` (`g-shelf-head`).
+- **App bar** (`295:762`): View = Guides (`368:743`): Guides current in the view switch, Sort and Filters hidden, as on the Guides pages.
+- **Phone app bar** (`34:662`): the Filters button after Sort (outline, 50 wide, 14px `icon/filters`), as the app draws it.
+- **Details panel** (`19:104`) and **Details sheet** (`37:801`): the runtime line under Set in ("2 h 6 min", `dim`, as `RuntimeLine` in `src/app/title-details.tsx`), and the Where to watch and Part of chevrons at the right edge. The panel grows 22px for the new line.
+- **Thread view** (`44:650`): the drawer's close × at the top right, beside Back to details.
+- **App Screens** (updated 2026-11-29 after the publish): Follow the thread — Light / Dark rebuilt from the app's own layout (Civil War at 88%, its lines lit and named with library Thread labels, the others at rest; App bar View = Connections; 59 drawn lines). Titles (phone) — Light / Dark: Phase 1 and Phase 2 headers, Thor as Up next, the phone Up next card. Guides, Guide page, Guide complete and Event guide — Light / Dark: App bar View = Guides; on Guides the two drawn shelf labels became Shelf header instances (Stories with See all and arrows, Continue without). Connections and the Details sheet: Civil War's runtime, 2 h 27 min. The Phone page is laid out in app order, Light frames above their Dark ones. Structure check 50 of 50 clean; the only fill overrides are the Zoom control's in Dark frames (the Dark translucent token, on purpose).
+- **Not covered:** the Continue shelf's count ("2 guides") and Manage button, which the Shelf header doesn't draw; cast portraits stay placeholder circles.
+- **Ticket:** "App Screens: catch up with the app (check of 2026-11-28)" (Design). `tools/figma/screens.json` lists the 20 newer frames: "Figma check: list the 20 newer App Screens frames in screens.json" · Batch 35.
+
 ## DS · 2026-11-28 · Fewer labels
 
 Published 2026-11-28 by Andre. App Screens: "Screens · 2026-11-28 · Fewer labels".
