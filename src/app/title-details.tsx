@@ -20,6 +20,7 @@ import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import type { Title } from '../types/catalog';
+import { LEADS } from '@/data/leads';
 
 const I18N = () => window.MCU_I18N;
 const tr = (key: string, vars?: Record<string, unknown>) => window.MCU_I18N.tr(key, vars);
@@ -398,8 +399,8 @@ function titlesWith(ch: string, exceptId: string): Title[] {
  *  hops the details to that title (‹ comes back, E 2/5); the person pins their
  *  thread, as before (their trail arrives with E 4/5). Desktop: hovering a
  *  person lights their thread on the canvas. */
-export function CastConnections({ title, surface, activeChar, activeChars, search, onCharacterClick, onCharacterHover }: {
-  title: Title; surface: 'drawer' | 'sheet'; activeChar?: string | null; activeChars?: string[] | null; search?: string;
+export function CastConnections({ title, surface, activeChar, activeChars, search, peer, onCharacterClick, onCharacterHover }: {
+  title: Title; surface: 'drawer' | 'sheet'; activeChar?: string | null; activeChars?: string[] | null; search?: string; peer?: string | null;
   onCharacterClick: (id: string) => void; onCharacterHover?: (id: string | null) => void;
 }) {
   const Highlight = window.Highlight as unknown as React.FC<{ text: string; query?: string }>;
@@ -410,6 +411,25 @@ export function CastConnections({ title, surface, activeChar, activeChars, searc
     return m;
   }, [title.id]);
   const connected = React.useMemo(() => new Set(Object.values(others).flat().map((t) => t.id)).size, [others]);
+  // The title's main characters first, in their order, then the rest as the
+  // data lists them (Notion "Details: cast list in main-character order",
+  // Andre 2026-11-28): data.ts isn't billing order, so Thor read Jane Foster,
+  // Sif, Odin, Heimdall, and only then Thor.
+  const cast = React.useMemo(() => {
+    const leads = (LEADS[title.id] || []).filter((ch) => title.cast.includes(ch));
+    return [...leads, ...title.cast.filter((ch) => !leads.includes(ch))];
+  }, [title.id]);
+  // Desktop: while another card on the canvas is hovered (a card of the
+  // selected title's ring), the people this title shares with it are lit and
+  // the rest fade, as the canvas dims the cards off the line (Andre,
+  // 2026-11-28: "highlighted state on those names ... whenever a given title
+  // within that circle view is hovered").
+  const shared = React.useMemo(() => {
+    const pt = peer && peer !== title.id ? window.TITLES.find((t) => t.id === peer) : null;
+    if (!pt) return null;
+    const theirs = new Set(pt.cast.map(primeOfChar));
+    return new Set(title.cast.filter((ch) => theirs.has(primeOfChar(ch))));
+  }, [peer, title.id]);
   const [openSet, setOpenSet] = React.useState<Set<string>>(() => new Set());
   React.useEffect(() => { setOpenSet(new Set()); }, [title.id]);
   const toggle = (ch: string) => setOpenSet((s) => { const n = new Set(s); if (n.has(ch)) n.delete(ch); else n.add(ch); return n; });
@@ -419,7 +439,7 @@ export function CastConnections({ title, surface, activeChar, activeChars, searc
       bodyClass={drawer ? 'cast-list px-3 pb-6' : 'm-castlist flex flex-col'}
       note={connected ? <span className="td-connected">{tr('details.connectedTitles', { n: connected })}</span> : null}>
       {title.cast.length === 0 && <div className="empty-cast px-4 py-5 text-label text-muted-foreground italic">{tr('details.noCast')}</div>}
-      {title.cast.map((ch) => {
+      {cast.map((ch) => {
         const c = window.CHARACTERS[ch];
         if (!c) return null;
         const list = others[ch];
@@ -431,10 +451,11 @@ export function CastConnections({ title, surface, activeChar, activeChars, searc
           // Desktop: the whole block (the row, its posters and the gaps
           // between them) keeps this person's thread lit, so it doesn't
           // flicker as the pointer crosses a gutter (Andre, 2026-11-16).
-          <div key={ch} className={cn('cast-person', !drawer && 'border-t border-border first:border-t-0')} style={{ '--match-color': c.color } as React.CSSProperties}
+          <div key={ch} data-shared={shared ? (shared.has(ch) ? '1' : '0') : undefined}
+            className={cn('cast-person transition-opacity duration-200 motion-reduce:transition-none', !drawer && 'border-t border-border first:border-t-0', shared && !shared.has(ch) && 'opacity-40')} style={{ '--match-color': c.color } as React.CSSProperties}
             onMouseEnter={drawer && onCharacterHover ? () => onCharacterHover(ch) : undefined}
             onMouseLeave={drawer && onCharacterHover ? () => { onCharacterHover(null); window.MCU_peekTitle(null); } : undefined}>
-            <div className={cn('flex items-center gap-2', drawer ? 'pr-1' : '')}>
+            <div className={cn('flex items-center gap-2 rounded-md', drawer ? 'pr-1' : '', shared && shared.has(ch) && 'bg-muted')}>
               <button type="button" data-char={ch}
                 className={cn(drawer ? 'cast-row px-3 py-2 hover:bg-muted' : 'm-crow min-h-[max(62px,3.875rem)] py-2',
                   'flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-md text-left transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50', MARKS,
@@ -690,7 +711,7 @@ export function FollowThreadButton({ title, onThread, className = '' }: { title:
 
 /** The drawer's cast: Cast and connections (E 3/5). */
 export function DrawerCast(props: {
-  title: Title; activeChar?: string | null; activeChars?: string[] | null; search?: string;
+  title: Title; activeChar?: string | null; activeChars?: string[] | null; search?: string; peer?: string | null;
   onCharacterClick: (id: string) => void; onCharacterHover: (id: string | null) => void;
 }) {
   return <CastConnections surface="drawer" {...props}/>;

@@ -23,6 +23,16 @@ Those entries are rebuilt from CHANGELOG.md, the git history of
 Notion tickets. To see one of those states in Figma, open the file's version
 history (File → Show version history) at the entry's date.
 
+## DS · 2026-11-28 · Fewer labels
+
+Published 2026-11-28 by Andre. App Screens: "Screens · 2026-11-28 · Fewer labels".
+
+- **Thread label** (new, Details & thread, `353:691`): Kind = Name | Count, text properties Name and Count. Name is a character on the canvas, its dot and outline in the character's color (a data color, set per instance) on `background`, text `art/text-tag` in `foreground`; Count is "+N more", in `border` with no dot. Shown for the title in focus, selected or hovered, every line of the pair view, and a hovered ring card's spoke. A 2px hard shadow, as the app draws it (`labelEls`, `src/app/app.tsx`).
+- **As built** (2026-11-28, after Andre's review): no "+K more threads" count (it read as unclear); a long line with one character gets its name where it fits, placed last, otherwise it stays unnamed; the pair view and a hovered ring card list everyone they share (up to eight). The component's description says so. Explorations › Fewer labels: "Round 3 · v3 · as built · 2026-11-28".
+- **Spatial card** (`14:59`), every variant: the phase dot (`phase`, in the meta `line`) shows with the year only, its visibility bound to Year, so a card whose Char mark takes the year's place has no dot (Andre, 2026-11-28: "Drop the phase dot on Char-mark cards"; beside a portrait the phase color read as the character's). `src/app/spatial-card.tsx` `CardText`.
+- **App Screens:** Connections — Light / Dark (Civil War's ring): the first circle's cards show the Spatial card's Char mark in place of the year, as the build draws them, and with the published update no phase dot. The library Thread label under Civil War, "Steve Rogers · in 9 of these" (Kind = Name, Steve's color), at the frame's card scale (0.73). Follow the thread — Light / Dark: no change. Explorations › Fewer labels, Round 3: its labels swapped for the library Thread label.
+- **Ticket:** "Connections: fewer labels (none on hover, one per bundle, never stacked)" · Batch 34 (code).
+
 ## DS · 2026-11-28 · Canvas lines and selected card
 
 Published 2026-11-28 by Andre. App Screens: "Screens · 2026-11-28 · Canvas lines".
@@ -94,6 +104,18 @@ Published 2026-11-27 by Andre; every changed set and component read Current afte
   - `fs-display-sm` 28 → 30 on Desktop and Phone; `text-display-sm` follows. It moves the welcome headline and the About and What's new dialog titles together (Andre, 2026-11-27: "Yes, raise to 30").
 - **Foundations:** Color · Roles has 89 roles (`surface-raised` under Surfaces; `spotlight-dim` and `welcome-scrim` after `veil-light`); the `neutral-24` swatch; the `text-display-sm` row reads 30px.
 - **Ticket:** [First visit: a graphic welcome on Connections, and coach marks that build on today's hints](https://app.notion.com/p/4259e188029f81638bd8f0ddc816756e), Batch 31 (with the code).
+
+## DS · 2026-11-28 · File reorganization (no publish needed)
+
+- **Pages:** the list now runs Cover, Read me, Changelog, then "--- Foundations ---", "--- Components ---" and "--- Archive ---".
+  - New pages: Read me, Typography, Layout, Elevation.
+  - Renamed: Foundations → Color, Primitives → Base controls, App bar & controls → App bar & navigation, Lists & meters → Lists & rows.
+  - Posters: its set and catalog labels moved into a Poster section on Cards & posters, and the emptied page was removed.
+- **Color:** the page leads with the 38 primitives. Below them, Color · Roles is 14 family cards with four specimens per row. Each role is drawn the way it's used, on the Light and Dark page backgrounds side by side: a fill, ink on its fill, text, a wash, an edge, a ring, a line, a bar or dots. Overlays sit over striped artwork. Andre picked this on Explorations "08 · Color roles display" (A · v1). It replaces the two small swatches per role, which hid dark colors in Dark. The frame is 7,729 px tall (it was 8,140).
+- **Foundations frames:** 1,440 px wide, 400 px apart (Grid stays 2,000).
+- **Components:** one section per component on all seven component pages (54 sections), with the code file, use and status in each header. Desktop sits left and phone right. Guide promo and Guide header have their variants stacked.
+- **IDs:** unchanged. Every component still reads Current, so there was nothing to publish. Save a named version with this name.
+- **Ticket:** [DS file reorganization](https://app.notion.com/p/4269e188029f8120afc6c9b92ba62b00).
 
 ## Screens · 2026-11-26 · Solid bars, radii, three color merges
 

@@ -321,6 +321,10 @@ window.MCU_LOCALES.en = {
     'details.hideWith': "Hide {name}'s other titles",
     'details.withName': 'Other titles with {name}',
     'details.openTitle': 'Open {title}',
+    // Canvas line names (Notion "Connections: fewer labels"): a count under a
+    // bundle's names, the bundles that found no room, a ring's lead.
+    'labels.more': '+{n} more',
+    'labels.leadIn': '{name} · in {n} of these',
     'details.followThread': { one: 'Follow the thread · {n} title', other: 'Follow the thread · {n} titles' },
     'thread.back': 'Back to details',
     'thread.connected': { one: '{n} connected', other: '{n} connected' },

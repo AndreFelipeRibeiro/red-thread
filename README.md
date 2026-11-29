@@ -207,8 +207,14 @@ It is switched on in the Vercel project's Analytics tab.
 - Search and crawlers (Findability 1): the build writes `robots.txt` (every
   crawler allowed, the search and AI crawlers named, the sitemap linked) and
   `sitemap.xml` (the home page, the three index pages and every guide, title and character address,
-  each in English and Portuguese with its `hreflang` alternates, guides with
-  their reviewed date), from `src/share-card/site-files.ts`.
+  each in English and Portuguese with its `hreflang` alternates, and each
+  dated by the day its page last changed), from `src/share-card/site-files.ts`.
+- Page dates (Findability 17): every build fingerprints what each address
+  serves to crawlers and compares it with production's `/page-dates.json`
+  (`src/share-card/page-dates.ts`). Unchanged pages keep their date, new and
+  changed ones get the build's, and the build publishes the new list
+  (`noindex`) with what was added, changed or removed. `PAGE_DATES_LIVE`
+  points a build at another list (a URL, a file, or `none`).
   Everything off `redthread.tv` (staging, previews) answers
   `X-Robots-Tag: noindex` (`vercel.json`, and `middleware.ts` for the pages
   it serves), so only production is indexed.
@@ -222,9 +228,10 @@ It is switched on in the Vercel project's Analytics tab.
   guide or a character; a Movie or TVSeries with its cast for a title; a list
   for each index page; and breadcrumbs. No `sameAs` until Red Thread has
   profiles elsewhere.
-- IndexNow (Findability 14): after each merge to `main`, `node tools/indexnow.js`
-  tells Bing and the other IndexNow engines to crawl every address in the
-  sitemap, so new pages don't wait to be found.
+- IndexNow (Findability 14 and 17): after each merge to `main`,
+  `node tools/indexnow.js` tells Bing and the other IndexNow engines which
+  pages that deploy added, changed or removed (from `/page-dates.json`), so
+  they don't wait to find out; `--all` sends every address in the sitemap.
 - Text size: Settings → Text size (Small / Default / Large) scales every
   piece of text, and the controls around it, except the Spatial cards (zoom
   the canvas for those): 87.5 / 100 / 106.25% on desktop, and a step larger
@@ -866,7 +873,7 @@ narrowest desktop and phone widths; the toolbar steps down labels by width.
 | `watch-data.js` | The where-to-watch snapshot (written by `tools/refresh-watch.js`; do not edit by hand) |
 | `src/assets/logo-mark.svg` | The logo mark (the work-in-progress push pin), the one file every place that shows the mark draws from, icons and link previews included |
 | `src/assets/logo-wordmark.svg` | The wordmark's lettering, drawn beside the mark in the toolbar and the phone app bar |
-| `tools/indexnow.js`, `indexnow-key.txt` | After a merge to `main` has deployed, `node tools/indexnow.js` submits every address in the live sitemap to IndexNow (Bing and others), once redthread.tv serves the key file; the key is public by design. The ship-batch skill runs it (Findability 14) |
+| `tools/indexnow.js`, `indexnow-key.txt` | After a merge to `main` has deployed, `node tools/indexnow.js` submits to IndexNow (Bing and others) the pages that deploy added, changed or removed, from production's `/page-dates.json`, once redthread.tv serves the key file and the commit `main` points at (`--all`: every sitemap address); the key is public by design. The ship-batch skill runs it (Findability 14 and 17) |
 | `tools/make-icons.js` | Maintainer script: redraws the favicons and `apple-touch-icon.png` from the logo mark (uses the Playwright that `qa/` installs; not deployed) |
 | `tools/poster-colors.cjs` | Maintainer script: each poster's dominant colour into `src/data/media-data.ts` (`poster_color`, `poster_color_raw`) and a review table in `tools/poster-colors-report.html` (uses the Playwright that `qa/` installs; not deployed). Re-run when posters change |
 | `tools/refresh-watch.js` | Maintainer script: refreshes `watch-data.js` from TMDB (needs `TMDB_READ_TOKEN` in your environment; not deployed) |
@@ -882,7 +889,7 @@ narrowest desktop and phone widths; the toolbar steps down labels by width.
 | `src/theme.ts` | The theme mechanism: `dark` on `<html>`, following the system until the visitor overrides it (`window.MCU_THEME`, `useTheme()`) |
 | `src/app/share-image.tsx` | The share card dialog (desktop) and sheet (phone): the progress or finished-guide image, Share image, Download image, Copy link |
 | `src/share-card/` | The share card's templates (`cards.ts`) and the link previews' (`link-cards.ts`), colors read from `src/index.css` (`tokens.ts`), what each title, character and guide preview says and shows (`previews.ts`), the preview tags and page title (`meta.ts`), each page's readable text (`page-text.ts`), the page addresses (`addresses.ts`), and the in-browser renderer (`render-browser.ts`, loaded on demand) |
-| `scripts/og-previews.js` | Renders the link previews during `npm run build` as 1200×630 JPEGs in `dist/og/` (Satori, resvg and jpeg-js; no browser), with the real posters and portraits fetched from TMDB's image CDN; a missing image fails the build. Also writes each page's HTML, `robots.txt` and `sitemap.xml` |
+| `scripts/og-previews.js` | Renders the link previews during `npm run build` as 1200×630 JPEGs in `dist/og/` (Satori, resvg and jpeg-js; no browser), with the real posters and portraits fetched from TMDB's image CDN; a missing image fails the build. Also writes each page's HTML, `robots.txt`, `sitemap.xml` and `page-dates.json` |
 | `middleware.ts` | Vercel Routing Middleware: `/titles/<id>`, `/characters/<id>` and `/guides/<id>` get their page (an unknown id: the home page, 404), and `/guides`, `/titles`, `/characters` their index page; the old `/?title=`, `/?char=`, `/?guide=`, `/?view=guides` and `/?view=list` links redirect there; everything else passes through |
 | `src/app/share.tsx` | Sharing: the one `share()` helper (the system share sheet on phones, copy the link elsewhere, with a "Link copied" toast), the Share button, and the production address every link uses |
 | `src/app/settings.tsx` | Settings (panel on desktop, sheet on phones), the motion and celebration preferences, and their sync to the account; the first surface built from the shadcn components |

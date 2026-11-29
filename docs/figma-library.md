@@ -21,7 +21,41 @@ adding or changing components.
 Links: `https://www.figma.com/design/P92ZRC9X0R6WoCmoB8MG8P?node-id=<id>`
 (the node ids below with `:` written as `-`).
 
+## How the file is laid out
+
+Since 2026-11-28 (Notion "DS file reorganization"), the pages run in this order:
+- **Cover**, **Read me** (a page map and four working rules) and **Changelog**.
+- **"--- Foundations ---"**:
+  - Color: the 38 primitives first. Then the roles, as 14 family cards. Each role is drawn the way it's used (a fill, ink on its fill, text, a wash, an edge, a line, a bar) on the Light and Dark page backgrounds side by side. Overlays sit over striped artwork.
+  - Typography.
+  - Layout: spacing and radius, size steps, the grid.
+  - Elevation.
+  - Icons.
+  - Illustrations.
+- **"--- Components ---"**:
+  - Base controls: the shadcn primitives below.
+  - App bar & navigation.
+  - Lists & rows.
+  - Cards & posters, with the Poster set.
+  - Details & thread.
+  - Guides & Up next.
+  - Dialogs & sheets.
+- **"--- Archive ---"**.
+
+**On every component page, one section per component**, named after it:
+- The section's header gives the code file and the use, both taken from the component's description, and a status line: `Desktop · Phone · Live · N variants`.
+- Desktop sits on the left and the phone version on the right.
+- A set wider than 1,500 px has its variants stacked.
+- Retired components and shipped proposals keep their gray sections at the bottom.
+- Foundations frames are 1,440 px wide, 400 px apart. Grid is 2,000 px, for its 1,920 px example.
+
+**Naming:**
+- The Icons page keeps its name, because `tools/figma/build.js` and `components-dump.js` find it by name.
+- These library pages keep their names and order. The numbered `NN · …` pages are only for work files (docs/STANDARDS.md, "Figma").
+
 ## Primitives (shadcn on Base UI)
+
+On the Base controls page.
 
 Only the ones the app uses. Card, Checkbox, Dialog, Dropdown menu, Scroll
 area, Sheet, Tabs, Toggle and Tooltip are in `src/components/ui` but no
@@ -45,7 +79,7 @@ surface uses them, so they have no Figma counterpart until one does.
 
 | Figma | Node | Code |
 | --- | --- | --- |
-| Spatial card (Seen × Release × Ring: None, Up next, Guide stop, Selected (2026-11-27: the selected title at its own size, phase-color border, ring and glow; the app draws no enlarged copy); rings are token-bound spread shadows standing in for the code's outlines; Char mark and Year switches: a picked or searched character's Char mark takes the year line's place, so the card keeps its height, V5 Batch 26) | `14:59` | `src/app/spatial-card.tsx` `SpatialCard`, `CardMark`, `CardText` |
+| Spatial card (Seen × Release × Ring: None, Up next, Guide stop, Selected (2026-11-27: the selected title at its own size, phase-color border, ring and glow; the app draws no enlarged copy); rings are token-bound spread shadows standing in for the code's outlines; Char mark and Year switches: a picked or searched character's Char mark takes the year line's place, so the card keeps its height, V5 Batch 26; the phase dot's visibility is bound to Year, so a Char mark line has no phase dot, 2026-11-28, Batch 34) | `14:59` | `src/app/spatial-card.tsx` `SpatialCard`, `CardMark`, `CardText` |
 | Score chip (IMDb, RT) | `24:25` | `src/app/list-parts.tsx` `ScoreChip` |
 | Phase badge (1–6) | `24:44` | `list-parts.tsx` `PhaseBadge` |
 | Poster (Title: one variant per catalog title id, 64; on the Posters page, 168 × 252, live TMDB posters at w500 over the poster's own color, checked 2026-11-19) | `100:696` | `src/app/poster.tsx` `PosterArt`; paths in `src/data/media-data.ts` |
@@ -62,6 +96,7 @@ surface uses them, so they have no Figma counterpart until one does.
 | Zoom control | `20:32` | `src/app/spatial-chrome.tsx` `ZoomControl` |
 | Title count | `20:35` | `spatial-chrome.tsx` `ContextSummary` |
 | Band label | `20:38` | `spatial-chrome.tsx` `BandLabel` |
+| Thread label (Kind = Name, Count; text properties Name and Count): a name on the canvas's lines, for the title in focus (selected or hovered) and the pair view, a hovered ring card's spoke, and once under a selected title in its ring (V5 Batch 34, Notion "Connections: fewer labels") | `353:691` | `src/app/app.tsx` `FloatingConnections` (`labelEls`) |
 | Phone nav bar (View: Titles, Connections; the current tab, since 2026-11-27) | `295:780` (Titles `22:42`) | `src/app/phone-header.tsx` `MobileNavBar` |
 | Details panel | `19:104` | `src/app/title-details.tsx` `DrawerFrame`, `TitleDetailsBody` |
 | Status actions | `19:24` | `src/app/status-actions.tsx` `TitleStatusActions` (inline) |
@@ -109,13 +144,18 @@ Icons: the Icons page, one component per entry in `tools/figma/icons.js`.
 
 Illustrations: the Illustrations page (since 2026-11-27), the Illustration set. The drawings are hand-drawn ink with a red thread, made with Andre's saved Recraft styles ("Red Thread – ink and thread", and "… rich" for new ones). They keep black ink on white paper in Dark: each variant is pinned to the Color Light mode in Figma, and the SVGs in the app carry literal colors.
 
-Foundations page: generated from the file's own variables and styles
-(2026-11-17), so it lists exactly what exists: the 38 primitives, every
-color role in Light and Dark over the page background, the text styles,
-spacing and radius (bound bars and boxes), the effect styles, the size
-steps and the grid. Regenerate it after adding or renaming tokens.
+Foundations pages (Color, Typography, Layout, Elevation): generated from
+the file's own variables and styles (2026-11-17, rebuilt 2026-11-25 and
+split into pages 2026-11-28), so they list exactly what exists:
+- every color role in Light and Dark, and the 38 primitives;
+- the text styles;
+- spacing and radius (bound bars and boxes);
+- the size steps and the grid;
+- the effect styles.
 
-Grid: the **Grid** collection and the grid styles Grid/Columns, Grid/Reading 1128 and Grid/List 1488, with a specimen on the Foundations page (`55:631`). See `design-tokens.md`, "Grid".
+Regenerate them after adding or renaming tokens.
+
+Grid: the **Grid** collection and the grid styles Grid/Columns, Grid/Reading 1128 and Grid/List 1488, with a specimen on the Layout page (`55:631`). See `design-tokens.md`, "Grid".
 
 ## Screens
 
@@ -153,7 +193,7 @@ Light and a Dark frame (the Dark one sets the Color collection to Dark).
 | First visit · 6 Finish (phone; the finish sheet) | `151:18407` | `151:19871` |
 
 Posters are the app's TMDB posters: the library's **Poster** component set
-(`100:696`, Posters page) has one per catalog title, so a screen or an
+(`100:696`, the Poster section of Cards & posters) has one per catalog title, so a screen or an
 exploration file swaps an instance's Title instead of pasting an image.
 Every poster slot in the library's components (Spatial card, rows, guide
 stops, promos and cards, details, thread, search, picker, Up next) holds a
@@ -223,7 +263,7 @@ The rules are the `promote-design` skill (`.claude/skills/promote-design/SKILL.m
   App Screens lost their posters that way).
 - **Retired:** a gray section at the bottom of the page, "Retired · not for
   new designs". Today it holds the Character banner and Character pill
-  (Lists & meters), both replaced by the Character card on 2026-11-18, and
+  (Lists & rows), both replaced by the Character card on 2026-11-18, and
   the old Welcome dialog (Dialogs & sheets), replaced by About dialog on
   2026-11-19. Shipped proposals go to an "Archive · shipped proposals"
   section beside it.

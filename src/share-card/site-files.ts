@@ -12,9 +12,9 @@
 // - sitemap.xml lists the home page, the index pages (/guides, /titles,
 //   /characters; Findability 4) and every guide, title and character at
 //   its own address (src/share-card/addresses.ts; Findability 3), never the
-//   old ?guide= links, which redirect. A guide's lastmod is its `reviewed`
-//   date; titles and characters have no date worth claiming, so they carry
-//   none rather than a made-up one.
+//   old ?guide= links, which redirect. Every entry's lastmod is the day its
+//   page last changed, from the build's page-dates.json (Findability 17;
+//   src/share-card/page-dates.ts), so it moves only when the page does.
 // Plain data in, text out.
 import type { Title } from '../types/catalog';
 import { makeTr, type Catalog, type LocaleTables } from './previews';
@@ -49,31 +49,36 @@ export function robotsTxt(site: string): string {
 
 const xml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-/** The pages the build wrote, as `kind/id` keys; the sitemap lists exactly
- *  those, so it never points at an address that 404s. Every page is listed
- *  in both languages (Notion "Findability 6"), each entry naming its twin
- *  with xhtml:link alternates, English the default. */
-export function sitemapXml(site: string, cat: Catalog, pages: Iterable<string>): string {
-  const reviewed = new Map(cat.guides.map((g) => [g.id, g.reviewed]));
-  const newest = cat.guides.map((g) => g.reviewed).sort().pop();
+/** Every address the sitemap lists, as [English, Portuguese] pairs in its
+ *  order: the home page, the index pages (Findability 4), then every guide,
+ *  title and character the build wrote (`kind/id` keys), so it never points
+ *  at an address that 404s. */
+export function sitemapPairs(site: string, pages: Iterable<string>): [string, string][] {
   const order: ThingKind[] = ['guide', 'title', 'char'];
   const keys = [...pages].map((k) => { const i = k.indexOf('/'); return { kind: k.slice(0, i) as ThingKind, id: k.slice(i + 1) }; })
     .sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind));
+  return [
+    [site + homePath(), site + homePath('pt-BR')],
+    ...['guides', 'titles', 'characters'].map((seg): [string, string] => [site + indexPath(seg), site + indexPath(seg, 'pt-BR')]),
+    ...keys.map(({ kind, id }): [string, string] => [site + thingPath(kind, id), site + thingPath(kind, id, 'pt-BR')]),
+  ];
+}
+
+/** The sitemap: every page in both languages (Notion "Findability 6"), each
+ *  entry naming its twin with xhtml:link alternates, English the default,
+ *  and dated by `lastmod` (the day that address last changed). */
+export function sitemapXml(site: string, pages: Iterable<string>, lastmod: (url: string) => string): string {
   /** Both <url> entries of a page: English, then Portuguese. */
-  const pair = (en: string, pt: string, lastmod?: string) => {
+  const pair = ([en, pt]: [string, string]) => {
     const alt = `<xhtml:link rel="alternate" hreflang="en" href="${xml(en)}"/>`
       + `<xhtml:link rel="alternate" hreflang="pt-BR" href="${xml(pt)}"/>`
       + `<xhtml:link rel="alternate" hreflang="x-default" href="${xml(en)}"/>`;
-    const mod = lastmod ? `<lastmod>${lastmod}</lastmod>` : '';
-    return [`  <url><loc>${xml(en)}</loc>${mod}${alt}</url>`, `  <url><loc>${xml(pt)}</loc>${mod}${alt}</url>`];
+    return [en, pt].map((url) => `  <url><loc>${xml(url)}</loc><lastmod>${lastmod(url)}</lastmod>${alt}</url>`);
   };
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">',
-    ...pair(site + homePath(), site + homePath('pt-BR')),
-    // The index pages (Findability 4), dated by their newest guide review.
-    ...['guides', 'titles', 'characters'].flatMap((seg) => pair(site + indexPath(seg), site + indexPath(seg, 'pt-BR'), seg === 'guides' ? newest : undefined)),
-    ...keys.flatMap(({ kind, id }) => pair(site + thingPath(kind, id), site + thingPath(kind, id, 'pt-BR'), kind === 'guide' ? reviewed.get(id) : undefined)),
+    ...sitemapPairs(site, pages).flatMap(pair),
     '</urlset>',
     '',
   ].join('\n');

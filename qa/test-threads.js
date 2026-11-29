@@ -167,7 +167,7 @@ const lit = (prime, ch) => {
   // first sight").
   await go('?sort=phase');
   {
-    const chs = await page.$$eval('path[data-a="no-way-home"][data-b="friendly-spidey"]', ps => ps.map(p => p.getAttribute('data-ch')));
+    const chs = await page.$$eval('path[data-ch][data-a="no-way-home"][data-b="friendly-spidey"]', ps => ps.map(p => p.getAttribute('data-ch')));
     out.nwhLine = chs;
     if (chs.join() !== 'peter') errors.push('No Way Home → Friendly Spider-Man labelled ' + JSON.stringify(chs) + ', expected Holland\'s Peter');
     await go('?title=no-way-home');

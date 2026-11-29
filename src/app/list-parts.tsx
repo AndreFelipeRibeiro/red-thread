@@ -240,7 +240,9 @@ export function CharMark({ mark, title, card = false, size = 20, className }: { 
         return (
           <span key={c} className={cn('char-mark-face flex flex-none items-center justify-center overflow-hidden rounded-full text-card-micro font-bold text-(--on-image-base) ring-[1.5px] ring-(--background) in-[.card]:ring-(--card) in-[.m-lrow]:ring-(--card) [&_img]:block [&_img]:size-full [&_img]:object-cover', i > 0 && '-ml-[5px]')}
             style={{ width: size, height: size, zIndex: 3 - i, background: `linear-gradient(135deg, ${ch.color}, ${ch.color}88)` }}>
-            <window.Portrait url={window.castPortrait ? window.castPortrait(title, c) : null} alt="" initials={ch.initials}/>
+            {/* A card's faces are 14-15px: two initials ("WM") run past the
+                circle there, so a face that small keeps the first. */}
+            <window.Portrait url={window.castPortrait ? window.castPortrait(title, c) : null} alt="" initials={size < 16 ? ch.initials.slice(0, 1) : ch.initials}/>
           </span>
         );
       })}

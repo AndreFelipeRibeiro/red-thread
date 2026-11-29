@@ -622,3 +622,34 @@ Characters: 89 → 102.
   non-speaking zombies in Marvel Zombies, which already lists non-speaking
   Groot and Hope.
 - What If…? season 2 has none of them.
+
+## Cast additions — 2026-11-28
+
+Andre, 2026-11-28 ("Why Thanos, The Watcher, etc. aren't in the data? Let's
+add them all"), after drafting each title's main characters for the canvas
+labels (Notion "Connections: fewer labels") showed titles whose lead or
+narrator had no character. The cast lists hold each title's recurring and
+central characters; these were never added, there was no rule against them.
+The existing convention stays: a post-credits cameo does not count (Nick Fury
+is not in Iron Man's cast), so Thanos's teases in The Avengers and Age of
+Ultron are not added.
+
+Six permanent character ids, appended to the end of each cast so the order of
+the existing characters (and the labels that read it) is unchanged:
+
+| Id | Character | Performer | Titles | Source |
+|---|---|---|---|---|
+| `thanos` | Thanos | Josh Brolin | Guardians of the Galaxy, Avengers: Infinity War, Avengers: Endgame, What If…? | [TMDB 16851](https://www.themoviedb.org/person/16851-josh-brolin); What If…? season 1, episodes 2 and 9 ([GameRevolution](https://www.gamerevolution.com/news/690307-what-if-episode-2-thanos-josh-brolin-voice-actor)) |
+| `watcher` | The Watcher (pt-BR "O Vigia", as the app's own What If…? descriptions) | Jeffrey Wright | What If…? seasons 1–3 | [TMDB 2954](https://www.themoviedb.org/person/2954-jeffrey-wright) |
+| `kate` | Kate Bishop | Hailee Steinfeld | Hawkeye, Marvel Zombies | [TMDB 130640](https://www.themoviedb.org/person/130640-hailee-steinfeld); Marvel Zombies voice cast ([SuperHeroHype](https://www.superherohype.com/guides/628724-marvel-zombies-cast-recast-characters-actors)) |
+| `jennifer` | Jennifer Walters | Tatiana Maslany | She-Hulk: Attorney at Law | [TMDB 61134](https://www.themoviedb.org/person/61134-tatiana-maslany) |
+| `noni` | Noni | Winnie Harlow | Eyes of Wakanda | [Disney+](https://www.disneyplus.com/explore/articles/eyes-of-wakanda-plot-cast); [TMDB 2476360](https://www.themoviedb.org/person/2476360-winnie-harlow) |
+| `lion` | The Lion | Cress Williams | Eyes of Wakanda | [Disney+](https://www.disneyplus.com/explore/articles/eyes-of-wakanda-plot-cast); [TMDB 157847](https://www.themoviedb.org/person/157847-cress-williams) |
+
+Eyes of Wakanda had no cast at all; its two leads are new to the MCU, so it
+still connects to no other title. Iron Fist also appears in it but his voice
+credit was not confirmed, so he is not added. Portraits are each person's
+current TMDB profile image (`src/data/media-data.ts`), checked to load at w92
+and w185 on image.tmdb.org, which the link previews require. Portuguese
+addresses come from `tools/pt-slugs.mjs` (`o-vigia`, `kate-bishop`, …; the
+existing slugs are unchanged). 64 stable title ids, 106 characters (100 before).

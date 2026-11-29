@@ -58,10 +58,17 @@ order:
 6. **Recap** in chat (the `log-session` skill).
 
 After a merge to `main`, once production's smoke test is clean, tell the
-search engines: `node tools/indexnow.js` (Notion "Findability 14"; it checks
-that redthread.tv serves the key first, and submits every address in the
-live sitemap to IndexNow, which Bing and others read). Never for staging.
-Say in the recap that it was accepted, or why it wasn't.
+search engines: `node tools/indexnow.js` (Notion "Findability 14" and
+"Findability 17"; it checks that redthread.tv serves the key and the commit
+`main` points at, then submits to IndexNow, which Bing and others read, only
+the pages this deploy added, changed or removed, from production's
+`/page-dates.json`). Run it before anything else is pushed to `main` (a
+CHANGELOG merge included): each deploy's list covers only the deploy before
+it, so a later push would hide this one's changes. If that happens, or a run
+was skipped, `node tools/indexnow.js --all` sends every address once. "Nothing
+changed, nothing sent" is a normal result for a batch that changes no page.
+Never for staging. Say in the recap what was sent and that it was accepted,
+or why it wasn't.
 
 A merge of an already-shipped batch to production repeats steps 2 and 3
 (CHANGELOG: "merged to main"), checks that 4 and 5 were done, and does them

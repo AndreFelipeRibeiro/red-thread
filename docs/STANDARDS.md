@@ -259,6 +259,23 @@ once (`/mcp`, then figma, then Authenticate). Codex adds it with
     (the MCP's `create_new_file` with project `683084303` and plan
     `team::1006581453897187942`, the AFR team's Pro plan), not in drafts. The MCP can't move a file: ask
     Andre to move strays.
+  - **Work pages are numbered, newest on top** (Andre, 2026-11-28), in
+    every Red Thread Figma file: Explorations, Social, promo and any file
+    made later. A page that holds a piece of work (a ticket's
+    explorations, a round, a draft, a campaign) is named `NN · <name>`
+    (`07 · Fewer labels`), numbered in the order the pages were made, two
+    digits, and a new one takes the next number and goes to the top of the
+    page list. Archived pages stay below the `--- Archive ---` divider,
+    newest first, with their `Archive · …` names. The library's own
+    structure keeps its order and its names: the Design System's
+    Foundations and component pages, App Screens' Desktop and Phone, and
+    each file's Changelog. A file that groups its pages into sections
+    under divider or header pages (Promo Videos: the animation tests, then
+    the storyboards) keeps its sections, and the newest page is on top
+    within each section (Andre, 2026-11-28: "Keep its sections"); a piece
+    of work spread over several pages (a storyboard's 16:9 and 9:16) shares
+    one number. Inside a page, rounds follow the same rule: the newest
+    round's section on top, 1500 px above the one before.
 - Work from links, not descriptions: a design ticket's **Figma** field links
   the frame(s). Read the frame with the MCP (design context, variables, a
   screenshot) before coding, and compare the result against the frame in a
