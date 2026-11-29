@@ -338,7 +338,7 @@ const keepFocusOnStep = () => {
   drawerStepTimer = setTimeout(() => { drawerStepFocus = false; }, 1000);
 };
 
-function CastDrawer({ title: current, back = null, ex = null, onClose, onCharacterClick, hoveredCharacter, onCharacterHover, activeChar, activeChars, search, onShowInExplore }) {
+function CastDrawer({ title: current, back = null, ex = null, onClose, onCharacterClick, hoveredCharacter, onCharacterHover, activeChar, activeChars, search, onShowInExplore, peer = null }) {
   // Slide in and out: mount closed and open on the next frame, and keep showing
   // the last title while it slides away. Switching titles swaps the content.
   const [title, setTitle] = useState(current);
@@ -400,7 +400,7 @@ function CastDrawer({ title: current, back = null, ex = null, onClose, onCharact
         onThread={current && ex ? ex.onThread : null}
         // From My list and Guides: the title on the Explore canvas.
         onExplore={onShowInExplore ? () => onShowInExplore(title.id) : null}
-        cast={<window.DrawerCast title={title} activeChar={activeChar} activeChars={activeChars} search={search}
+        cast={<window.DrawerCast title={title} activeChar={activeChar} activeChars={activeChars} search={search} peer={peer}
           onCharacterClick={onCharacterClick} onCharacterHover={onCharacterHover}/>}/>
       )}
     </window.DrawerFrame>
@@ -4825,6 +4825,8 @@ function App() {
         onCharacterClick={exploreProps.onTrail}
         ex={exploreProps}
         hoveredCharacter={hoveredCharacter}
+        // The card hovered on the canvas, so the cast lights who it shares.
+        peer={section === 'explore' && !isTouch && !hoveredCharacter ? hoveredTitle : null}
         onCharacterHover={setHoveredCharacter}
         activeChar={activeChar}
         activeChars={activeChars}
