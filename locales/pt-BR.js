@@ -873,6 +873,7 @@ window.MCU_LOCALES['pt-BR'] = {
     'white-vision': 'Visão Branco',
     'valkyrie': 'Valquíria',
     'nebula': 'Nebulosa',
+    'watcher': 'O Vigia',
     'silver-surfer': 'Shalla-Bal / Surfista Prateada',
   },
 
