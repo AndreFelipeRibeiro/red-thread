@@ -88,6 +88,19 @@ const read = () => {
   // "+K more threads" (Andre, 2026-11-28).
   const hulk = out.hulk = await hoverCard('incredible-hulk');
   if (!hulk.texts.includes('Bruce Banner') || hulk.texts.some(t => /thread/.test(t)) || hulk.overlaps) errors.push('hovering The Incredible Hulk: its long line to The Avengers should read "Bruce Banner", with no "more threads" and no overlap: ' + JSON.stringify(hulk.texts));
+  // Hover lights only the lines that can be followed on screen: every lit line
+  // ends at a card on screen (or within 40px of it), and a line to a card far
+  // off screen stays out (Notion "Connections: hover lights only the lines you
+  // can follow on screen", Andre, 2026-11-29). The First Avenger, at the
+  // default view, has lines to titles in later rows below the fold.
+  await hoverCard('cap-first-avenger');
+  const far = out.farLines = await page.evaluate(() => {
+    const id = 'cap-first-avenger';
+    const near = (o) => { const r = document.querySelector('.card[data-id="' + o + '"]').getBoundingClientRect(); return r.right > -40 && r.left < innerWidth + 40 && r.bottom > -40 && r.top < innerHeight + 40; };
+    const ls = [...document.querySelectorAll('.connection-layer path[data-ch]')].filter(p => p.dataset.a === id || p.dataset.b === id).map(p => ({ o: p.dataset.a === id ? p.dataset.b : p.dataset.a, lit: p.dataset.em === '1' }));
+    return { lines: ls.length, lit: ls.filter(l => l.lit).length, litFar: ls.filter(l => l.lit && !near(l.o)).map(l => l.o), unlitNear: ls.filter(l => !l.lit && near(l.o)).map(l => l.o) };
+  });
+  if (!far.lit || far.litFar.length || far.unlitNear.length || far.lit === far.lines) errors.push('hovering The First Avenger: lines should light only to cards on screen, and at least one far line should stay out: ' + JSON.stringify(far));
   // The pointer in the gap between two lines of a bundle finds the bundle.
   await page.mouse.move(700, 30); await page.waitForTimeout(300);
   const gap = await page.evaluate(() => { const ps = [...document.querySelectorAll('.connection-layer path[data-a="iron-man"][data-b="iron-man-2"][data-ch]')]; if (ps.length < 2) return null;

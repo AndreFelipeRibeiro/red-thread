@@ -529,7 +529,7 @@ const glideEase = (() => {
 const lerpGeom = (f, g, e) => ({ x1: f.x1 + (g.x1 - f.x1) * e, y1: f.y1 + (g.y1 - f.y1) * e, cx: f.cx + (g.cx - f.cx) * e, cy: f.cy + (g.cy - f.cy) * e, x2: f.x2 + (g.x2 - f.x2) * e, y2: f.y2 + (g.y2 - f.y2) * e });
 const geomPath = (c) => `M ${c.x1} ${c.y1} Q ${c.cx} ${c.cy} ${c.x2} ${c.y2}`;
 
-function FloatingConnections({ visibleTitles, positions, hoveredTitle, activeChar, activeChars, litIds, onHoverConnection, hoveredConnection, selectedId, focusId, pair, onPickConnection, shownIds, route, drawChar, spokes = null, dragId = null, glide = true }) {
+function FloatingConnections({ visibleTitles, positions, hoveredTitle, activeChar, activeChars, litIds, onHoverConnection, hoveredConnection, selectedId, focusId, pair, onPickConnection, shownIds, route, drawChar, spokes = null, dragId = null, glide = true, followBox = null }) {
   // The lines glide with the cards (Andre, 2026-11-28, opening the pair view:
   // "can we more seamless animate the transition between these 2 states,
   // including the lines"). When the cards move (the pair view, a selected
@@ -787,7 +787,17 @@ function FloatingConnections({ visibleTitles, positions, hoveredTitle, activeCha
     if (!p1 || !p2) return null;
     const isHovered = hoveredConnection && hoveredConnection.a === conn.a && hoveredConnection.b === conn.b;
     const isPair = pair && pair.a === conn.a && pair.b === conn.b;
-    const involvesFocus = focusId && (focusId === conn.a || focusId === conn.b);
+    // A hovered title lights only the lines that can be followed: those whose
+    // other card is on screen or just past its edge (followBox). A line to a
+    // title far off screen ran out of view and named nothing there; Endgame
+    // lit 75, most of them leading off the edge (Notion "Connections: hover
+    // lights only the lines you can follow on screen", Andre, 2026-11-29).
+    // Selection, Follow the thread, the pair view and guides keep every line.
+    const far = followBox && focusId && (focusId === conn.a || focusId === conn.b) && (() => {
+      const o = positions[focusId === conn.a ? conn.b : conn.a];
+      return o.x + CARD_W < followBox.x0 || o.x > followBox.x1 || o.y + CARD_H < followBox.y0 || o.y > followBox.y1;
+    })();
+    const involvesFocus = focusId && (focusId === conn.a || focusId === conn.b) && !far;
     const anyFocus = focusId || hoveredConnection || activeChar || pair;
     // The ring's spokes: one line per title, in its first shared character's
     // color (a bundle of one line per character tangled at The Avengers' 30);
@@ -4536,6 +4546,13 @@ function App() {
           shownIds={shownIds}
           spokes={ringIds && !threadLine && focusId ? { focus: focusId, inner: new Set((ringOrder || []).slice(0, RING_CAPS[0])) } : null}
           route={guide ? { ids: guideStepTitles.map(t => t.id), target: guide.target } : null}
+          // The part of the canvas on screen, plus a margin of 40px on screen,
+          // while a title is only hovered: its lines to cards beyond it stay
+          // out (FloatingConnections, "far").
+          followBox={hoveredTitle && !selectedId && !pair && !guide && !activeChar && viewportRef.current ? (() => {
+            const vp = viewportRef.current, m = 40;
+            return { x0: (-m - view.x) / view.scale, y0: (-m - view.y) / view.scale, x1: (vp.clientWidth + m - view.x) / view.scale, y1: (vp.clientHeight + m - view.y) / view.scale };
+          })() : null}
         />
         {filtered.map(t => {
           const charHL = highlightedIds ? highlightedIds.has(t.id) : false;
