@@ -488,6 +488,10 @@ const LINE_W = 2.25;
 // 9 at the middle of a same-row arc, 7 elsewhere), so the pointer anywhere
 // across a bundle finds it (Andre, 2026-11-28).
 const HIT_W = 12;
+// A line lights only once the pointer over it slows below LINE_FAST (px per
+// ms, 500 px a second; a pointer aimed at a line slows well under that) or
+// stops on it for LINE_REST ms; then App's LINE_IN delay runs as before.
+const LINE_FAST = 0.5, LINE_REST = 60;
 
 // Control point of a connection's curve. Titles on the same row (neighbours
 // on a timeline or grid) would be joined by a line hidden behind the cards,
@@ -610,6 +614,23 @@ function FloatingConnections({ visibleTitles, positions, hoveredTitle, activeCha
   const sentHover = useRef(null);
   // Cleared elsewhere (the pair view opened, the layout changed): forget it.
   if (!hoveredConnection) sentHover.current = null;
+  // How fast the pointer moves (px per ms, smoothed), read in the capture
+  // phase so a line's own handler sees the move that reached it. A line
+  // lights only once the pointer slows down over it: lines run into the
+  // cards, so a pointer heading for a card travels along them for longer
+  // than LINE_IN and lit a bundle it was only passing (Notion "Connections:
+  // line hover waits while the pointer is moving fast", Andre, 2026-11-29).
+  const motion = useRef({ x: 0, y: 0, t: 0, v: 0 });
+  const restTimer = useRef(0);
+  useEffect(() => {
+    const on = (e) => {
+      const M = motion.current, now = e.timeStamp, dt = now - M.t;
+      M.v = dt > 0 && dt < 120 ? M.v * 0.4 + 0.6 * Math.hypot(e.clientX - M.x, e.clientY - M.y) / dt : 0;
+      M.x = e.clientX; M.y = e.clientY; M.t = now;
+    };
+    window.addEventListener('pointermove', on, { capture: true, passive: true });
+    return () => { window.removeEventListener('pointermove', on, { capture: true }); clearTimeout(restTimer.current); };
+  }, []);
   // An open guide: one route through its stops in guide order, dashed on to
   // the destination. It used to be drawn in place of the character threads;
   // since the guide line puts the stops in one row, the threads among them
@@ -753,6 +774,14 @@ function FloatingConnections({ visibleTitles, positions, hoveredTitle, activeCha
   // groups of connections cross near each other").
   const hoverNearest = (e, conn) => {
     const x = e.clientX, y = e.clientY;
+    clearTimeout(restTimer.current);
+    // Moving fast: no line yet, and one about to light lets go. Look again
+    // when the pointer slows (its next move) or stops here (LINE_REST).
+    if (motion.current.v > LINE_FAST) {
+      if (sentHover.current) { sentHover.current = null; onHoverConnection(null); }
+      restTimer.current = setTimeout(() => { motion.current.v = 0; hoverNearest({ clientX: x, clientY: y }, conn); }, LINE_REST);
+      return;
+    }
     let best = conn;
     const under = document.elementsFromPoint(x, y).filter(el => el.getAttribute && el.getAttribute('data-hit'));
     if (under.length > 1) {
@@ -779,6 +808,7 @@ function FloatingConnections({ visibleTitles, positions, hoveredTitle, activeCha
   const leaveLine = (e) => {
     const to = e.relatedTarget;
     if (to && to.getAttribute && to.getAttribute('data-hit')) return;
+    clearTimeout(restTimer.current);
     sentHover.current = null;
     onHoverConnection(null);
   };

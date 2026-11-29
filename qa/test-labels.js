@@ -18,6 +18,9 @@
 //     Avengers: Bruce Banner); no "+K more threads" anywhere. The pair view
 //     names its lines. The pointer in the gap between two lines of a bundle
 //     finds the bundle (Andre, 2026-11-28).
+//   - Hovering a card lights only its lines to cards on screen, and a fast
+//     pass along a line lights nothing until the pointer stops (Andre,
+//     2026-11-29).
 //   - A guide opened from a title's details names its current stop's lines.
 //   - No Char mark line carries a phase dot.
 //   - Portuguese: the same counts read "+4 outros".
@@ -101,6 +104,34 @@ const read = () => {
     return { lines: ls.length, lit: ls.filter(l => l.lit).length, litFar: ls.filter(l => l.lit && !near(l.o)).map(l => l.o), unlitNear: ls.filter(l => !l.lit && near(l.o)).map(l => l.o) };
   });
   if (!far.lit || far.litFar.length || far.unlitNear.length || far.lit === far.lines) errors.push('hovering The First Avenger: lines should light only to cards on screen, and at least one far line should stay out: ' + JSON.stringify(far));
+  // A pointer moving fast along a line doesn't light it; stopping on it does
+  // (Notion "Connections: line hover waits while the pointer is moving fast",
+  // Andre, 2026-11-29). Playwright's own moves are too slow to be fast, so the
+  // sweep sends the pointer events itself, 8ms apart, along the Hulk →
+  // Avengers line where it shows between the cards.
+  await page.mouse.move(700, 30); await page.waitForTimeout(500);
+  const sweep = out.fastSweep = await page.evaluate(async () => {
+    const q = [...document.querySelectorAll('.connection-layer path[data-ch]')].find(p => [p.dataset.a, p.dataset.b].includes('incredible-hulk') && [p.dataset.a, p.dataset.b].includes('avengers'));
+    if (!q) return null;
+    const L = q.getTotalLength(), m = q.getScreenCTM(), pts = [];
+    for (let k = 0; k <= 200; k += 2) { const r = q.getPointAtLength(L * k / 200), p = { x: r.x * m.a + r.y * m.c + m.e, y: r.x * m.b + r.y * m.d + m.f }, top = document.elementFromPoint(p.x, p.y); if (top && top.getAttribute('data-hit')) pts.push(p); }
+    const tip = () => !!document.querySelector('.line-tooltip .tt-titles');
+    let prev = document.body, litWhileFast = 0; const t0 = performance.now();
+    for (const p of pts) {
+      const t = document.elementFromPoint(p.x, p.y) || document.body, o = { clientX: p.x, clientY: p.y, bubbles: true };
+      t.dispatchEvent(new PointerEvent('pointermove', o));
+      if (t !== prev) { prev.dispatchEvent(new MouseEvent('mouseout', { ...o, relatedTarget: t })); t.dispatchEvent(new MouseEvent('mouseover', { ...o, relatedTarget: prev })); prev = t; }
+      t.dispatchEvent(new MouseEvent('mousemove', o));
+      await new Promise(r => setTimeout(r, 8));
+      if (tip()) litWhileFast++;
+    }
+    const ms = Math.round(performance.now() - t0);
+    await new Promise(r => setTimeout(r, 450));
+    const litAfterRest = tip();
+    prev.dispatchEvent(new MouseEvent('mouseout', { clientX: 700, clientY: 30, bubbles: true, relatedTarget: document.body }));
+    return { samples: pts.length, ms, litWhileFast, litAfterRest };
+  });
+  if (!sweep || sweep.samples < 20 || sweep.litWhileFast || !sweep.litAfterRest) errors.push('a fast pass along the Hulk → Avengers line should light nothing, and stopping on it should light it: ' + JSON.stringify(sweep));
   // The pointer in the gap between two lines of a bundle finds the bundle.
   await page.mouse.move(700, 30); await page.waitForTimeout(300);
   const gap = await page.evaluate(() => { const ps = [...document.querySelectorAll('.connection-layer path[data-a="iron-man"][data-b="iron-man-2"][data-ch]')]; if (ps.length < 2) return null;
