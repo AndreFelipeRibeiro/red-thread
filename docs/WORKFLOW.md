@@ -117,6 +117,21 @@ line links the variants.
 link). Claude Design links, other options and earlier rounds go in the
 Trail, never in that field.
 
+**Drafts on a ticket's page: the latest on top, earlier ones collapsed**
+(Andre, 2026-11-29). When a page holds more than one version of the same
+draft (posts, a pitch, a listing, copy), it has to show at a glance which
+one was used:
+
+- The latest version keeps a plain heading that says what it is: posted,
+  submitted, live, or still a draft (`## Launch-day social posts (v3,
+  posted 2026-11-28)`).
+- Every earlier version goes into one collapsed toggle heading right below
+  it, `Earlier drafts` (a `<toggle heading="h2">` through the Notion API),
+  newest first. Each is a `### vN (date, …, replaced by vM)` heading, with
+  its own subheadings one level down. Nothing is deleted.
+- Whoever writes a new version moves the previous one into the toggle in
+  the same edit.
+
 ## Tracks
 
 Every ticket has a **Track**. Design-only, Notion-only, build and marketing
