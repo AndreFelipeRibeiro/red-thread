@@ -10,6 +10,8 @@
 // and every one of those pages its structured data (JSON-LD; Findability 5)
 //   dist/robots.txt, dist/sitemap.xml   (Findability 1) every page listed
 //   dist/llms.txt, dist/llms-full.txt   (Findability 7) the same, for assistants
+//   dist/page-dates.json   (Findability 17) when each page last changed, for
+//                          the sitemap's lastmod and tools/indexnow.js
 // and middleware.ts serves the .html at /titles/<id>, /characters/<id> and
 // /guides/<id> (Notion "Findability 3"), redirecting the old ?title= links.
 // Images are static files: the CDN caches them and they cost nothing per
@@ -28,6 +30,7 @@
 // Called from vite.config.js after the bundle is written. Not in tools/,
 // because .vercelignore keeps tools/ out of Vercel's build.
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import vm from 'node:vm';
 import { createRequire } from 'node:module';
@@ -42,7 +45,8 @@ import { applyPreviewTags, insertPageText, insertInHead, setHtmlLang, setOgLocal
 import { structuredData, jsonLdScript } from '../src/share-card/structured-data.ts';
 import { pageTexts, INDEXES } from '../src/share-card/page-text.ts';
 import { thingPath, indexPath, homePath, ptSlug } from '../src/share-card/addresses.ts';
-import { robotsTxt, sitemapXml, llmsTxt, llmsFullTxt } from '../src/share-card/site-files.ts';
+import { robotsTxt, sitemapXml, sitemapPairs, llmsTxt, llmsFullTxt } from '../src/share-card/site-files.ts';
+import { datePages, readPageDates, pageFingerprint } from '../src/share-card/page-dates.ts';
 
 /** Production, under the public name (src/app/share.tsx's PUBLIC_URL). */
 export const SITE = 'https://redthread.tv';
@@ -129,8 +133,32 @@ async function fetchImages(urls, cacheDir) {
   return out;
 }
 
+/** Production's /page-dates.json (Findability 17; src/share-card/page-dates.ts),
+ *  the list this build dates its pages against. PAGE_DATES_LIVE names another
+ *  address or a local file, or "none" to compare with nothing. Never fails the
+ *  build: with no list, every page counts as new. */
+async function readLivePageDates() {
+  const from = process.env.PAGE_DATES_LIVE || `${SITE}/page-dates.json`;
+  if (from === 'none') return { live: null, note: 'compared with nothing (PAGE_DATES_LIVE=none)' };
+  try {
+    let json = null;
+    if (/^https?:\/\//.test(from)) {
+      const res = await fetch(from, { signal: AbortSignal.timeout(8000) });
+      if (res.ok) json = await res.json();
+      else if (res.status !== 404) throw new Error('HTTP ' + res.status);
+    } else {
+      json = JSON.parse(readFileSync(from, 'utf8'));
+    }
+    const live = json && readPageDates(json);
+    return { live, note: live ? 'compared with ' + from : from + ' has no list yet, so every page is new' };
+  } catch (e) {
+    return { live: null, note: `${from} could not be read (${e.message}), so every page is new` };
+  }
+}
+
 export async function buildPreviews({ root, outDir }) {
   const started = Date.now();
+  const livePageDates = readLivePageDates();
   const colors = previewColors(readLightTokens(readFileSync(join(root, 'src/index.css'), 'utf8')));
   const brand = {
     mark: paintSVG(readFileSync(join(root, 'src/assets/logo-mark.svg'), 'utf8'), colors.logo),
@@ -151,6 +179,9 @@ export async function buildPreviews({ root, outDir }) {
     ...catalog.titles.map((t) => posterURL(t.id)),
     ...Object.keys(catalog.characters).filter((id) => media.actors[id]).map(portraitURL),
   ], join(root, 'node_modules', '.cache', 'og-images'));
+  // Settled before the drawing below, which holds the event loop for half a
+  // minute and would otherwise time the request out.
+  const { live, note } = await livePageDates;
   const images = {
     poster: (id) => ({ src: fetched.get(posterURL(id)), color: media.poster_color[id] || colors.card }),
     portrait: (id) => fetched.get(portraitURL(id)),
@@ -172,12 +203,17 @@ export async function buildPreviews({ root, outDir }) {
   const ptEntries = previewEntries(catalog, pt, colors, SITE.replace(/^https:\/\//, ''), images, 'pt-BR');
   const ptTexts = pageTexts(catalog, pt, 'pt-BR');
   const ptData = structuredData(SITE, catalog, pt, 'pt-BR');
+  /** Each page's fingerprint, by its address (Findability 17). */
+  const hashes = new Map();
   /** A page's readable text, its JSON-LD and its hreflang pair (both
    *  languages' absolute addresses), keyed like the texts. */
   const finish = (html, key, pair, lang = 'en') => {
     const t = (lang === 'pt-BR' ? ptTexts : texts).get(key), d = (lang === 'pt-BR' ? ptData : data).get(key);
     if (!t || !d) throw new Error('link previews: no page text or structured data for ' + lang + ' ' + key);
-    return insertInHead(insertPageText(html, t), jsonLdScript(d) + hreflangLinks(pair[0], pair[1]));
+    const ld = jsonLdScript(d);
+    hashes.set(lang === 'pt-BR' ? pair[1] : pair[0],
+      createHash('sha256').update(pageFingerprint(html, t, ld, pair)).digest('hex').slice(0, 16));
+    return insertInHead(insertPageText(html, t), ld + hreflangLinks(pair[0], pair[1]));
   };
   /** Both addresses of a page, English first. */
   const pairFor = (kind, id) => [SITE + thingPath(kind, id), SITE + thingPath(kind, id, 'pt-BR')];
@@ -244,10 +280,20 @@ export async function buildPreviews({ root, outDir }) {
   }), 'home', homePair, 'pt-BR'));
   writeFileSync(join(outDir, 'index.html'), finish(index, 'home', homePair));
   // robots.txt and the sitemap of the pages just written (Notion
-  // "Findability 1"; src/share-card/site-files.ts).
+  // "Findability 1"; src/share-card/site-files.ts), each entry dated by when
+  // its page last changed (Findability 17): unchanged pages keep production's
+  // date, new and changed ones get today's, and page-dates.json says which.
   const pages = entries.filter((e) => e.kind !== 'default').map((e) => e.kind + '/' + e.id);
+  const ordered = new Map(sitemapPairs(SITE, pages).flat().map((url) => {
+    if (!hashes.has(url)) throw new Error('page dates: the sitemap lists ' + url + ', which the build did not write');
+    return [url, hashes.get(url)];
+  }));
+  const built = new Date().toISOString();
+  const dated = datePages(ordered, live, built.slice(0, 10), { built, commit: process.env.VERCEL_GIT_COMMIT_SHA || null });
+  writeFileSync(join(outDir, 'page-dates.json'), JSON.stringify(dated, null, 1) + '\n');
+  console.log(`page dates: ${note}; ${dated.changed.length} new or changed, ${dated.removed.length} removed, of ${ordered.size}`);
   writeFileSync(join(outDir, 'robots.txt'), robotsTxt(SITE));
-  writeFileSync(join(outDir, 'sitemap.xml'), sitemapXml(SITE, catalog, pages));
+  writeFileSync(join(outDir, 'sitemap.xml'), sitemapXml(SITE, pages, (url) => dated.pages[url].date));
   // And the summary for AI assistants (Findability 7).
   writeFileSync(join(outDir, 'llms.txt'), llmsTxt(SITE, catalog, en, pages));
   writeFileSync(join(outDir, 'llms-full.txt'), llmsFullTxt(SITE, catalog, en, pages));

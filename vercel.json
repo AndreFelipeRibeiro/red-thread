@@ -8,6 +8,10 @@
       "source": "/:path*",
       "missing": [{ "type": "host", "value": "redthread\\.tv" }],
       "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
+    },
+    {
+      "source": "/page-dates.json",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
     }
   ],
   "redirects": [

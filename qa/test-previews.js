@@ -25,8 +25,14 @@
 //   - robots.txt and sitemap.xml (Notion "Findability 1"): robots allows
 //     everyone, names the AI crawlers and points at the sitemap; the sitemap
 //     lists the home page and every page's address exactly once (no ?guide=
-//     link, no draft), guides with their reviewed date. Off redthread.tv
-//     every answer says noindex (vercel.json and the middleware).
+//     link, no draft). Off redthread.tv every answer says noindex
+//     (vercel.json and the middleware).
+//   - Findability 17: every sitemap entry's lastmod is its page's date in
+//     page-dates.json, which lists exactly the sitemap's addresses with a
+//     fingerprint each, and which pages are new, changed or removed;
+//     page-dates.ts keeps a date only for an unchanged fingerprint, and the
+//     fingerprint ignores the bundle's file names; tools/indexnow.js sends
+//     only those lists by default.
 //   - llms.txt and llms-full.txt (Notion "Findability 7"): a summary, every
 //     page linked at its own address, every guide's stops in order.
 //   - The app boots from a page at its address exactly as from index.html,
@@ -381,11 +387,50 @@ const tagErrors = (html, label, url) => {
     expect(locs.length === new Set(locs.map(l => l.loc)).size, 'sitemap.xml lists an address twice');
     expect(locs.length === smWant.length && smWant.every(u => locs.some(l => l.loc === u)), `sitemap.xml lists ${locs.length} addresses, expected ${smWant.length}`);
     expect(!locs.some(l => l.loc.includes('?')), 'sitemap.xml lists a query address');
-    for (const g of win.GUIDES) {
-      const l = locs.find(x => x.loc === `${PUBLIC}/guides/${g.id}`);
-      if (l && l.lastmod !== g.reviewed) errors.push(`sitemap.xml: guide ${g.id} lastmod ${l.lastmod}, not its reviewed ${g.reviewed}`);
+    // Findability 17: every entry is dated by page-dates.json, which lists
+    // exactly the sitemap's addresses, each with its fingerprint, and says
+    // which of them are new or changed since production's list.
+    const pdFile = path.join(SITE, 'page-dates.json');
+    const pd = fs.existsSync(pdFile) ? JSON.parse(fs.readFileSync(pdFile, 'utf8')) : null;
+    expect(pd && pd.pages && Array.isArray(pd.changed) && Array.isArray(pd.removed), 'the build wrote no page-dates.json with pages, changed and removed');
+    if (pd && pd.pages) {
+      const listed = Object.keys(pd.pages);
+      expect(listed.length === locs.length && locs.every(l => pd.pages[l.loc]), `page-dates.json lists ${listed.length} addresses, the sitemap ${locs.length}`);
+      expect(locs.every(l => /^\d{4}-\d{2}-\d{2}$/.test(l.lastmod || '') && pd.pages[l.loc] && pd.pages[l.loc].date === l.lastmod), 'sitemap.xml: an entry whose lastmod is missing or is not its page-dates.json date');
+      expect(listed.every(u => /^[0-9a-f]{16}$/.test(pd.pages[u].hash)), 'page-dates.json: a page without a 16-digit fingerprint');
+      expect(new Set(listed.map(u => pd.pages[u].hash)).size === listed.length, 'page-dates.json: two pages share a fingerprint');
+      expect((pd.changed || []).every(u => pd.pages[u]), 'page-dates.json: changed names an address the sitemap does not list');
+      expect((pd.removed || []).every(u => !pd.pages[u] && u.startsWith(PUBLIC + '/')), 'page-dates.json: removed names a listed or foreign address');
     }
-    out.sitemap = { addresses: locs.length, withLastmod: locs.filter(l => l.lastmod).length };
+    out.sitemap = { addresses: locs.length, withLastmod: locs.filter(l => l.lastmod).length, changed: pd && pd.changed.length, removed: pd && pd.removed.length, base: pd && pd.base };
+    // page-dates.ts itself: dates carry over only for an unchanged
+    // fingerprint, and the fingerprint ignores the bundle's file names.
+    {
+      const { code } = await transformWithOxc(fs.readFileSync(path.join(ROOT, 'src/share-card/page-dates.ts'), 'utf8'), 'page-dates.ts', { lang: 'ts' });
+      const tmpPD = path.join(require('os').tmpdir(), 'rt-page-dates-' + process.pid + '.mjs');
+      fs.writeFileSync(tmpPD, code);
+      const PD = await import(pathToFileURL(tmpPD).href);
+      fs.unlinkSync(tmpPD);
+      const meta = { built: '2026-12-02T10:00:00.000Z', commit: 'b'.repeat(40) };
+      const A = PUBLIC + '/guides/a', B = PUBLIC + '/guides/b', C = PUBLIC + '/guides/c', GONE = PUBLIC + '/guides/gone';
+      const first = PD.datePages(new Map([[A, '1'], [B, '2']]), null, '2026-12-01', meta);
+      expect(first.changed.join() === [A, B].join() && first.removed.length === 0 && first.base === null && first.pages[A].date === '2026-12-01', 'page-dates: with no live list, every page is new and dated today');
+      const live = PD.readPageDates({ ...first, commit: 'a'.repeat(40), pages: { ...first.pages, [GONE]: { hash: '9', date: '2026-11-20' } } });
+      const next = PD.datePages(new Map([[A, '1'], [B, '2b'], [C, '3']]), live, '2026-12-02', meta);
+      expect(next.pages[A].date === '2026-12-01' && !next.changed.includes(A), 'page-dates: an unchanged page lost its date or counted as changed');
+      expect(next.pages[B].date === '2026-12-02' && next.pages[C].date === '2026-12-02' && next.changed.join() === [B, C].join(), 'page-dates: a changed or new page is not dated today and listed as changed');
+      expect(next.removed.join() === GONE && next.base && next.base.commit === 'a'.repeat(40), 'page-dates: a page the build no longer writes is not listed as removed');
+      expect(PD.readPageDates({ pages: { [A]: { hash: 1 } } }) === null && PD.readPageDates('<html>') === null && PD.readPageDates(null) === null, 'page-dates: a malformed live list is taken as one');
+      const head = (title, js) => `<html lang="en"><head><title>${title}</title><meta name="description" content="d"><link rel="canonical" href="${A}"><script type="module" src="/assets/${js}.js"></script></head>`;
+      const fp = (h) => PD.pageFingerprint(h, '<article>t</article>', '<script type="application/ld+json">{}</script>', [A, A]);
+      expect(fp(head('X', 'index-aaa')) === fp(head('X', 'index-bbb')), 'page-dates: a new bundle file name changes every fingerprint');
+      expect(fp(head('X', 'index-aaa')) !== fp(head('Y', 'index-aaa')), 'page-dates: a new <title> does not change the fingerprint');
+    }
+    // tools/indexnow.js sends only what changed, by default (Findability 17).
+    {
+      const tool = fs.readFileSync(path.join(ROOT, 'tools', 'indexnow.js'), 'utf8');
+      expect(/page-dates\.json/.test(tool) && /list\.changed/.test(tool) && /list\.removed/.test(tool) && /--all/.test(tool), 'tools/indexnow.js does not read page-dates.json changed and removed by default');
+    }
     // llms.txt and llms-full.txt (Findability 7): the llmstxt.org shape, every
     // page at its own address, every guide's stops in order.
     const llms = fs.existsSync(path.join(SITE, 'llms.txt')) ? fs.readFileSync(path.join(SITE, 'llms.txt'), 'utf8') : '';

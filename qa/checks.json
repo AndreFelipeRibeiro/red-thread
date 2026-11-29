@@ -24,6 +24,8 @@
     "qa/serve-site.js": ["test-ptpages", "test-previews"],
     "src/share-card/page-text.ts": ["test-previews"],
     "src/share-card/structured-data.ts": ["test-previews"],
+    "src/share-card/page-dates.ts": ["test-previews"],
+    "tools/indexnow.js": ["test-previews"],
     "src/share-card/site-files.ts": ["test-previews"],
     "src/share-card/meta.ts": ["test-previews"],
     "src/supabase-client.ts": ["test-signin-lazy"],
