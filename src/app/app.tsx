@@ -2713,29 +2713,32 @@ function App() {
       return;
     }
     // The selected title and its first circle, not every circle: the outer
-    // ones run off the edges at a readable zoom (Andre, 2026-11-16).
-    const ids = [selectedId, ...(ringOrder || []).slice(0, RING_CAPS[0])];
-    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    // ones run off the edges at a readable zoom (Andre, 2026-11-16). The
+    // selected title is always the center: the zoom fits the farthest card
+    // of the first circle on either side of it. (Centering the circle's
+    // bounding box put a title with a lopsided circle off center: Ironheart,
+    // with one connected title, landed 204px left of the middle; Notion
+    // "Connections: a selected title lands off center".)
+    if (!p0) return;
+    const ids = (ringOrder || []).slice(0, RING_CAPS[0]);
+    const cx = p0.x + CARD_W / 2, cy = p0.y + CARD_H / 2;
+    let reachX = CARD_W / 2, reachY = CARD_H / 2;
     ids.forEach(id => {
       const p = positions[id];
       if (!p) return;
-      if (p.x < minX) minX = p.x;
-      if (p.y < minY) minY = p.y;
-      if (p.x + CARD_W > maxX) maxX = p.x + CARD_W;
-      if (p.y + CARD_H > maxY) maxY = p.y + CARD_H;
+      reachX = Math.max(reachX, Math.abs(p.x + CARD_W / 2 - cx) + CARD_W / 2);
+      reachY = Math.max(reachY, Math.abs(p.y + CARD_H / 2 - cy) + CARD_H / 2);
     });
-    if (!isFinite(minX)) return;
     const rect = viewportRef.current.getBoundingClientRect();
     const drawerOffset = drawerW();
     // An open guide's module floats over the top: fit the ring below it.
     const topIn = deskGuideRef.current ? 72 : 0;
     const availW = rect.width - drawerOffset - 80;
     const availH = rect.height - topIn - 80;
-    const w = maxX - minX, h = maxY - minY;
-    const scale = Math.max(0.45, Math.min(availW / w, availH / h, 0.85));
+    const scale = Math.max(0.45, Math.min(availW / (reachX * 2), availH / (reachY * 2), 0.85));
     setView({
-      x: (rect.width - drawerOffset) / 2 - (minX + w/2) * scale,
-      y: topIn + (rect.height - topIn) / 2 - (minY + h/2) * scale,
+      x: (rect.width - drawerOffset) / 2 - cx * scale,
+      y: topIn + (rect.height - topIn) / 2 - cy * scale,
       scale,
     });
   }, [selectedId, relatedIds, isTouch, guide, threadLine]);
