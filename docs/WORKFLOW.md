@@ -84,7 +84,7 @@ ticket's Idea line names a longer one ("Library states").
 | What | Where | Name |
 | --- | --- | --- |
 | Claude Design prototype | claude.ai | `<short name> · explore v1`, then `v2`… for each round |
-| Explorations page | Figma Explorations (HI-FI), one page per ticket | `<short name>` |
+| Explorations page | Figma Explorations (HI-FI), one page per ticket, the newest at the top of the page list | `NN · <short name>`: the next two-digit number (`07 · Fewer labels`; [STANDARDS.md](STANDARDS.md), "Figma") |
 | Exploration frames | On that page | `A · v1`, `B · v1`…; a new round of the same option is `A · v2` |
 | State frames | A ticket that draws several states, each with no alternatives | `<component> · <state> · v1` (`Guide card · not followed · v1`) |
 | The chosen frame | On that page | Its name gets ` · ✓ Selected` added (`B · v2 · ✓ Selected`) |
