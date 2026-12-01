@@ -1318,7 +1318,12 @@ function rewriteAddressLang() {
 }
 if (window.MCU_I18N && window.MCU_I18N.subscribe) window.MCU_I18N.subscribe(rewriteAddressLang);
 
-function writeURLState(params) {
+/** What counts as the visitor doing something, for the address (Findability 20). */
+const ADDRESS_THAW_EVENTS = ['pointerdown', 'touchstart', 'keydown'];
+
+// keepPath (Findability 20): while set, a write that would move the address
+// to another path is dropped, and one that keeps the path goes through.
+function writeURLState(params, keepPath = null) {
   try {
     const url = new URL(window.location.href);
     const q = stateParams(url.pathname, url.search);
@@ -1333,6 +1338,7 @@ function writeURLState(params) {
     const query = search.toString().replace(/%2C/gi, ',');
     const next = pathname + (query ? '?' + query : '') + url.hash;
     const now = window.location.pathname + window.location.search + window.location.hash;
+    if (keepPath && pathname !== keepPath) return;
     if (next !== now) window.history.replaceState(window.history.state, '', next);
   } catch (e) { /* an out-of-date address is not worth a crash */ }
 }
@@ -4561,10 +4567,18 @@ function App() {
   // details and the step lives in stepId.
   const urlChar = highlightedChar && !pinnedActor ? highlightedChar : null;
   const urlTitle = urlChar ? (stepId || drawerId) : drawerId;
+  // A phone opened at /titles (or /pt/titulos) keeps that address while it
+  // stays on the list it opened: there the list is the phone's default view,
+  // which the address otherwise leaves out, turning /titles into the home
+  // address as the app starts (Notion "Findability 20"; search engines crawl
+  // as a phone and read that as a redirect). Leaving the list or Home ends it.
+  const keepTitlesAddressRef = useRef(isTouch && urlAtLoad.view === 'list');
+  useEffect(() => { if (viewMode !== 'list') keepTitlesAddressRef.current = false; }, [viewMode]);
   const urlParams = () => {
     const p = {};
     const view = section === 'guides' && !guideId ? 'guides' : isTouch ? viewMode : desktopView;
     if (view !== (isTouch ? 'list' : 'spatial')) p.view = view;
+    else if (isTouch && view === 'list' && keepTitlesAddressRef.current && !urlTitle && !urlChar && !guideId) p.view = 'list';
     if (sort !== (isTouch || !window.MCU_REALITIES ? 'release' : 'chrono')) p.sort = sort;
     if (sortDir !== DEFAULT_SORT_DIR[sort]) p.order = sortDir;
     if (phaseFilter !== 'all') p.phase = phaseFilter;
@@ -4621,6 +4635,7 @@ function App() {
   const homePendingRef = useRef(false);
   const goHome = (opts) => {
     const fromHistory = !!(opts && opts.fromHistory);
+    keepTitlesAddressRef.current = false;
     if (!fromHistory) {
       homeSnapRef.current = { search, phaseFilter, typeFilter, budgetFilter, releaseFilter, realityFilter, collectionFilter, sort, sortDir };
       try { window.history.pushState({ mcuHome: 1 }, '', homePath(addressLang())); } catch (e) { /* the reset still happens */ }
@@ -4682,7 +4697,29 @@ function App() {
   useEffect(() => {
     if (urlAtLoad.title || urlAtLoad.char) applyURLSubject(urlAtLoad);
   }, []);
-  useEffect(() => { writeURLState(urlParams()); },
+  // A page opened at its own address (a guide, title or character, or an
+  // index page) keeps that path until the visitor does something (Notion
+  // "Findability 20"). Until then, every change is the app presenting that
+  // address: the title or character it names landing a render late, a guide
+  // opening its first stop, the phone's default list, an index page with no
+  // view of its own. Written back, each moved the address to another path for
+  // a moment or for good, and search engines, which run the app but never
+  // touch it, read that as the page redirecting. Writes that keep the path
+  // still go through, and the home page (with or without a query) is
+  // unaffected. The first press, tap or key (or Back and Forward, below) ends
+  // it; from then on the address follows what is on screen, as before.
+  const [pathAtLoad] = useState(() => {
+    const p = window.location.pathname.replace(/\/+$/, '') || '/';
+    return p === homePath('en') || p === homePath('pt-BR') ? null : p;
+  });
+  const addressFrozenRef = useRef(true);
+  useEffect(() => {
+    const off = () => { for (const t of ADDRESS_THAW_EVENTS) window.removeEventListener(t, thaw, true); };
+    const thaw = () => { addressFrozenRef.current = false; off(); };
+    for (const t of ADDRESS_THAW_EVENTS) window.addEventListener(t, thaw, true);
+    return off;
+  }, []);
+  useEffect(() => { writeURLState(urlParams(), addressFrozenRef.current ? pathAtLoad : null); },
     [isTouch, viewMode, desktopView, guidesPage, sort, sortDir, phaseFilter, typeFilter, budgetFilter, releaseFilter, realityFilter, urlTitle, urlChar, guideId, explore && explore.kind]);
   // The tab title follows the address (Notion "Findability 2"): the open
   // title, else the guide, else the pinned character, the same order the path
@@ -4710,6 +4747,7 @@ function App() {
   // way the address is then re-synced from the state it describes.
   useEffect(() => {
     const onPop = (e) => {
+      addressFrozenRef.current = false;
       const own = window.MCU_isOwnSheetPop && window.MCU_isOwnSheetPop();
       // Back to home's own history step (Forward onto it resets again), and
       // Back from it, which also restores the search, filters and sort.
