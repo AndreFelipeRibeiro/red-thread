@@ -118,14 +118,16 @@ const LINEFIT = () => {
     out[scheme + ' selected'] = { ...sel, restW, restScale, selScale };
     expect(!sel.acts && !sel.over.length && Math.abs(sel.ratio - 2 / 3) < 0.01 && Math.abs(sel.w / selScale - restW / restScale) < 2,
       `${scheme}: the selected card: ${JSON.stringify(out[scheme + ' selected'])}`);
-    // Its outline is its reality's color, ink on the Sacred Timeline, not the
-    // highlight's gray (Andre 2026-11-27: "App follows Figma, phase ring";
-    // phases lost their colors 2026-11-30, Notion "Neutral phases").
+    // Its outline is its own color, not the highlight's gray (Andre 2026-11-27:
+    // "App follows Figma, phase ring"). With the V6 switch off that's its
+    // phase's; behind the switch a selected title takes its lead's color, as
+    // its ring's lines do (Andre, 2026-11-30: "it should be yellow, or the
+    // lead actor's color"): Thor's yellow.
     const ring = out[scheme + ' selected ring'] = await page.evaluate(() => { const c = document.querySelector('.card[data-id="thor"]');
       const probe = document.createElement('div'); probe.style.color = getComputedStyle(c).getPropertyValue('--sel-color'); c.appendChild(probe);
-      const sel = getComputedStyle(probe).color; probe.style.color = 'var(--foreground)'; const ink = getComputedStyle(probe).color; probe.remove();
-      return { border: getComputedStyle(c).borderTopColor, sel, ink }; });
-    expect(ring.sel && ring.border === ring.sel && (!V6 || ring.sel === ring.ink), `${scheme}: the selected Sacred Timeline card's outline should be ink: ${JSON.stringify(ring)}`);
+      const sel = getComputedStyle(probe).color; probe.style.color = window.CHARACTERS.thor.color; const lead = getComputedStyle(probe).color; probe.remove();
+      return { border: getComputedStyle(c).borderTopColor, sel, lead }; });
+    expect(ring.sel && ring.border === ring.sel && (!V6 || ring.sel === ring.lead), `${scheme}: the selected card's outline should be its own color (behind the V6 switch, Thor's yellow): ${JSON.stringify(ring)}`);
     errors.push(...e);
     await ctx.close();
   }
