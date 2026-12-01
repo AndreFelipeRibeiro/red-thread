@@ -13,6 +13,97 @@ landed related files separately; each is listed rather than implying those were
 separate product releases. The merge checkpoint is included explicitly.
 
 
+## V5 Batch 36 — Connections: a capped ring (lines to the closest six, "+N more" shows the rest)
+
+Recorded: 2026-12-01 00:06 EST (-0500). Committed at 23:15 as [b5e28c3](https://github.com/AndreFelipeRibeiro/red-thread/commit/b5e28c3), pushed to `version/5.0` (V5 staging) at 23:45 on 2026-11-30 with the batch at [972aa0a](https://github.com/AndreFelipeRibeiro/red-thread/commit/972aa0a); `version/6.0` (V6 staging, switch on) created at the same commit. Full regression on the pushed tree (frozen copy, tree 868f42b): all 100 check runs clean, the V6 switch off plus the REALITIES=1 checks, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on the version-50 preview.
+
+- A selected title draws lines only to its closest six; "+N more" under the lead's name draws the rest ("+45 more" on What If…?), then reads "Show fewer". It resets with each new selection. A hovered outer card still draws its own line.
+- One commit with the other canvas tickets: they share FloatingConnections and the locales line by line.
+- Checked in `qa/test-labels.js` and `qa/test-explore.js`. Not checked: Safari.
+
+## V5 Batch 36 — Connections: zoom levels (the overview below 42%, names at rest above 100%)
+
+Recorded: 2026-12-01 00:06 EST (-0500). Committed at 23:15 as [b5e28c3](https://github.com/AndreFelipeRibeiro/red-thread/commit/b5e28c3), pushed to `version/5.0` (V5 staging) at 23:45 on 2026-11-30 with the batch at [972aa0a](https://github.com/AndreFelipeRibeiro/red-thread/commit/972aa0a); `version/6.0` (V6 staging, switch on) created at the same commit. Full regression on the pushed tree (frozen copy, tree 868f42b): all 100 check runs clean, the V6 switch off plus the REALITIES=1 checks, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on the version-50 preview.
+
+- Below 42% on desktop (Release and By Phase, nothing in focus) each card moves and shrinks into the overview: every title as a Mini card, one line per phase, centered and sized to the screen; the floor is 15%. A Mini card click lands on its row at 42%. Above 100% the lines are named at rest. Phones are unchanged.
+- Figma: "DS · 2026-11-29 · Phase cluster and Mini card", published; App Screens has the Connections overview at 15%.
+- Checked in `qa/test-zoomlevels.js`. Not checked: Safari, a real trackpad pinch.
+
+## V5 Batch 36 — Details panel: a layout and content pass, desktop and phone
+
+Recorded: 2026-12-01 00:06 EST (-0500). Committed at 23:15 as [b5e28c3](https://github.com/AndreFelipeRibeiro/red-thread/commit/b5e28c3), pushed to `version/5.0` (V5 staging) at 23:45 on 2026-11-30 with the batch at [972aa0a](https://github.com/AndreFelipeRibeiro/red-thread/commit/972aa0a); `version/6.0` (V6 staging, switch on) created at the same commit. Full regression on the pushed tree (frozen copy, tree 868f42b): all 100 check runs clean, the V6 switch off plus the REALITIES=1 checks, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on the version-50 preview.
+
+- The details hero reads eyebrow (no year), title, release, runtime, other cuts, then one story line, "Set in 2023 · What If…?", that says the reality once. Portuguese release days are short: "Lançado em 24 Set. 2025".
+- Figma: "DS · 2026-11-29 · Details pass", published; App Screens updated.
+- Checked in `qa/test-reality.js`, `test-details.js`, `test-release.js`, `test-ptpages.js`. Not checked: a real iPhone.
+
+## V5 Batch 36 — Findability 20: every page keeps its address while the app starts
+
+Recorded: 2026-12-01 00:06 EST (-0500). Committed at 23:15 as [0e3ae69](https://github.com/AndreFelipeRibeiro/red-thread/commit/0e3ae69), pushed to `version/5.0` (V5 staging) at 23:45 on 2026-11-30 with the batch at [972aa0a](https://github.com/AndreFelipeRibeiro/red-thread/commit/972aa0a); `version/6.0` (V6 staging, switch on) created at the same commit. Full regression on the pushed tree (frozen copy, tree 868f42b): all 100 check runs clean, the V6 switch off plus the REALITIES=1 checks, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on the version-50 preview.
+
+- A guide, title, character or index page, in either language, keeps its path until the visitor presses, taps or types; before, the app's first renders moved it (a phone at /titles became the home address), which Google reported as "Page with redirect".
+- Checked in `qa/test-previews.js`: 14 pages on a phone and a desktop, every pushState and replaceState recorded from the first script on. Google re-crawls on its own schedule.
+
+## V5 Batch 36 — Camera: the bird's-eye hold is 3 seconds
+
+Recorded: 2026-12-01 00:06 EST (-0500). Committed at 23:15 as [b5e28c3](https://github.com/AndreFelipeRibeiro/red-thread/commit/b5e28c3), pushed to `version/5.0` (V5 staging) at 23:45 on 2026-11-30 with the batch at [972aa0a](https://github.com/AndreFelipeRibeiro/red-thread/commit/972aa0a); `version/6.0` (V6 staging, switch on) created at the same commit. Full regression on the pushed tree (frozen copy, tree 868f42b): all 100 check runs clean, the V6 switch off plus the REALITIES=1 checks, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on the version-50 preview.
+
+- Every camera flight holds the bird's-eye view for 3 seconds instead of 1. Not behind the V6 switch, so it reaches V5.
+
+## V5 Batch 36 — Ticket drafts: earlier versions collapse under the latest
+
+Recorded: 2026-12-01 00:06 EST (-0500). Committed at 11:41 on 2026-11-29 as [39c6acd](https://github.com/AndreFelipeRibeiro/red-thread/commit/39c6acd), pushed to `version/5.0` (V5 staging) at 23:45 on 2026-11-30 with the batch at [972aa0a](https://github.com/AndreFelipeRibeiro/red-thread/commit/972aa0a); `version/6.0` (V6 staging, switch on) created at the same commit. Full regression on the pushed tree (frozen copy, tree 868f42b): all 100 check runs clean, the V6 switch off plus the REALITIES=1 checks, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on the version-50 preview.
+
+- `docs/WORKFLOW.md`: on a ticket's page the latest draft keeps a plain heading and the earlier ones sit in one collapsed "Earlier drafts" toggle. Docs only.
+
+## V5 Batch 36 — Realities switch: V6 behind a flag in version/5.0
+
+Recorded: 2026-12-01 00:06 EST (-0500). Committed at 23:15 as [aedc86a](https://github.com/AndreFelipeRibeiro/red-thread/commit/aedc86a), pushed to `version/5.0` (V5 staging) at 23:45 on 2026-11-30 with the batch at [972aa0a](https://github.com/AndreFelipeRibeiro/red-thread/commit/972aa0a); `version/6.0` (V6 staging, switch on) created at the same commit. Full regression on the pushed tree (frozen copy, tree 868f42b): all 100 check runs clean, the V6 switch off plus the REALITIES=1 checks, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on the version-50 preview.
+
+- `window.MCU_REALITIES`, set at page load: on for `version/6.0`'s builds and locally, off on every other Vercel build; `?realities=0/1` per tab, ignored on production. Production and the version-50 preview are V5.
+
+## V5 Batch 36 — Realities: several Earths and timelines on the Connections canvas (V6, behind the switch)
+
+Recorded: 2026-12-01 00:06 EST (-0500). Committed at 23:15 as [b5e28c3](https://github.com/AndreFelipeRibeiro/red-thread/commit/b5e28c3), pushed to `version/5.0` (V5 staging) at 23:45 on 2026-11-30 with the batch at [972aa0a](https://github.com/AndreFelipeRibeiro/red-thread/commit/972aa0a); `version/6.0` (V6 staging, switch on) created at the same commit. Full regression on the pushed tree (frozen copy, tree 868f42b): all 100 check runs clean, the V6 switch off plus the REALITIES=1 checks, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on the version-50 preview.
+
+- The Multiverse: one lane per reality, gaps where the story jumps, the selected title in its lead's color. Behind the Realities switch: seen only on the version-60 preview and locally.
+- Checked in `qa/test-realities.js`, `test-reality.js` and the REALITIES=1 runs of `test-cards.js` and `test-pickperson.js`.
+
+## V5 Batch 36 — The Multiverse: wayfinding across lanes (V6, behind the switch)
+
+Recorded: 2026-12-01 00:06 EST (-0500). Committed at 23:15 as [b5e28c3](https://github.com/AndreFelipeRibeiro/red-thread/commit/b5e28c3), pushed to `version/5.0` (V5 staging) at 23:45 on 2026-11-30 with the batch at [972aa0a](https://github.com/AndreFelipeRibeiro/red-thread/commit/972aa0a); `version/6.0` (V6 staging, switch on) created at the same commit. Full regression on the pushed tree (frozen copy, tree 868f42b): all 100 check runs clean, the V6 switch off plus the REALITIES=1 checks, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on the version-50 preview.
+
+- Edge cues, the lane-start stubs, bridge hovers and the time bar, whose window follows the view and drags up and down. Behind the Realities switch: seen only on the version-60 preview and locally.
+- Checked in `qa/test-realities.js`, `test-reality.js` and the REALITIES=1 runs of `test-cards.js` and `test-pickperson.js`.
+
+## V5 Batch 36 — Filters: When, Where, What, with a Reality section (V6, behind the switch)
+
+Recorded: 2026-12-01 00:06 EST (-0500). Committed at 23:15 as [b5e28c3](https://github.com/AndreFelipeRibeiro/red-thread/commit/b5e28c3), pushed to `version/5.0` (V5 staging) at 23:45 on 2026-11-30 with the batch at [972aa0a](https://github.com/AndreFelipeRibeiro/red-thread/commit/972aa0a); `version/6.0` (V6 staging, switch on) created at the same commit. Full regression on the pushed tree (frozen copy, tree 868f42b): all 100 check runs clean, the V6 switch off plus the REALITIES=1 checks, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on the version-50 preview.
+
+- Filters gain Where (the realities) beside When and What. Behind the Realities switch: seen only on the version-60 preview and locally.
+- Checked in `qa/test-realities.js`, `test-reality.js` and the REALITIES=1 runs of `test-cards.js` and `test-pickperson.js`.
+
+## V5 Batch 36 — Reality tag: every title names the reality it happens in (V6, behind the switch)
+
+Recorded: 2026-12-01 00:06 EST (-0500). Committed at 23:15 as [b5e28c3](https://github.com/AndreFelipeRibeiro/red-thread/commit/b5e28c3), pushed to `version/5.0` (V5 staging) at 23:45 on 2026-11-30 with the batch at [972aa0a](https://github.com/AndreFelipeRibeiro/red-thread/commit/972aa0a); `version/6.0` (V6 staging, switch on) created at the same commit. Full regression on the pushed tree (frozen copy, tree 868f42b): all 100 check runs clean, the V6 switch off plus the REALITIES=1 checks, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on the version-50 preview.
+
+- Each title names its reality in the details, the page text and link previews. Behind the Realities switch: seen only on the version-60 preview and locally.
+- Checked in `qa/test-realities.js`, `test-reality.js` and the REALITIES=1 runs of `test-cards.js` and `test-pickperson.js`.
+
+## V5 Batch 36 — Reality marks across the app (V6, behind the switch)
+
+Recorded: 2026-12-01 00:06 EST (-0500). Committed at 23:15 as [b5e28c3](https://github.com/AndreFelipeRibeiro/red-thread/commit/b5e28c3), pushed to `version/5.0` (V5 staging) at 23:45 on 2026-11-30 with the batch at [972aa0a](https://github.com/AndreFelipeRibeiro/red-thread/commit/972aa0a); `version/6.0` (V6 staging, switch on) created at the same commit. Full regression on the pushed tree (frozen copy, tree 868f42b): all 100 check runs clean, the V6 switch off plus the REALITIES=1 checks, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on the version-50 preview.
+
+- A reality's dot on the list, phone rows, search, Up next, guides and link previews. Behind the Realities switch: seen only on the version-60 preview and locally.
+- Checked in `qa/test-realities.js`, `test-reality.js` and the REALITIES=1 runs of `test-cards.js` and `test-pickperson.js`.
+
+## V5 Batch 36 — Neutral phases: color means reality, everywhere (V6, behind the switch)
+
+Recorded: 2026-12-01 00:06 EST (-0500). Committed at 23:15 as [b5e28c3](https://github.com/AndreFelipeRibeiro/red-thread/commit/b5e28c3), pushed to `version/5.0` (V5 staging) at 23:45 on 2026-11-30 with the batch at [972aa0a](https://github.com/AndreFelipeRibeiro/red-thread/commit/972aa0a); `version/6.0` (V6 staging, switch on) created at the same commit. Full regression on the pushed tree (frozen copy, tree 868f42b): all 100 check runs clean, the V6 switch off plus the REALITIES=1 checks, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on the version-50 preview.
+
+- Phases lose their color; color only ever means a reality. Behind the Realities switch: seen only on the version-60 preview and locally.
+- Checked in `qa/test-realities.js`, `test-reality.js` and the REALITIES=1 runs of `test-cards.js` and `test-pickperson.js`.
+
 ## V5 Batch 35 — Connections: hover lights only the lines you can follow on screen
 
 Recorded: 2026-11-29 02:15 EST (-0500). Committed at 02:13 as [2f9d6f9](https://github.com/AndreFelipeRibeiro/red-thread/commit/2f9d6f9), pushed to `version/5.0` (V5 staging) at 02:13 with the batch at [8bf7aa5](https://github.com/AndreFelipeRibeiro/red-thread/commit/8bf7aa5). Full regression on the pushed tree (frozen copy, tree 6227057): all 95 check runs clean, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on staging.
