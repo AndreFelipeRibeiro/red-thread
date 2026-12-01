@@ -27,9 +27,22 @@ export const CANVAS_BG = 'canvas-bg pointer-events-none absolute inset-0';
 export const CANVAS = 'canvas absolute top-0 left-0 transition-none [&_.card_*]:backdrop-filter-none! [&_.card_*::after]:backdrop-filter-none!';
 /** The thread lines: they wait for the cards after a new layout, and a pinned
  *  character's thread draws itself along its titles (Reduce motion: none). */
-export const THREADS = 'connection-layer transition-opacity delay-60 duration-300 in-[.canvas.lines-settling]:opacity-0 in-[.canvas.lines-settling]:transition-none [&_path.thread-draw]:animate-[thread-draw_520ms_cubic-bezier(.2,.8,.2,1)_both] [&_path.thread-draw]:[animation-delay:var(--d,0ms)] [&_path.thread-draw]:[stroke-dasharray:1] motion-reduce:[&_path.thread-draw]:animate-none in-[.reduce-motion]:[&_path.thread-draw]:animate-none';
+export const THREADS = 'connection-layer transition-opacity delay-60 duration-300 in-[.canvas.zl-scrub]:opacity-0 in-[.canvas.zl-scrub]:delay-0 in-[.canvas.lines-settling]:opacity-0 in-[.canvas.lines-settling]:transition-none [&_path.thread-draw]:animate-[thread-draw_520ms_cubic-bezier(.2,.8,.2,1)_both] [&_path.thread-draw]:[animation-delay:var(--d,0ms)] [&_path.thread-draw]:[stroke-dasharray:1] motion-reduce:[&_path.thread-draw]:animate-none in-[.reduce-motion]:[&_path.thread-draw]:animate-none';
 /** The connection labels draw above every card (cards go up to z-index 30). */
-export const LABELS = 'connection-labels z-35 transition-opacity delay-60 duration-300 in-[.canvas.lines-settling]:opacity-0 in-[.canvas.lines-settling]:transition-none';
+export const LABELS = 'connection-labels z-35 transition-opacity delay-60 duration-300 in-[.canvas.zl-scrub]:opacity-0 in-[.canvas.zl-scrub]:delay-0 in-[.canvas.lines-settling]:opacity-0 in-[.canvas.lines-settling]:transition-none';
+// The capped ring's "+N more" / "Show fewer" under the selected card: in
+// the labels' layer, centered on its point, hidden with the lines while the
+// cards glide.
+export const RING_MORE = 'ring-more absolute z-35 -translate-x-1/2 transition-opacity delay-60 duration-300 in-[.canvas.lines-settling]:opacity-0 in-[.canvas.lines-settling]:pointer-events-none in-[.canvas.lines-settling]:transition-none';
+/** Zoom levels (Notion "Connections: zoom levels"): in the overview the
+ *  canvas's cards and band labels are kept but not drawn, and not reachable
+ *  by Tab; the overview's phase lines float over it, at screen size, in their
+ *  own layer. On the way there (`zl-scrub` on the canvas) the lines, their
+ *  names and the band labels fade out. */
+export const CLUSTERED = 'clustered [&_.card]:invisible [&_.band-label]:invisible';
+export const OVERVIEW = 'phase-overview pointer-events-none absolute inset-0 overflow-hidden';
+/** A line's name at rest, above 100%: it fades in as the zoom passes 100%. */
+export const REST_NAME = 'rest-name animate-[mfade_220ms_ease-out] motion-reduce:animate-none in-[.reduce-motion]:animate-none';
 
 /** Phones: the main area under the app bar. */
 export const M_MAIN = 'm-main relative flex flex-1 flex-col overflow-hidden';

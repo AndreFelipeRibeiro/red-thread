@@ -23,7 +23,7 @@ import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Switch } from '@/components/ui/switch';
+import { InfoIcon } from 'lucide-react';
 
 const tr = (key: string, vars?: Record<string, unknown>) => window.MCU_I18N.tr(key, vars);
 
@@ -54,9 +54,15 @@ export function sortDirLabel(sort: string, dir: string): string {
   return tr('sortmenu.dir.' + sort + '.' + dir);
 }
 
+/** Story order is "The Multiverse" where its lanes are, desktop Connections
+ *  (Realities Round 8, Andre, 2026-11-30); the list and phones keep "Story
+ *  order", which is what they show. app.tsx sets MCU_lanesView each render. */
+const sortKey = (sort: string) => (sort === 'chrono' && window.MCU_lanesView ? 'multiverse' : sort);
+export const sortName = (sort: string) => tr('sortmenu.name.' + sortKey(sort));
+
 /** The sort and its direction: "Release date · Oldest first". */
 export function sortPhrase(sort: string, dir: string): string {
-  return tr('sortmenu.name.' + sort) + ' · ' + sortDirLabel(sort, dir);
+  return sortName(sort) + ' · ' + sortDirLabel(sort, dir);
 }
 
 // The parts the Sort and Filters menus share (Notion "Rethink the Filters
@@ -111,7 +117,8 @@ function SortList({ sort, sortDir, onPick, onFlip, phone }: {
     <>
       <div className={MENU_HEAD}>{tr('sortmenu.title')}</div>
       <div role="radiogroup" aria-label={tr('sortmenu.title')} className="flex flex-col gap-1">
-        {MENU_KEYS.map((key) => {
+        {/* The Multiverse comes first where it's the view Connections opens on. */}
+        {(window.MCU_lanesView ? ['chrono', ...MENU_KEYS.filter((k) => k !== 'chrono')] : [...MENU_KEYS]).map((key) => {
           const on = sort === key;
           const tag = SORT_TAG[key];
           return (
@@ -127,9 +134,9 @@ function SortList({ sort, sortDir, onPick, onFlip, phone }: {
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className={cn('flex items-center gap-1.5 text-label text-foreground', on ? 'font-semibold' : 'font-medium')}>
                   {tag && <span aria-hidden="true" className={cn('rounded-xs px-[5px] py-px leading-[1.2] font-bold', XS_TAG, tag[1])}>{tag[0]}</span>}
-                  <span className="truncate">{tr('sortmenu.name.' + key)}</span>
+                  <span className="truncate">{sortName(key)}</span>
                 </span>
-                <span className="truncate text-caption leading-[1.4] text-muted-foreground">{tr('sortmenu.desc.' + key)}</span>
+                <span className="truncate text-caption leading-[1.4] text-muted-foreground">{tr('sortmenu.desc.' + sortKey(key))}</span>
               </span>
               {/* Its key (Notion "Keyboard shortcuts"), while the keys are on. */}
               {!phone && keysOn && <kbd aria-hidden="true" className="sort-key inline-flex h-5 min-w-5 flex-none items-center justify-center rounded-xs border border-b-2 bg-background px-1 font-sans text-caption font-medium text-muted-foreground">{KEY_OF_SORT[key]}</kbd>}
@@ -165,7 +172,7 @@ export function SortMenu({ sort, sortDir, onChange, mobile = false }: {
   // is a sheet over the page, and the tour steps aside for it).
   React.useEffect(() => { window.dispatchEvent(new CustomEvent('mcu:sort-menu-open', { detail: { open, mobile } })); }, [open, mobile]);
   const current = sortPhrase(sort, sortDir);
-  const short = tr('sortmenu.short.' + sort);
+  const short = tr('sortmenu.short.' + sortKey(sort));
   const pick = (k: string) => { onChange(k, DEFAULT_DIR[k] || 'asc'); setOpen(false); };
   const flip = (d: 'asc' | 'desc') => onChange(sort, d);
   const triggerCls = cn(buttonVariants({ variant: 'outline' }), 'sort-menu-trigger h-11 min-w-0 gap-2 px-3 text-label');
@@ -225,15 +232,19 @@ export function SortMenu({ sort, sortDir, onChange, mobile = false }: {
   );
 }
 
-// Filters (Notion "Rethink the Filters menu", option A, Andre 2026-11-16;
-// Figma "7. Filters", frames "A · Desktop" and "A · Phone"): the Sort menu's
-// family. A heading with "Clear all", then sections: Phase as chips with
-// their color dots (one or more), Type as a three-way switch, Budget as chips
-// (one; picking it again clears it), Released only as a switch. Filters apply
-// as you choose them; the footer counts what matches, and on the phone it is
-// the button that closes the sheet ("Show 11 titles"). The desktop popover
-// (toolbar.tsx FiltersMenu) and the phone sheet (phone-header.tsx
-// FilterSheet) both show this panel.
+// Filters (Notion "Filters: When, Where, What", Realities Round 6, Andre
+// approved 2026-11-29; Figma Explorations "10 · Realities", R6-8): Status on
+// top, then three questions. When: a compact 1–6 phase picker (numbers only:
+// phases carry no color, which only ever means a reality) and All /
+// Out now / Coming soon. Where: the six realities, each with its color dot and
+// an (i) that opens a light card (its posters, what it is, its titles, its
+// best-known faces). What: type and budget. 420px wide, 24px between sections
+// and no rules; Clear in the header. Filters apply as you choose them; the
+// footer counts what matches, and on the phone it is the button that closes
+// the sheet ("Show 11 titles"). The desktop popover (toolbar.tsx FiltersMenu)
+// and the phone sheet (phone-header.tsx FilterSheet) both show this panel.
+// Hooks kept for the QA checks: `filters-panel`, `data-phase`, `data-type`,
+// `data-budget`, `data-release` (all, released, coming), `f-match`, `data-reality`.
 export interface FilterValues {
   /** Status (All / Unseen / Watchlist / Seen): the header pills are shortcuts
    *  to two of its values. */
@@ -242,17 +253,59 @@ export interface FilterValues {
   typeFilter: string; setTypeFilter: (v: string) => void;
   budgetFilter: string; setBudgetFilter: (v: string) => void;
   releaseFilter: string; setReleaseFilter: (v: string) => void;
+  realityFilter?: string; setRealityFilter?: (v: string) => void;
 }
-/** How many filters are on; Phase counts once however many are chosen. */
-export function activeFilterCount(f: Pick<FilterValues, 'collectionFilter' | 'phaseFilter' | 'typeFilter' | 'budgetFilter' | 'releaseFilter'>): number {
-  return (f.collectionFilter && f.collectionFilter !== 'all' ? 1 : 0) + (f.phaseFilter !== 'all' ? 1 : 0) + (f.typeFilter !== 'all' ? 1 : 0) + (f.budgetFilter !== 'all' ? 1 : 0) + (f.releaseFilter !== 'all' ? 1 : 0);
+/** How many filters are on; Phase and Where count once however many are chosen. */
+export function activeFilterCount(f: Pick<FilterValues, 'collectionFilter' | 'phaseFilter' | 'typeFilter' | 'budgetFilter' | 'releaseFilter' | 'realityFilter'>): number {
+  return (f.collectionFilter && f.collectionFilter !== 'all' ? 1 : 0) + (f.phaseFilter !== 'all' ? 1 : 0) + (f.typeFilter !== 'all' ? 1 : 0) + (f.budgetFilter !== 'all' ? 1 : 0) + (f.releaseFilter !== 'all' ? 1 : 0)
+    + (f.realityFilter && f.realityFilter !== 'all' ? 1 : 0);
 }
 const PHASES = ['1', '2', '3', '4', '5', '6'];
+const REALITIES = ['616', 'tva', 'whatif', '828', '10005', '86445'];
 // The picked status's icon in its own color.
 const STATUS_ICON_ON: Record<string, string> = { seen: 'text-(--seen-text)', watchlist: 'text-(--status-watch)' };
 const BUDGETS = ['low', 'mid', 'high', 'mega'];
-const FCHIP = 'f-chip inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 text-label font-semibold whitespace-nowrap outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50';
-const fchipOn = (on: boolean) => on ? 'on border-foreground bg-foreground text-background' : 'border-border bg-background text-foreground hover:bg-muted';
+const FCHIP = 'f-chip inline-flex cursor-pointer items-center gap-2 rounded-full border px-3.5 text-label whitespace-nowrap outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50';
+const fchipOn = (on: boolean) => on ? 'on border-foreground bg-foreground font-semibold text-background' : 'border-border bg-background font-medium text-foreground hover:bg-muted';
+const realityColor = (k: string) => `var(--reality-${k})`;
+
+/** A reality's light card, from the (i) in its Filters pill and on hover
+ *  in the count pill menu: its posters (a stack
+ *  capped at four, then "+N"), what it is, its titles in one line and its
+ *  best-known faces, four names and "and N more". */
+export function RealityCard({ id }: { id: string }) {
+  const I18N = window.MCU_I18N;
+  const titles = (window.TITLES as import('../types/catalog').Title[]).filter((t) => (t.reality || '616') === id)
+    .sort((a, b) => a.chronOrder - b.chronOrder);
+  const counts: Record<string, number> = {};
+  titles.forEach((t) => (t.cast || []).forEach((c) => { counts[c] = (counts[c] || 0) + 1; }));
+  const faces = Object.keys(counts).filter((c) => window.CHARACTERS[c]).sort((a, b) => counts[b] - counts[a]);
+  const shown = faces.slice(0, 4).map((c) => I18N.charName(c));
+  const who = faces.length > 4 ? tr('filters.where.whoMore', { names: shown.join(', '), n: faces.length - 4 }) : shown.join(', ');
+  const titleLine = titles.length <= 2 ? titles.map((t) => I18N.titleName(t)).join(', ')
+    : tr('filters.where.titlesMany', { n: titles.length, first: I18N.titleName(titles[0]), last: I18N.titleName(titles[titles.length - 1]) });
+  const stack = titles.slice(0, 4);
+  return (
+    <div className="reality-card flex gap-3">
+      <span className="relative flex-none" style={{ width: 30 + (stack.length - 1) * 10, height: titles.length > 4 ? 60 : 45 }}>
+        {stack.map((t, i) => (
+          <span key={t.id} className="absolute top-0 block h-[45px] w-[30px] overflow-hidden rounded-[4px] ring-[0.75px] ring-background [&>*]:size-full [&_img]:size-full [&_img]:object-cover [&_.poster-mono-year]:hidden" style={{ left: i * 10 }}>
+            <window.PosterArt title={t}/>
+          </span>
+        ))}
+        {titles.length > 4 && <span className="absolute bottom-0 left-0 w-full text-center text-caption font-semibold text-muted-foreground">+{titles.length - 4}</span>}
+      </span>
+      <span className="flex min-w-0 flex-col gap-1.5">
+        <span className="flex items-center gap-2 text-label font-semibold text-foreground">
+          <span className="size-2 rounded-full" style={{ background: realityColor(id) }}/>{tr('reality.' + id)}
+        </span>
+        <span className="text-label leading-[1.4] text-foreground/85">{tr('reality.about.' + id)}</span>
+        <span className="text-caption leading-[1.4] text-muted-foreground">{tr('filters.where.titles', { list: titleLine })}</span>
+        {who && <span className="text-caption leading-[1.4] text-muted-foreground">{tr('filters.where.who', { list: who })}</span>}
+      </span>
+    </div>
+  );
+}
 
 export function FiltersPanel({ f, phone = false, showing, onDone }: {
   f: FilterValues;
@@ -262,74 +315,102 @@ export function FiltersPanel({ f, phone = false, showing, onDone }: {
   onDone?: () => void;
 }) {
   window.useI18n();
-  const PHASE_COLORS = window.PHASE_COLORS as Record<string, string>;
   const n = activeFilterCount(f);
   const total = window.TITLES.length;
-  const match = window.TITLES.filter((t) => window.MCU_filterMatches(t, { phase: f.phaseFilter, type: f.typeFilter, budget: f.budgetFilter, release: f.releaseFilter })).length;
+  const match = window.TITLES.filter((t) => window.MCU_filterMatches(t, { phase: f.phaseFilter, type: f.typeFilter, budget: f.budgetFilter, release: f.releaseFilter, reality: f.realityFilter || 'all' })).length;
   const chosen = f.phaseFilter === 'all' ? [] : f.phaseFilter.split(',');
   const togglePhase = (p: string) => {
     const next = chosen.indexOf(p) === -1 ? chosen.concat(p) : chosen.filter((x) => x !== p);
     f.setPhaseFilter(next.length ? next.sort().join(',') : 'all');
   };
-  const clearAll = () => { if (f.setCollectionFilter) f.setCollectionFilter('all'); f.setPhaseFilter('all'); f.setTypeFilter('all'); f.setBudgetFilter('all'); f.setReleaseFilter('all'); };
-  const chipH = phone ? 'min-h-[max(40px,2.5rem)]' : 'min-h-[max(32px,2rem)]';
-  const label = (text: string, hint?: string) => (
-    <div className="flex items-baseline gap-2 pt-2 text-caption leading-[1.4] text-muted-foreground">
-      <span className="font-semibold tracking-[.04em] uppercase">{text}</span>
-      {hint && <span>{hint}</span>}
-    </div>
+  const where = !f.realityFilter || f.realityFilter === 'all' ? [] : f.realityFilter.split(',');
+  const toggleWhere = (k: string) => {
+    if (!f.setRealityFilter) return;
+    const next = where.indexOf(k) === -1 ? where.concat(k) : where.filter((x) => x !== k);
+    f.setRealityFilter(next.length ? next.sort().join(',') : 'all');
+  };
+  const clearAll = () => { if (f.setCollectionFilter) f.setCollectionFilter('all'); f.setPhaseFilter('all'); f.setTypeFilter('all'); f.setBudgetFilter('all'); f.setReleaseFilter('all'); if (f.setRealityFilter) f.setRealityFilter('all'); };
+  const chipH = phone ? 'min-h-[max(40px,2.5rem)]' : 'min-h-[max(36px,2.25rem)]';
+  const section = (title: string, hint: string, children: React.ReactNode, key: string) => (
+    <section className={cn('f-section flex flex-col gap-3', 'f-' + key)} aria-label={title}>
+      <div className="flex items-baseline gap-2 leading-[1.3]">
+        <span className="text-body font-semibold text-foreground">{title}</span>
+        <span className="text-caption text-muted-foreground">{hint}</span>
+      </div>
+      {children}
+    </section>
   );
   return (
-    <div className="filters-panel flex flex-col gap-1.5">
-      <div className="flex items-center gap-2 pb-1">
+    <div className="filters-panel flex flex-col gap-6">
+      <div className="flex items-center gap-2">
         <div className="flex-1 text-heading leading-[1.3] font-semibold text-foreground">{tr('filters.title')}</div>
-        {n > 0 && <button type="button" className="pop-clear cursor-pointer rounded-md text-label font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50" onClick={clearAll}>{tr('filters.clearAll')}</button>}
+        {n > 0 && <button type="button" className="pop-clear cursor-pointer rounded-md text-label font-semibold text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50" onClick={clearAll}>{tr('filters.clear')}</button>}
       </div>
-      {f.setCollectionFilter && <>
-        {label(tr('filters.status'))}
-        <MenuSwitch label={tr('filters.status')} value={f.collectionFilter || 'all'} tall={phone} onChange={f.setCollectionFilter}
+      {f.setCollectionFilter && (
+        <MenuSwitch label={tr('filters.status')} value={f.collectionFilter || 'all'} tall onChange={f.setCollectionFilter} className="-mt-2"
           options={['all', 'unseen', 'watchlist', 'seen'].map((v) => ({ value: v, label: tr(v === 'watchlist' ? 'collection.watchlistShort' : 'collection.' + v), attrs: { 'data-status': v },
             icon: v === 'all' ? undefined : <window.CollectionIcon kind={v}/>, iconClass: STATUS_ICON_ON[v] }))}/>
-      </>}
-      {label(tr('filters.phase'), tr('filters.phaseHint'))}
-      <div role="group" aria-label={tr('filters.phase')} className="flex flex-wrap gap-1.5">
-        {PHASES.map((p) => {
-          const on = chosen.indexOf(p) !== -1;
-          return (
-            <button key={p} type="button" aria-pressed={on} data-phase={p} className={cn(FCHIP, chipH, 'pl-2.5', fchipOn(on))} onClick={() => togglePhase(p)}>
-              <span aria-hidden="true" className="size-2 flex-[0_0_8px] rounded-full" style={{ background: PHASE_COLORS[p] }}/>
-              {tr('phase.label', { n: p })}
-            </button>
-          );
-        })}
-      </div>
-      {label(tr('filters.type'))}
-      <MenuSwitch label={tr('filters.type')} value={f.typeFilter} tall={phone} onChange={f.setTypeFilter}
-        options={[['all', 'type.all'], ['film', 'type.films'], ['series', 'type.series']].map(([v, k]) => ({ value: v, label: tr(k), attrs: { 'data-type': v } }))}/>
-      {label(tr('filters.budget'))}
-      <div role="group" aria-label={tr('filters.budget')} className="flex flex-wrap gap-1.5">
-        {BUDGETS.map((b) => {
-          const on = f.budgetFilter === b;
-          return (
-            <button key={b} type="button" aria-pressed={on} data-budget={b} className={cn(FCHIP, chipH, fchipOn(on))} onClick={() => f.setBudgetFilter(on ? 'all' : b)}>
-              {tr('budget.' + b)}
-            </button>
-          );
-        })}
-      </div>
-      <label className="flex cursor-pointer items-center gap-2.5 pt-2.5 pb-1">
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="text-label font-semibold text-foreground">{tr('filter.release.released')}</span>
-          <span className="text-caption leading-[1.4] text-muted-foreground">{tr('filters.releasedHint')}</span>
-        </span>
-        <Switch className="f-released" checked={f.releaseFilter === 'released'} onCheckedChange={(v: boolean) => f.setReleaseFilter(v ? 'released' : 'all')}/>
-      </label>
-      <div className="h-px bg-border" role="presentation"/>
+      )}
+      {section(tr('filters.when'), tr('filters.whenHint'), <>
+        {/* Every switch in the panel is one height: Status's 40px buttons in 3px
+            of track (Andre, 2026-11-29: they read as three sizes). */}
+        <div role="group" aria-label={tr('filters.phase')} className="f-phases flex gap-0.5 rounded-lg bg-muted p-[3px]">
+          {PHASES.map((p) => {
+            const on = chosen.indexOf(p) !== -1;
+            return (
+              <button key={p} type="button" aria-pressed={on} data-phase={p} aria-label={tr('phase.label', { n: p })}
+                className={cn('h-[max(40px,2.5rem)] flex-1 cursor-pointer rounded-lg text-label tabular-nums outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50',
+                  on ? 'bg-foreground font-semibold text-background' : 'font-medium text-muted-foreground hover:text-foreground')}
+                onClick={() => togglePhase(p)}>{p}</button>
+            );
+          })}
+        </div>
+        <MenuSwitch label={tr('filters.release')} value={f.releaseFilter} tall onChange={f.setReleaseFilter}
+          options={[['all', 'filter.release.all'], ['released', 'filter.release.released'], ['coming', 'filter.release.coming']].map(([v, k]) => ({ value: v, label: tr(k),
+            attrs: { 'data-release': v } }))}/>
+      </>, 'when')}
+      {f.setRealityFilter && window.MCU_REALITIES && section(tr('filters.where'), tr('filters.whereHint'), (
+        <div role="group" aria-label={tr('filters.where')} className="f-realities flex flex-wrap gap-2">
+          {REALITIES.map((k) => {
+            const on = where.indexOf(k) !== -1;
+            return (
+              <span key={k} data-reality={k} className={cn(FCHIP, chipH, 'gap-0 p-0', fchipOn(on))}>
+                <button type="button" aria-pressed={on} className="inline-flex h-full cursor-pointer items-center gap-2 rounded-l-full py-1 pr-1 pl-3 outline-none" onClick={() => toggleWhere(k)}>
+                  <span aria-hidden="true" className="size-2 flex-none rounded-full" style={{ background: realityColor(k) }}/>{tr('reality.' + k)}
+                </button>
+                <Popover>
+                  <PopoverTrigger openOnHover={!phone} delay={120} aria-label={tr('filters.where.about', { reality: tr('reality.' + k) })}
+                    className={cn('f-info inline-flex cursor-pointer items-center justify-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50', phone ? 'mr-1 size-7' : 'mr-1.5 size-6')}>
+                    <InfoIcon aria-hidden="true" className={cn('size-3.5', on ? 'text-background/80' : 'text-foreground/55')}/>
+                  </PopoverTrigger>
+                  <PopoverContent side={phone ? 'bottom' : 'right'} align="start" sideOffset={12} className="reality-pop w-[340px] max-w-[calc(100vw-24px)] rounded-xl p-3.5">
+                    <RealityCard id={k}/>
+                  </PopoverContent>
+                </Popover>
+              </span>
+            );
+          })}
+        </div>
+      ), 'where')}
+      {section(tr('filters.what'), tr('filters.whatHint'), <>
+        <MenuSwitch label={tr('filters.type')} value={f.typeFilter} tall onChange={f.setTypeFilter}
+          options={[['all', 'type.all'], ['film', 'type.films'], ['series', 'type.series']].map(([v, k]) => ({ value: v, label: tr(k), attrs: { 'data-type': v } }))}/>
+        <div role="group" aria-label={tr('filters.budget')} className="flex flex-wrap gap-2">
+          {BUDGETS.map((b) => {
+            const on = f.budgetFilter === b;
+            return (
+              <button key={b} type="button" aria-pressed={on} data-budget={b} className={cn(FCHIP, chipH, fchipOn(on))} onClick={() => f.setBudgetFilter(on ? 'all' : b)}>
+                {tr('budget.' + b)}
+              </button>
+            );
+          })}
+        </div>
+      </>, 'what')}
       {phone
-        ? <Button className="m-apply mt-1.5 h-auto min-h-[max(44px,2.75rem)] w-full" onClick={onDone}>{tr('filters.show', { n: showing != null ? showing : match })}</Button>
+        ? <Button className="m-apply h-auto min-h-[max(44px,2.75rem)] w-full" onClick={onDone}>{tr('filters.show', { n: showing != null ? showing : match })}</Button>
         : (
-          <div className="flex items-center gap-2.5 pt-1.5 text-caption leading-[1.4]">
-            <span className="f-match flex-1 font-semibold text-muted-foreground tabular-nums" role="status">{tr('filters.match', { n: match, total })}</span>
+          <div className="flex items-center gap-2.5 text-caption leading-[1.4]">
+            <span className="f-match flex-1 font-medium text-muted-foreground tabular-nums" role="status">{tr('filters.match', { n: match, total })}</span>
             <span className="text-muted-foreground/80">{tr('filters.applied')}</span>
           </div>
         )}
@@ -427,4 +508,4 @@ function CountBadge({ n, kind, appeared, on = false }: { n: number; kind: string
   );
 }
 
-Object.assign(window, { SortMenu, sortPhrase, sortDirLabel, MenuSwitch, FiltersPanel, activeFilterCount, StatusCounts, PickerButton });
+Object.assign(window, { SortMenu, sortPhrase, sortName, sortDirLabel, MenuSwitch, FiltersPanel, RealityCard, activeFilterCount, StatusCounts, PickerButton });

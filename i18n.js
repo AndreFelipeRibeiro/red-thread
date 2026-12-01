@@ -166,9 +166,21 @@
     const [y, m, d] = r.split('-').map(Number);
     let date = r;
     try {
-      date = new Intl.DateTimeFormat(tag(lang), day
-        ? { year: 'numeric', month: 'long', day: 'numeric' }
-        : { year: 'numeric', month: 'long' }).format(new Date(y, (m || 1) - 1, d || 1));
+      // A locale can ask for a short release day (pt-BR: "24 Set. 2025",
+      // Andre, 2026-11-29, Notion "Details panel: a layout and content
+      // pass"): day, the short month capitalized, year, nothing between. A
+      // month alone keeps its full name ("março de 2027").
+      const when = new Date(y, (m || 1) - 1, d || 1);
+      if (day && meta(lang).releaseDateStyle === 'short') {
+        const parts = new Intl.DateTimeFormat(tag(lang), { year: 'numeric', month: 'short', day: 'numeric' }).formatToParts(when);
+        const part = (type) => (parts.find((p) => p.type === type) || { value: '' }).value;
+        const month = part('month');
+        date = [part('day'), month.charAt(0).toLocaleUpperCase(tag(lang)) + month.slice(1), part('year')].join(' ');
+      } else {
+        date = new Intl.DateTimeFormat(tag(lang), day
+          ? { year: 'numeric', month: 'long', day: 'numeric' }
+          : { year: 'numeric', month: 'long' }).format(when);
+      }
     } catch (e) { /* keep the ISO text */ }
     if (!day) return { status: 'expected', date };
     const out = window.MCU_isReleased ? window.MCU_isReleased(title) : true;

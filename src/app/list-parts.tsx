@@ -23,7 +23,6 @@ import type { Title } from '../types/catalog';
 
 const I18N = () => window.MCU_I18N;
 const tr = (key: string, vars?: Record<string, unknown>) => window.MCU_I18N.tr(key, vars);
-const phaseColor = (n: number) => `var(--phase-${n})`;
 // mobile.tsx is not typed yet: Highlight returns text or marked pieces.
 const Highlight = (props: { text: string; query?: string }) => {
   const H = window.Highlight as unknown as React.FC<{ text: string; query?: string }>;
@@ -88,16 +87,6 @@ export function ScoreBadges({ title, lead, compact, className }: { title: Title;
   return <div className={wrap}>{lead === 'rt' ? [rt, imdb] : [imdb, rt]}</div>;
 }
 
-/** "Phase 1" on a poster, in the phase color: the same name as everywhere
- *  else (docs/glossary.md), not a short form. */
-export function PhaseBadge({ phase, className }: { phase: number; className?: string }) {
-  return (
-    <Badge className={cn('m-pbadge absolute top-[7px] left-[7px] z-2 border-transparent font-semibold text-(--on-color) tabular-nums', className)}
-      style={{ background: phaseColor(phase) }}>
-      {tr('phase.label', { n: phase })}
-    </Badge>
-  );
-}
 
 // ---------------------------------------------------------------------------
 // Progress meters
@@ -351,8 +340,11 @@ export function PhoneRow({ t, rank, ranked, lead, story = false, seen, watch, cu
             {dot}
             {ranked
               ? (t[lead] != null ? <ScoreChip kind={lead} title={t} compact className="m-score"/> : <span className="m-score">{tr('score.none')}</span>)
-              : <span style={{ color: phaseColor(t.phase) }}>{tr('phase.label', { n: t.phase })}</span>}
-            {story && t.story && <>{dot}<StoryYear title={t}/></>}
+              : <span style={{ color: window.MCU_phaseColor(t.phase) || undefined }}>{tr('phase.label', { n: t.phase })}</span>}
+            {story && t.story && !window.storyIsReality(t) && <>{dot}<StoryYear title={t}/></>}
+            {/* The reality, outside the Sacred Timeline: its dot takes the place
+                of the separator (Notion "Reality marks across the app"). */}
+            <window.RealityTag title={t} className="m-lreality"/>
             {/* Another cut on streaming (Endgame's Encore), kept small. */}
             {t.editions && t.editions[0] && <>{dot}<span className="m-ledition">{tr('edition.tag', { name: t.editions[0].name[I.lang] || t.editions[0].name.en, service: t.editions[0].service })}</span></>}
             <ReleaseBadge title={t} className="m-lrelease ml-1.5"/>
@@ -367,4 +359,4 @@ export function PhoneRow({ t, rank, ranked, lead, story = false, seen, watch, cu
   );
 }
 
-Object.assign(window, { ScoreBadges, ScoreChip, PhaseBadge, ProgressHeader, BulkHeaderAction, CharMark, EmptyState });
+Object.assign(window, { ScoreBadges, ScoreChip, ProgressHeader, BulkHeaderAction, CharMark, EmptyState });

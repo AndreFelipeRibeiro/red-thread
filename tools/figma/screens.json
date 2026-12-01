@@ -4,6 +4,7 @@
   "frames": [
     {"name": "Titles (desktop)", "light": "16:4664", "dark": "16:5009", "device": "desktop", "url": "?view=list"},
     {"name": "Connections with a title open (desktop)", "light": "16:6270", "dark": "16:6661", "device": "desktop", "url": "?view=spatial&title=iron-man", "loose": {"VECTOR": 15}},
+    {"name": "Connections overview at 15% (desktop)", "light": "227:14074", "dark": "227:14323", "device": "desktop"},
     {"name": "Guides (desktop)", "light": "17:2384", "dark": "17:2624", "device": "desktop", "url": "?view=guides"},
     {"name": "Guide page, Thor (desktop)", "light": "17:2641", "dark": "17:2876", "device": "desktop", "url": "?view=guides&guide=thor"},
     {"name": "Guide page, Thor, complete (desktop)", "light": "77:7009", "dark": "77:7439", "device": "desktop"},

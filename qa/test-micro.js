@@ -161,8 +161,10 @@ const prefs = { version: 1, viewMode: 'list', desktopView: 'spatial', sort: 'rel
     await page.locator('.filters-pop [data-type="all"]').click(); await page.waitForTimeout(1000);
     await page.keyboard.press('Escape'); await page.waitForTimeout(250);
     // Off the cards: once the popover closes, the pointer would rest on a
-    // card, and hovering a card dims the unrelated ones.
-    await page.mouse.move(5, 500); await page.waitForTimeout(300);
+    // card, and hovering a card dims the unrelated ones. Long enough for that
+    // dim to undo (the hover's rest delay and its 220ms fade): with the V6
+    // switch off the shorter panel (no Where) leaves the pointer on a card.
+    await page.mouse.move(5, 500); await page.waitForTimeout(800);
     const seen = (await page.evaluate(() => window.__f)).filter(Boolean);
     r.back = seen.find(f => f.enter && f.op > 0.05 && f.op < 0.9) || seen[0] || null;
     r.fadeFrames = seen.filter(f => f.op > 0.05 && f.op < 0.9).length;

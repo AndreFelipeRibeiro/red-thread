@@ -87,6 +87,13 @@
     --color-phase-4: var(--phase-4);
     --color-phase-5: var(--phase-5);
     --color-phase-6: var(--phase-6);
+    --color-reality-616: var(--reality-616);
+    --color-reality-tva: var(--reality-tva);
+    --color-reality-whatif: var(--reality-whatif);
+    --color-reality-828: var(--reality-828);
+    --color-reality-10005: var(--reality-10005);
+    --color-reality-86445: var(--reality-86445);
+    --color-reality-visited: var(--reality-visited);
     --font-heading: var(--font-sans);
     /* THE TYPE ROLES (Notion "Set a real type system", 2026-11-16): the only
        font sizes in the app. Tailwind's own scale (text-xs … text-9xl) is
@@ -241,6 +248,9 @@
       --blue-50: oklch(0.50 0.17 258);
       --purple-60: #a05cd0;
       --purple-49: oklch(0.49 0.20 305);
+      /* Earth-828's teal (Notion "Realities", 2026-11-29). */
+      --teal-68: #4bb3b3;
+      --teal-52: #007979;
   }
   :root {
       /* So the browser's own furniture — scrollbars, form controls, the canvas
@@ -258,6 +268,8 @@
          number). */
       --on-image-ground: var(--slate-16-a82);
       /* MCU phase colours as tokens (docs/STANDARDS.md, "Design system (V4)").
+         V5 only: behind the V6 switch phases are neutral and color means a
+         reality (Notion "Neutral phases", src/flags.ts).
          Darkened from V3 so they keep WCAG AA on a light background; the
          .dark block holds V3's own values, authored for the dark canvas. */
       --phase-1: var(--gold-55);
@@ -266,6 +278,18 @@
       --phase-4: var(--purple-49);
       --phase-5: var(--green-50);
       --phase-6: var(--rose-50);
+      /* Reality colors (Notion "Realities", Round 6, 2026-11-29): the only
+         thing color means once phases go neutral (the V6 switch). The lane's dot and track,
+         its bridges, and the dot before a reality's name; the Sacred Timeline
+         is ink, an Earth with no titles of its own (visited only) is gray. */
+      --reality-616: var(--foreground);
+      --reality-tva: var(--gold-55);
+      --reality-whatif: var(--purple-49);
+      --reality-828: var(--teal-52);
+      --reality-10005: var(--red-50);
+      /* Blue, not rose: rose read as Earth-10005's red (Andre, 2026-11-30). */
+      --reality-86445: var(--blue-50);
+      --reality-visited: var(--muted-foreground);
       /* Collection status, and the ink for text set on a phase or status fill.
          The light values reuse the darkened phase hues, which hold WCAG AA on
          white; --on-color turns light because those fills turn dark. It is also
@@ -338,6 +362,10 @@
       --canvas-bottom: var(--neutral-95);
       --canvas-dot: color-mix(in oklab, var(--foreground) 10%, transparent);
       --thread-rest: 0.42;
+      /* The Multiverse's lines: one gray line per pair of titles at rest
+         (Realities Round 8, 2026-11-30). */
+      --thread-merged: var(--muted-foreground);
+      --thread-merged-rest: 0.4;
       --background: var(--neutral-100);
       --foreground: var(--neutral-15);
       --card: var(--neutral-100);
@@ -439,6 +467,11 @@
       --phase-4: var(--purple-60);
       --phase-5: var(--green-66);
       --phase-6: var(--rose-67);
+      --reality-tva: var(--gold-74);
+      --reality-whatif: var(--purple-60);
+      --reality-828: var(--teal-68);
+      --reality-10005: var(--red-68);
+      --reality-86445: var(--blue-64);
       /* V3's watchlist color, and its dark ink on color fills. */
       /* The same green fill as the light theme (it sits on artwork); stated
          here too because the share cards read this block alone. */
@@ -458,6 +491,8 @@
       --canvas-bottom: var(--background);
       --canvas-dot: color-mix(in oklab, var(--foreground) 4%, transparent);
       --thread-rest: 0.55;
+      --thread-merged: var(--muted-foreground);
+      --thread-merged-rest: 0.45;
       --background: var(--neutral-15);
       --foreground: var(--neutral-98);
       --card: var(--neutral-20);
@@ -518,6 +553,10 @@
   @media (max-width: 899px) {
     html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
   }
+  /* Desktop Connections: a fast two-finger swipe pans the canvas and never
+     turns into the browser's back or forward (Andre, 2026-11-30). The app
+     sets data-canvas on <html> while the canvas shows (app.tsx). */
+  html[data-canvas], html[data-canvas] body { overscroll-behavior-x: none; }
   /* Search matches (Highlight in src/app/mobile.tsx): underlined in place,
      in the primary colour unless a surface sets the character's. */
   mark.hl {

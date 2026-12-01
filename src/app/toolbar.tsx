@@ -75,6 +75,7 @@ export interface ToolbarProps {
   typeFilter: string; setTypeFilter: Setter;
   budgetFilter: string; setBudgetFilter: Setter;
   releaseFilter: string; setReleaseFilter: Setter;
+  realityFilter?: string; setRealityFilter?: Setter;
   /** The status filter (All / Unseen / Watchlist / Seen): the header's pills
    *  and the Filters panel's Status section. */
   collection: string; setCollection: Setter;
@@ -112,6 +113,7 @@ type FilterProps = {
   typeFilter: string; setTypeFilter: Setter;
   budgetFilter: string; setBudgetFilter: Setter;
   releaseFilter: string; setReleaseFilter: Setter;
+  realityFilter?: string; setRealityFilter?: Setter;
   className?: string;
 };
 
@@ -120,9 +122,9 @@ type FilterProps = {
 // header on Connections and in Titles. The trigger reads "Filters · 2" when
 // filters are on; below 1280px the icon and the count. Hooks: `filters-pill`,
 // `filters-pop`, `fcount`.
-export function FiltersMenu({ collectionFilter, setCollectionFilter, phaseFilter, setPhaseFilter, typeFilter, setTypeFilter, budgetFilter, setBudgetFilter, releaseFilter, setReleaseFilter, className }: FilterProps) {
+export function FiltersMenu({ collectionFilter, setCollectionFilter, phaseFilter, setPhaseFilter, typeFilter, setTypeFilter, budgetFilter, setBudgetFilter, releaseFilter, setReleaseFilter, realityFilter, setRealityFilter, className }: FilterProps) {
   window.useI18n();
-  const f = { collectionFilter, setCollectionFilter, phaseFilter, setPhaseFilter, typeFilter, setTypeFilter, budgetFilter, setBudgetFilter, releaseFilter, setReleaseFilter };
+  const f = { collectionFilter, setCollectionFilter, phaseFilter, setPhaseFilter, typeFilter, setTypeFilter, budgetFilter, setBudgetFilter, releaseFilter, setReleaseFilter, realityFilter, setRealityFilter };
   const activeFilters = activeFilterCount(f);
   return (
     <div className={cn('filters-pop-wrap relative shrink-0', className)}>
@@ -136,7 +138,7 @@ export function FiltersMenu({ collectionFilter, setCollectionFilter, phaseFilter
           <span className="filters-label max-[1280px]:hidden">{tr('filters.title')}{activeFilters ? ' ·' : ''}</span>
           {activeFilters ? <span className="fcount inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-label font-medium text-primary-foreground tabular-nums min-[1280px]:-ml-1 min-[1280px]:h-auto min-[1280px]:min-w-0 min-[1280px]:bg-transparent min-[1280px]:px-0 min-[1280px]:text-foreground">{activeFilters}</span> : null}
         </PopoverTrigger>
-        <PopoverContent align="end" sideOffset={9} className="filters-pop w-[380px] max-w-[calc(100vw-24px)] gap-0 rounded-xl px-4 pt-3 pb-3.5">
+        <PopoverContent align="end" sideOffset={9} className="filters-pop w-[420px] max-w-[calc(100vw-24px)] gap-0 rounded-2xl px-6 pt-5 pb-5">
           <FiltersPanel f={f}/>
         </PopoverContent>
       </Popover>
@@ -144,7 +146,7 @@ export function FiltersMenu({ collectionFilter, setCollectionFilter, phaseFilter
   );
 }
 
-export function Toolbar({ onHome, guideId, onAbout, onSettings, settingsOpen, onPickTitle, onPickPerson, onSubmitSearch, section, onSection, sort, setSort, sortDir, setSortDir, phaseFilter, setPhaseFilter, typeFilter, setTypeFilter, budgetFilter, setBudgetFilter, releaseFilter, setReleaseFilter, collection, setCollection, search, setSearch }: ToolbarProps) {
+export function Toolbar({ onHome, guideId, onAbout, onSettings, settingsOpen, onPickTitle, onPickPerson, onSubmitSearch, section, onSection, sort, setSort, sortDir, setSortDir, phaseFilter, setPhaseFilter, typeFilter, setTypeFilter, budgetFilter, setBudgetFilter, releaseFilter, setReleaseFilter, realityFilter, setRealityFilter, collection, setCollection, search, setSearch }: ToolbarProps) {
   const { lang } = window.useI18n();
   const searchRef = useRef<HTMLDivElement | null>(null);
   // The top row's fit steps (Notion "Universal status pills": the Seen and
@@ -195,7 +197,7 @@ export function Toolbar({ onHome, guideId, onAbout, onSettings, settingsOpen, on
         {section !== 'guides' && <div className="tb-sort-control flex min-w-0 shrink-0 items-center [&_.sort-menu-trigger]:h-10">
           <window.SortMenu sort={sort} sortDir={sortDir} onChange={(k: string, d: string) => { setSort(k); setSortDir(d); }}/>
         </div>}
-        {section !== 'guides' && <Off off={guideOn}><FiltersMenu {...{ collectionFilter: collection, setCollectionFilter: setCollection, phaseFilter, setPhaseFilter, typeFilter, setTypeFilter, budgetFilter, setBudgetFilter, releaseFilter, setReleaseFilter }}/></Off>}
+        {section !== 'guides' && <Off off={guideOn}><FiltersMenu {...{ collectionFilter: collection, setCollectionFilter: setCollection, phaseFilter, setPhaseFilter, typeFilter, setTypeFilter, budgetFilter, setBudgetFilter, releaseFilter, setReleaseFilter, realityFilter, setRealityFilter }}/></Off>}
         {guideOn && section === 'explore' && <window.GuideOffHint/>}
         <div className="tb-end flex flex-[0_0_auto] items-center gap-2 max-[1100px]:gap-1.5 group-data-[fit=2]/toprow:gap-1.5 group-data-[fit=3]/toprow:gap-1.5 group-data-[fit=4]/toprow:gap-1.5 [&_.settings-btn]:size-10">
           <StatusCounts value={collection} onChange={setCollection} keepOn={section === 'guides'}/>

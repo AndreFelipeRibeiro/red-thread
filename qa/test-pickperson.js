@@ -1,6 +1,7 @@
 // Full pass: picking ANY actor or character from the search suggestions has to
 // open the pinned widget, with a count that matches the catalogue. Every
 // character and every actor is exercised, not a sample.
+var V6 = process.env.REALITIES === '1';
 const QA_PORT = +process.env.PORT || 8204; // regress/quick give each check its own port
 const { chromium } = require('playwright');
 const path = require('path');
@@ -106,6 +107,12 @@ const performersOf = id => new Set(TITLES.filter(t => t.cast.indexOf(id) !== -1)
 const subjects = []
   .concat(chars.map(id => ({
     kind: 'character', label: CHARACTERS[id].name, expect: identOf(id).size,
+    // A variant from another reality (the Raimi and Webb Peter Parkers) is
+    // found by its own name but its row reads as the character, told apart by
+    // its performer and reality (Notion "Reality marks across the app").
+    // With the V6 switch off (src/flags.ts) a variant is a row of its own name, as in V5.
+    row: V6 && CHARACTERS[id].reality ? CHARACTERS[CHARACTERS[id].prime].name : CHARACTERS[id].name,
+    actor: V6 && CHARACTERS[id].reality ? CHARACTERS[id].actor : null,
     // A part several people played names one of them and gives their share;
     // a part with one performer gives the titles lit, the whole identity.
     count: performersOf(id) > 1 ? tallyOf[id][topOf[id]] : identOf(id).size,
@@ -155,17 +162,18 @@ const subjects = []
     }
     try {
       await page.waitForFunction(
-        ([l, k]) => [...document.querySelectorAll(`.ss-item[data-kind="${k}"] .ss-main`)].some(n => n.textContent.trim() === l),
-        [s.label, s.kind], { timeout: 4000 });
+        ([l, k, a]) => [...document.querySelectorAll(`.ss-item[data-kind="${k}"]`)].some(li => (li.querySelector('.ss-main') || {}).textContent.trim() === l
+          && (!a || ((li.querySelector('.ss-sub') || {}).textContent || '').startsWith(a))),
+        [s.row || s.label, s.kind, s.actor || null], { timeout: 4000 });
     } catch (e) { noSuggestion.push(s.kind + ': ' + s.label); continue; }
 
     // The person's own row: a character guide can share the name (Thor).
-    await page.evaluate(([l, k]) => {
+    await page.evaluate(([l, k, a]) => {
       for (const li of document.querySelectorAll(`.ss-item[data-kind="${k}"]`)) {
         const m = li.querySelector('.ss-main');
-        if (m && m.textContent.trim() === l) { li.click(); return; }
+        if (m && m.textContent.trim() === l && (!a || ((li.querySelector('.ss-sub') || {}).textContent || '').startsWith(a))) { li.click(); return; }
       }
-    }, [s.label, s.kind]);
+    }, [s.row || s.label, s.kind, s.actor || null]);
 
     let got = null;
     try {

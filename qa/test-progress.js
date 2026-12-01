@@ -283,9 +283,11 @@ const hit = (a, b) => !!(a && b && !(a.right < b.left || a.left > b.right || a.b
     }
   });
   // Framing: the camera leaves room for the first pill — not cut off at the
-  // top, not under the count pill — in each layout that has bands.
+  // top, not under the count pill — in each layout that has bands. Story
+  // order on desktop is the Multiverse since 2026-11-30 (Realities Round 8):
+  // six lanes rather than era bands, so it has none (test-realities).
   R.framing = {};
-  for (const sort of ['phase', 'chrono', 'release']) {
+  for (const sort of ['phase', 'release']) {
     await deskSort(page, DESK_SORT[sort]);
     R.framing[sort] = await page.evaluate(() => {
       const vp = document.querySelector('.viewport').getBoundingClientRect();
@@ -310,7 +312,7 @@ const hit = (a, b) => !!(a && b && !(a.right < b.left || a.left > b.right || a.b
   // words matches the space to the left, rather than trailing off into room
   // kept for a meter that is not there.
   R.plainPills = {};
-  for (const sort of ['release', 'chrono']) {
+  for (const sort of ['release']) {
     await deskSort(page, DESK_SORT[sort]);
     R.plainPills[sort] = await page.evaluate(() => [...document.querySelectorAll('.band-label.plain')].map((el) => {
       const range = document.createRange();

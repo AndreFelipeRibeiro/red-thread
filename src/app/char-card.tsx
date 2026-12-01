@@ -64,6 +64,12 @@ export function CharCard({ touch, inList = false, color, photo, initials, name, 
   const stepping = stepIndex >= 0 && stepIndex < n;
   const shown = stepping ? titles[stepIndex] : titles[0] || null;
   const where = stepping ? tr('highlight.position', { i: stepIndex + 1, n }) : tr('header.count', { n });
+  // The realities their titles happen in (Notion "Reality marks across the
+  // app"): "in 3 realities" when they cross, and the dashes in each title's
+  // reality color outside the Sacred Timeline.
+  // V6 only (src/flags.ts): off the switch the card is as V5 drew it.
+  const realityCount = window.MCU_REALITIES ? new Set(titles.map(t => t.reality).filter(Boolean)).size : 0;
+  const otherReality = (t: Title) => window.isOtherReality(t);
   // Phones dock it over the bottom of the main area, so the list and the
   // canvas keep their last row clear of it (--dock-h, as a guide's dock).
   const ref = React.useRef<HTMLElement | null>(null);
@@ -113,6 +119,14 @@ export function CharCard({ touch, inList = false, color, photo, initials, name, 
             <button type="button" className={cn('cc-title max-w-full cursor-pointer self-start rounded-sm text-left', FOCUS)} onClick={open}
               aria-label={tr('details.openTitle', { title: I18N.titleName(shown) })} title={I18N.titleName(shown)}><span className={B.W_TITLE_2}>{I18N.titleName(shown)}</span></button>
           )}
+          {/* Under the title, where there is room (the kicker has none): how
+              many realities their titles cross, and this one's reality. */}
+          {shown && (realityCount > 1 || otherReality(shown)) && (
+            <span className="cc-reality-row flex min-w-0 items-center gap-1.5 text-label text-muted-foreground">
+              {realityCount > 1 && <span className="cc-realities flex-none font-semibold text-foreground">{tr('reality.count', { n: realityCount })}</span>}
+              <window.RealityTag title={shown} className="cc-reality"/>
+            </span>
+          )}
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger className={B.W_MORE} aria-label={tr('charcard.more', { name })} title={tr('charcard.more', { name })}>
@@ -147,7 +161,9 @@ export function CharCard({ touch, inList = false, color, photo, initials, name, 
             {titles.map((t, i) => (
               <button key={t.id} type="button" tabIndex={-1} aria-hidden="true" className={B.W_SEG} title={I18N.titleName(t)} onClick={() => onJump(t.id)}>
                 <i className={cn(B.W_SEG_BAR,
-                  statusOf(t.id) === 'seen' ? 'on bg-(--progress)' : 'bg-(--brand-tint-strong)',
+                  statusOf(t.id) === 'seen'
+                    ? cn('on', otherReality(t) ? window.realityBg(t.reality) : 'bg-(--progress)')
+                    : otherReality(t) ? window.realityTint(t.reality) : 'bg-(--brand-tint-strong)',
                   stepping && i === stepIndex && 'cur outline-1 outline-offset-2 outline-muted-foreground/70')}/>
               </button>
             ))}

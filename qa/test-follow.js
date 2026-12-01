@@ -136,8 +136,10 @@ const follow = (ids) => `localStorage.setItem('mcu.guidesFollowed.v1', JSON.stri
 
   // 5. Up next in Titles is the focused guide's next stop; with nothing
   //    followed, the list's own first unseen title.
+  // In Release date, whose first unseen title is Iron Man (desktop opens in
+  // Story order since 2026-11-30).
   ({ ctx, page, errors } = await ctxPage(browser, DESK, seed({}) + follow(['spider-man'])));
-  await page.goto(URL + '?view=list'); await settle(page);
+  await page.goto(URL + '?view=list&sort=release'); await settle(page);
   r = await page.evaluate(() => { const G = window.MCU_GUIDE; const want = G.next(G.get('spider-man'), false, () => 'none').title;
     return { want: window.MCU_I18N.titleName(want), card: (document.querySelector('.spatial-overall .un-mrow') || {}).innerText || '' }; });
   out.upNext = r;

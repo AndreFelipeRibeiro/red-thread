@@ -50,7 +50,10 @@ async function ctxPage(browser, opts, init) {
   return { ctx, page, errors };
 }
 const settle = page => page.waitForTimeout(2200);
-const go = async page => { await page.goto(URL); await settle(page); };
+// Release date, the layout these pans were measured on: desktop opens in the
+// Multiverse since 2026-11-30, where the pans below leave no card in view to
+// tap.
+const go = async page => { await page.goto(URL + '?sort=release'); await settle(page); };
 const reload = async page => { await page.reload(); await settle(page); };
 
 const REDUCED = { viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' };

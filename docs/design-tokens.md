@@ -12,7 +12,7 @@ removed the tokens nothing used and named every shadow and stray color.
 ## Naming
 
 - **A Figma variable is named exactly like its token, without the `--`**:
-  `--background` is `background`, `--phase-3` is `phase-3`,
+  `--background` is `background`, `--reality-828` is `reality-828`,
   `--elevation-card` is `elevation-card`. No renaming, no slash paths that the
   code doesn't have, so an agent reading a frame finds the token by name.
 - **Every variable's code syntax (Web) is the CSS variable**:
@@ -31,7 +31,7 @@ The `@primitives` block at the top of `src/index.css`: every color in the
 app, named by hue family and OKLCH lightness × 100 (`red-55` is L 0.55;
 `-aNN` is that color at NN% opacity): `neutral-*`, `slate-*`, `red-*`
 (three: `red-50`, `red-55`, `red-68`), `rose-*`, `crimson-53`, `tomato-*`,
-`yellow-84`, `gold-*`, `green-*`, `blue-*`, `purple-*`; 38 in all (the
+`yellow-84`, `gold-*`, `green-*`, `blue-*`, `purple-*`, `teal-*` (`teal-52`, `teal-68`: Earth-828, 2026-11-29); 40 in all (the
 2026-11-17 merges folded `red-70`, `red-58`, `red-52` and `coral-68` into
 their neighbors; on 2026-11-18 the light canvas moved from `slate-97` and
 `slate-95`, a faint blue, to `neutral-97` and the new `neutral-95`, and the
@@ -55,7 +55,8 @@ opacity, 42% / 55%) lives here too, as a number.
 | Accent (red) | `brand`, `primary`, `primary-foreground`, `ring`, `destructive`, `logo` |
 | Progress | `progress` (the track still ahead is `brand-tint-strong`; complete progress is `seen`) |
 | Collection status | `seen`, `seen-foreground`, `seen-text`, `status-watch`, `on-color` (ink on any solid color fill: phase, Watchlist, brand) |
-| Phases | `phase-1` … `phase-6` |
+| Phases | none: retired 2026-11-30 (Notion "Neutral phases: color means reality, everywhere"). Phases keep their names and numbers in ink; color means a reality. |
+| Realities (Notion "Realities" and "Reality marks across the app", 2026-11-29) | `reality-616` (`foreground`), `reality-tva` (`gold-55` / `gold-74`), `reality-whatif` (`purple-49` / `purple-60`), `reality-828` (`teal-52` / `teal-68`), `reality-10005` (`red-50` / `red-68`), `reality-86445` (`blue-50` / `blue-64`; rose until 2026-11-30, when it read as Earth-10005's red), `reality-visited` (`muted-foreground`: a reality a story only visits). The dot and the name of the reality mark, the lanes and bridges; AA as text on the background in both themes. An unseen dash in the character card is the color at layer opacity, not a translucent token |
 | On artwork (same in both modes) | `on-image`, `on-image-dim`, `on-image-muted`, `on-image-ground`, `on-image-base` |
 | Score marks (same in both modes) | `imdb`, `rt`, `rt-text` |
 | Connections canvas | `canvas-top`, `canvas-bottom` (Light: `neutral-97` to `neutral-95`), `canvas-dot` |
@@ -105,7 +106,7 @@ poster) into `on-image-ground` (82%), and `chip-border` into `input` (Dark
 went from 14% to 15% white). The
 rest stay separate on purpose: shadcn's own roles (`card` and `popover`;
 `secondary`, `muted` and `accent`; the foregrounds), which its components
-reference; and ideas that only match today (`phase-1` and `status-watch`;
+reference; and ideas that only match today (`gold-55` behind `status-watch` and `reality-tva`;
 `brand`, `progress`, `destructive` and `ring`). Don't merge those in passing.
 
 ### Elevation (modes: Light, Dark) → effect styles
@@ -245,8 +246,8 @@ foundations page as documentation until the code names them.
 
 - **The poster fallback's colors**: generated per title from its poster's
   hue (`--mh`), not a palette.
-- **Confetti**: the phase colors plus a few celebration colors, resolved at
-  run time.
+- **Confetti**: the brand red, ink, muted ink, the Seen green and white,
+  resolved at run time (no phase colors since 2026-11-30).
 - **Google's sign-in logo colors** (`account.tsx`): Google's own mark.
 - **A guide's default color** (`#4a6da3`, in `guides-ui.tsx`) and the art
   under a guide's cover: data, not interface.

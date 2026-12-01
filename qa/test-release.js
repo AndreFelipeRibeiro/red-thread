@@ -66,7 +66,9 @@ const statusOf = `(t, today) => {
   const R = {}; const errors = [];
   const { page } = await ctxPage(browser, DESKTOP, "localStorage.setItem('mcu.welcome.v1','test');");
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
-  await go(page);
+  // Release date, whose cards carry the release badges: desktop opens in the
+  // Multiverse since 2026-11-30, whose cards show a Char mark there instead.
+  await page.goto(URL + '?sort=release'); await settle(page);
 
   // ---- The helper agrees with the dates ----------------------------------
   R.helper = await page.evaluate((fn) => {
@@ -132,14 +134,14 @@ const statusOf = `(t, today) => {
     await new Promise(r => setTimeout(r, 500));
     // The panel is a popover rendered at the page root (shadcn pass 1/5), not
     // inside the toolbar.
-    // The Filters panel (option A): Released only is a switch.
-    const opt = document.querySelector('.filters-pop .f-released');
-    if (!opt) return { error: 'no Released only option in the Filters panel' };
+    // The Filters panel (Realities Round 6): When's "Out now" choice.
+    const opt = document.querySelector('.filters-pop [data-release="released"]');
+    if (!opt) return { error: 'no Out now option in the Filters panel' };
     opt.click();
     await new Promise(r => setTimeout(r, 1800));
     const cards = document.querySelectorAll('.card').length;
     const badges = document.querySelectorAll('.card .release-badge').length;
-    const chip = [...document.querySelectorAll('.ctx-chip')].find(c => /Released only/.test(c.textContent));
+    const chip = [...document.querySelectorAll('.ctx-chip')].find(c => /Out now/.test(c.textContent));
     const released = window.TITLES.filter(t => window.MCU_isReleased(t)).length;
     if (chip) chip.click();
     await new Promise(r => setTimeout(r, 1800));
@@ -147,9 +149,9 @@ const statusOf = `(t, today) => {
   });
   if (R.filter.error) errors.push(R.filter.error);
   else {
-    if (R.filter.cards !== R.filter.released) errors.push(`Released only left ${R.filter.cards} cards; ${R.filter.released} titles are released`);
-    if (R.filter.badges) errors.push('Released only still shows titles with a release badge');
-    if (!R.filter.chip) errors.push('Released only shows no chip to remove it by');
+    if (R.filter.cards !== R.filter.released) errors.push(`Out now left ${R.filter.cards} cards; ${R.filter.released} titles are released`);
+    if (R.filter.badges) errors.push('Out now still shows titles with a release badge');
+    if (!R.filter.chip) errors.push('Out now shows no chip to remove it by');
     if (R.filter.after !== R.filter.total) errors.push(`removing the chip left ${R.filter.after} of ${R.filter.total} cards`);
   }
 
@@ -164,7 +166,8 @@ const statusOf = `(t, today) => {
     window.MCU_I18N.setLang('en-US');
     return { id: t.id, text };
   }, statusOf);
-  if (!/^Lançado em \d{1,2} de [a-zç]+ de \d{4}$/.test(R.pt.text)) errors.push(`Portuguese reads "${R.pt.text}" for ${R.pt.id}`);
+  // A release day in Portuguese is short, "24 Set. 2025" (Andre, 2026-11-29).
+  if (!/^Lançado em \d{1,2} [A-ZÇ][a-zç]{2,3}\.? \d{4}$/.test(R.pt.text)) errors.push(`Portuguese reads "${R.pt.text}" for ${R.pt.id}`);
 
   // ---- Phone: the filter sheet has the group, the sheet shows the line ----
   const { page: m } = await ctxPage(browser, MOBILE, "localStorage.setItem('mcu.welcome.v1','test');localStorage.setItem('mcu.signInNudge.v1','2');");
@@ -174,12 +177,12 @@ const statusOf = `(t, today) => {
     if (!filt) return { error: 'no phone Filters button' };
     filt.click();
     await new Promise(r => setTimeout(r, 900));
-    const group = [...document.querySelectorAll('.m-sheet .filters-panel span')].some(l => /^Released only$/i.test(l.textContent.trim()));
-    const opt = !!document.querySelector('.m-sheet .f-released');
+    const group = [...document.querySelectorAll('.m-sheet .filters-panel span')].some(l => /^Out now$/i.test(l.textContent.trim()));
+    const opt = !!document.querySelector('.m-sheet [data-release="released"]');
     return { group, opt };
   });
   if (R.phone.error) errors.push(R.phone.error);
-  else if (!R.phone.group || !R.phone.opt) errors.push('the phone filter sheet has no Released only option');
+  else if (!R.phone.group || !R.phone.opt) errors.push('the phone filter sheet has no Out now option');
 
   R.errors = errors;
   console.log(JSON.stringify(R, null, 1));

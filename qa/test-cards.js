@@ -13,6 +13,10 @@
 // - the phone's selected card is the same card, larger: the title at 15px or
 //   more and the meta at 13px or more; a tap opens the details.
 // Every failed expectation lands in `errors`, which is what regress.sh gates on.
+// The V6 switch (src/flags.ts): off in the regression, as production. On,
+// a Sacred Timeline card has no dot and the selected outline is ink; off, the
+// phase's dot and color, as V5.
+var V6 = process.env.REALITIES === '1';
 process.env.PORT = process.env.PORT || '8312';
 {
   const fs0 = require('fs');
@@ -44,7 +48,7 @@ const CARD = (sel) => {
     over: over.map(e => e.className && String(e.className).split(' ')[0]),
     band: !!c.querySelector('.card-hover'),
     line: (c.querySelector('.card-line') || {}).textContent || '',
-    phase: !!c.querySelector('.card-line .card-phase'),
+    dot: !!c.querySelector('.card-line .card-phase, .card-line .card-reality'),
     marks: mark ? mark.querySelectorAll('.card-seen, .card-gnum').length : 0,
     seenMark: !!c.querySelector('.card-mark .card-seen'), gnum: (c.querySelector('.card-mark .card-gnum') || {}).textContent || null,
     acts: !!c.querySelector('.card-acts'), tsa: c.querySelectorAll('.card-acts .tsa-btn').length, scores: c.querySelectorAll('.card-acts .card-rating').length,
@@ -86,7 +90,7 @@ const LINEFIT = () => {
     const a = await page.evaluate(CARD, '.card[data-id="iron-man-2"]');
     out[scheme + ' rest'] = a;
     expect(a && Math.abs(a.ratio - 2 / 3) < 0.01 && !a.over.length && !a.band && !a.acts, `${scheme}: at rest: ${JSON.stringify(a)}`);
-    expect(a && a.phase && /2010/.test(a.line) && !/Set in|\$|connection/.test(a.line) && a.marks === 0 && a.conn > 0 && a.connCorner, `${scheme}: the meta line and corners: ${JSON.stringify(a)}`);
+    expect(a && (V6 ? !a.dot : a.dot) && /2010/.test(a.line) && !/Set in|\$|connection/.test(a.line) && a.marks === 0 && a.conn > 0 && a.connCorner, `${scheme}: the meta line and corners: ${JSON.stringify(a)}`);
     const fit = out[scheme + ' line fit'] = await page.evaluate(LINEFIT);
     expect(fit.cards > 40 && !fit.over.length && !fit.series.length, `${scheme}: a card's meta line runs past its padding, or keeps "Series" beside its release pill: ${JSON.stringify(fit)}`);
     const seen = await page.evaluate(CARD, '.card[data-id="iron-man"]');
@@ -114,13 +118,14 @@ const LINEFIT = () => {
     out[scheme + ' selected'] = { ...sel, restW, restScale, selScale };
     expect(!sel.acts && !sel.over.length && Math.abs(sel.ratio - 2 / 3) < 0.01 && Math.abs(sel.w / selScale - restW / restScale) < 2,
       `${scheme}: the selected card: ${JSON.stringify(out[scheme + ' selected'])}`);
-    // Its outline is its phase color, not the highlight's gray (Notion
-    // "Connections: the selected card shows its phase ring", Andre 2026-11-27:
-    // "App follows Figma, phase ring").
+    // Its outline is its reality's color, ink on the Sacred Timeline, not the
+    // highlight's gray (Andre 2026-11-27: "App follows Figma, phase ring";
+    // phases lost their colors 2026-11-30, Notion "Neutral phases").
     const ring = out[scheme + ' selected ring'] = await page.evaluate(() => { const c = document.querySelector('.card[data-id="thor"]');
-      const probe = document.createElement('div'); probe.style.color = getComputedStyle(c).getPropertyValue('--phase-color'); c.appendChild(probe);
-      const phase = getComputedStyle(probe).color; probe.remove(); return { border: getComputedStyle(c).borderTopColor, phase }; });
-    expect(ring.phase && ring.border === ring.phase, `${scheme}: the selected card's outline should be its phase color: ${JSON.stringify(ring)}`);
+      const probe = document.createElement('div'); probe.style.color = getComputedStyle(c).getPropertyValue('--sel-color'); c.appendChild(probe);
+      const sel = getComputedStyle(probe).color; probe.style.color = 'var(--foreground)'; const ink = getComputedStyle(probe).color; probe.remove();
+      return { border: getComputedStyle(c).borderTopColor, sel, ink }; });
+    expect(ring.sel && ring.border === ring.sel && (!V6 || ring.sel === ring.ink), `${scheme}: the selected Sacred Timeline card's outline should be ink: ${JSON.stringify(ring)}`);
     errors.push(...e);
     await ctx.close();
   }
@@ -133,7 +138,9 @@ const LINEFIT = () => {
     for (const id of ['thor', 'iron-man', 'avengers', 'gotg']) {
       await page.goto(URL); await settle(page);
       const said = await page.evaluate((id) => Number(((document.querySelector(`.card[data-id="${id}"] .card-conn`) || {}).textContent || '').replace(/\D+/g, '')), id);
-      await page.goto(URL + '?title=' + id); await settle(page); await page.waitForTimeout(900);
+      // An address with a title ignores the saved prefs, so it names Release
+      // date itself (desktop's default is the Multiverse since 2026-11-30).
+      await page.goto(URL + '?title=' + id + '&sort=release'); await settle(page); await page.waitForTimeout(900);
       const ring = await page.evaluate(() => document.querySelectorAll('.card:not(.ring-hidden)').length - 1);
       out.count[id] = { said, ring };
       expect(said > 0 && said === ring, `${id}: the card says ${said} connections, its ring shows ${ring}`);
@@ -144,7 +151,7 @@ const LINEFIT = () => {
   // A guide: one mark per card; a watched stop shows the stop's check only.
   {
     const { ctx, page, errors: e } = await ctxPage(browser, { viewport: { width: 1440, height: 900 } }, prefs, { 'iron-man': 'seen' });
-    await page.goto(URL + '?guide=infinity-saga&view=spatial'); await settle(page); await page.waitForTimeout(800);
+    await page.goto(URL + '?guide=infinity-saga&view=spatial&sort=release'); await settle(page); await page.waitForTimeout(800);
     const g = await page.evaluate(() => [...document.querySelectorAll('.card')].map(c => ({ id: c.dataset.id, marks: c.querySelectorAll('.card-mark .card-seen, .card-mark .card-gnum').length,
       seen: !!c.querySelector('.card-mark .card-seen'), gnum: (c.querySelector('.card-mark .card-gnum') || {}).textContent || null })));
     const im = g.find(x => x.id === 'iron-man');
@@ -213,7 +220,7 @@ const LINEFIT = () => {
     const tap = out.phoneTap = await page.evaluate((id) => {
       const c = document.querySelector(`.card[data-id="${id}"]`);
       return { pop: !!document.querySelector('.m-focuspop'), sheet: (document.querySelector('.m-sheet .td-title') || {}).textContent || null,
-        name: window.MCU_I18N.titleName(window.TITLES.find(t => t.id === id)), outlined: /border-\(--phase-color\)/.test(c.className),
+        name: window.MCU_I18N.titleName(window.TITLES.find(t => t.id === id)), outlined: /border-\(--sel-color\)/.test(c.className),
         dimmed: document.querySelectorAll('.card.opacity-22').length };
     }, pt.id);
     expect(!tap.pop && tap.sheet === tap.name && tap.outlined && tap.dimmed > 0, `phone: a tap should open the details, outline the card and dim the rest: ${JSON.stringify(tap)}`);
@@ -225,21 +232,26 @@ const LINEFIT = () => {
   // order, where it is set; IMDb, the year and the score on the poster's
   // corner; A–Z and By Phase, the year (Andre, 2026-11-16); the Budget filter,
   // the budget. The card keeps its height.
+  // Story order on desktop is the Multiverse (Realities Round 8, Andre,
+  // 2026-11-30): from 42% up its cards show the Char mark (faces and a name,
+  // no phase dot) instead, except while a search is on: a title matched by
+  // its name (Ragnarok) says where it is set again.
   {
-    const cases = [['release', '', 'year'], ['chrono', '', 'story'], ['imdb', '', 'imdb'], ['rt', '', 'imdb'], ['title', '', 'year'], ['phase', '', 'year'], ['release', '?budget=mid', 'budget']];
-    for (const [sort, q, want] of cases) {
+    const cases = [['release', '', 'year'], ['chrono', '', V6 ? 'mark' : 'story'], ['chrono', '', 'story', 'ragnarok'], ['imdb', '', 'imdb'], ['rt', '', 'imdb'], ['title', '', 'year'], ['phase', '', 'year'], ['release', '?budget=mid&sort=release', 'budget']];
+    for (const [sort, q, want, search] of cases) {
       const { ctx, page, errors: e } = await ctxPage(browser, { viewport: { width: 1440, height: 900 } }, { ...prefs, sort }, {});
       await page.goto(URL + q); await settle(page); await page.waitForTimeout(500);
+      if (search) { await page.fill('.search-wrap input', search); await page.keyboard.press('Escape'); await page.mouse.move(5, 500); await page.waitForTimeout(900); }
       const r = await page.evaluate(() => { const c = [...document.querySelectorAll('.card:not(.coll-dim):not(.dimmed)')].find(x => x.querySelector('.card-title')) || document.querySelector('.card');
         const line = c.querySelector('.card-year');
         const has = (sel) => !!line.querySelector(sel);
         const year = [...line.children].some(x => /^\d{4}$/.test(x.textContent.trim()) && !x.classList.contains('card-story'));
         const sc = c.querySelector('.card-poster .card-score .card-rating');
-        return { year, story: has('.card-story'), imdb: !!sc, inLine: has('.card-rating'), scoreLeft: sc ? Math.round(sc.getBoundingClientRect().left - c.getBoundingClientRect().left) : null,
+        return { year, story: has('.card-story'), mark: !!c.querySelector('.char-mark-faces'), imdb: !!sc, inLine: has('.card-rating'), scoreLeft: sc ? Math.round(sc.getBoundingClientRect().left - c.getBoundingClientRect().left) : null,
           budget: has('.card-budget'), dot: has('.card-phase'), h: c.offsetHeight, text: line.innerText.replace(/\n/g, ' ') }; });
-      out['facet ' + sort + q] = r;
-      const got = r.budget ? 'budget' : r.story ? 'story' : r.imdb ? 'imdb' : r.year ? 'year' : 'none';
-      expect(got === want && r.dot && !r.inLine && (want !== 'imdb' || (r.year && r.scoreLeft < 20)), `cards with sort ${sort}${q}: expected ${want}, got ${JSON.stringify(r)}`);
+      out['facet ' + sort + q + (search ? ' search ' + search : '')] = r;
+      const got = r.budget ? 'budget' : r.story ? 'story' : r.mark ? 'mark' : r.imdb ? 'imdb' : r.year ? 'year' : 'none';
+      expect(got === want && (V6 || want === 'mark' ? !r.dot : r.dot) && !r.inLine && (want !== 'imdb' || (r.year && r.scoreLeft < 20)), `cards with sort ${sort}${q}${search ? ' and a search for ' + search : ''}: expected ${want}, got ${JSON.stringify(r)}`);
       errors.push(...e);
       await ctx.close();
     }

@@ -100,7 +100,8 @@ It is switched on in the Vercel project's Analytics tab.
   list rows and details, alongside the release year. Chronological order
   follows those timeframes, and the mobile Chrono list groups by them.
 - A Spatial card's meta line (and the phone's selected card) shows what the
-  sort or filter is about, beside the phase dot: the year (Release, A–Z, By
+  sort or filter is about, after a reality's dot for a title outside the
+  Sacred Timeline (phases have no color): the year (Release, A–Z, By
   Phase, and IMDb or Tomatometer, whose score sits on the poster's
   bottom-left corner), where it is set on Chronological, the budget with the
   Budget filter on; "Series" and a coming title's release badge stay.
@@ -883,7 +884,7 @@ narrowest desktop and phone widths; the toolbar steps down labels by width.
 | `src/app/desktop-list.tsx` | Desktop Titles list: the order bar, sortable column headers, foldable phase and era groups, status actions |
 | `src/app/search-suggest.tsx` | Search box with guide/actor/character/title suggestions, shared by desktop and mobile |
 | `src/app/poster.tsx` | TMDB posters or the Monogram fallback (also when an image fails; the initials rule is `monogram()`); cast portraits with initials fallback |
-| `src/index.css` | The design tokens: shadcn's CSS variables with a light `:root` block and a `.dark` block, the phase colours as `--phase-1`…`--phase-6` in both, and the Tailwind entry, with classes generated only from the files listed with `@source`; plus the keyframes and the few page-level rules (page background, search highlights, logo masks, Reduce motion). The app and `design.html` both load it. Every surface is styled on its components; V3's `styles.css` and `styles-mobile.css` are gone (shadcn pass, 2026-11-14) |
+| `src/index.css` | The design tokens: shadcn's CSS variables with a light `:root` block and a `.dark` block, the reality colors as `--reality-*` in both (phases have no color since 2026-11-30), and the Tailwind entry, with classes generated only from the files listed with `@source`; plus the keyframes and the few page-level rules (page background, search highlights, logo masks, Reduce motion). The app and `design.html` both load it. Every surface is styled on its components; V3's `styles.css` and `styles-mobile.css` are gone (shadcn pass, 2026-11-14) |
 | `src/app/shell.tsx`, `src/app/banners.tsx`, `src/app/list-parts.tsx` | Class recipes for markup in `app.tsx` and `mobile.tsx` (the app frame, Spatial's viewport and threads, the phone frame and focus card; the pinned character's banner and pill and the guide's stepper; the List and Grid rows, meters and score chips) |
 | `src/components/ui/` | The shadcn components on Base UI (Vega style), added with the pinned CLI and ours to edit |
 | `src/theme.ts` | The theme mechanism: `dark` on `<html>`, following the system until the visitor overrides it (`window.MCU_THEME`, `useTheme()`) |

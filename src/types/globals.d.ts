@@ -177,6 +177,17 @@ declare global {
     CardMark: SpatialCardModule['CardMark'];
     ZoomControl: SpatialChrome['ZoomControl'];
     BandLabel: SpatialChrome['BandLabel'];
+    LaneLayer: SpatialChrome['LaneLayer'];
+    EdgeCues: SpatialChrome['EdgeCues'];
+    VisitMark: SpatialChrome['VisitMark'];
+    TimeBar: SpatialChrome['TimeBar'];
+    realityColor: SpatialChrome['realityColor'];
+    MCU_LANES: string[];
+    /** Story order's eras (app.tsx): the canvas's era rows and the minimap's labels. */
+    MCU_storyEras: { eraOf: (titles: Title[]) => Record<string, number>; storyYear: (t: Title) => number | null; starts: number[] };
+    PhaseLine: SpatialChrome['PhaseLine'];
+    OVERVIEW: SpatialChrome['OVERVIEW'];
+    overviewLayout: SpatialChrome['overviewLayout'];
     SpatialOverall: SpatialChrome['SpatialOverall'];
     SpatialEmpty: SpatialChrome['SpatialEmpty'];
     LineTooltip: SpatialChrome['LineTooltip'];
@@ -249,20 +260,33 @@ declare global {
     FocusPop: Mobile['FocusPop'];
     ScoreBadges: ListParts['ScoreBadges'];
     ScoreChip: ListParts['ScoreChip'];
-    PhaseBadge: ListParts['PhaseBadge'];
     Sheet: Mobile['Sheet'];
     EmptyState: ListParts['EmptyState'];
     CharMark: ListParts['CharMark'];
     ProgressHeader: ListParts['ProgressHeader'];
     Highlight: Mobile['Highlight'];
     StoryYear: TitleDetails['StoryYear'];
+    // The reality mark (Notion "Reality marks across the app").
+    RealityTag: TitleDetails['RealityTag'];
+    TitleMetaLine: TitleDetails['TitleMetaLine'];
+    CrossingLine: TitleDetails['CrossingLine'];
+    isOtherReality: TitleDetails['isOtherReality'];
+    storyIsReality: TitleDetails['storyIsReality'];
+    realityText: TitleDetails['realityText'];
+    realityBg: TitleDetails['realityBg'];
+    realityTint: TitleDetails['realityTint'];
     ReleaseLine: TitleDetails['ReleaseLine'];
     ReleaseBadge: TitleDetails['ReleaseBadge'];
     Synopsis: TitleDetails['Synopsis'];
     SortMenu: HeaderControls['SortMenu'];
     sortPhrase: HeaderControls['sortPhrase'];
+    RealityCard: HeaderControls['RealityCard'];
+    sortName: HeaderControls['sortName'];
+    MCU_lanesView?: boolean;
     /** The V6 switch (src/flags.ts). */
     MCU_REALITIES: boolean;
+    /** The bird's-eye hold every flight uses, in ms (app.tsx). */
+    MCU_BIRDS_EYE_HOLD?: number;
     /** A phase's color with the V6 switch off, else null (src/flags.ts). */
     MCU_phaseColor: (n: number) => string | null;
     SettingsPanel: SettingsModule['SettingsPanel'];
@@ -281,7 +305,6 @@ declare global {
     captureViewFlip: Mobile['captureViewFlip'];
     captureFlip: Mobile['captureFlip'];
     playPendingFlip: Mobile['playPendingFlip'];
-    MPHASE_COLORS: Mobile['MPHASE_COLORS'];
 
     DesktopList: DesktopList['DesktopList'];
     useRowKeys: DesktopList['useRowKeys'];
@@ -324,13 +347,12 @@ declare global {
 
     SeenPicker: Picker['SeenPicker'];
 
-    PHASE_COLORS: App['PHASE_COLORS'];
     /** Phase is multi-select: 'all' or phases joined with commas ("2,3"). */
     MCU_phaseMatches(t: Title, phases: string): boolean;
     /** An address's state as one query, either language (src/share-card/addresses.ts). */
     MCU_stateParams(pathname: string, search: string): URLSearchParams;
     /** The catalog filters (phase, type, budget, released) in one test. */
-    MCU_filterMatches(t: Title, f: { phase: string; type: string; budget: string; release: string }): boolean;
+    MCU_filterMatches(t: Title, f: { phase: string; type: string; budget: string; release: string; reality?: string }): boolean;
     sortTitles: App['sortTitles'];
     sortDirectionLabels: App['sortDirectionLabels'];
     tr: App['tr'];

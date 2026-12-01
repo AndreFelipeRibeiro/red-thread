@@ -154,6 +154,9 @@ function AllTitlesWidget({ info, all, label, onClose, collapsed = false, offScre
                   {offScreen && <span className="un-off inline-flex flex-none items-center gap-0.5 rounded-full bg-(--brand)/10 px-1.5 py-px text-label font-semibold whitespace-nowrap text-(--brand)">
                     <span aria-hidden="true">{offScreen}</span>{untr('upnext.offScreen')}</span>}
                 </span>
+                {/* The Titles list's meta line, the reality only outside the
+                    Sacred Timeline (Notion "Reality marks across the app"). */}
+                <window.TitleMetaLine title={t} className="un-meta text-label text-muted-foreground"/>
               </span>
             </button>
           </UpNextSlide>

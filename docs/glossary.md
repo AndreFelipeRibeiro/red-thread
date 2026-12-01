@@ -22,6 +22,8 @@ the Portuguese "Quero ver" by Andre on 2026-11-16.
 | The list of every title | Titles | Títulos | My list, Lists, Library |
 | Curated viewing orders | Guides (one: a guide) | Guias | Paths, Playlists |
 | Go from a title to its place on the canvas | See connections | Ver conexões | Show in Explore, Open in Spatial |
+| The button under a selected title's ring that draws its lines to the outer circles, and puts them away again (Notion "Connections: a capped ring", 2026-11-29) | +N more · Show fewer | +N outros · Mostrar menos | Show all, See more, Expand |
+| A phase's line in the canvas's overview below 40% zoom: "Phase 3", then "11 titles · 2016–2019", over every title's poster; its button reads "Zoom in to its titles" to a screen reader (Notion "Connections: zoom levels", Round 5, 2026-11-29). In docs and Figma: the overview, Phase line, Mini card | 6 titles · 2008–2012 · Zoom in to its titles | 6 títulos · 2008–2012 · Aproximar para ver os títulos | Cluster, group, stack |
 | The first visit's five steps on one card (Notion "First visit", 2026-11-27) | the tour; Show me around; Skip tour | o tour; Fazer o tour; Pular tour | walkthrough, onboarding, tutorial |
 
 ## A title and the collection
@@ -45,6 +47,28 @@ the Portuguese "Quero ver" by Andre on 2026-11-16.
 | By first release | Release date (short, in the Sort button: Release) | Data de lançamento (short: Lançamento) | Date, Premiere |
 | The MCU's phases | Phase 1 … Phase 6 | Fase 1 … Fase 6 | PH 1, PHASE I, P1, By Phase, F 1 |
 | When a story takes place | Set in | Se passa em | Story set in, Takes place |
+| The reality a title happens in (Notion "Reality tag", 2026-11-29; locale keys `reality.*`). In the details it ends the story line, "Set in 2023 · What If…?", and only outside the Sacred Timeline (Notion "Details panel: a layout and content pass"); read aloud, in the tooltip and in the page text it is always "Reality: {name}". Names first, the Earth number where the films give only a number; Andre still decides numbers vs. names | Reality: {name} | Realidade: {name} | Universe, Dimension, Timeline (alone) |
+| Earth-616 (`616`) | Sacred Timeline | Linha do Tempo Sagrada | Main timeline, Earth-616 (until Andre picks numbers) |
+| The TVA, outside time (`tva`) | Outside time | Fora do tempo | The TVA (as a reality's name), End of time |
+| The What If…? branches (`whatif`) | What If…? | What If…? | Multiverse (as a reality's name), E se…? |
+| The Fantastic Four's Earth (`828`) | Earth-828 | Terra-828 | First Steps' Earth (unless Andre picks names) |
+| The Fox X-Men's Earth (`10005`) | Earth-10005 | Terra-10005 | Deadpool's Earth |
+| Your Friendly Neighborhood Spider-Man's Earth (`86445`) | Earth-86445 | Terra-86445 | Animated Earth |
+| An Earth a story visits without a lane of its own (Realities, Round 6): `838`, `96283`, `120703`, `void`, `xmen`. Only in sentences ("visits Earth-838") | Earth-838 · Earth-96283 · Earth-120703 · the Void · an X-Men Earth | Terra-838 · Terra-96283 · Terra-120703 · o Vazio · uma Terra dos X-Men | Universe-838 |
+| Story order on desktop Connections, one row per reality (Notion "Realities", Round 6, 2026-11-29). In docs and Figma: the lanes; a lane's name sits on its track | the lanes (in docs only; on screen each lane is named by its reality) | as faixas | tracks, bands, rows (for a reality) |
+| Story order on desktop Connections, the lanes: what Connections opens on (Realities Round 8, Andre, 2026-11-30). The list and phones keep "Story order" | The Multiverse · Every Earth and timeline, in story order | O Multiverso (short: Multiverso) · Cada Terra e linha do tempo, na ordem da história | Multiverse storyline, Multiverse · story order (both passed over) |
+| The Multiverse's lines: one gray line per pair of titles whose cards are both on screen; a hovered line, or a hovered card's lines, take the pair's main character's color (Round 8) | (no label; the line tooltip names who they share) | — | threads (for these), strands, bundles |
+| The faces on a Multiverse card from 42% up: the character who links the title to the most other titles, and how many more it shares (Round 8) | {name} +{n} | {name} +{n} | — |
+| The Multiverse's bird's-eye intro: every lane at once, then a glide in to the start; once per session, again after another order and back (Round 8) | (no label) | — | — |
+| Edge cues: a lane running above or below the screen, as a colored line on that edge and a chip that goes there (Notion "The Multiverse: wayfinding across lanes", W1, 2026-11-30) | ↑ What If…? · 2 titles above · runs below | ↑ What If…? · 2 títulos acima · passa abaixo | indicator, hint, peek |
+| Where a lane begins, on the Sacred Timeline (W2) | Earth-828 begins | Earth-828 começa | branches off, starts |
+| A long jump in story time between two titles (W5) | ≈ 3,200 years | ≈ 3.200 anos | gap, break |
+| A bridge's card, hovered (W3) | Click to follow | Clique para seguir | Go to, Jump |
+| A story crossing into another lane, drawn dashed (Realities, Round 6) | the 2012 Loki escapes · the multiverse opens · the TVA steps in · lands on an X-Men Earth · into Doomsday · the realities meet | o Loki de 2012 escapa · o multiverso se abre · a AVT entra em cena · chega a uma Terra dos X-Men · rumo a Doutor Destino · as realidades se encontram | bridge (in docs only) |
+| The minimap along the bottom of Story order: a line per reality, a dot per title, a window for what's on screen (Realities, Round 6). In docs and Figma: the time bar, the minimap | Time in the story (its accessible name) | Tempo na história | scrubber, timeline (for the bar), year scrubber |
+| The count pill's menu on Connections (Realities, Round 6): the realities with their counts; unchecking one folds its lane, or dims its cards outside Story order; hovering a row shows that reality's card, as the (i) in Filters does | On the canvas · Hidden · {reality} hidden | No canvas · Oculta · {reality} oculta | Jump to (dropped), Layers |
+| The Filters panel's three sections (Realities, Round 6) | When · Where · What | Quando · Onde · O quê | Group, Phase/Reality switch |
+| When: whether a title is out (replaces Released only) | All · Out now · Coming soon ("Out and coming" until Andre, 2026-11-29) | Todos · Já lançados · Em breve ("Lançados e por vir" was cut off on phones) | Released only, All titles (for this choice) |
 | The critics' score from Rotten Tomatoes | Tomatometer (the "RT" tag only beside its number) | Tomatometer (tag "RT") | RT as a word, Rotten score |
 | IMDb's audience score | IMDb rating (the "IMDb" tag beside its number) | Nota IMDb | IMDb score |
 

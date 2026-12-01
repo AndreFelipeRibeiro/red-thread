@@ -77,7 +77,10 @@ const ST = () => {
   const out = {}, errors = [];
   const expect = (ok, msg) => { if (!ok) errors.push(msg); };
   const { ctx, page, errors: e } = await ctxPage(browser, { viewport: { width: 1440, height: 900 } });
-  await page.goto(URL + '?title=iron-man'); await appReady(page); await page.waitForTimeout(1500);
+  // Release date, where a pin gathers the character's titles into one row:
+  // desktop opens in the Multiverse since 2026-11-30, whose pin keeps its
+  // six lanes.
+  await page.goto(URL + '?title=iron-man&sort=release'); await appReady(page); await page.waitForTimeout(1500);
   await page.locator('.drawer button', { hasText: 'Tony Stark' }).first().click(); await page.mouse.move(400, 860); await page.waitForTimeout(2200);
   const card = () => page.evaluate(() => {
     const c = document.querySelector('.char-card');

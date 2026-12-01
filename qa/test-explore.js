@@ -86,12 +86,15 @@ const SURFACES = [
       const gap = await page.evaluate((root) => { const t = [...document.querySelectorAll(root + ' .cast-title')];
         const a = t[0].getBoundingClientRect(), b2 = t[1].getBoundingClientRect(); return { x: (a.right + b2.left) / 2, y: a.top + a.height / 2 }; }, root);
       await page.mouse.move(gap.x, gap.y); await page.waitForTimeout(300);
-      const inGap = out.inGap = await page.evaluate(() => ({ lit: !!document.querySelector('path[data-ch="tony"][data-em="1"]') && !document.querySelector('path[data-em="1"]:not([data-ch="tony"])'), card: !!document.querySelector('.char-card'), peek: !!document.querySelector('.card.z-29') }));
+      const inGap = out.inGap = await page.evaluate(() => ({ lit: !!document.querySelector('path[data-ch="tony"][data-em="1"]') && !document.querySelector('path[data-em="1"]:not([data-ch="tony"])'), lines: document.querySelectorAll('path[data-ch]').length, card: !!document.querySelector('.char-card'), peek: !!document.querySelector('.card.z-29') }));
       expect(inGap.lit && !inGap.card && !inGap.peek, `desktop: in the gap between posters the thread should stay lit and no card marked: ${JSON.stringify(inGap)}`);
       await page.mouse.move(5, 5); await page.waitForTimeout(300);
-      // Let go, the ring's other threads are lit again.
-      const left = await page.evaluate(() => !document.querySelector('path[data-em="1"]:not([data-ch="tony"])'));
-      expect(!left, 'desktop: leaving the person block should let their thread go');
+      // Let go: the ring is back to its own lines, every one lit. Since the
+      // ring is capped (Notion "Connections: a capped ring", 2026-11-29),
+      // Iron Man's six closest lines may all be Tony's, so the release shows
+      // as Tony's lines to every title giving way to the ring's six.
+      const left = out.released = await page.evaluate(() => ({ lines: document.querySelectorAll('path[data-ch]').length, dim: document.querySelectorAll('path[data-ch][data-em="0"]').length, more: !!document.querySelector('.ring-more button') }));
+      expect(left.lines === 6 && !left.dim && left.more && left.lines !== inGap.lines, `desktop: leaving the person block should let their thread go, back to the ring's six lines: ${JSON.stringify({ inGap, left })}`);
       await page.goto(URL + '?view=list&title=iron-man'); await appReady(page); await page.waitForTimeout(1200);
       await page.locator(`${root} .cast-person .cast-chev`).first().click(); await page.waitForTimeout(300);
     }

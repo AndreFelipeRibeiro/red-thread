@@ -21,6 +21,8 @@
 //   - Hovering a card lights only its lines to cards on screen, and a fast
 //     pass along a line lights nothing until the pointer stops (Andre,
 //     2026-11-29).
+//   - A selected title's ring draws its 6 closest lines and "+N more"
+//     draws the rest (Andre, 2026-11-29).
 //   - A guide opened from a title's details names its current stop's lines.
 //   - No Char mark line carries a phase dot.
 //   - Portuguese: the same counts read "+4 outros".
@@ -70,7 +72,10 @@ const read = () => {
   const errors = [];
   const out = {};
   page.on('pageerror', e => errors.push('page error: ' + e.message));
-  const go = async (q) => { await page.goto(URL_BASE + q); await appReady(page, 900); await page.mouse.move(700, 30); await page.waitForTimeout(300); };
+  // Every address asks for Release date: the names on lines are its own, and
+  // desktop opens in the Multiverse since 2026-11-30, whose lines are unnamed.
+  const release = (q) => q + (q.includes('?') ? '&' : '?') + 'sort=release';
+  const go = async (q) => { await page.goto(URL_BASE + release(q)); await appReady(page, 900); await page.mouse.move(700, 30); await page.waitForTimeout(300); };
 
   // Hover names a card's own lines, tidily.
   const hoverCard = async (id) => {
@@ -170,11 +175,19 @@ const read = () => {
   const ring = out.ring = await page.evaluate(() => ({ ...(() => { const ls = [...document.querySelectorAll('svg.connection-labels > g')]; return { labels: ls.map(g => g.textContent) }; })(),
     marks: [...document.querySelectorAll('.card[data-id]:not(.ring-hidden) .char-mark-faces')].map(f => f.closest('.card').getAttribute('data-id')) }));
   if (ring.labels.length !== 1 || !/^Tony Stark · in \d+ of these$/.test(ring.labels[0])) errors.push('Iron Man 2 ring: expected one lead line, got ' + JSON.stringify(ring.labels));
-  // A Char mark line carries no phase dot (Andre, 2026-11-28: beside a
-  // portrait it read as the character's color).
-  const markDots = await page.evaluate(() => document.querySelectorAll('.card-mark-line .card-phase').length);
+  // A Char mark line carries no dot (Andre, 2026-11-28: beside a portrait it
+  // read as the character's color).
+  const markDots = await page.evaluate(() => document.querySelectorAll('.card-mark-line .card-phase, .card-mark-line .card-reality').length);
   if (markDots) errors.push('Iron Man 2 ring: ' + markDots + ' Char mark lines still carry a phase dot');
   if (!ring.marks.includes('iron-man-3')) errors.push('Iron Man 2 ring: its first circle has no names on the cards: ' + JSON.stringify(ring.marks));
+  // A capped ring (Notion "Connections: a capped ring", Andre, 2026-11-29):
+  // What If…? draws its 6 closest lines and "+45 more"; the button draws all
+  // 51 and reads "Show fewer", which caps it again; the selection stays.
+  await go('titles/what-if');
+  const capRead = () => page.evaluate(() => ({ lines: document.querySelectorAll('.connection-layer path[data-ch]').length, btn: (document.querySelector('.ring-more button') || {}).textContent || null, path: location.pathname }));
+  const cap = out.cappedRing = { capped: await capRead() };
+  if (cap.capped.btn) { await page.click('.ring-more button'); await page.waitForTimeout(500); cap.all = await capRead(); await page.click('.ring-more button'); await page.waitForTimeout(500); cap.back = await capRead(); }
+  if (cap.capped.lines !== 6 || cap.capped.btn !== '+45 more' || !cap.all || cap.all.lines !== 51 || cap.all.btn !== 'Show fewer' || cap.all.path !== '/titles/what-if' || !cap.back || cap.back.lines !== 6) errors.push('What If…? ring: expected 6 lines and "+45 more", 51 and "Show fewer" after a click, then 6 again: ' + JSON.stringify(cap));
   await go('titles/thor');
   const rh = out.ringHover = await hoverCard('thor-ragnarok');
   rh.lines = await page.evaluate(() => [...document.querySelectorAll('path[data-em="1"][data-ch]')].map(p => p.getAttribute('data-ch')));

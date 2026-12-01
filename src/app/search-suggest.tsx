@@ -86,18 +86,30 @@ function ssBuild(query) {
   // pins the whole character and starts on that performer's first title, so
   // the run stays grouped in the stepper. The count on the row is still the
   // performer's own, which is the part worth telling apart.
+  // A variant from another reality (the Raimi and Webb Peter Parkers) is its
+  // own result, named as the character, with its performer, its reality and
+  // its own titles; the character it is a variant of names the Sacred
+  // Timeline, so the three read apart (Notion "Reality marks across the
+  // app"). Picking a variant still pins the whole identity.
+  const hasVariants = (id) => Object.values(window.CHARACTERS).some(c => c.prime === id && c.reality);
   Object.keys(window.CHARACTERS).forEach(id => {
     if (!titlesOf[id]) return;
     const s = ssBest(I.charNames(id), q);
     if (s === null) return;
+    const c = window.CHARACTERS[id];
+    if (c.reality && window.MCU_REALITIES) {
+      out.push({ kind: 'character', key: 'c:' + id, id, label: I.charName(c.prime), actor: c.actor, reality: c.reality, score: s, n: titlesOf[id].size });
+      return;
+    }
+    const reality = window.MCU_REALITIES && hasVariants(id) ? '616' : null;
     const roster = window.MCU_creditRoster()[id] || [];
     if (roster.length < 2) {
-      out.push({ kind: 'character', key: 'c:' + id, id, label: I.charName(id), score: s, n: identityTitles[primeOf(id)].size });
+      out.push({ kind: 'character', key: 'c:' + id, id, label: I.charName(id), reality, score: s, n: identityTitles[primeOf(id)].size });
       return;
     }
     roster.forEach(r => out.push({
       kind: 'character', key: 'c:' + id + '|' + r.name, id, label: I.charName(id),
-      actor: r.name, score: s, n: r.n,
+      actor: r.name, reality, score: s, n: r.n,
     }));
   });
   window.TITLES.forEach(t => {
@@ -224,8 +236,14 @@ function SearchInput({ value, onChange, onPickTitle, onPickPerson, onSubmit, pla
   const secondary = (item) => {
     if (item.kind === 'guide') return `${window.MCU_GUIDE.kind(item.guide)} · ${window.MCU_GUIDE.size(item.guide)}`;
     if (item.kind === 'actor') return tr('suggest.as', { names: item.chars.map(id => I.charName(id)).join(', ') });
-    if (item.kind === 'character') return item.actor || window.MCU_creditRoster()[item.id][0].name;
-    return `${tr(item.title.type === 'film' ? 'type.film.one' : 'type.series.one')} · ${item.year}`;
+    // A character with variants names its reality on every row, the Sacred
+    // Timeline included; the dot alone carries the color.
+    if (item.kind === 'character') {
+      const who = item.actor || window.MCU_creditRoster()[item.id][0].name;
+      return item.reality ? <><span className="truncate">{who}</span><window.RealityTag reality={item.reality} always muted className="flex-none"/></> : who;
+    }
+    // A title from another reality names it (and nothing on the Sacred Timeline).
+    return <><span className="truncate">{`${tr(item.title.type === 'film' ? 'type.film.one' : 'type.series.one')} · ${item.year}`}</span><window.RealityTag title={item.title} className="flex-none"/></>;
   };
 
   let lastKind = null;
@@ -243,7 +261,7 @@ function SearchInput({ value, onChange, onPickTitle, onPickPerson, onSubmit, pla
               <SsThumb item={item}/>
               <span className="ss-text flex min-w-0 flex-1 flex-col">
                 <span className="ss-main truncate text-body text-(--dim) [&_b]:font-bold [&_b]:text-foreground"><SsLabel text={item.label} query={value}/></span>
-                <span className="ss-sub truncate text-caption text-muted-foreground">{secondary(item)}</span>
+                <span className="ss-sub flex min-w-0 items-center gap-1.5 truncate text-caption text-muted-foreground">{secondary(item)}</span>
               </span>
               {item.kind !== 'title' && item.kind !== 'guide' && <span className="ss-count flex-none text-caption tabular-nums text-muted-foreground">{tr('header.count', { n: item.n })}</span>}
             </li>

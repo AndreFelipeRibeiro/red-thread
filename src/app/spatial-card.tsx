@@ -25,7 +25,7 @@
 //
 // Class names the canvas code, the Escape ladder and the QA checks read are
 // kept as hooks (`card` and its state classes, `card-open`, `card-poster`,
-// `card-gnum`, `card-phase`, `card-seen`, `card-meta`, `card-title`,
+// `card-gnum`, `card-reality`, `card-seen`, `card-meta`, `card-title`,
 // `card-year`, `card-story`, `card-budget`, `card-acts`, `card-acts-tsa`,
 // `card-rating`…).
 import React, { useRef, useState } from 'react';
@@ -48,15 +48,23 @@ const SHADOW = {
   // Light theme: a short contact shadow and a soft, cool one below, so a
   // card rests on the paper canvas rather than hovering over it.
   base: 'shadow-card',
-  drag: 'shadow-[var(--elevation-lift),0_0_0_1px_var(--phase-color)]',
+  drag: 'shadow-[var(--elevation-lift),0_0_0_1px_var(--sel-color)]',
   // Hover is a slight lift, nothing more.
   hover: 'hover:shadow-card-hover',
-  // The selected title: its phase-color border and a 1px ring (2px in all),
+  // The selected title: a border and 1px ring in its reality's color (ink on
+  // the Sacred Timeline; it was the phase's until phases lost their colors,
+  // Notion "Neutral phases", 2026-11-30), 2px in all,
   // and a soft glow below (Andre, 2026-11-28: "a bit more subtle"; it was a
   // 2px ring and a 70% glow).
-  selected: 'shadow-[0_0_0_1px_var(--phase-color),0_14px_36px_-12px_color-mix(in_oklab,var(--phase-color)_40%,transparent)]',
+  selected: 'shadow-[0_0_0_1px_var(--sel-color),0_14px_36px_-12px_color-mix(in_oklab,var(--sel-color)_40%,transparent)]',
   highlighted: 'shadow-[0_0_0_1px_color-mix(in_oklab,var(--foreground)_40%,transparent),0_16px_40px_-8px_color-mix(in_oklab,var(--foreground)_27%,transparent)] not-dark:shadow-[0_14px_34px_-14px_color-mix(in_oklab,var(--foreground)_30%,transparent)]',
-  current: 'shadow-[0_0_0_3px_var(--cur-color,var(--brand)),0_0_44px_6px_color-mix(in_oklab,var(--cur-color,var(--brand))_50%,transparent),var(--elevation-lift)]',
+  // The stepper's title and a guide's current stop look like the selected
+  // one, in their own color: one selected state everywhere (Andre,
+  // 2026-11-29: "a universal treatment for all selected titles"; the
+  // stepper's was a 3px ring, a 44px glow and a lift, a guide's stop a 2px
+  // outline set off the card).
+  current: 'shadow-[0_0_0_1px_var(--cur-color,var(--brand)),0_14px_36px_-12px_color-mix(in_oklab,var(--cur-color,var(--brand))_40%,transparent)]',
+  at: 'shadow-[0_0_0_1px_var(--guide-current),0_14px_36px_-12px_color-mix(in_oklab,var(--guide-current)_40%,transparent)]',
 };
 
 export interface CardProps {
@@ -77,6 +85,10 @@ export interface CardProps {
   isCurrent?: boolean;
   /** The title the Up next card (or an open guide's dock) names. */
   isUpNext?: boolean;
+  /** Its dot hovered on the time bar: an outline in its reality's color. */
+  isEcho?: boolean;
+  /** The selected card's color behind the V6 switch: its lead's (app.tsx). */
+  selColor?: string | null;
   /** The card whose poster is hovered in Cast and connections (desktop). */
   isPeek?: boolean;
   /** An open guide's current stop, when it isn't Up next: where the guide's
@@ -104,9 +116,8 @@ export interface CardProps {
   overview?: boolean;
 }
 
-export function SpatialCard({ title, pos, onClick, onHover, onDragStart, onFocusCard, focusable, isSelected, isHighlighted, isDimmed, isCollDimmed, isRingHidden, isRingFocus, isDragging, isCurrent, isUpNext = false, isPeek = false, isGuideAt = false, lineView = false, curColor, mark, searchQuery, scale, guideBadge, guide, guideSkip, onGuideSkip, entering, connections = 0, touch = false, overview = false, facet = 'year' }: CardProps) {
+export function SpatialCard({ title, pos, onClick, onHover, onDragStart, onFocusCard, focusable, isSelected, isHighlighted, isDimmed, isCollDimmed, isRingHidden, isRingFocus, isDragging, isCurrent, isUpNext = false, isEcho = false, selColor = null, isPeek = false, isGuideAt = false, lineView = false, curColor, mark, searchQuery, scale, guideBadge, guide, guideSkip, onGuideSkip, entering, connections = 0, touch = false, overview = false, facet = 'year' }: CardProps) {
   const I18N = window.MCU_I18N;
-  const phaseColor = (window.PHASE_COLORS as Record<string, string>)[title.phase];
   // A card a filter brings back fades in (Notion V4 Tasks, "Micro-interaction:
   // cards fade softly when a filter changes"); the canvas's first cards don't.
   const [enter, setEnter] = useState(!!entering);
@@ -120,13 +131,13 @@ export function SpatialCard({ title, pos, onClick, onHover, onDragStart, onFocus
   // dragging, hover, highlighted, selected, dimmed, watchlisted, collection
   // dimming, hidden by a ring, a skipped guide stop, the stepper's current
   // title. Hover only shows what no state after it overrides. The selected
-  // title is also highlighted (it lights its own threads), and its phase-color
+  // title is also highlighted (it lights its own threads), and its reality-color
   // ring wins over the highlight's gray outline (Andre, 2026-11-27: "App
   // follows Figma, phase ring"; the Spatial card's Ring=Selected variant).
   let border = 'border-border', shadow = SHADOW.base, z = 'z-10', fade = '', lift = '';
   if (isDragging) { z = 'z-30'; shadow = SHADOW.drag; }
   if (isHighlighted) { border = 'border-(--highlight-border)'; shadow = SHADOW.highlighted; z = 'z-22'; }
-  if (isSelected) { border = 'border-(--phase-color)'; shadow = SHADOW.selected; z = 'z-25'; }
+  if (isSelected) { border = 'border-(--sel-color)'; shadow = SHADOW.selected; z = 'z-25'; }
   // Dimmed by opacity alone: a saturate filter on every dimmed card made each
   // hover restyle and repaint dozens of filtered layers (Notion "Connections:
   // calm hover").
@@ -137,16 +148,18 @@ export function SpatialCard({ title, pos, onClick, onHover, onDragStart, onFocus
   // In the character view's row the stepper's title is marked as a guide's
   // stop is (Andre, 2026-11-18): the quiet gray outline, no lift or glow;
   // elsewhere it keeps the character's color and lifts.
+  const atStop = (isGuideAt || (isCurrent && lineView)) && !isUpNext;
   if (isCurrent && lineView) { z = 'z-28'; fade = 'filter-none'; }
-  else if (isCurrent) { border = 'border-(--cur-color,var(--brand))'; shadow = SHADOW.current; z = 'z-28'; fade = 'filter-none'; lift = '[--lift:1.08] motion-reduce:[--lift:1]'; }
+  else if (isCurrent) { border = 'border-(--cur-color,var(--brand))'; shadow = SHADOW.current; z = 'z-28'; fade = 'filter-none'; }
+  if (atStop) { border = 'border-(--guide-current)'; shadow = SHADOW.at; }
   // The desktop ring's centre is the same card at the same size (Andre,
   // 2026-11-15); its outline and shadow mark it.
   if (isRingFocus && !touch) z = 'z-27';
   // The card whose poster is hovered in the details' Cast and connections
   // (Andre, 2026-11-16): outlined and lifted above its neighbors.
   if (isPeek) { border = 'border-(--brand)'; shadow = 'shadow-[0_0_0_2px_var(--brand),var(--elevation-card-hover)]'; z = 'z-29'; fade = 'filter-none'; lift = '[--lift:1.06] motion-reduce:[--lift:1]'; }
-  const stateOwnsBorder = isSelected || isHighlighted || listed || skipped || isCurrent || isPeek;
-  const stateOwnsShadow = isSelected || isHighlighted || isCurrent || isPeek;
+  const stateOwnsBorder = isSelected || isHighlighted || listed || skipped || isCurrent || isPeek || atStop;
+  const stateOwnsShadow = isSelected || isHighlighted || isCurrent || isPeek || atStop;
   const hover = cn(!stateOwnsShadow && SHADOW.hover,
     !(isSelected || isHighlighted || isCurrent || (isRingFocus && !touch)) && 'hover:z-20',
     !(isCurrent || (isRingFocus && !touch) || isDragging || touch) && 'hover:[--lift:1.025] motion-reduce:hover:[--lift:1]');
@@ -177,13 +190,23 @@ export function SpatialCard({ title, pos, onClick, onHover, onDragStart, onFocus
         // Up next: a red outline clear of the card's own border and shadow, so
         // it reads with any other state (Andre, 2026-11-16: it looked like
         // every other card). An outline is not clipped by overflow-hidden.
-        isUpNext && 'up-next outline-3 outline-offset-[3px] outline-(--brand)',
+        // Not on the stepper's own card: its ring already marks it, and the
+        // two read as a double red stroke (Andre, 2026-11-29).
+        isUpNext && !(isCurrent && !lineView) && 'up-next outline-3 outline-offset-[3px] outline-(--brand)',
+        // Its dot hovered on the time bar (Andre, 2026-11-30: the card should
+        // react to its dot too): an outline in its reality's color (ink on the
+        // Sacred Timeline), unless it already carries Up next's. At its
+        // lane's opacity on the time bar, 30% on the Sacred Timeline and 55%
+        // elsewhere (Andre, 2026-11-30: "a bit more subtle").
+        isEcho && !(isUpNext && !(isCurrent && !lineView)) && cn('bar-echo outline-2 outline-offset-[3px]', (title.reality || '616') === '616' ? 'outline-(--sel-color)/30' : 'outline-(--sel-color)/55'),
+        isUpNext && isCurrent && !lineView && 'up-next',
         // The stop a guide's stepper stands on, when it isn't Up next: the
         // quiet gray (--guide-current), a step thinner than Up next's red, so
         // stepping through a guide shows where you are (Andre, 2026-11-17).
-        (isGuideAt || (isCurrent && lineView)) && !isUpNext && 'guide-at outline-2 outline-offset-[3px] outline-(--guide-current)')}
+        atStop && 'guide-at')}
       style={{
-        '--phase-color': phaseColor,
+        // V5 (the V6 switch off): the phase's color, as before.
+        '--sel-color': (isSelected && selColor) || window.MCU_phaseColor(title.phase) || window.realityColor(title.reality || '616'),
         ...(isCurrent && curColor ? { '--cur-color': curColor } : {}),
         // 2D on purpose: a 3D transform would give each of the 64 cards its own
         // GPU layer, which phones cannot afford when zoomed far out.
@@ -326,7 +349,12 @@ export function CardText({ title, skipped = false, query, mark, pop = false, tou
   const fit = touch && !pop;
   const I18N = window.MCU_I18N;
   const Highlight = window.Highlight as unknown as React.FC<{ text: string; query?: string }>;
-  const phaseColor = (window.PHASE_COLORS as Record<string, string>)[title.phase];
+  // Phases have no color (Notion "Neutral phases", Andre, 2026-11-30): the
+  // year line's dot is a reality's, only on a title outside the Sacred
+  // Timeline, so a dot always means another Earth.
+  const reality = window.MCU_REALITIES && title.reality && title.reality !== '616' ? title.reality : null;
+  // V5 (the switch off): every card's year line keeps its phase's dot.
+  const phaseDot = window.MCU_phaseColor(title.phase);
   const dot = <span className="card-sep flex-none text-muted-foreground/60" aria-hidden="true">·</span>;
   const upcoming = !window.MCU_isReleased(title);
   return (
@@ -348,7 +376,8 @@ export function CardText({ title, skipped = false, query, mark, pop = false, tou
         <window.CharMark mark={mark} title={title} card size={pop ? 17 : fit ? 15 : 14} className="gap-[5px]"/>
       </div>}
       {!overview && !mark && <div className={cn('card-year card-line flex min-w-0 items-center gap-x-[5px] text-muted-foreground tabular-nums', pop ? 'text-card-meta-pop leading-[1.35]' : fit ? 'text-card-meta-lg leading-[1.3]' : 'text-card-meta leading-[1.35]', skipped && 'opacity-40')}>
-        <span className={cn('card-phase flex-none rounded-full', pop ? 'size-[8px]' : 'size-[7px]')} style={{ background: phaseColor }} role="img" aria-label={tr('phase.label', { n: title.phase })} title={tr('phase.label', { n: title.phase })}/>
+        {reality && <span className={cn('card-reality flex-none rounded-full', pop ? 'size-[8px]' : 'size-[7px]')} style={{ background: window.realityColor(reality) }} role="img" aria-label={tr('reality.' + reality)} title={tr('reality.' + reality)}/>}
+        {phaseDot && <span className={cn('card-phase flex-none rounded-full', pop ? 'size-[8px]' : 'size-[7px]')} style={{ background: phaseDot }} role="img" aria-label={tr('phase.label', { n: title.phase })} title={tr('phase.label', { n: title.phase })}/>}
         {(facet === 'year' || facet === 'imdb' || facet === 'rt') && <span className="flex-none whitespace-nowrap">{title.year}</span>}
         {facet === 'story' && title.story && <window.StoryYear title={title} className={cn('card-story min-w-0 text-[inherit] in-[.card]:text-[inherit] [&>svg]:size-[1em]')}/>}
         {facet === 'budget' && <span className="card-budget flex-none whitespace-nowrap">{title.budget != null ? tr('budget.format', { n: title.budget }) : '—'}</span>}

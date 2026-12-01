@@ -23,6 +23,130 @@ Those entries are rebuilt from CHANGELOG.md, the git history of
 Notion tickets. To see one of those states in Figma, open the file's version
 history (File → Show version history) at the entry's date.
 
+## DS · 2026-11-30 · Connection count and lane window
+
+Published 2026-11-30 by Andre (Changelog row `465:795`); Minimap tip and Time bar read Current. App Screens ("Screens · 2026-11-30 · Time bar window", row `279:17126`): the four Multiverse frames' Time bar is Window = Several lanes. Andre, 2026-11-30: the count on the dot's card ("let's try"), then "yes" to the library, with a Time bar variant for App Screens.
+
+- **Changed:** Minimap tip (`405:842`), Kind = Title: a line with `icon/connections` (12px, muted) and "9 connections" (`card.connections`, how many titles it connects to, as the card badge says), between the reality and "Click to go there".
+- **Changed:** Time bar (`404:1028`): a new Window property. State = Default is Window = One lane (`404:858`), State = Pinned is Window = All lanes (`404:943`), and the new State = Default, Window = Several lanes (`465:709`) has a 28px window over What If…?, the Sacred Timeline and Earth-828 (rows 0.6 to 3.4 in code), as App Screens' Multiverse frames show them.
+- V6, behind the switch.
+- **Ticket:** Realities (Batch 36).
+
+## DS · 2026-11-30 · Time bar window follows the view
+
+Published 2026-11-30 by Andre (Changelog row `460:671`); Time bar and Bridge card read Current. App Screens: the four Multiverse frames' Time bars took the published version. Those frames show three lanes (What If…?, the Sacred Timeline, Earth-828), and an instance can't move the window, so their window showed one lane until the next release's Window = Several lanes. Andre, reviewing the Multiverse, 2026-11-30: "Can we try a version in which depending on your zoom level, the preview window on the mini timebar changes its height as well", then "draggable up and down also".
+
+- **Changed:** Time bar (`404:1028`):
+  - The window is as tall as the lanes on screen, not only as wide as the time on screen. State = Default now shows the Sacred Timeline at card level: a 14px window around its line. State = Pinned keeps the bar's whole height (every lane on screen).
+  - It drags up and down to move between the lanes, stopping where the first or last lane lands.
+  - Description rewritten and cleaned of stray HTML entities: a dot hovered on the bar outlines its card at its lane's opacity (30% on the Sacred Timeline, 55% elsewhere); a lane's track hovered on the canvas, like its name, thickens its line on the bar.
+- **Changed:** Bridge card (`446:837`) description and its section note: the lane-start stub ("↓ Earth-828 begins", W2) is clickable; hovered, its line thickens and its name underlines.
+- V6, behind the switch.
+- **Ticket:** Realities (Batch 36).
+
+## DS · 2026-11-30 · Time bar answers the canvas
+
+Published 2026-11-30 by Andre (Changelog row `450:671`); Time bar reads Current. App Screens ("Screens · 2026-11-30 · Time bar answers the canvas"): the four Multiverse frames' Time bar took it. Andre, 2026-11-30: "Hovering a card on Realities view isn't making it's equivalent dot on the timebar change."
+
+- **Changed:** Time bar (`404:1028`):
+  - The open title's dot is now 6px, solid ink, with a 1px background ring. It was 10px with two rings, which ran into the next lane ("not touch the elements around them"). Hovered dots are the same size.
+  - Description: a card hovered on the canvas shows its dot's card over the bar and thickens its lane's line; a dot hovered outlines its card on the canvas; a lane's name hovered on the canvas thickens its line; the lanes on screen read stronger (616 at 50%, others at 85%).
+  - V6, behind the switch.
+- **Ticket:** Realities (Batch 36).
+
+## DS · 2026-11-30 · Wayfinding
+
+Published 2026-11-30 by Andre (Changelog row `446:843`); Edge cue, Bridge card and Time bar read Current. Notion "The Multiverse: wayfinding across lanes", Round 1 (Explorations "12 · Wayfinding"); Andre, 2026-11-30: "W1 + W3, with W2's stubs only where a lane begins. — yes", plus room where the story jumps far. V6, behind the switch.
+
+- **New:** Edge cue (`446:824`, App bar & navigation; Side = Above, Below; Reality and Count text), a lane running above or below the screen in the Multiverse (W1).
+- **New:** Bridge card (`446:837`, Name and Leads text), a bridge hovered (W3). Its section also notes the lane-start stub (W2) and the long-jump label ("≈ 3,200 years").
+- **Changed:** Time bar (`404:1028`) description. The dots sit at their titles' places on the canvas; a lane hover changes only the track's width; a two-finger swipe pans and a pinch zooms.
+- **App Screens:** "Screens · 2026-11-30 · Wayfinding" (row `269:16611`): new The Multiverse · wayfinding — Light (`269:15707`) / Dark (`269:15926`). They show the multiverse bridge hovered, with the Bridge card, and Earth-10005 and Earth-86445 as Edge cues running below.
+- **Ticket:** The Multiverse: wayfinding across lanes (Batch 36).
+
+## DS · 2026-11-30 · Selected glow
+
+Published 2026-11-30 by Andre (Changelog row `445:671`); Spatial card reads Current. Spatial card (`14:59`), Ring = Selected: the soft glow under the card was a hard-coded gold (Phase 1 at 40%), a leftover of the phase ring. It now takes `highlight-border` (ink at 22% in Light, 53% in Dark), so the selected card reads ink, like its ring. Found while App Screens took "Neutral phases". Ticket: Neutral phases (Batch 36).
+
+## DS · 2026-11-30 · Neutral phases
+
+Published 2026-11-30 by Andre (Changelog row `440:694`); every changed asset reads Current, and the retired phase variables, hidden from publishing, read Unpublished. Notion "Neutral phases: color means reality, everywhere"; Andre, 2026-11-30, before Realities ships: no dot on a Sacred Timeline card, the character card's bar seen/unseen only, share cards and celebrations neutral too, straight to code.
+
+- **Variables** `phase-1` … `phase-6`: retired. They are hidden from publishing and kept only for the archived explorations that still use them; code dropped `--phase-*` and `--color-phase-*`.
+- **Spatial card** (`14:59`): the year line's phase dot is now "reality dot". It is hidden unless the new Reality dot property is on, for a title outside the Sacred Timeline, and its fill takes that reality's variable. Ring = Selected's border and glow are `reality-616` (ink); in code the selected ring is the title's reality color.
+- **Band label** (`20:38`): ink.
+- **Phase N as muted text:** Phone title row (`63:691`), Details panel (`19:104`) and Details sheet (`37:801`) set "Phase N" in `muted-foreground`.
+- **No dot:** Phase header (`16:87`), Phone phase header (`63:642`), Picker dialog (`23:43`) and Filter chip Kind=phase (`36:671`) lose their phase dot.
+- **Phase badge** (`24:44`): retired to the new Retired section on Cards & posters; the app no longer has a PhaseBadge.
+- **Color · Roles:** the Phases card is gone (83 roles in 13 families).
+- **Ticket:** Neutral phases, with the Realities batch (Batch 36).
+
+## DS · 2026-11-30 · Earth-86445 blue
+
+Published 2026-11-30 by Andre (Changelog row `436:5227`); `reality-86445` reads Current. Andre, reviewing The Multiverse, 2026-11-30: Earth-86445 and Earth-10005 "both use red", so the color coding "doesn't make much sense"; he picked blue ("Blue (A)").
+
+- **Variable** `reality-86445` (Color): now aliases `blue-50` (Light) and `blue-64` (Dark), instead of `rose-50` / `rose-67`. Rose sat 15° of hue from Earth-10005's red. `src/index.css` and `docs/design-tokens.md` match. No component changed: every Reality tag, Lane label, Time bar, Minimap tip and Visit mark showing Earth-86445 takes the color through the variable.
+- **Ticket:** Realities, with the Realities batch (Batch 36).
+
+## DS · 2026-11-30 · The Multiverse
+
+Published 2026-11-30 by Andre (Changelog row `430:3860`); every changed asset reads Current. Realities Round 8, approved in Explorations, "10 · Realities" (Round 8 `291:9720`, with the kept Round 7 frames `282:7693`); Andre, 2026-11-30: "Design approved, let's build Round 8". Every size is taken from the built code. App Screens ("Screens · 2026-11-30 · The Multiverse", row `250:15803`): Story order — Light / Dark are now The Multiverse — Light (`238:14712`) / Dark (`238:15085`), with one gray Multiverse line per pair of titles, the cards' faces, the 92px time bar and the new sort label. Every instance of the changed components on Desktop and Phone took the published versions, Filters open included. The fill-override scan found nothing new in those frames.
+
+- **Time bar** (App bar & navigation, `404:1028`; Default `404:858`, Pinned `404:943`): 92 tall (was 78). The window sits 6px above the lanes' track (y 20) and is the lane span + 16 tall (51). The era years sit along the bottom (y 76), under the window and clear of it. New: the current title's marker on one dot in both variants, Loki (season 1): a 10px dot, a 2px `background` ring, then a 1.5px `foreground` ring (`404:899` and its rings `430:802`, `430:803`); in Pinned the dot and the outer ring are `brand` (`404:984`, `430:804`, `430:805`). The year and Doomsday labels now take `text-label` and `text-caption` (semibold). The description says so. `spatial-chrome.tsx` `TimeBar`.
+- **Minimap tip** (`405:842`), Kind = Lane (`405:814`) is a size up from Kind = Title: max width 400; padding 14 top and bottom, 20 right, 12 left (`spacing-3_5`, `spacing-5`, `spacing-3`); a 14px gap; posters 40 × 60 stepping 14px (up to four); the heading in `text-heading` with a 10px reality dot; `text-label` lines in `muted-foreground`, "4 titles · branches", then "Click to go to its lane". Title, Window and Doomsday don't change; each is capped at 360 wide. `TimeBar`'s `MinimapTip` (`big`).
+- **Spatial card** (Cards & posters, `14:59`), Ring = Guide stop (`77:1300`, `77:1312`): the same treatment as Ring = Selected, in `guide-current`. That's a 1px border, a 1px ring and the 0 14 36 -12 glow at 40%, with no outline set off the card. The set's description now explains one selected look everywhere. The stepper's current title uses the same treatment in the character's color, with no 3px ring, big glow or lift, and a card that's both Up next and current shows only the current ring. It also adds the Multiverse's char-mark rule: from 42% up, "Name +N" with three faces replaces the year line. The name is the title's lead who's in other titles, else whoever reaches the most titles; +N counts every other character it shares with any title. The rule is off while a search is on. `spatial-card.tsx` `SHADOW.at`, `SHADOW.current`; `app.tsx` `multiverseMarks`.
+- **Filters panel** (`38:797`) and **Filter sheet** (Dialogs & sheets, `36:705`): every switch is one height. Status, the phases 1–6, the release switch and Type are 40px buttons in a 46px track (3px padding, 2px gap, `radius-lg`); the sheet is 45 in a 51 track at the phone size. The release switch reads "All · Out now · Coming soon" (was "Out and coming"). `header-controls.tsx` `FiltersPanel`, `MenuSwitch`.
+- **App bar** (`295:762`), View = Connections (`295:709`): the sort button reads "The Multiverse · Start to end", since desktop Connections now opens on it. The list and phones keep "Story order". `header-controls.tsx` `sortName`.
+- **Sort menu** (now component set `430:3847`; `38:699` is its View = Default variant, so every instance stays linked). View = Default is the list and phones, unchanged. View = Connections (`430:3794`) is desktop Connections: The Multiverse first, "Every Earth and timeline, in story order", above Release date, with no separate Story order row; Order reads Start to end / End to start. `header-controls.tsx` `SortList`.
+- **Multiverse line** (new, App bar & navigation, its own section `430:3848` after Line tooltip, component set `430:3859`). No line or thread component existed. State = Rest (`430:3855`): one line per pair of titles in `muted-foreground` at 40%, 2.25 wide. State = Hover (`430:3857`): the pair's main character's color (Peter Parker's, a data color set per instance, as on Thread label), 3.6 wide. The description says a line is drawn only when both cards' centers are on screen, the lines carry no names, and a hovered card's lines each take their pair's main character's color. `app.tsx` `FloatingConnections` (`merged`), `--thread-merged` / `--thread-merged-rest` in `src/index.css`.
+- **Not matched exactly:** the Multiverse line's Dark opacity (45% in code) can't be shown, since a paint opacity doesn't change by mode, so the description gives it. Guide stop's 40% glow is stored as `guide-current`'s Light value, as Selected's is, since a bound color drops the 40%.
+- **Ticket:** [Realities](https://www.notion.so/4279e188029f818ab1b3e875899be173), Round 8, with the Realities batch.
+
+## DS · 2026-11-29 · Realities, hover card and plain zoom
+
+Published 2026-11-29 (Zoom control and Count menu read Current); App Screens' Story order frames then took Style=Plain. A follow-up to the release below, from what the App Screens update needed and Andre's ask after the publish.
+
+- **Zoom control** (App Bar & navigation, now component set `414:678`; `20:32` is its Default variant, so every instance stays linked): Style = Default, Plain. Plain has no surface, border or shadow; the value is semibold `foreground` with no dividers; − and + are 28 wide. In Story order it sits at the right end of the Time bar. `spatial-chrome.tsx` `ZoomControl` `plain`.
+- **Count menu** (`405:879`): its description adds the row hover. Hovering or focusing a row shows that reality's Reality card (Size=Short) to the menu's right, as the (i) in Filters does. Nothing drawn changed.
+- **Ticket:** [Realities](https://www.notion.so/4279e188029f818ab1b3e875899be173), with the Realities batch.
+
+## DS · 2026-11-29 · Realities
+
+Published 2026-11-29: one release with the Connections canvas's Realities work (that session adds its part here). Every changed component and the seven `reality-*` variables read Current after the publish. App Screens ("Screens · 2026-11-29 · Realities"): new Story order — Light (`238:14712`) / Dark (`238:15085`), the card level in 2024 with three lanes, their labels, the multiverse bridge, two visit marks, the count pill and the time bar; the count pill replaces Title count on Connections, Follow the thread and Connections overview; Filters open takes the rebuilt Filters panel. The Story order zoom took Style=Plain with the follow-up release above. Title count stays: phones still use it.
+
+- **Variables:** Color gains `reality-616` (alias `foreground`), `reality-tva` (`gold-55` / `gold-74`), `reality-whatif` (`purple-49` / `purple-60`), `reality-828` (`teal-52` / `teal-68`), `reality-10005` (`red-50` / `red-68`), `reality-86445` (`rose-50` / `rose-67`) and `reality-visited` (alias `muted-foreground`), scope fills, code syntax `var(--reality-…)`; Primitives gain `teal-52` (#007979) and `teal-68` (#4bb3b3). Matching `src/index.css` and docs/design-tokens.md.
+- **Reality tag** (new, Lists & rows, component set `400:730`): the dot and the name in the reality's color; Reality × Name (Colored, Muted); text `fs-label`. `src/app/title-details.tsx` `RealityTag`.
+- **List row** (`16:61`), **Phone title row** (`63:691`), **Up next** (`20:51`), **Guide stop** (`45:670`), **Search suggestion** (`41:759`), **Character card** (`81:729`), **Guide card** (`147:696`): a Reality (or Realities) switch, off by default, shows the reality mark as built: after the meta line; "in 3 realities" under the character card's title; "crosses 4 realities" with a dot per reality on the guide card (the card now hugs its rows). Up next and Guide stop take the Titles list's meta line ("Phase 3 · Set in 2018–2023"); the guide stop's reason is on its own line.
+- **Details panel** (`19:104`) and **Details sheet** (`37:801`): a Crossing switch shows the crossing line under the story line ("Visits Outside time and the Void"). On the panel the hero text is placed by hand, so a screen that turns it on moves the lines below.
+- **The Connections canvas's lanes** (approved in Explorations, "10 · Realities", Round 6, `269:6445`; built 2026-11-29, not shipped yet). New, each in its own section on App bar & navigation, after Phase line, every reality color bound to the `reality-*` variables:
+  - **Lane label** (component set `404:850`): the reality's dot, name (`text-label` semibold) and "N titles · <what the lane holds>" (`text-caption`, muted); Reality (616, tva, whatif, 828, 10005, 86445) × Folded (false, true: "hidden · N titles"). `src/app/spatial-chrome.tsx` `LaneLayer`.
+  - **Time bar** (component set `404:1028`): the minimap, 1266 × 78; six 1px lanes in the realities' colors, a dot per title (the 64 drawn as a plain picture), the window with its year above, Doomsday, the eras under it; State = Default, Pinned (Loki's ten titles as brand dots, the rest faded). `spatial-chrome.tsx` `TimeBar`.
+  - **Minimap tip** (component set `405:842`): the light hover card (popover, `radius-xl`, shadow-md) with nested Posters; Kind = Title, Lane, Window, Doomsday. `TimeBar`'s `MinimapTip`.
+  - **Count pill** (component set `405:871`): the white pill with 8px corners (`radius-md`), the count and `icon/chevron-down`; State = Default, Hover, Open, Filtered ("2 of 64 · Outside time ×"), Hidden ("60 of 64 · What If…? hidden ×"). `spatial-chrome.tsx` `ContextSummary`.
+  - **Count menu** (`405:879`): "On the canvas" and the six realities, each with checkbox, dot, name and count; What If…? unchecked, "Hidden". No "Jump to" section (Andre dropped it). `ContextSummary`. Hovering a row shows the Reality card (Size=Short) to its right (added after the publish, Andre, 2026-11-29; the description says so, nothing drawn changed).
+  - **Visit mark** (`405:929`): the chip under a card, a `reality-visited` dot and "visits Earth-838". `spatial-chrome.tsx` `VisitMark`.
+- **Filters panel** (`38:797`), rebuilt to R6-8: 420 wide, 24px sides, 20px top and bottom, `radius-2xl`; Clear in the header; Status; When (phases 1–6, then Out and coming / Out now / Coming soon); Where (six reality pills, each with dot, name and an (i)); What (Type, then the budget pills); the match count at the bottom. Released only and the Phase chips are gone. `src/app/header-controls.tsx` `FiltersPanel`.
+- **Filter sheet** (Dialogs & sheets, `36:705`): the same panel at the phone size, each (i) a 28 × 28 tap target, then Show N titles. `src/app/phone-header.tsx` `FilterSheet`.
+- **Reality card** (new, App bar & navigation, after Filters panel, component set `406:944`): the (i) card, a popover 340 wide: poster stack, dot and name, what it is, "Titles: …", "Who: …"; Size = Short (Earth-828), Long (Sacred Timeline: four posters and "+50"). `header-controls.tsx` `RealityCard`.
+- **Ticket:** "Reality marks across the app: list, phone, search, Up next, guides, link previews" · Batch 36.
+
+## DS · 2026-11-29 · Details pass
+
+Published 2026-11-29 by Andre. App Screens: "Screens · 2026-11-29 · Details pass" (after the publish).
+
+- **Details panel** (Details & thread, `19:104`) and **Details sheet** (Dialogs & sheets, `37:801`): no year in the eyebrow ("Phase 1 · Film"; the release line gives it); the runtime right under the release line, which sits 6px under the title on desktop; one story line last, "Set in 2023 · What If…?" (the reality, in the note's `muted-foreground`, only outside the Sacred Timeline), filling the hero's width so a long line wraps, with the hourglass in an `icon-box` as tall as the line so it sits on the first line's middle. Portuguese release days read "Lançado em 24 Set. 2025". Approved in Explorations, "11 · Details pass", Round 1 (`239:2402`). Built 2026-11-29: `src/app/title-details.tsx` (`StoryLine`, `TD_SURFACE`), `i18n.js` (`releaseDateStyle`).
+- **App Screens** (updated 2026-11-29, after the publish): Connections — Light `16:6270` / Dark `16:6661` and Details sheet — Light `17:4952` / Dark `17:5267` show the new hero; the year is dropped from their eyebrow overrides, and the phone sheets were swapped from an older copy of Details sheet (`192:21652`) to the published one.
+- **Ticket:** "Details panel: a layout and content pass, desktop and phone" · Batch 36.
+
+## DS · 2026-11-29 · Phase cluster and Mini card
+
+Published 2026-11-29 by Andre. App Screens: "Screens · 2026-11-29 · Capped ring" (before the publish) and "Screens · 2026-11-29 · Connections overview" (after it).
+
+- **Mini card** (new, Cards & posters, after Spatial card, component set `381:775`; Size=Laptop is `377:1084`): a title's whole 2:3 poster with no bar, with the card's fill (`card`), border (`border`) and `elevation-card`; its nested Poster is exposed, so a screen picks the title. Size=Laptop is 56 × 84 with 5px corners (no token; the code takes width / 12), Size=Large 72 × 108 with `radius-sm`. In the app the width is fitted to the screen. Round 5, built 2026-11-29: `src/app/spatial-chrome.tsx` `PhaseLine` (`.mini-card`).
+- **Phase line** (new, App bar & navigation, `377:1093`; drawn first as Phase cluster and renamed before the publish): one phase in the overview below 40% zoom, in place of its row and lines: a plain heading (the Phase text property, `text-body` semibold in `foreground`: phases carry no color, which only ever means a reality, Andre, 2026-11-29, "Yes, neutral phases"; then the Caption text property, "6 titles · 2008–2012", `text-caption`, `muted-foreground`) 8px above every title in the phase as Mini cards 6px apart. Round 5, built 2026-11-29: `spatial-chrome.tsx` `PhaseLine`.
+- **App Screens** (updated 2026-11-29, before the publish): Connections with a title open — Light / Dark show the capped ring: five lines to Civil War's closest titles on the frame (What If…?, the sixth, is off the frame) and "+29 more" (Button outline xs) under the lead name. After the publish (2026-11-29): Connections overview at 15% — Light `227:14074` / Dark `227:14323`, six Phase lines with every title as a Mini card (Size=Laptop), from library instances only.
+- **Tickets:** "Connections: a capped ring" and "Connections: zoom levels" · Batch 36.
+
 ## DS · 2026-11-29 · App Screens catch-up
 
 Published 2026-11-29 by Andre. App Screens: "Screens · 2026-11-29 · App Screens catch-up".
