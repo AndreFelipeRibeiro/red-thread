@@ -69,6 +69,12 @@ http.createServer = function (...args) {
       const file = path.join(root, p);
       if (file.startsWith(root) && fs.existsSync(file) && fs.statSync(file).isFile()) {
         res.writeHead(200, { 'Content-Type': TYPES[path.extname(p)] || 'application/octet-stream' });
+        // A check run with REALITIES=1 (checks.json) gets the V6 switch on:
+        // the site is built with it off, and the session key turns it on
+        // before the app reads it (src/flags.ts).
+        if (process.env.REALITIES === '1' && path.extname(p) === '.html') {
+          return res.end(fs.readFileSync(file, 'utf8').replace(/<head>/i, "<head><script>try{sessionStorage.setItem('mcu.realities','1')}catch(e){}</script>"));
+        }
         return res.end(fs.readFileSync(file));
       }
     } catch (e) {

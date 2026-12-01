@@ -261,6 +261,10 @@ declare global {
     Synopsis: TitleDetails['Synopsis'];
     SortMenu: HeaderControls['SortMenu'];
     sortPhrase: HeaderControls['sortPhrase'];
+    /** The V6 switch (src/flags.ts). */
+    MCU_REALITIES: boolean;
+    /** A phase's color with the V6 switch off, else null (src/flags.ts). */
+    MCU_phaseColor: (n: number) => string | null;
     SettingsPanel: SettingsModule['SettingsPanel'];
     SettingsSheet: SettingsModule['SettingsSheet'];
     SettingsButton: SettingsModule['SettingsButton'];

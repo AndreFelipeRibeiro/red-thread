@@ -9,6 +9,7 @@ import { dirname, join, resolve } from 'node:path';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { fileURLToPath, URL } from 'node:url';
+import { realitiesDefault, realitiesOverridable } from './scripts/realities-flag.js';
 
 // The files index.html still loads as classic scripts, in its own order, plus
 // the root-path assets below. Vite leaves the <script> tags alone (it reports
@@ -154,7 +155,18 @@ const themePrepaint = () => ({
   transformIndexHtml: () => [{ tag: 'script', children: THEME_PREPAINT, injectTo: 'head' }],
 });
 
+// The V6 switch (src/flags.ts, scripts/realities-flag.js): on for the
+// `version/6.0` preview, off for every other Vercel build, on locally unless
+// REALITIES=0 (the QA runner's build). The production build ignores
+// ?realities= overrides.
+const REALITIES_DEFAULT = realitiesDefault();
+const REALITIES_OVERRIDE = realitiesOverridable();
+
 export default {
+  define: {
+    __REALITIES_DEFAULT__: JSON.stringify(REALITIES_DEFAULT),
+    __REALITIES_OVERRIDE__: JSON.stringify(REALITIES_OVERRIDE),
+  },
   plugins: [react(), tailwindcss(), themePrepaint(), checkLegacy(), copyLegacy(), shareCardWasm(), linkPreviews()],
   resolve: {
     alias: [
