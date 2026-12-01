@@ -16,8 +16,16 @@ await figma.setCurrentPageAsync(page);
 
 const DRAWN = ['TEXT', 'VECTOR', 'RECTANGLE', 'ELLIPSE', 'LINE', 'POLYGON', 'STAR', 'BOOLEAN_OPERATION'];
 const out = { v: 1, page: PAGE, frames: [] };
-for (const f of page.children) {
-  if (f.type !== 'FRAME') continue;
+// The screens sit on the page or inside its sections (Loading, Welcome flow,
+// Connections…; 2026-11-30), which may nest.
+const screens = [];
+(function collect(parent) {
+  for (const n of parent.children) {
+    if (n.type === 'FRAME') screens.push(n);
+    else if (n.type === 'SECTION') collect(n);
+  }
+})(page);
+for (const f of screens) {
   let instances = 0; const loose = {}; const retired = new Set(); const local = new Set(); const missing = [];
   async function walk(n) {
     if (n.visible === false) return;

@@ -40,7 +40,12 @@ rulebook is linked, and is followed just the same:
     [figma-components](.claude/skills/figma-components/SKILL.md): the
     Figma ⇄ code check.
 
-This checkout is **V5** (branch `version/5.0`, folder `red-thread-wip`).
+This checkout is **V5** (branch `version/5.0`, folder `red-thread-wip`),
+and since 2026-11-30 it also carries **V6** (Realities and what comes after)
+behind a switch: the V6 build is the `version/6.0` preview, a mirror of
+this branch, and production stays V5 until the V6 release. How the two run
+side by side (the switch, the previews, batches, file ownership, the split)
+is in [docs/WORKFLOW.md](docs/WORKFLOW.md), "V5 and V6 side by side".
 Read [docs/V5-KICKOFF.md](docs/V5-KICKOFF.md) before V5 work: it sets out
 what V5 is, the environment and the order of work.
 [docs/V4-KICKOFF.md](docs/V4-KICKOFF.md) and docs/V4-PLAN.md are V4's
@@ -129,7 +134,13 @@ these are the rules that bite most often:
 - `version/5.0` is **V5 staging**, checked out in `red-thread-wip`. It
   started on 2026-11-14 from `d11d5b5` (V4 Batch 8, the commit `main` and
   `version/4.0` shared). Every push deploys the Vercel preview
-  `https://red-thread-git-version-50-afr-bfcd.vercel.app/`.
+  `https://red-thread-git-version-50-afr-bfcd.vercel.app/`, with the V6
+  switch off.
+- `version/6.0` is **V6 staging**: a mirror of `version/5.0`, never
+  committed to, moved to the same commit at every push (pushing it needs
+  the same approval as the push it mirrors). Its preview,
+  `https://red-thread-git-version-60-afr-bfcd.vercel.app/`, builds with the
+  V6 switch on. `main` always builds with it off.
 - **Hotfixes to production** are made on `main` in `red-thread-live`, with
   the user's explicit approval for that change, then `main` is merged into
   `version/5.0` so V5 carries the fix.
@@ -273,7 +284,9 @@ Tasks** (under **Red Thread - V3**) are history; do not add tickets there.
     tickets or to set work aside: the next batch starts only after the
     current one ships. If the user wants part of a batch to ship first, ask
     which tickets, and ship those as the current batch.
-  - V6 tickets and unversioned ideas stay **Deferred**. Leave a
+  - V6 tickets are active work (since 2026-11-30): they ship in the
+    current batch like any other, behind the V6 switch. Unversioned ideas
+    stay **Deferred**. Leave a
     ticket without a Version unless it says which one it is for; guessing a
     version for an idea nobody has scheduled is worse than leaving it blank.
 - Read the whole ticket page, **including any screenshots or images**: fetch
@@ -363,8 +376,9 @@ is in [docs/STANDARDS.md](docs/STANDARDS.md), "Translated text".
   (for reliable transactional email) and on its own plan and explicit
   approval. Do not add forms, recovery handlers or SMTP settings before then.
 - V5's look and feel, UX/UI and branding work are Version = V5 tickets in
-  the Notion master backlog. V6 tickets and unversioned ideas stay Deferred
-  there until the user moves them.
+  the Notion master backlog, and V6's (Realities and what comes after)
+  are Version = V6. Unversioned ideas stay Deferred there until the user
+  moves them.
 - Other open decisions are listed in docs/HANDOFF.md.
 - Supabase free tier: accept pauses; no keep-alive automation.
 

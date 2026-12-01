@@ -69,7 +69,7 @@ says so, and a stage not reached yet stays "—".
 ## Trail
 - Idea: <who, date, where it came from>
 - Explore: <Claude Design link> · explore v1 (date) · explore v2 (date) · direction <letter> picked (date): <link to its artboard>
-- Design: <Figma page link> · frames A · v1, B · v1… · ✓ Selected: <frame link>
+- Design: <Figma page link> · frames A · v1, B · v1… · ✅ approved board: <section link>
 - Design approved: <frame link> · version "<short name> · approved YYYY-MM-DD" (or, approved in chat: Andre, in chat, YYYY-MM-DD ("<his words>"))
 - Library: <component links> · App Screens <frame links> · published (date)
 - Build: <commits> · Batch <n>
@@ -87,9 +87,36 @@ ticket's Idea line names a longer one ("Library states").
 | Explorations page | Figma Explorations (HI-FI), one page per ticket, the newest at the top of the page list | `NN · <short name>`: the next two-digit number (`07 · Fewer labels`; [STANDARDS.md](STANDARDS.md), "Figma") |
 | Exploration frames | On that page | `A · v1`, `B · v1`…; a new round of the same option is `A · v2` |
 | State frames | A ticket that draws several states, each with no alternatives | `<component> · <state> · v1` (`Guide card · not followed · v1`) |
-| The chosen frame | On that page | Its name gets ` · ✓ Selected` added (`B · v2 · ✓ Selected`) |
+| The approved board | On that page, on top: one section holding every approved state, from every round and direction | `✅ <short name> · approved` (`✅ Fewer labels · approved`); the frames inside keep their round names (`B · v2`) |
 | Approved version | Figma's version history of the Explorations file | `<short name> · approved YYYY-MM-DD` |
 | Archived page | Below the Archive divider, once it ships | `Archive · <short name> · approved YYYY-MM-DD` |
+
+**One approved board per page** (Andre, 2026-11-30: "Only one section per
+page should be marked as approved, with only the exception in cases
+explicitly discussed … Before moving anything into build a consolidated
+board with all states approved across multiple directions need to be
+created"). It applies to every Figma file with rounds, Explorations first:
+
+1. **✅ marks approval, on the section only.** The section that holds the
+   approved design starts its name with `✅ `, and it is the only ✅
+   section on the page. A second one needs Andre's explicit OK, recorded on
+   the ticket's Trail. Frames no longer get ` · ✓ Selected` (the suffix
+   used before 2026-11-30); where an older page still has it, the frame
+   moves to the board and loses the suffix.
+2. **Consolidate before Build.** Before a design goes to Build, every state
+   approved so far, from every round and direction, is copied into that one
+   board on top of the page: the full approved set in one place. Earlier
+   rounds keep their frames and lose their ✅. The ticket's **Figma** field
+   and the Trail's Design line link the board, and Design approved names
+   the Figma version saved with it.
+3. **Keep it whole.** A later round that approves more states adds them to
+   the board, replacing what they supersede, so the board is always the
+   whole approved design and the only place Build reads from.
+4. **When it's unclear, the live app decides** (Andre, 2026-11-30: "For
+   the ones without a findable ticket, let's go by the live
+   implementation. Same thing for the ones with multiple 'approved'"). A
+   page with no findable ticket, or with more than one round that reads
+   approved, gets a board that matches what the app does today.
 
 **Link to the picked option, not just the canvas.** A Claude Design canvas
 opens on one artboard when its link ends in `#artboard-<file name without
@@ -113,8 +140,22 @@ a variant (a new node) and the draft page is removed, so the Trail's Design
 line keeps the drafts' names and says they were promoted, and the Library
 line links the variants.
 
-**The ticket's Figma field** holds only the selected frame (a `node-id`
-link). Claude Design links, other options and earlier rounds go in the
+**Previews of the design system** (Andre, 2026-11-30). Explorations holds
+UI and interaction work only. A board that shows the system itself, such as
+tokens, colors and foundations, goes on the Design System's **Previews**
+page (`454:672`, right after Changelog). Each preview gets one section,
+newest on top, and is archived once it ships. The difference from Drafts:
+a draft is a component, variant or state being built, and it becomes a
+library node at the Library stage. A preview is a board to look at and
+decide on, and it never becomes a node itself.
+
+**Retired page numbers:** in Explorations, `02` and `04` stay unused
+(Andre, 2026-11-30: their countdown rounds were combined into
+`01 · Countdown`), so a new page takes the next number after the highest.
+
+**The ticket's Figma field** holds only the approved board (a `node-id`
+link to its `✅` section), or the selected frame where a ticket has no
+rounds. Claude Design links, other options and earlier rounds go in the
 Trail, never in that field.
 
 **Drafts on a ticket's page: the latest on top, earlier ones collapsed**
@@ -164,6 +205,74 @@ current batch is the one after the highest Batch on a Completed ticket.
 Every ticket that ships in the next push joins it, however late, and a new
 batch starts only after the current one ships. Every ticket, whatever its
 track, takes a **Version** once it is scheduled.
+
+### V5 and V6 side by side
+
+Since 2026-11-30, Realities and everything built on it are **V6** (Andre:
+"Flag, one branch (for now, later on I'd like to have a dedicated v6
+environment."). Until V5's last tickets ship, both versions live in one
+branch, `version/5.0`, and a **switch** decides which one a build shows:
+
+| Build | Switch | Shows |
+| --- | --- | --- |
+| Production, `main` (redthread.tv) | off | V5 |
+| `version/5.0` preview (red-thread-git-version-50-afr-bfcd.vercel.app) | off | V5, the Connections everyone has today |
+| `version/6.0` preview (red-thread-git-version-60-afr-bfcd.vercel.app) | on | V6: Realities and what comes after |
+| Local dev server (8126) | on | V6 |
+
+How it decides (Notion "Realities switch: V6 behind a flag in
+`version/5.0`"):
+
+- **One value per page load:** `window.MCU_REALITIES`, set in
+  `src/flags.ts`.
+- **The build default** comes from `scripts/realities-flag.js`, which
+  `vite.config.js` and the link previews both read. It is on when Vercel
+  builds `version/6.0` (`VERCEL_GIT_COMMIT_REF`), off on every other Vercel
+  build, and on locally. `REALITIES=0` or `REALITIES=1` at build time
+  forces it.
+- **Per tab:** `?realities=0` or `?realities=1` sets it for the tab's
+  session (`sessionStorage` `mcu.realities`), on every build except
+  production (`VERCEL_ENV=production` ignores it). Use it to compare V5 and
+  V6 on one preview.
+- **What it covers:** the Multiverse (lanes, time bar, merged lines, faces,
+  intro, wayfinding, the sort label, desktop opening on it), the count
+  pill's realities menu, Filters' Where, reality tags and marks everywhere
+  (lists, details, character card, search, guide cards, link previews and
+  page text), and Neutral phases. Off restores the phase colors.
+- **Build-time output** (link previews, page text) follows the build
+  default only, not the per-tab override.
+
+- **V6 is whatever the switch hides:** Realities and the Multiverse view,
+  the Reality tag and marks, Filters' Where, Neutral phases, the Fox and
+  Sony films. Its tickets take **Version V6** and are active work, not
+  Deferred. A V6 ticket is never done until the V5 build still looks and
+  works as before with the switch off.
+- **`version/6.0` mirrors `version/5.0`:** nobody commits to it. At every
+  push of `version/5.0` it is moved to the same commit (a fast-forward), so
+  both previews deploy the same code, each with its own switch.
+- **One batch line until the split:** a batch is still one push, numbered
+  on V5's line (Batch 36, 37…), whichever version its tickets belong to.
+  The recap and calendar title mark the V6 tickets, e.g. `Red Thread V5 –
+  Batch 37 (Findability 21; V6: Reality marks)`.
+- **Regression:** the QA runner builds with `REALITIES=0`, as production
+  does, so every check runs with the switch off. A check that needs it on
+  says so in `qa/checks.json` (`env` `REALITIES=1`): `qa/serve-site.js`
+  sets the session key for its pages (today `test-realities`,
+  `test-reality`, `test-cards`, `test-pickperson`). A new V6 check is added
+  the same way.
+- **Two orchestrators** (Andre, 2026-11-30): the V5 orchestrator session
+  runs V5's tickets and sessions; the V6 orchestrator runs V6's, and V6
+  sessions report to it. While there's one branch, the V5 orchestrator also
+  does what both share: the push (with the V6 orchestrator's word on which
+  V6 tickets are ready), the `version/6.0` mirror, merges to `main`, and
+  these rules.
+- **One owner per set of files:** both versions share the `red-thread-wip`
+  worktree, so a session says which files it holds, and no other session
+  edits them until that session commits.
+- **The split:** once V5's last tickets have shipped, `version/6.0` becomes
+  the working branch (and the folder switches to it), the switch and its V5
+  paths are deleted, and V6 batches start at Batch 1. The V6 release turns
+  the switch on in production and is tagged `v6.0`.
 
 ### Logging by track
 
@@ -309,7 +418,7 @@ changed the library has its release logged.
 | Social media and link previews | Figma [Red Thread – Social Media and OG link preview](https://www.figma.com/design/K08JKKD172ulOhUobzWFMb) (formerly "Launch carousel") | The launch carousel, captures, mockups, "OG · Link previews" |
 | Promo videos | Figma [Red Thread – Promo Videos](https://www.figma.com/design/OwiXe60JUJ6SK2GngrU89l); the `promo-video/` folder beside the repo | Storyboards and frames; captures, scripts and renders |
 | Before V4 | Figma [Red Thread – Before (V4)](https://www.figma.com/design/iDkkTvrXqP08Kxrs3XMfVf) | The pre-V5 screens with audit notes; history |
-| Code | GitHub `AndreFelipeRibeiro/red-thread`: `red-thread-wip` (`version/5.0`, staging), `red-thread-live` (`main`, production) | The app, its docs, the QA checks |
+| Code | GitHub `AndreFelipeRibeiro/red-thread`: `red-thread-wip` (`version/5.0`, staging; `version/6.0` mirrors it with the V6 switch on, "V5 and V6 side by side"), `red-thread-live` (`main`, production) | The app, its docs, the QA checks |
 | Rules and context | [AGENTS.md](../AGENTS.md) (the core), [STANDARDS.md](STANDARDS.md), the skills in `.claude/skills/`, this file, [HANDOFF.md](HANDOFF.md), [decisions.md](decisions.md), [glossary.md](glossary.md) | How to do each step; why things are as they are |
 | Release history | [CHANGELOG.md](../CHANGELOG.md) | Every committed change, with real times |
 | Design system history | [design-system-changelog.md](design-system-changelog.md), and the Changelog page of the Design System and of App Screens | Every Design System release and App Screens change, back to the first library (2026-11-17) |
