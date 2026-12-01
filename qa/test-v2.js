@@ -23,7 +23,9 @@ const settled = (page) => page.evaluate(() => ({ layer: !!document.querySelector
   const NOWELCOME = "try { localStorage.setItem('mcu.welcome.v1', 'test'); } catch (e) {}";
   const out = {};
   let { ctx, page, errors } = await ctxPage(browser, { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 }, NOWELCOME + ART + SEED);
-  await page.goto('http://127.0.0.1:' + QA_PORT + '/'); await require('./ready').appReady(page);
+  // Release date, whose lines carry names: desktop opens in the Multiverse
+  // since 2026-11-30, which draws unnamed lines only between cards on screen.
+  await page.goto('http://127.0.0.1:' + QA_PORT + '/?sort=release'); await require('./ready').appReady(page);
   // pill padding: right gap between text end and pill edge, per label
   const pads = () => page.evaluate(() => [...document.querySelectorAll('.connection-labels g')].map(g => { const r = g.querySelectorAll('rect')[1].getBBox(), t = g.querySelector('text').getBBox();
     return { name: g.querySelector('text').textContent, right: Math.round(r.x + r.width - (t.x + t.width)), left: Math.round(t.x - r.x) }; }));

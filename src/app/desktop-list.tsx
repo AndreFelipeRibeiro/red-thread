@@ -96,7 +96,7 @@ function dlGroups(titles, sort) {
     if (last && last.key === key) { last.items.push(t); return; }
     groups.push(chrono
       ? { key, era: era.eraOf[t.id], label: era.label(era.eraOf[t.id]), items: [t] }
-      : { key, phase: t.phase, label: I.tr('phase.label', { n: t.phase }), color: window.PHASE_COLORS[t.phase], items: [t] });
+      : { key, phase: t.phase, label: I.tr('phase.label', { n: t.phase }), color: window.MCU_phaseColor(t.phase), items: [t] });
   });
   // A key that comes back later (a catalogue change breaking a run) gets its
   // own id, so React keys and the fold stay distinct.
@@ -322,8 +322,10 @@ function DesktopList({ titles, sort, sortDir, setSort, setSortDir, search, charM
                   // only dimmed when it holds none of them.
                   const dim = activeChars ? !activeChars.some(c => t.cast.includes(c)) : (activeChar && !t.cast.includes(activeChar));
                   // "Set in 2010" for a time; a setting that isn't one
-                  // ("Outside time") reads on its own.
-                  const story = t.story ? (/\d/.test(t.story) ? tr('story.setIn', { story: I.storyLabel(t.story) }) : I.storyLabel(t.story)) : null;
+                  // ("Outside time") reads on its own, unless it is the
+                  // title's reality, which the reality mark then says once
+                  // (Notion "Reality marks across the app").
+                  const story = t.story && !window.storyIsReality(t) ? (/\d/.test(t.story) ? tr('story.setIn', { story: I.storyLabel(t.story) }) : I.storyLabel(t.story)) : null;
                   // Another cut on streaming (Endgame's Encore): a small tag in the caption.
                   const edition = t.editions && t.editions[0] ? tr('edition.tag', { name: t.editions[0].name[I.lang] || t.editions[0].name.en, service: t.editions[0].service }) : null;
                   const meta = [tr('phase.label', { n: t.phase }), story, edition].filter(Boolean).join(' · ');
@@ -366,7 +368,12 @@ function DesktopList({ titles, sort, sortDir, setSort, setSortDir, search, charM
                               </span>
                             )}
                           </span>
-                          <span className="dl-meta mt-0.5 max-w-full truncate text-(length:--step-meta) text-muted-foreground">{meta}</span>
+                          {/* The reality's dot takes the place of the "·" before it: "Phase 5 ·
+                              Set in 2024 ● Earth-10005", only outside the Sacred Timeline. */}
+                          <span className="dl-meta mt-0.5 flex max-w-full min-w-0 items-center gap-1.5 text-(length:--step-meta) text-muted-foreground">
+                            <span className="truncate">{meta}</span>
+                            <window.RealityTag title={t} className="dl-reality flex-none"/>
+                          </span>
                           <window.ReleaseBadge title={t} className="dl-release mt-[5px] flex w-max"/>
                           {/* Who the row is here for: the search's match or
                               the picked character (CharMark, list-parts.tsx). */}

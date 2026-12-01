@@ -92,7 +92,8 @@ const positions = () => Object.fromEntries([...document.querySelectorAll('.card'
   // ---- Desktop ---------------------------------------------------------------
   {
     const { ctx, page, errors: e } = await ctxPage(browser, DESK);
-    await page.goto(URL + '?view=spatial'); await appReady(page); await page.waitForTimeout(800);
+    // Release order, as above: desktop opens in Story order since 2026-11-30.
+    await page.goto(URL + '?view=spatial&sort=release'); await appReady(page); await page.waitForTimeout(800);
     const all = await page.evaluate(SHOWN, null);
     await seenBtn(page).click();
     await page.waitForTimeout(400);
@@ -148,7 +149,7 @@ const positions = () => Object.fromEntries([...document.querySelectorAll('.card'
   // ---- Reduce motion: straight to the anchor -----------------------------------
   {
     const { ctx, page, errors: e } = await ctxPage(browser, { ...DESK, reducedMotion: 'reduce' });
-    await page.goto(URL + '?view=spatial'); await appReady(page); await page.waitForTimeout(800);
+    await page.goto(URL + '?view=spatial&sort=release'); await appReady(page); await page.waitForTimeout(800);
     await seenBtn(page).click();
     // No flight: the camera is at the reading zoom from the first frames (the
     // cards still take their usual layout glide into the row, so where the

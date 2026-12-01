@@ -67,7 +67,11 @@ function fieldAt(name, rest) {
   return { name, value: '(unreadable)', clean: false };
 }
 
-const norm = (c) => (typeof c === 'string' ? { check: c, env: {} } : { check: c.check, env: c.env || {}, exitOnly: !!c.exitOnly });
+// A V6 check (REALITIES=1 in "regress", src/flags.ts) keeps the switch on
+// however it is named: by quick.sh, by a changed file, or by hand.
+const PLAIN = new Set(CFG.regress.filter(c => typeof c === 'string').map(c => c));
+const V6 = new Set(CFG.regress.filter(c => typeof c !== 'string' && c.env && c.env.REALITIES === '1' && Object.keys(c.env).length === 1 && !PLAIN.has(c.check)).map(c => c.check));
+const norm = (c) => (typeof c === 'string' ? { check: c, env: V6.has(c) ? { REALITIES: '1' } : {} } : { check: c.check, env: c.env || {}, exitOnly: !!c.exitOnly });
 const keyOf = (c) => c.check + JSON.stringify(c.env);
 
 function pick(args) {
@@ -104,7 +108,9 @@ function runOne(c, port) {
     const t0 = Date.now();
     // The path is quoted: the checkout lives under "Developer/Red Thread/", and
     // NODE_OPTIONS splits an unquoted path at its space, so node would not start.
-    const env = { ...process.env, ...c.env, PORT: String(port), NODE_OPTIONS: ((process.env.NODE_OPTIONS || '') + ' --require "' + path.join(QA, 'serve-site.js') + '"').trim() };
+    // QA_BUILD_REALITIES: how the site was built (the V6 switch's build
+    // default), for checks of build-time output like the link-preview pages.
+    const env = { ...process.env, ...(process.env.SITE ? {} : { QA_BUILD_REALITIES: '0' }), ...c.env, PORT: String(port), NODE_OPTIONS: ((process.env.NODE_OPTIONS || '') + ' --require "' + path.join(QA, 'serve-site.js') + '"').trim() };
     const child = spawn(process.execPath, [path.join(QA, c.check + '.js')], { cwd: QA, env });
     let out = '';
     child.stdout.on('data', d => { out += d; });
@@ -177,7 +183,9 @@ function recordHistory(list, failed, secs) {
     const b0 = Date.now();
     process.stdout.write('=== building dist ');
     try {
-      execSync('npm run build', { cwd: ROOT, stdio: ['ignore', 'ignore', 'pipe'] });
+      // With the V6 switch off (src/flags.ts), as production builds it; a
+      // check run with REALITIES=1 turns it on for its pages (serve-site.js).
+      execSync('npm run build', { cwd: ROOT, stdio: ['ignore', 'ignore', 'pipe'], env: { ...process.env, REALITIES: '0' } });
     } catch (e) {
       console.log('\n=== BUILD FAILED\n' + (e.stderr || '').toString().slice(-3000));
       process.exitCode = 1;

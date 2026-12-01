@@ -2,7 +2,9 @@
 // link that resets the app in place to its first state.
 // - From a guide, a pinned character with details open, and a search with
 //   filters and the Watchlist tab, on desktop and phone: the logo clears them
-//   all, puts the sort back to Release (earliest first) and keeps the view.
+//   all, puts the sort back to the device's default (desktop Story order,
+//   phones Release date, earliest first; Andre, 2026-11-30) and keeps the
+//   view.
 // - Spatial frames the map again; the List scrolls to the top; Up next comes
 //   back; "Back to the start" is announced.
 // - The address becomes "/" as one history step and Back restores what was
@@ -101,7 +103,9 @@ const STATE = () => {
     // url is the path plus the address read back as one query.
     expect(s.url === ({ list: '/titles?view=list', guides: '/guides?view=guides' }[view] || '/' + (view ? '?view=' + view : '')), `${where}: address ${s.url}`);
     expect(!s.search && s.chips === 0 && !s.pinned && !s.guide && !s.drawer && !s.sheet, `${where}: not reset: ${JSON.stringify(s)}`);
-    expect(!s.sort && !s.order, `${where}: sort ${s.sort} ${s.order}, expected Release, earliest first`);
+    // The address leaves the device's default order out: Story order on
+    // desktop (it writes sort=release there), Release date on phones.
+    expect(!s.sort && !s.order, `${where}: sort ${s.sort} ${s.order}, expected the device's default order, earliest first`);
     expect(s.upnext, `${where}: Up next did not come back`);
     expect(s.live.includes('Back to the start'), `${where}: no announcement (${JSON.stringify(s.live)})`);
   };
@@ -137,7 +141,9 @@ const STATE = () => {
 
   // ---- Desktop Spatial: a pinned character with details; the camera ---------
   {
-    const { ctx, page, errors: e } = await ctxPage(browser, DESK, { version: 1, viewMode: 'list', desktopView: 'spatial', sort: 'release', sortDir: 'asc' });
+    // Saved in desktop's default order (Story order since 2026-11-30), the
+    // one the logo goes back to, so the first frame is the one to come back to.
+    const { ctx, page, errors: e } = await ctxPage(browser, DESK, { version: 1, viewMode: 'list', desktopView: 'spatial', sort: 'chrono', sortDir: 'asc' });
     await page.goto(URL); await settle(page);
     const framed = await page.evaluate(() => document.querySelector('.canvas').style.transform);
     await page.goto(URL + '?char=tony&title=iron-man-3'); await settle(page);

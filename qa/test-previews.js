@@ -53,6 +53,9 @@
 //     HTML links to all three and to every guide; a title's page lists the
 //     titles it connects to, a character's page who they share the most
 //     titles with; the app boots at /guides on the Guides tab and keeps it.
+//   - Findability 20: no page, home, index, guide, title or character, in
+//     English or Portuguese, on a phone or a desktop, for a first-time visitor,
+//     has its path changed (pushState or replaceState) while the app starts.
 // Every failed expectation lands in `errors`, which is what regress.sh gates on.
 const QA_PORT = +process.env.PORT || 8304;
 const { chromium } = require('playwright');
@@ -627,6 +630,59 @@ const tagErrors = (html, label, url) => {
     out.bootedAtGuides = g;
     expect(g.path === '/guides' && !g.text && g.title === 'Marvel watch guides · Red Thread' && /Guides/.test(g.tab), '/guides: ' + JSON.stringify(g));
     await ctx.close();
+  }
+  {
+    // Findability 20: no page changes its address while the app starts, on
+    // a phone (search engines crawl as one) or a desktop, in either language,
+    // for a first-time visitor (nothing saved, as a crawler). Every
+    // history.pushState and replaceState is recorded from the first script on;
+    // one that names another path is what Google reported as "Page with
+    // redirect" for the Portuguese pages.
+    const PAGES = [
+      ['/', 'index.html'], ['/pt', 'og/pt/home.html'],
+      ['/guides', 'og/index/guides.html'], ['/pt/guias', 'og/pt/index/guides.html'],
+      ['/titles', 'og/index/titles.html'], ['/pt/titulos', 'og/pt/index/titles.html'],
+      ['/characters', 'og/index/characters.html'], ['/pt/personagens', 'og/pt/index/characters.html'],
+      ['/titles/iron-man', 'og/title/iron-man.html'], ['/pt/titulos/' + PT_SLUGS.title['iron-man'], 'og/pt/title/' + PT_SLUGS.title['iron-man'] + '.html'],
+      ['/characters/namor', 'og/char/namor.html'], ['/pt/personagens/' + PT_SLUGS.char.namor, 'og/pt/char/' + PT_SLUGS.char.namor + '.html'],
+      ['/guides/before-doomsday', 'og/guide/before-doomsday.html'], ['/pt/guias/' + PT_SLUGS.guide['before-doomsday'], 'og/pt/guide/' + PT_SLUGS.guide['before-doomsday'] + '.html'],
+    ];
+    const DEVICES = {
+      phone: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
+      desktop: { viewport: { width: 1440, height: 900 } },
+    };
+    const RECORD = `(() => {
+      const log = window.__mcuAddressLog = [];
+      for (const k of ['pushState', 'replaceState']) {
+        const f = history[k].bind(history);
+        history[k] = (st, t, u) => { if (u != null) log.push(k + ' ' + new URL(u, location.href).pathname); return f(st, t, u); };
+      }
+    })();`;
+    out.bootAddress = {};
+    for (const [device, opts] of Object.entries(DEVICES)) {
+      for (const [where, file] of PAGES) {
+        expect(fs.existsSync(path.join(SITE, file)), `boot address: the build wrote no ${file} for ${where}`);
+        const ctx = await browser.newContext({ ...opts, locale: where.startsWith('/pt') ? 'pt-BR' : 'en-US' });
+        await ctx.addInitScript(RECORD);
+        const page = await ctx.newPage();
+        page.on('pageerror', e => errors.push(`pageerror (${device} ${where}): ${e.message}`));
+        const body = fs.readFileSync(path.join(SITE, file));
+        await page.route('**/*', (r) => {
+          const u = r.request().url();
+          if (!u.startsWith('http://127.0.0.1')) return r.abort();
+          if (new URL(u).pathname === where) return r.fulfill({ status: 200, contentType: 'text/html', body });
+          return r.continue();
+        });
+        await page.goto(URL_BASE + where.slice(1));
+        await require('./ready').appReady(page, 300);
+        await page.waitForTimeout(1200);
+        const r = await page.evaluate(() => ({ path: location.pathname, writes: window.__mcuAddressLog || [] }));
+        const moved = r.writes.filter(w => w.split(' ')[1] !== where);
+        out.bootAddress[device + ' ' + where] = moved.length ? moved : 'kept';
+        expect(r.path === where && !moved.length, `boot address (${device}): ${where} ended on ${r.path} after ${JSON.stringify(r.writes)}`);
+        await ctx.close();
+      }
+    }
   }
   await browser.close();
 

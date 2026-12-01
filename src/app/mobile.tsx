@@ -13,9 +13,6 @@ import { EmptyState, PhoneRow, GROUP, LIST } from './list-parts';
 
 const { useState: mUseState } = React;
 
-// The phase tokens, as in app.tsx's PHASE_COLORS.
-const MPHASE_COLORS: Record<number, string> = { 1:'var(--phase-1)', 2:'var(--phase-2)', 3:'var(--phase-3)', 4:'var(--phase-4)', 5:'var(--phase-5)', 6:'var(--phase-6)' };
-window.MPHASE_COLORS = MPHASE_COLORS; // upnext.jsx
 // Text comes from the i18n runtime (i18n.js); `mtr` avoids clashing with the
 // `t` used for titles throughout this file.
 const MI18N = window.MCU_I18N;
@@ -625,5 +622,4 @@ Object.assign(window, { useFitSteps, useReorderAnimation, captureViewFlip, captu
 // (src/types/globals.d.ts). The window publication above stays: it is what
 // every reader and 15 of the QA checks still use. docs/V4-PLAN.md §5.3.
 export { useFitSteps, useReorderAnimation, captureViewFlip, captureFlip, playPendingFlip,
-  MobileList, FocusPop, Sheet, Highlight,
-  MPHASE_COLORS };
+  MobileList, FocusPop, Sheet, Highlight };

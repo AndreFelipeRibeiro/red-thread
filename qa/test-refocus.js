@@ -195,7 +195,9 @@ const CAMERA = (id) => {
   // ---- Desktop List: the row comes into view and flashes; keyboard focus ----
   {
     const { ctx, page, errors: e } = await ctxPage(browser, DESK, { version: 1, viewMode: 'list', desktopView: 'list', sort: 'release', sortDir: 'asc' }, states);
-    await page.goto(URL + '?view=list'); await settle(page);
+    // An address with a key ignores the saved prefs, so it names Release date
+    // itself (desktop opens in Story order since 2026-11-30).
+    await page.goto(URL + '?view=list&sort=release'); await settle(page);
     await page.locator('.dlist .spatial-overall .un-open').focus();
     await page.keyboard.press('Enter'); await page.waitForTimeout(900);
     await page.keyboard.press('Escape'); await page.waitForTimeout(150);

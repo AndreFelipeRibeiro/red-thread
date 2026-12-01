@@ -75,12 +75,15 @@ const MAX_STOPS = 14;
 
 /** `lang` 'pt-BR' gives the Portuguese pages' titles and descriptions (their
  *  guide names and blurbs; loc carries the rest). Notion "Findability 6". */
-export function previewEntries(cat: Catalog, loc: LocaleTables, colors: PreviewColors, site: string, images: Images, lang: 'en' | 'pt-BR' = 'en'): PreviewEntry[] {
+export function previewEntries(cat: Catalog, loc: LocaleTables, colors: PreviewColors, site: string, images: Images, lang: 'en' | 'pt-BR' = 'en', realities = true): PreviewEntry[] {
   const tr = makeTr(loc);
   const app = tr('app.name');
   const titleName = (t: Title) => (loc.titles && loc.titles[t.id]) || t.title;
   const charName = (id: string) => (loc.characters && loc.characters[id]) || (cat.characters[id] ? cat.characters[id].name : id);
-  const phase = (t: Title) => colors.phases[t.phase - 1] || colors.brand;
+  // V6 (realities): a reality's dot off the Sacred Timeline, else none; V5:
+  // the phase's dot on every card, as before (scripts/realities-flag.js).
+  const realityDot = (t: Title) => !realities ? (colors.phases[t.phase - 1] || colors.brand)
+    : (t.reality && t.reality !== '616' && colors.realities[t.reality]) || null;
   const byRelease = [...cat.titles].sort((a, b) => (a.release < b.release ? -1 : a.release > b.release ? 1 : 0));
   const prime = (id: string) => (cat.characters[id] && cat.characters[id].prime) || id;
   const charColor = (id: string) => (cat.characters[id] ? cat.characters[id].color : colors.brand);
@@ -104,7 +107,7 @@ export function previewEntries(cat: Catalog, loc: LocaleTables, colors: PreviewC
     links.set(t.id, m);
   }
   const card = (t: Title): CardInfo => ({
-    poster: images.poster(t.id), name: titleName(t), year: t.year, phaseColor: phase(t), connections: links.get(t.id)!.size,
+    poster: images.poster(t.id), name: titleName(t), year: t.year, realityColor: realityDot(t), connections: links.get(t.id)!.size,
   });
   /** The hub around `center`: the three titles it shares the most characters
    *  with (earliest first on a tie), or `prefer` first where a character
@@ -151,7 +154,12 @@ export function previewEntries(cat: Catalog, loc: LocaleTables, colors: PreviewC
       input: {
         site, art: hub(t),
         copy: { kicker: `${tr('phase.label', { n: t.phase })} · ${kindWord} · ${t.year}`, heading: name, headingKind: 'name',
-          sub: n ? tr('og.titleSub', { n }) : undefined, subWidth: 430 },
+          sub: n ? tr('og.titleSub', { n }) : undefined, subWidth: 430,
+          // Outside the Sacred Timeline, in words a stranger understands; the
+          // TVA's "Outside time" already says it.
+          reality: realities && t.reality && t.reality !== '616'
+            ? { id: t.reality, text: t.reality === 'tva' ? tr('reality.tva') : tr('reality.outside', { reality: tr('reality.' + t.reality) }) }
+            : undefined },
       },
     });
   }

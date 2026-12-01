@@ -42,7 +42,10 @@ const NOWELCOME = "try { localStorage.setItem('mcu.welcome.v1', 'test'); localSt
   const errors = [];
   const out = {};
   page.on('pageerror', e => errors.push('page error: ' + e.message));
-  const go = async (q) => { await page.goto(URL_BASE + q); await appReady(page, 600); };
+  // Release date, the canvas this was written for: desktop opens in the
+  // Multiverse since 2026-11-30, which draws a line only while both of its
+  // cards are on screen.
+  const go = async (q) => { await page.goto(URL_BASE + q + (q.includes('?') ? '&' : '?') + 'sort=release'); await appReady(page, 600); };
   // Where a card is on screen: a point on its poster, and its center.
   const box = (id) => page.evaluate((id) => { const r = document.querySelector('.card[data-id="' + id + '"]').getBoundingClientRect(); return { px: r.left + r.width / 2, py: r.top + r.height * 0.35, cx: r.left + r.width / 2, cy: r.top + r.height / 2, w: r.width, h: r.height }; }, id);
   const state = (id) => page.evaluate((id) => { const c = document.querySelector('.card[data-id="' + id + '"]'); return { dragging: c.classList.contains('dragging'), tf: c.style.transform }; }, id);

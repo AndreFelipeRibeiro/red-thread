@@ -819,6 +819,9 @@ function GuideCard({ guide, onPick, className = '' }) {
   const posters = MCU_GUIDE.stops(guide, false).slice(0, 3);
   const pct = p.ess.released ? Math.round(p.ess.seen / p.ess.released * 100) : 0;
   const [said, setSaid] = React.useState('');
+  // The realities its route crosses, in the order it meets them (Notion
+  // "Reality marks across the app"): said only when there is more than one.
+  const realities = window.MCU_REALITIES ? [...new Set(MCU_GUIDE.stops(guide, true).map(s => s.title.reality).filter(Boolean))] : [];
   return (
     <article className={cn('g-gcard @container/gcard relative flex flex-col gap-2.5 rounded-xl border bg-card p-3 text-card-foreground shadow-xs transition-colors hover:bg-muted/40', followed && 'followed', p.complete && 'done', className)}>
       {/* A narrow card's posters are too small for their years. */}
@@ -835,6 +838,15 @@ function GuideCard({ guide, onPick, className = '' }) {
         <button type="button" className="g-row g-card-open cursor-pointer text-left outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-3 focus-visible:after:ring-ring/50" onClick={() => onPick(guide.id)}>{name}</button>
       </h3>
       <p className="g-card-size m-0 -mt-1 text-(length:--step-meta) text-muted-foreground">{MCU_GUIDE.size(guide)}</p>
+      {realities.length > 1 && (
+        <p className="g-card-realities m-0 -mt-1 flex min-w-0 items-center gap-1.5 text-label text-muted-foreground">
+          <span className="flex flex-none gap-1" aria-hidden="true">
+            {realities.map(id => <span key={id} className={cn('size-1.5 rounded-full', window.realityBg(id))}/>)}
+          </span>
+          <span className="truncate">{gtr('reality.crosses', { n: realities.length })}</span>
+          <span className="sr-only">: {realities.map(id => gtr('reality.' + id)).join(', ')}</span>
+        </p>
+      )}
       {/* A narrow card (two a row on a phone) stacks the row: the bar or the
           count on its own line, then the label or Follow. */}
       <div className="g-card-status mt-auto flex h-7 items-center gap-2.5 text-label text-muted-foreground tabular-nums @max-[180px]/gcard:h-auto @max-[180px]/gcard:min-h-7 @max-[180px]/gcard:flex-wrap @max-[180px]/gcard:gap-y-2">
@@ -1696,7 +1708,6 @@ function GuideView({ guide, includeOptional, setIncludeOptional, surface, curren
     const isNext = !!next && next.id === s.id;
     const t = s.title;
     const why = MCU_GUIDE.why(s);
-    const meta = [t.year, gtr(t.type === 'film' ? 'type.film.one' : 'type.series.one'), gtr('phase.label', { n: t.phase })].join(' · ');
     const numLabel = s.optional
       ? gtr(seen ? 'guide.optSeenAria' : skipped ? 'guide.optSkippedAria' : 'guide.optAria')
       : gtr(seen ? 'guide.stopSeenAria' : skipped ? 'guide.stopSkippedAria' : 'guide.stopAria', { i: s.n });
@@ -1724,12 +1735,16 @@ function GuideView({ guide, includeOptional, setIncludeOptional, surface, curren
               {skipped && <span className={cn(otag, 'g-skiptag-inline border-dashed')}>{gtr('guide.skippedTag')}</span>}
               {isNext && desk && <span className="g-next-pill rounded-full border border-(--brand-border) bg-(--brand-tint) px-2 py-px text-label font-semibold whitespace-nowrap text-(--brand-text)">{gtr('upnext.label')}</span>}
             </span>
-            {!skipped && <span className={cn('g-meta mt-0.5 text-muted-foreground tabular-nums', desk ? 'text-(length:--step-meta)' : 'text-label')}>
-              {isNext && phone && <><span className="g-next-pill font-semibold text-(--brand-text)">{gtr('upnext.label')}</span> · </>}
-              {meta}{desk && why ? ' · ' + why : ''}
+            {/* The Titles list's meta line, with the reality outside the Sacred
+                Timeline, so the route reads its realities stop by stop; the
+                stop's reason on a line of its own (Notion "Reality marks
+                across the app", Realities Round 6 P4). */}
+            {!skipped && <span className={cn('g-meta mt-0.5 flex max-w-full min-w-0 items-center gap-1.5 text-muted-foreground tabular-nums', desk ? 'text-(length:--step-meta)' : 'text-label')}>
+              {isNext && phone && <><span className="g-next-pill flex-none font-semibold text-(--brand-text)">{gtr('upnext.label')}</span><span aria-hidden="true">·</span></>}
+              <window.TitleMetaLine title={t}/>
             </span>}
-            {/* The stop's note: two lines at most on a phone. */}
-            {!skipped && phone && why && <span className={cn('g-why mt-0.5 line-clamp-2 text-label leading-[1.4]', DIM)}>{why}</span>}
+            {/* The stop's reason: two lines at most on a phone. */}
+            {!skipped && why && <span className={cn('g-why mt-0.5 text-label leading-[1.4]', phone && 'line-clamp-2', desk && 'mt-1 text-(length:--step-meta)', DIM)}>{why}</span>}
             {/* A quiet extra once the stop is seen (Endgame: "Seen the
                 original? The Encore adds…"); it changes no progress. */}
             {!skipped && seen && s.seenNote && <span className={cn('g-seen-note mt-0.5 text-label leading-[1.4]', DIM)}>{gloc(s.seenNote)}</span>}

@@ -376,7 +376,9 @@ const keyOf = (f) => [f.where, f.what, f.text, f.fg].filter(Boolean).join(' :: '
       { viewport: { width: 1440, height: 900 }, colorScheme: scheme },
       NOWELCOME + SEED + "localStorage.setItem('mcu.prefs.v1', '" + JSON.stringify({ version: 1, viewMode: 'list', desktopView: 'spatial', sort: 'release' }) + "');",
     );
-    await page.goto(URL_BASE + '?phase=' + n);
+    // An address with a key ignores the saved prefs, so it names Release
+    // date itself (desktop opens in the Multiverse since 2026-11-30).
+    await page.goto(URL_BASE + '?phase=' + n + '&sort=release');
     await require('./ready').appReady(page, 1200);
     const r = await measureRendered(page, 'app ' + scheme + ' spatial band', (it) => it.sel.includes('band-label'));
     found.push(...r.rows);

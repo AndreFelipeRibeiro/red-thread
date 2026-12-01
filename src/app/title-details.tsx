@@ -49,8 +49,10 @@ export function Hourglass() {
 }
 
 /** The in-story timeframe: "Set in 1995", or "Outside time" / "Multiverse"
- *  on their own. In the theme's font with tabular figures (no monospace). */
+ *  on their own. In the theme's font with tabular figures (no monospace).
+ *  `detail` is the details hero's story line (StoryLine below). */
 export function StoryYear({ title, detail = false, className = '' }: { title: Title | null | undefined; detail?: boolean; className?: string }) {
+  if (detail) return <StoryLine title={title} className={className}/>;
   if (!title || !title.story) return null;
   const story = I18N().storyLabel(title.story);
   const note = I18N().storyNote(title);
@@ -58,15 +60,136 @@ export function StoryYear({ title, detail = false, className = '' }: { title: Ti
   const full = isTime ? tr('story.setIn', { story }) : story;
   return (
     <span className={cn('story-year inline-flex min-w-0 items-center gap-1 text-label leading-[1.3] in-[.card]:text-card-micro whitespace-nowrap tabular-nums', DIM,
-      '[&>span]:overflow-hidden [&>span]:text-ellipsis [&>svg]:flex-none [&>svg]:opacity-75',
-      detail && 'detail flex items-start whitespace-normal [&>svg]:mt-px', className)}
+      '[&>span]:overflow-hidden [&>span]:text-ellipsis [&>svg]:flex-none [&>svg]:opacity-75', className)}
       title={`${tr('story.tooltip', { story })}${note ? ' · ' + note : ''}`}>
       <Hourglass/>
-      {detail
-        ? <span>{full}{note && <span className="story-note text-muted-foreground"> · {note}</span>}</span>
-        : <span><span className="story-sr">{full}</span><span aria-hidden="true">{story}</span></span>}
+      <span><span className="story-sr">{full}</span><span aria-hidden="true">{story}</span></span>
     </span>
   );
+}
+
+/** The details hero's one story line (Notion "Details panel: a layout and
+ *  content pass", direction A, approved 2026-11-29): when it is set, then the
+ *  reality where it isn't the Sacred Timeline, each said once.
+ *  - "Set in 2023 · What If…?": the reality takes the place of a story note,
+ *    which for every title outside the Sacred Timeline only repeated it.
+ *  - "Outside time", "What If…?": a story with no year reads as its reality
+ *    (Loki's "Outside time" once; What If…?'s "Multiverse" gives way).
+ *  - "Set in 2018–2023 · Opens in 2018, then jumps five years": on the Sacred
+ *    Timeline the note stays, and the reality isn't shown.
+ *  Read aloud, and as the tooltip, the reality is always named ("Set in 2008 ·
+ *  Reality: Sacred Timeline"). The hourglass sits on the first line's middle. */
+function StoryLine({ title, className = '' }: { title: Title | null | undefined; className?: string }) {
+  if (!title) return null;
+  const other = isOtherReality(title);
+  if (!title.story && !other) return null;
+  const realityName = title.reality && window.MCU_REALITIES ? tr('reality.' + title.reality) : '';
+  const realityFull = realityName ? tr('reality.line', { reality: realityName }) : '';
+  const isTime = !!title.story && /^(c\. )?\d/.test(title.story);
+  const when = isTime ? tr('story.setIn', { story: I18N().storyLabel(title.story) }) : null;
+  const note = other ? null : I18N().storyNote(title);
+  // What it shows, and what it says to a screen reader and in the tooltip.
+  const main = when || (other ? realityName : I18N().storyLabel(title.story));
+  const second = when && other ? realityName : note;
+  const spoken = [when || (!other && main), note, realityFull].filter(Boolean).join(' · ');
+  return (
+    <span className={cn('story-year detail flex min-w-0 items-start gap-1 text-label leading-[1.3] tabular-nums', DIM,
+      '[&>svg]:mt-[calc((1.3em-11px)/2)] [&>svg]:flex-none [&>svg]:opacity-75', className)}
+      data-reality={title.reality} title={spoken}>
+      <Hourglass/>
+      <span className="sr-only">{spoken}</span>
+      <span aria-hidden="true">
+        <span className={cn(other && !when && 'td-reality')}>{main}</span>
+        {second && <span className={cn('story-note text-muted-foreground', other && 'td-reality')}> · {second}</span>}
+      </span>
+    </span>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// The reality mark across the app (Notion "Reality marks across the app",
+// Realities Round 6, approved 2026-11-29): a dot in the reality's color and
+// its name, only outside the Sacred Timeline, and always read aloud as
+// "Reality: …". The colors are the --reality-* tokens (src/index.css).
+// ---------------------------------------------------------------------------
+
+/** Literal classes, so Tailwind finds every one. */
+const REALITY_TEXT: Record<string, string> = {
+  '616': 'text-reality-616', tva: 'text-reality-tva', whatif: 'text-reality-whatif', '828': 'text-reality-828',
+  '10005': 'text-reality-10005', '86445': 'text-reality-86445', visited: 'text-reality-visited',
+};
+const REALITY_BG: Record<string, string> = {
+  '616': 'bg-reality-616', tva: 'bg-reality-tva', whatif: 'bg-reality-whatif', '828': 'bg-reality-828',
+  '10005': 'bg-reality-10005', '86445': 'bg-reality-86445', visited: 'bg-reality-visited',
+};
+/** The six realities titles happen in have colors; one a story only visits
+ *  (Earth-838, the Raimi and Webb Earths, the Void) takes the gray. */
+const realityTone = (id: string) => (REALITY_TEXT[id] ? id : 'visited');
+export const realityText = (id: string) => REALITY_TEXT[realityTone(id)];
+export const realityBg = (id: string) => REALITY_BG[realityTone(id)];
+/** A reality's faint tint (an unseen dash in the character card): the color
+ *  at layer opacity, so Figma needs no translucent token for each reality
+ *  (docs/design-tokens.md, "Translucent colors"). */
+export const realityTint = (id: string) => cn(REALITY_BG[realityTone(id)], 'opacity-30');
+/** Outside the Sacred Timeline: the titles that name their reality. */
+// Reality marks are V6 (src/flags.ts): off the switch no title names one.
+export const isOtherReality = (t: Title | null | undefined) => window.MCU_REALITIES && !!t && !!t.reality && t.reality !== '616';
+/** A story with no year that is its reality (Loki's "Outside time", What
+ *  If…?'s "Multiverse"): the reality takes its place, said once. */
+export const storyIsReality = (t: Title | null | undefined) => isOtherReality(t) && !!t && !!t.story && !/^(c\. )?\d/.test(t.story);
+
+/** "● Earth-828": the dot and the name in the reality's color, read aloud as
+ *  "Reality: Earth-828". Nothing on the Sacred Timeline unless `always`
+ *  (search's character rows, where the variants tell apart by it); `muted`
+ *  keeps the name in the line's own color (only the dot is colored). */
+export function RealityTag({ title, reality, always = false, muted = false, className = '' }: {
+  title?: Title | null; reality?: string | null; always?: boolean; muted?: boolean; className?: string;
+}) {
+  const id = reality || (title && title.reality) || null;
+  if (!window.MCU_REALITIES || !id || (id === '616' && !always)) return null;
+  const name = tr('reality.' + id);
+  return (
+    <span className={cn('reality-tag inline-flex min-w-0 items-center gap-[5px]', !muted && realityText(id), className)} data-reality={id}>
+      <span className={cn('reality-dot size-1.5 flex-[0_0_6px] rounded-full', realityBg(id))} aria-hidden="true"/>
+      <span className="sr-only">{tr('reality.line', { reality: name })}</span>
+      <span className="reality-name truncate" aria-hidden="true">{name}</span>
+    </span>
+  );
+}
+
+/** The Titles list's meta line, shared by Up next and the guide stops:
+ *  "Phase 5 · Set in 2024 ● Earth-10005", "Phase 4 ● Outside time". */
+export function TitleMetaLine({ title, className = '' }: { title: Title | null | undefined; className?: string }) {
+  if (!title) return null;
+  const story = title.story && !storyIsReality(title)
+    ? (/\d/.test(title.story) ? tr('story.setIn', { story: I18N().storyLabel(title.story) }) : I18N().storyLabel(title.story))
+    : null;
+  const text = [tr('phase.label', { n: title.phase }), story].filter(Boolean).join(' · ');
+  return (
+    <span className={cn('title-meta flex max-w-full min-w-0 items-center gap-1.5', className)}>
+      <span className="truncate">{text}</span>
+      <RealityTag title={title} className="flex-none"/>
+    </span>
+  );
+}
+
+/** "Visits Outside time and the Void", "Brings in people from Earth-96283 and
+ *  Earth-120703": a title's crossings in words, a short line under the story
+ *  line in the details. A branch isn't said (it needs the canvas's bridges). */
+export function CrossingLine({ title, className = '' }: { title: Title | null | undefined; className?: string }) {
+  if (!window.MCU_REALITIES || !title || !title.crossings || !title.crossings.length) return null;
+  const lang = I18N().lang || 'en';
+  const list = (ids: string[]) => {
+    // In a sentence the Sacred Timeline takes its article ("Visits the Sacred
+    // Timeline"); the other names read as they are.
+    const names = ids.map(id => tr(id === '616' ? 'reality.of.616' : 'reality.' + id));
+    try { return new Intl.ListFormat(lang, { style: 'long', type: 'conjunction' }).format(names); } catch (e) { return names.join(', '); }
+  };
+  const of = (kind: string) => [...new Set(title.crossings!.filter(c => c.kind === kind).map(c => c.reality))];
+  const lines = ['visits', 'meets'].map(kind => ({ kind, ids: of(kind) })).filter(l => l.ids.length)
+    .map(l => tr('reality.cross.' + l.kind, { list: list(l.ids) }));
+  if (!lines.length) return null;
+  return <span className={cn('td-crossing block text-label leading-[1.3]', DIM, className)}>{lines.join(' · ')}</span>;
 }
 
 // Release status: "Released 2 May 2008", "Coming 18 December 2026", or
@@ -255,13 +378,13 @@ const TD_SURFACE = {
   drawer: {
     head: 'drawer-header border-b border-border px-6 pt-6 pb-[18px]', hero: 'pr-[34px]',
     eyebrow: 'drawer-eyebrow mb-[7px]',
-    title: 'drawer-title mb-[7px] text-title rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
-    release: 'drawer-release mt-0.5 mb-1.5', story: 'drawer-story mt-[7px]', synopsis: 'drawer-synopsis', tsa: 'drawer-tsa',
+    title: 'drawer-title mb-1.5 text-title rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+    release: 'drawer-release flex mt-0.5 mb-1', story: 'drawer-story mt-2', synopsis: 'drawer-synopsis', tsa: 'drawer-tsa',
   },
   sheet: {
     head: 'm-cast-hero-wrap mb-[18px]', hero: 'gap-[13px]',
-    eyebrow: 'm-eyebrow', title: 'm-dtitle mt-1.5 mb-[9px] text-title',
-    release: 'm-hero-release mt-[3px] mb-1.5', story: 'm-hero-story', synopsis: 'm-synopsis', tsa: 'm-hero-tsa',
+    eyebrow: 'm-eyebrow', title: 'm-dtitle mt-1.5 mb-1.5 text-title',
+    release: 'm-hero-release flex mt-0.5 mb-1', story: 'm-hero-story mt-2', synopsis: 'm-synopsis', tsa: 'm-hero-tsa',
   },
 };
 
@@ -280,7 +403,6 @@ export function TitleDetailsBody({ title, surface, search, headingRef, headingId
   const PosterArt = window.PosterArt;
   const Highlight = window.Highlight as unknown as React.FC<{ text: string; query?: string }>;
   const c = TD_SURFACE[surface];
-  const color = (window.MPHASE_COLORS as Record<string, string>)[title.phase];
   const phase = tr('phase.label', { n: title.phase });
   const type = tr(title.type === 'film' ? 'type.film.one' : 'type.series.one');
   return (
@@ -298,14 +420,20 @@ export function TitleDetailsBody({ title, surface, search, headingRef, headingId
         <div className={cn('td-hero flex items-start gap-3.5', c.hero)}>
           <div className={cn('td-thumb h-[99px] w-[66px] flex-[0_0_66px] rounded-lg', THUMB)} aria-hidden="true"><PosterArt title={title}/></div>
           <div className="td-hero-text min-w-0">
-            <div className={cn('td-eyebrow text-label font-medium', c.eyebrow)} style={{ color }}>{phase} · {type} · {title.year}</div>
+            {/* Details pass (Notion, direction A, 2026-11-29): no year in the
+                eyebrow, which the release line gives; the facts about
+                watching it together (release, runtime, other cuts); then one
+                story line with the reality. */}
+            <div className={cn('td-eyebrow text-label font-medium text-muted-foreground', c.eyebrow)} style={{ color: window.MCU_phaseColor(title.phase) || undefined }}>{phase} · {type}</div>
             <h2 className={cn('td-title m-0 leading-[1.2] font-semibold tracking-tight text-pretty', c.title)} id={headingId} ref={headingRef} tabIndex={headingRef ? -1 : undefined}>
               <Highlight text={I18N().titleName(title)} query={search}/>
             </h2>
             <ReleaseLine title={title} className={cn('td-release', c.release)}/>
-            <StoryYear title={title} detail className={cn('td-story', c.story)}/>
-            <RuntimeLine title={title}/>
+            <RuntimeLine title={title} className="block"/>
             <EditionLines title={title}/>
+            <StoryYear title={title} detail className={cn('td-story', c.story)}/>
+            {/* A crossing in words, its own short line (Notion "Reality marks"). */}
+            <CrossingLine title={title} className="mt-0.5"/>
           </div>
         </div>
         <DetailScores title={title}/>
@@ -760,7 +888,7 @@ export function CastSheet({ title, onClose, onCharacterClick, activeChar, active
   );
 }
 
-Object.assign(window, { Hourglass, StoryYear, ReleaseLine, ReleaseBadge, Synopsis, useDetailOpen, DetailSection, TitleDetailsBody, DrawerFrame, DrawerCast, CastConnections, CastSheet, ThreadView, TrailView });
+Object.assign(window, { RealityTag, TitleMetaLine, CrossingLine, isOtherReality, storyIsReality, realityText, realityBg, realityTint, Hourglass, StoryYear, ReleaseLine, ReleaseBadge, Synopsis, useDetailOpen, DetailSection, TitleDetailsBody, DrawerFrame, DrawerCast, CastConnections, CastSheet, ThreadView, TrailView });
 
 // ---------------------------------------------------------------------------
 // Phones: the frame every sheet shares

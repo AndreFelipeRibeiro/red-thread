@@ -196,7 +196,7 @@ function SeenPicker({ touch, onClose }) {
                   (pt-1.5), so no posters show above it (Notion "Seen picker:
                   posters show above the phone's sticky phase header"). */}
               <div className={cn('pk-ph sticky z-2 flex items-center gap-2.5 bg-popover pt-3.5 pb-2.5', touch ? '-top-1.5 -mx-[18px] px-[18px]' : 'top-0 -mx-[26px] px-[26px]')}>
-                <span aria-hidden="true" className="size-2.5 flex-none rounded-full" style={{ background: `var(--phase-${g.phase})` }}/>
+                {window.MCU_phaseColor(g.phase) && <span aria-hidden="true" className="size-2.5 flex-none rounded-full" style={{ background: window.MCU_phaseColor(g.phase) }}/>}
                 <h3 id={`pk-ph-${g.phase}`} className="pk-pl flex min-w-0 flex-1 items-baseline gap-2">
                   <span className="text-heading font-semibold whitespace-nowrap text-foreground">{name}</span>
                   {!touch && <span className="pk-years truncate text-label text-muted-foreground tabular-nums">{g.years}</span>}

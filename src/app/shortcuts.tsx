@@ -54,7 +54,7 @@ export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
   const on = useKeysEnabled();
   const groups: [string, [React.ReactNode, string][]][] = [
     [tr('keys.sections'), [['1', tr('nav.explore')], ['2', tr('nav.mylist')], ['3', tr('nav.guides')]]],
-    [tr('keys.sort'), Object.entries(SORT_BY_KEY).map(([k, s]) => [k.toUpperCase(), tr('sortmenu.name.' + s)])],
+    [tr('keys.sort'), Object.entries(SORT_BY_KEY).map(([k, s]) => [k.toUpperCase(), (window.sortName ? window.sortName(s) : tr('sortmenu.name.' + s))])],
     [tr('keys.show'), Object.entries(STATUS_BY_KEY).map(([k, s]) => [k.toUpperCase(), tr(s === 'all' ? 'keys.all' : 'collection.' + s)])],
     [tr('keys.tools'), [['/', tr('keys.search')], ['F', tr('filters.title')], ['?', tr('keys.list')], [tr('keys.esc'), tr('keys.escText')]]],
     [tr('keys.canvas'), [[<>←&nbsp;→</>, tr('keys.step')]]],

@@ -68,14 +68,15 @@ eval(head + `
       const home = await where(page);
       out.closed = home;
       if (home !== '/pt') errors.push('desktop: closing the title left ' + home + ', not /pt');
-      // Brazil's names and date, and the old name still searchable.
+      // Brazil's names and date (a release day is short, "17 Dez. 2026",
+      // since 2026-11-29), and the old name still searchable.
       const n = await page.evaluate(() => {
         const t = id => TITLES.find(x => x.id === id);
         return { doom: MCU_I18N.titleName(t('doomsday')), date: MCU_I18N.release(t('doomsday')).date, day: MCU_I18N.releaseDay(t('doomsday')),
           thunder: MCU_I18N.titleName(t('thunderbolts')), oldName: MCU_I18N.titleNames(t('doomsday')).includes('Vingadores: Doomsday') };
       });
       out.names = n;
-      if (n.doom !== 'Vingadores: Doutor Destino' || n.day !== '2026-12-17' || !/17 de dezembro de 2026/.test(n.date)) errors.push('Doomsday in Portuguese: ' + JSON.stringify(n));
+      if (n.doom !== 'Vingadores: Doutor Destino' || n.day !== '2026-12-17' || n.date !== '17 Dez. 2026') errors.push('Doomsday in Portuguese: ' + JSON.stringify(n));
       if (n.thunder !== '*Os Novos Vingadores') errors.push('Thunderbolts* in Portuguese: ' + n.thunder);
       if (!n.oldName) errors.push('"Vingadores: Doomsday" is no longer searchable');
     }

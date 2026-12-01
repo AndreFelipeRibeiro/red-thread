@@ -13,9 +13,129 @@ landed related files separately; each is listed rather than implying those were
 separate product releases. The merge checkpoint is included explicitly.
 
 
+## V5 Batch 36 — Connections: a capped ring (lines to the closest six, "+N more" shows the rest)
+
+Recorded: 2026-12-01 00:06 EST (-0500). Committed at 23:15 as [b5e28c3](https://github.com/AndreFelipeRibeiro/red-thread/commit/b5e28c3), pushed to `version/5.0` (V5 staging) at 23:45 on 2026-11-30 with the batch at [972aa0a](https://github.com/AndreFelipeRibeiro/red-thread/commit/972aa0a); `version/6.0` (V6 staging, switch on) created at the same commit. Full regression on the pushed tree (frozen copy, tree 868f42b): all 100 check runs clean, the V6 switch off plus the REALITIES=1 checks, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on the version-50 preview.
+
+- A selected title draws lines only to its closest six; "+N more" under the lead's name draws the rest ("+45 more" on What If…?), then reads "Show fewer". It resets with each new selection. A hovered outer card still draws its own line.
+- One commit with the other canvas tickets: they share FloatingConnections and the locales line by line.
+- Checked in `qa/test-labels.js` and `qa/test-explore.js`. Not checked: Safari.
+
+## V5 Batch 36 — Connections: zoom levels (the overview below 42%, names at rest above 100%)
+
+Recorded: 2026-12-01 00:06 EST (-0500). Committed at 23:15 as [b5e28c3](https://github.com/AndreFelipeRibeiro/red-thread/commit/b5e28c3), pushed to `version/5.0` (V5 staging) at 23:45 on 2026-11-30 with the batch at [972aa0a](https://github.com/AndreFelipeRibeiro/red-thread/commit/972aa0a); `version/6.0` (V6 staging, switch on) created at the same commit. Full regression on the pushed tree (frozen copy, tree 868f42b): all 100 check runs clean, the V6 switch off plus the REALITIES=1 checks, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on the version-50 preview.
+
+- Below 42% on desktop (Release and By Phase, nothing in focus) each card moves and shrinks into the overview: every title as a Mini card, one line per phase, centered and sized to the screen; the floor is 15%. A Mini card click lands on its row at 42%. Above 100% the lines are named at rest. Phones are unchanged.
+- Figma: "DS · 2026-11-29 · Phase cluster and Mini card", published; App Screens has the Connections overview at 15%.
+- Checked in `qa/test-zoomlevels.js`. Not checked: Safari, a real trackpad pinch.
+
+## V5 Batch 36 — Details panel: a layout and content pass, desktop and phone
+
+Recorded: 2026-12-01 00:06 EST (-0500). Committed at 23:15 as [b5e28c3](https://github.com/AndreFelipeRibeiro/red-thread/commit/b5e28c3), pushed to `version/5.0` (V5 staging) at 23:45 on 2026-11-30 with the batch at [972aa0a](https://github.com/AndreFelipeRibeiro/red-thread/commit/972aa0a); `version/6.0` (V6 staging, switch on) created at the same commit. Full regression on the pushed tree (frozen copy, tree 868f42b): all 100 check runs clean, the V6 switch off plus the REALITIES=1 checks, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on the version-50 preview.
+
+- The details hero reads eyebrow (no year), title, release, runtime, other cuts, then one story line, "Set in 2023 · What If…?", that says the reality once. Portuguese release days are short: "Lançado em 24 Set. 2025".
+- Figma: "DS · 2026-11-29 · Details pass", published; App Screens updated.
+- Checked in `qa/test-reality.js`, `test-details.js`, `test-release.js`, `test-ptpages.js`. Not checked: a real iPhone.
+
+## V5 Batch 36 — Findability 20: every page keeps its address while the app starts
+
+Recorded: 2026-12-01 00:06 EST (-0500). Committed at 23:15 as [0e3ae69](https://github.com/AndreFelipeRibeiro/red-thread/commit/0e3ae69), pushed to `version/5.0` (V5 staging) at 23:45 on 2026-11-30 with the batch at [972aa0a](https://github.com/AndreFelipeRibeiro/red-thread/commit/972aa0a); `version/6.0` (V6 staging, switch on) created at the same commit. Full regression on the pushed tree (frozen copy, tree 868f42b): all 100 check runs clean, the V6 switch off plus the REALITIES=1 checks, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on the version-50 preview.
+
+- A guide, title, character or index page, in either language, keeps its path until the visitor presses, taps or types; before, the app's first renders moved it (a phone at /titles became the home address), which Google reported as "Page with redirect".
+- Checked in `qa/test-previews.js`: 14 pages on a phone and a desktop, every pushState and replaceState recorded from the first script on. Google re-crawls on its own schedule.
+
+## V5 Batch 36 — Camera: the bird's-eye hold is 3 seconds
+
+Recorded: 2026-12-01 00:06 EST (-0500). Committed at 23:15 as [b5e28c3](https://github.com/AndreFelipeRibeiro/red-thread/commit/b5e28c3), pushed to `version/5.0` (V5 staging) at 23:45 on 2026-11-30 with the batch at [972aa0a](https://github.com/AndreFelipeRibeiro/red-thread/commit/972aa0a); `version/6.0` (V6 staging, switch on) created at the same commit. Full regression on the pushed tree (frozen copy, tree 868f42b): all 100 check runs clean, the V6 switch off plus the REALITIES=1 checks, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on the version-50 preview.
+
+- Every camera flight holds the bird's-eye view for 3 seconds instead of 1. Not behind the V6 switch, so it reaches V5.
+
+## V5 Batch 36 — Ticket drafts: earlier versions collapse under the latest
+
+Recorded: 2026-12-01 00:06 EST (-0500). Committed at 11:41 on 2026-11-29 as [39c6acd](https://github.com/AndreFelipeRibeiro/red-thread/commit/39c6acd), pushed to `version/5.0` (V5 staging) at 23:45 on 2026-11-30 with the batch at [972aa0a](https://github.com/AndreFelipeRibeiro/red-thread/commit/972aa0a); `version/6.0` (V6 staging, switch on) created at the same commit. Full regression on the pushed tree (frozen copy, tree 868f42b): all 100 check runs clean, the V6 switch off plus the REALITIES=1 checks, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on the version-50 preview.
+
+- `docs/WORKFLOW.md`: on a ticket's page the latest draft keeps a plain heading and the earlier ones sit in one collapsed "Earlier drafts" toggle. Docs only.
+
+## V5 Batch 36 — Realities switch: V6 behind a flag in version/5.0
+
+Recorded: 2026-12-01 00:06 EST (-0500). Committed at 23:15 as [aedc86a](https://github.com/AndreFelipeRibeiro/red-thread/commit/aedc86a), pushed to `version/5.0` (V5 staging) at 23:45 on 2026-11-30 with the batch at [972aa0a](https://github.com/AndreFelipeRibeiro/red-thread/commit/972aa0a); `version/6.0` (V6 staging, switch on) created at the same commit. Full regression on the pushed tree (frozen copy, tree 868f42b): all 100 check runs clean, the V6 switch off plus the REALITIES=1 checks, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on the version-50 preview.
+
+- `window.MCU_REALITIES`, set at page load: on for `version/6.0`'s builds and locally, off on every other Vercel build; `?realities=0/1` per tab, ignored on production. Production and the version-50 preview are V5.
+
+## V5 Batch 36 — Realities: several Earths and timelines on the Connections canvas (V6, behind the switch)
+
+Recorded: 2026-12-01 00:06 EST (-0500). Committed at 23:15 as [b5e28c3](https://github.com/AndreFelipeRibeiro/red-thread/commit/b5e28c3), pushed to `version/5.0` (V5 staging) at 23:45 on 2026-11-30 with the batch at [972aa0a](https://github.com/AndreFelipeRibeiro/red-thread/commit/972aa0a); `version/6.0` (V6 staging, switch on) created at the same commit. Full regression on the pushed tree (frozen copy, tree 868f42b): all 100 check runs clean, the V6 switch off plus the REALITIES=1 checks, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on the version-50 preview.
+
+- The Multiverse: one lane per reality, gaps where the story jumps, the selected title in its lead's color. Behind the Realities switch: seen only on the version-60 preview and locally.
+- Checked in `qa/test-realities.js`, `test-reality.js` and the REALITIES=1 runs of `test-cards.js` and `test-pickperson.js`.
+
+## V5 Batch 36 — The Multiverse: wayfinding across lanes (V6, behind the switch)
+
+Recorded: 2026-12-01 00:06 EST (-0500). Committed at 23:15 as [b5e28c3](https://github.com/AndreFelipeRibeiro/red-thread/commit/b5e28c3), pushed to `version/5.0` (V5 staging) at 23:45 on 2026-11-30 with the batch at [972aa0a](https://github.com/AndreFelipeRibeiro/red-thread/commit/972aa0a); `version/6.0` (V6 staging, switch on) created at the same commit. Full regression on the pushed tree (frozen copy, tree 868f42b): all 100 check runs clean, the V6 switch off plus the REALITIES=1 checks, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on the version-50 preview.
+
+- Edge cues, the lane-start stubs, bridge hovers and the time bar, whose window follows the view and drags up and down. Behind the Realities switch: seen only on the version-60 preview and locally.
+- Checked in `qa/test-realities.js`, `test-reality.js` and the REALITIES=1 runs of `test-cards.js` and `test-pickperson.js`.
+
+## V5 Batch 36 — Filters: When, Where, What, with a Reality section (V6, behind the switch)
+
+Recorded: 2026-12-01 00:06 EST (-0500). Committed at 23:15 as [b5e28c3](https://github.com/AndreFelipeRibeiro/red-thread/commit/b5e28c3), pushed to `version/5.0` (V5 staging) at 23:45 on 2026-11-30 with the batch at [972aa0a](https://github.com/AndreFelipeRibeiro/red-thread/commit/972aa0a); `version/6.0` (V6 staging, switch on) created at the same commit. Full regression on the pushed tree (frozen copy, tree 868f42b): all 100 check runs clean, the V6 switch off plus the REALITIES=1 checks, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on the version-50 preview.
+
+- Filters gain Where (the realities) beside When and What. Behind the Realities switch: seen only on the version-60 preview and locally.
+- Checked in `qa/test-realities.js`, `test-reality.js` and the REALITIES=1 runs of `test-cards.js` and `test-pickperson.js`.
+
+## V5 Batch 36 — Reality tag: every title names the reality it happens in (V6, behind the switch)
+
+Recorded: 2026-12-01 00:06 EST (-0500). Committed at 23:15 as [b5e28c3](https://github.com/AndreFelipeRibeiro/red-thread/commit/b5e28c3), pushed to `version/5.0` (V5 staging) at 23:45 on 2026-11-30 with the batch at [972aa0a](https://github.com/AndreFelipeRibeiro/red-thread/commit/972aa0a); `version/6.0` (V6 staging, switch on) created at the same commit. Full regression on the pushed tree (frozen copy, tree 868f42b): all 100 check runs clean, the V6 switch off plus the REALITIES=1 checks, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on the version-50 preview.
+
+- Each title names its reality in the details, the page text and link previews. Behind the Realities switch: seen only on the version-60 preview and locally.
+- Checked in `qa/test-realities.js`, `test-reality.js` and the REALITIES=1 runs of `test-cards.js` and `test-pickperson.js`.
+
+## V5 Batch 36 — Reality marks across the app (V6, behind the switch)
+
+Recorded: 2026-12-01 00:06 EST (-0500). Committed at 23:15 as [b5e28c3](https://github.com/AndreFelipeRibeiro/red-thread/commit/b5e28c3), pushed to `version/5.0` (V5 staging) at 23:45 on 2026-11-30 with the batch at [972aa0a](https://github.com/AndreFelipeRibeiro/red-thread/commit/972aa0a); `version/6.0` (V6 staging, switch on) created at the same commit. Full regression on the pushed tree (frozen copy, tree 868f42b): all 100 check runs clean, the V6 switch off plus the REALITIES=1 checks, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on the version-50 preview.
+
+- A reality's dot on the list, phone rows, search, Up next, guides and link previews. Behind the Realities switch: seen only on the version-60 preview and locally.
+- Checked in `qa/test-realities.js`, `test-reality.js` and the REALITIES=1 runs of `test-cards.js` and `test-pickperson.js`.
+
+## V5 Batch 36 — Neutral phases: color means reality, everywhere (V6, behind the switch)
+
+Recorded: 2026-12-01 00:06 EST (-0500). Committed at 23:15 as [b5e28c3](https://github.com/AndreFelipeRibeiro/red-thread/commit/b5e28c3), pushed to `version/5.0` (V5 staging) at 23:45 on 2026-11-30 with the batch at [972aa0a](https://github.com/AndreFelipeRibeiro/red-thread/commit/972aa0a); `version/6.0` (V6 staging, switch on) created at the same commit. Full regression on the pushed tree (frozen copy, tree 868f42b): all 100 check runs clean, the V6 switch off plus the REALITIES=1 checks, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on the version-50 preview.
+
+- Phases lose their color; color only ever means a reality. Behind the Realities switch: seen only on the version-60 preview and locally.
+- Checked in `qa/test-realities.js`, `test-reality.js` and the REALITIES=1 runs of `test-cards.js` and `test-pickperson.js`.
+
+## V5 Batch 35 — Connections: hover lights only the lines you can follow on screen
+
+Recorded: 2026-11-29 02:15 EST (-0500). Committed at 02:13 as [2f9d6f9](https://github.com/AndreFelipeRibeiro/red-thread/commit/2f9d6f9), pushed to `version/5.0` (V5 staging) at 02:13 with the batch at [8bf7aa5](https://github.com/AndreFelipeRibeiro/red-thread/commit/8bf7aa5). Full regression on the pushed tree (frozen copy, tree 6227057): all 95 check runs clean, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on staging.
+
+- While a title is only hovered, its lines light only to cards on screen or just past its edge (40px); a line to a card far off screen stays at rest, unnamed. Endgame lit 77 lines before, now the 17 that can be followed at that view.
+- Selection, Follow the thread, the pair view and guides keep every line.
+- Checked in `qa/test-labels.js` (The First Avenger at the default view). Not checked: a real trackpad, Safari. At a close zoom a hovered title may light only one or two lines; its card still shows its full count.
+
+## V5 Batch 35 — Connections: line hover waits while the pointer is moving fast
+
+Recorded: 2026-11-29 02:15 EST (-0500). Committed at 02:13 as [93190ab](https://github.com/AndreFelipeRibeiro/red-thread/commit/93190ab), pushed to `version/5.0` (V5 staging) at 02:13 with the batch at [8bf7aa5](https://github.com/AndreFelipeRibeiro/red-thread/commit/8bf7aa5). Full regression on the pushed tree (frozen copy, tree 6227057): all 95 check runs clean, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on staging.
+
+- A line lights only once the pointer slows below 500px a second over it, or rests there 60ms, then the usual delay; a pointer heading for a card along a bundle no longer lights it in passing.
+- Checked in `qa/test-labels.js` (a fast pass along the Hulk to Avengers line lights nothing; stopping lights it). Not checked: a real trackpad or mouse feel.
+
+## V5 Batch 35 — Favicon: the light tile
+
+Recorded: 2026-11-29 02:15 EST (-0500). Committed at 02:13 as [adf916b](https://github.com/AndreFelipeRibeiro/red-thread/commit/adf916b), pushed to `version/5.0` (V5 staging) at 02:13 with the batch at [8bf7aa5](https://github.com/AndreFelipeRibeiro/red-thread/commit/8bf7aa5). Full regression on the pushed tree (frozen copy, tree 6227057): all 95 check runs clean, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on staging.
+
+- The favicon, the browser tab icon and the home-screen icon are the red pin on the launch kit's light gray (#F5F5F5 to #EEEEEE, no dot grid) instead of the navy tile; `tools/make-icons.js` draws them.
+- Checked: `qa/test-previews.js`, before/after at real sizes (Google light and dark, tabs, iPhone home), staging serves the new files. Google picks up a new favicon on its own schedule. Not checked: a real iPhone home screen.
+
+## V5 Batch 35 — Figma check: the 20 newer App Screens frames are listed
+
+Recorded: 2026-11-29 02:15 EST (-0500). Committed at 02:13 as [8bf7aa5](https://github.com/AndreFelipeRibeiro/red-thread/commit/8bf7aa5), pushed to `version/5.0` (V5 staging) at 02:13 with the batch at [8bf7aa5](https://github.com/AndreFelipeRibeiro/red-thread/commit/8bf7aa5). Full regression on the pushed tree (frozen copy, tree 6227057): all 95 check runs clean, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on staging.
+
+- `tools/figma/screens.json` lists the Startup screen, First visit and About frames (desktop and phone, Light and Dark); the structure check reads 50 of 50 frames clean. Follow the thread opens Civil War's thread, as its rebuilt frame shows.
+- `docs/figma-library.md` and `docs/design-system-changelog.md` record "DS · 2026-11-29 · App Screens catch-up", published by Andre (Shelf header, App bar View = Guides, phone Filters, the runtime line, the Thread view's close).
+
 ## V5 Batch 34 — Connections: fewer labels (none on hover, one per bundle, never stacked)
 
-Recorded: 2026-11-28 21:31 EST (-0500). Committed at 21:29 as [9a733fd](https://github.com/AndreFelipeRibeiro/red-thread/commit/9a733fd), pushed to `version/5.0` (V5 staging) at 21:29 with the batch at [876dce1](https://github.com/AndreFelipeRibeiro/red-thread/commit/876dce1). Full regression on the pushed tree (frozen copy, tree ca2884d): all 95 check runs clean, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on staging; staging serves `/page-dates.json` with `X-Robots-Tag: noindex`.
+Recorded: 2026-11-28 21:31 EST (-0500). Committed at 21:29 as [9a733fd](https://github.com/AndreFelipeRibeiro/red-thread/commit/9a733fd), pushed to `version/5.0` (V5 staging) at 21:29 with the batch at [876dce1](https://github.com/AndreFelipeRibeiro/red-thread/commit/876dce1). Full regression on the pushed tree (frozen copy, tree ca2884d): all 95 check runs clean, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on staging; staging serves `/page-dates.json` with `X-Robots-Tag: noindex`. Merged to `main` (production) at 21:52 as [9323cfc](https://github.com/AndreFelipeRibeiro/red-thread/commit/9323cfc), the staging tree plus the CHANGELOG commit, so no new regression; `qa/smoke.js` clean on production; production serves `/page-dates.json` with `X-Robots-Tag: noindex`; IndexNow's first run since Findability 17 sent all 404 addresses (the 392 before plus the 12 new character pages), accepted (200).
 
 - Lines are named once per bundle, never stacked, and hovering a line no longer adds a label. A bundle with more names than fit says "+N more". A selected title's first circle names who each card shares with it on the card itself (the Char mark line, in place of the year), and the selected card names its lead ("in N of these").
 - `src/data/leads.ts` holds each title's main characters, which choose and order the names.
@@ -25,61 +145,61 @@ Recorded: 2026-11-28 21:31 EST (-0500). Committed at 21:29 as [9a733fd](https://
 
 ## V5 Batch 34 — Connections: a bundle's hover area covers the gaps between its lines
 
-Recorded: 2026-11-28 21:31 EST (-0500). Committed at 21:29 as [9a733fd](https://github.com/AndreFelipeRibeiro/red-thread/commit/9a733fd), pushed to `version/5.0` (V5 staging) at 21:29 with the batch at [876dce1](https://github.com/AndreFelipeRibeiro/red-thread/commit/876dce1). Full regression on the pushed tree (frozen copy, tree ca2884d): all 95 check runs clean, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on staging; staging serves `/page-dates.json` with `X-Robots-Tag: noindex`.
+Recorded: 2026-11-28 21:31 EST (-0500). Committed at 21:29 as [9a733fd](https://github.com/AndreFelipeRibeiro/red-thread/commit/9a733fd), pushed to `version/5.0` (V5 staging) at 21:29 with the batch at [876dce1](https://github.com/AndreFelipeRibeiro/red-thread/commit/876dce1). Full regression on the pushed tree (frozen copy, tree ca2884d): all 95 check runs clean, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on staging; staging serves `/page-dates.json` with `X-Robots-Tag: noindex`. Merged to `main` (production) at 21:52 as [9323cfc](https://github.com/AndreFelipeRibeiro/red-thread/commit/9323cfc), the staging tree plus the CHANGELOG commit, so no new regression; `qa/smoke.js` clean on production; production serves `/page-dates.json` with `X-Robots-Tag: noindex`; IndexNow's first run since Findability 17 sent all 404 addresses (the 392 before plus the 12 new character pages), accepted (200).
 
 - A bundle of lines is one hover target, gaps included, and leaving it lets go after 120 ms, so a pointer resting on the bundle's edge no longer flickers its tooltip (Andre's recording).
 - Checked in `qa/test-labels.js`. Not checked: a trackpad on a real device.
 
 ## V5 Batch 34 — Connections: lines glide with the cards
 
-Recorded: 2026-11-28 21:31 EST (-0500). Committed at 21:29 as [9a733fd](https://github.com/AndreFelipeRibeiro/red-thread/commit/9a733fd), pushed to `version/5.0` (V5 staging) at 21:29 with the batch at [876dce1](https://github.com/AndreFelipeRibeiro/red-thread/commit/876dce1). Full regression on the pushed tree (frozen copy, tree ca2884d): all 95 check runs clean, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on staging; staging serves `/page-dates.json` with `X-Robots-Tag: noindex`.
+Recorded: 2026-11-28 21:31 EST (-0500). Committed at 21:29 as [9a733fd](https://github.com/AndreFelipeRibeiro/red-thread/commit/9a733fd), pushed to `version/5.0` (V5 staging) at 21:29 with the batch at [876dce1](https://github.com/AndreFelipeRibeiro/red-thread/commit/876dce1). Full regression on the pushed tree (frozen copy, tree ca2884d): all 95 check runs clean, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on staging; staging serves `/page-dates.json` with `X-Robots-Tag: noindex`. Merged to `main` (production) at 21:52 as [9323cfc](https://github.com/AndreFelipeRibeiro/red-thread/commit/9323cfc), the staging tree plus the CHANGELOG commit, so no new regression; `qa/smoke.js` clean on production; production serves `/page-dates.json` with `X-Robots-Tag: noindex`; IndexNow's first run since Findability 17 sent all 404 addresses (the 392 before plus the 12 new character pages), accepted (200).
 
 - When the cards glide to new places, their lines move on the same 600 ms clock and easing, so each end stays on its card (not with reduced motion).
 - Checked in `qa/test-labels.js`. Not checked: Safari's frame rate.
 
 ## V5 Batch 34 — Guides: the current stop names its lines
 
-Recorded: 2026-11-28 21:31 EST (-0500). Committed at 21:29 as [9a733fd](https://github.com/AndreFelipeRibeiro/red-thread/commit/9a733fd), pushed to `version/5.0` (V5 staging) at 21:29 with the batch at [876dce1](https://github.com/AndreFelipeRibeiro/red-thread/commit/876dce1). Full regression on the pushed tree (frozen copy, tree ca2884d): all 95 check runs clean, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on staging; staging serves `/page-dates.json` with `X-Robots-Tag: noindex`.
+Recorded: 2026-11-28 21:31 EST (-0500). Committed at 21:29 as [9a733fd](https://github.com/AndreFelipeRibeiro/red-thread/commit/9a733fd), pushed to `version/5.0` (V5 staging) at 21:29 with the batch at [876dce1](https://github.com/AndreFelipeRibeiro/red-thread/commit/876dce1). Full regression on the pushed tree (frozen copy, tree ca2884d): all 95 check runs clean, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on staging; staging serves `/page-dates.json` with `X-Robots-Tag: noindex`. Merged to `main` (production) at 21:52 as [9323cfc](https://github.com/AndreFelipeRibeiro/red-thread/commit/9323cfc), the staging tree plus the CHANGELOG commit, so no new regression; `qa/smoke.js` clean on production; production serves `/page-dates.json` with `X-Robots-Tag: noindex`; IndexNow's first run since Findability 17 sent all 404 addresses (the 392 before plus the 12 new character pages), accepted (200).
 
 - In a guide on desktop, the current stop's lines are lit and named, as a selected title's are. A guide opened by a click named nothing, while the same address loaded fresh did. The cards' dimming is unchanged, so no stop fades.
 
 ## V5 Batch 34 — Connections: no phase dot beside a Char mark
 
-Recorded: 2026-11-28 21:31 EST (-0500). Committed at 21:29 as [9a733fd](https://github.com/AndreFelipeRibeiro/red-thread/commit/9a733fd), pushed to `version/5.0` (V5 staging) at 21:29 with the batch at [876dce1](https://github.com/AndreFelipeRibeiro/red-thread/commit/876dce1). Full regression on the pushed tree (frozen copy, tree ca2884d): all 95 check runs clean, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on staging; staging serves `/page-dates.json` with `X-Robots-Tag: noindex`.
+Recorded: 2026-11-28 21:31 EST (-0500). Committed at 21:29 as [9a733fd](https://github.com/AndreFelipeRibeiro/red-thread/commit/9a733fd), pushed to `version/5.0` (V5 staging) at 21:29 with the batch at [876dce1](https://github.com/AndreFelipeRibeiro/red-thread/commit/876dce1). Full regression on the pushed tree (frozen copy, tree ca2884d): all 95 check runs clean, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on staging; staging serves `/page-dates.json` with `X-Robots-Tag: noindex`. Merged to `main` (production) at 21:52 as [9323cfc](https://github.com/AndreFelipeRibeiro/red-thread/commit/9323cfc), the staging tree plus the CHANGELOG commit, so no new regression; `qa/smoke.js` clean on production; production serves `/page-dates.json` with `X-Robots-Tag: noindex`; IndexNow's first run since Findability 17 sent all 404 addresses (the 392 before plus the 12 new character pages), accepted (200).
 
 - A card whose Char mark line names a character drops the phase dot beside the portrait, where it read as the character's color; the year line keeps it. Figma: the Spatial card in "DS · 2026-11-28 · Fewer labels".
 
 ## V5 Batch 34 — Details: cast list in main-character order
 
-Recorded: 2026-11-28 21:31 EST (-0500). Committed at 21:29 as [876dce1](https://github.com/AndreFelipeRibeiro/red-thread/commit/876dce1), pushed to `version/5.0` (V5 staging) at 21:29 with the batch at [876dce1](https://github.com/AndreFelipeRibeiro/red-thread/commit/876dce1). Full regression on the pushed tree (frozen copy, tree ca2884d): all 95 check runs clean, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on staging; staging serves `/page-dates.json` with `X-Robots-Tag: noindex`.
+Recorded: 2026-11-28 21:31 EST (-0500). Committed at 21:29 as [876dce1](https://github.com/AndreFelipeRibeiro/red-thread/commit/876dce1), pushed to `version/5.0` (V5 staging) at 21:29 with the batch at [876dce1](https://github.com/AndreFelipeRibeiro/red-thread/commit/876dce1). Full regression on the pushed tree (frozen copy, tree ca2884d): all 95 check runs clean, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on staging; staging serves `/page-dates.json` with `X-Robots-Tag: noindex`. Merged to `main` (production) at 21:52 as [9323cfc](https://github.com/AndreFelipeRibeiro/red-thread/commit/9323cfc), the staging tree plus the CHANGELOG commit, so no new regression; `qa/smoke.js` clean on production; production serves `/page-dates.json` with `X-Robots-Tag: noindex`; IndexNow's first run since Findability 17 sent all 404 addresses (the 392 before plus the 12 new character pages), accepted (200).
 
 - A title's cast lists its main characters first, in their order, then the rest as the data lists them; Thor read Jane Foster, Sif, Odin and Heimdall before Thor.
 - Two tickets in one commit with the lit shared names: they change the same cast block in `src/app/title-details.tsx`. New `qa/test-labels.js` covers this batch's Connections and Details changes.
 
 ## V5 Batch 34 — Details: light up who a hovered ring card shares
 
-Recorded: 2026-11-28 21:31 EST (-0500). Committed at 21:29 as [876dce1](https://github.com/AndreFelipeRibeiro/red-thread/commit/876dce1), pushed to `version/5.0` (V5 staging) at 21:29 with the batch at [876dce1](https://github.com/AndreFelipeRibeiro/red-thread/commit/876dce1). Full regression on the pushed tree (frozen copy, tree ca2884d): all 95 check runs clean, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on staging; staging serves `/page-dates.json` with `X-Robots-Tag: noindex`.
+Recorded: 2026-11-28 21:31 EST (-0500). Committed at 21:29 as [876dce1](https://github.com/AndreFelipeRibeiro/red-thread/commit/876dce1), pushed to `version/5.0` (V5 staging) at 21:29 with the batch at [876dce1](https://github.com/AndreFelipeRibeiro/red-thread/commit/876dce1). Full regression on the pushed tree (frozen copy, tree ca2884d): all 95 check runs clean, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on staging; staging serves `/page-dates.json` with `X-Robots-Tag: noindex`. Merged to `main` (production) at 21:52 as [9323cfc](https://github.com/AndreFelipeRibeiro/red-thread/commit/9323cfc), the staging tree plus the CHANGELOG commit, so no new regression; `qa/smoke.js` clean on production; production serves `/page-dates.json` with `X-Robots-Tag: noindex`; IndexNow's first run since Findability 17 sent all 404 addresses (the 392 before plus the 12 new character pages), accepted (200).
 
 - On desktop, while a card of the selected title's ring is hovered, the cast lights the people the two titles share and fades the rest.
 - Not checked: Safari.
 
 ## V5 Batch 34 — Connections: a selected title lands in the center
 
-Recorded: 2026-11-28 21:31 EST (-0500). Committed at 21:29 as [faafc8e](https://github.com/AndreFelipeRibeiro/red-thread/commit/faafc8e), pushed to `version/5.0` (V5 staging) at 21:29 with the batch at [876dce1](https://github.com/AndreFelipeRibeiro/red-thread/commit/876dce1). Full regression on the pushed tree (frozen copy, tree ca2884d): all 95 check runs clean, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on staging; staging serves `/page-dates.json` with `X-Robots-Tag: noindex`.
+Recorded: 2026-11-28 21:31 EST (-0500). Committed at 21:29 as [faafc8e](https://github.com/AndreFelipeRibeiro/red-thread/commit/faafc8e), pushed to `version/5.0` (V5 staging) at 21:29 with the batch at [876dce1](https://github.com/AndreFelipeRibeiro/red-thread/commit/876dce1). Full regression on the pushed tree (frozen copy, tree ca2884d): all 95 check runs clean, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on staging; staging serves `/page-dates.json` with `X-Robots-Tag: noindex`. Merged to `main` (production) at 21:52 as [9323cfc](https://github.com/AndreFelipeRibeiro/red-thread/commit/9323cfc), the staging tree plus the CHANGELOG commit, so no new regression; `qa/smoke.js` clean on production; production serves `/page-dates.json` with `X-Robots-Tag: noindex`; IndexNow's first run since Findability 17 sent all 404 addresses (the 392 before plus the 12 new character pages), accepted (200).
 
 - Selecting a title now keeps its card in the middle and fits the zoom to the farthest card of its first circle on either side. Centering the circle's bounding box put a title with a lopsided circle off center: Ironheart landed 204 px left of the middle.
 - New `qa/test-ringcenter.js`. Behavior only, so nothing changes in Figma.
 
 ## V5 Batch 34 — Catalog: add Thanos, the Watcher, Kate Bishop, Jennifer Walters and Eyes of Wakanda's cast
 
-Recorded: 2026-11-28 21:31 EST (-0500). Committed at 21:29 as [8785ba9](https://github.com/AndreFelipeRibeiro/red-thread/commit/8785ba9), pushed to `version/5.0` (V5 staging) at 21:29 with the batch at [876dce1](https://github.com/AndreFelipeRibeiro/red-thread/commit/876dce1). Full regression on the pushed tree (frozen copy, tree ca2884d): all 95 check runs clean, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on staging; staging serves `/page-dates.json` with `X-Robots-Tag: noindex`.
+Recorded: 2026-11-28 21:31 EST (-0500). Committed at 21:29 as [8785ba9](https://github.com/AndreFelipeRibeiro/red-thread/commit/8785ba9), pushed to `version/5.0` (V5 staging) at 21:29 with the batch at [876dce1](https://github.com/AndreFelipeRibeiro/red-thread/commit/876dce1). Full regression on the pushed tree (frozen copy, tree ca2884d): all 95 check runs clean, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on staging; staging serves `/page-dates.json` with `X-Robots-Tag: noindex`. Merged to `main` (production) at 21:52 as [9323cfc](https://github.com/AndreFelipeRibeiro/red-thread/commit/9323cfc), the staging tree plus the CHANGELOG commit, so no new regression; `qa/smoke.js` clean on production; production serves `/page-dates.json` with `X-Robots-Tag: noindex`; IndexNow's first run since Findability 17 sent all 404 addresses (the 392 before plus the 12 new character pages), accepted (200).
 
 - Six characters join their titles: Thanos, the Watcher ("O Vigia"), Kate Bishop, Jennifer Walters, and Eyes of Wakanda's Noni and the Lion. They are added at the end of each cast, so existing order is unchanged, and post-credits cameos still don't count. 106 characters (100 before).
 - Portraits from TMDB, checked to load; Portuguese addresses from `tools/pt-slugs.mjs`. Sources are in `docs/CATALOG-AUDIT.md`. Eyes of Wakanda still connects to no other title.
 
 ## V5 Batch 34 — Findability 17: IndexNow sends only new, changed and removed pages, and every sitemap entry gets a true lastmod
 
-Recorded: 2026-11-28 21:31 EST (-0500). Committed at 21:29 as [04aa430](https://github.com/AndreFelipeRibeiro/red-thread/commit/04aa430), pushed to `version/5.0` (V5 staging) at 21:29 with the batch at [876dce1](https://github.com/AndreFelipeRibeiro/red-thread/commit/876dce1). Full regression on the pushed tree (frozen copy, tree ca2884d): all 95 check runs clean, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on staging; staging serves `/page-dates.json` with `X-Robots-Tag: noindex`.
+Recorded: 2026-11-28 21:31 EST (-0500). Committed at 21:29 as [04aa430](https://github.com/AndreFelipeRibeiro/red-thread/commit/04aa430), pushed to `version/5.0` (V5 staging) at 21:29 with the batch at [876dce1](https://github.com/AndreFelipeRibeiro/red-thread/commit/876dce1). Full regression on the pushed tree (frozen copy, tree ca2884d): all 95 check runs clean, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on staging; staging serves `/page-dates.json` with `X-Robots-Tag: noindex`. Merged to `main` (production) at 21:52 as [9323cfc](https://github.com/AndreFelipeRibeiro/red-thread/commit/9323cfc), the staging tree plus the CHANGELOG commit, so no new regression; `qa/smoke.js` clean on production; production serves `/page-dates.json` with `X-Robots-Tag: noindex`; IndexNow's first run since Findability 17 sent all 404 addresses (the 392 before plus the 12 new character pages), accepted (200).
 
 - Each build fingerprints what every address serves to crawlers and compares it with production's `/page-dates.json` (served `noindex`): unchanged pages keep their date, and new and changed ones get the build's. Every sitemap entry's `lastmod` is the day its page last changed.
 - `node tools/indexnow.js` now sends only what a deploy added, changed or removed, and `--all` sends every address. The first production run after this merge sends all 392 once, since production has no list yet. It must run before anything else is pushed to `main`.
@@ -87,19 +207,19 @@ Recorded: 2026-11-28 21:31 EST (-0500). Committed at 21:29 as [04aa430](https://
 
 ## V5 Batch 34 — Figma: number work pages, newest on top, in every file
 
-Recorded: 2026-11-28 21:31 EST (-0500). Committed at 21:29 as [6a3ea70](https://github.com/AndreFelipeRibeiro/red-thread/commit/6a3ea70), pushed to `version/5.0` (V5 staging) at 21:29 with the batch at [876dce1](https://github.com/AndreFelipeRibeiro/red-thread/commit/876dce1). Full regression on the pushed tree (frozen copy, tree ca2884d): all 95 check runs clean, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on staging; staging serves `/page-dates.json` with `X-Robots-Tag: noindex`.
+Recorded: 2026-11-28 21:31 EST (-0500). Committed at 21:29 as [6a3ea70](https://github.com/AndreFelipeRibeiro/red-thread/commit/6a3ea70), pushed to `version/5.0` (V5 staging) at 21:29 with the batch at [876dce1](https://github.com/AndreFelipeRibeiro/red-thread/commit/876dce1). Full regression on the pushed tree (frozen copy, tree ca2884d): all 95 check runs clean, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on staging; staging serves `/page-dates.json` with `X-Robots-Tag: noindex`. Merged to `main` (production) at 21:52 as [9323cfc](https://github.com/AndreFelipeRibeiro/red-thread/commit/9323cfc), the staging tree plus the CHANGELOG commit, so no new regression; `qa/smoke.js` clean on production; production serves `/page-dates.json` with `X-Robots-Tag: noindex`; IndexNow's first run since Findability 17 sent all 404 addresses (the 392 before plus the 12 new character pages), accepted (200).
 
 - `docs/STANDARDS.md` and `docs/WORKFLOW.md`: a work page in any Red Thread Figma file is named `NN · <name>`, the newest on top; the library's own pages and a file's sections keep their order. Docs only.
 
 ## V5 Batch 34 — close-ticket: set Awaiting review on its own and re-read it
 
-Recorded: 2026-11-28 21:31 EST (-0500). Committed at 21:29 as [82a0fca](https://github.com/AndreFelipeRibeiro/red-thread/commit/82a0fca), pushed to `version/5.0` (V5 staging) at 21:29 with the batch at [876dce1](https://github.com/AndreFelipeRibeiro/red-thread/commit/876dce1). Full regression on the pushed tree (frozen copy, tree ca2884d): all 95 check runs clean, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on staging; staging serves `/page-dates.json` with `X-Robots-Tag: noindex`.
+Recorded: 2026-11-28 21:31 EST (-0500). Committed at 21:29 as [82a0fca](https://github.com/AndreFelipeRibeiro/red-thread/commit/82a0fca), pushed to `version/5.0` (V5 staging) at 21:29 with the batch at [876dce1](https://github.com/AndreFelipeRibeiro/red-thread/commit/876dce1). Full regression on the pushed tree (frozen copy, tree ca2884d): all 95 check runs clean, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on staging; staging serves `/page-dates.json` with `X-Robots-Tag: noindex`. Merged to `main` (production) at 21:52 as [9323cfc](https://github.com/AndreFelipeRibeiro/red-thread/commit/9323cfc), the staging tree plus the CHANGELOG commit, so no new regression; `qa/smoke.js` clean on production; production serves `/page-dates.json` with `X-Robots-Tag: noindex`; IndexNow's first run since Findability 17 sent all 404 addresses (the 392 before plus the 12 new character pages), accepted (200).
 
 - The `close-ticket` skill sets Awaiting review in a property update of its own and reads it back, since a status sent with a content edit can be dropped. Skill text only.
 
 ## V5 Batch 34 — Docs: the Design System file's new page map
 
-Recorded: 2026-11-28 21:31 EST (-0500). Committed at 17:24 as [322340e](https://github.com/AndreFelipeRibeiro/red-thread/commit/322340e), pushed to `version/5.0` (V5 staging) at 21:29 with the batch at [876dce1](https://github.com/AndreFelipeRibeiro/red-thread/commit/876dce1). Full regression on the pushed tree (frozen copy, tree ca2884d): all 95 check runs clean, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on staging; staging serves `/page-dates.json` with `X-Robots-Tag: noindex`.
+Recorded: 2026-11-28 21:31 EST (-0500). Committed at 17:24 as [322340e](https://github.com/AndreFelipeRibeiro/red-thread/commit/322340e), pushed to `version/5.0` (V5 staging) at 21:29 with the batch at [876dce1](https://github.com/AndreFelipeRibeiro/red-thread/commit/876dce1). Full regression on the pushed tree (frozen copy, tree ca2884d): all 95 check runs clean, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on staging; staging serves `/page-dates.json` with `X-Robots-Tag: noindex`. Merged to `main` (production) at 21:52 as [9323cfc](https://github.com/AndreFelipeRibeiro/red-thread/commit/9323cfc), the staging tree plus the CHANGELOG commit, so no new regression; `qa/smoke.js` clean on production; production serves `/page-dates.json` with `X-Robots-Tag: noindex`; IndexNow's first run since Findability 17 sent all 404 addresses (the 392 before plus the 12 new character pages), accepted (200).
 
 - `docs/figma-library.md` describes the Design System file's reorganized pages (Read me; Foundations as Color, Typography, Layout and Elevation; one section per component) and `docs/design-system-changelog.md` logs "DS · 2026-11-28 · File reorganization". Docs only; Notion: DS file reorganization (Design).
 

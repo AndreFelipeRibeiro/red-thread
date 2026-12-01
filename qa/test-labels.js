@@ -18,6 +18,11 @@
 //     Avengers: Bruce Banner); no "+K more threads" anywhere. The pair view
 //     names its lines. The pointer in the gap between two lines of a bundle
 //     finds the bundle (Andre, 2026-11-28).
+//   - Hovering a card lights only its lines to cards on screen, and a fast
+//     pass along a line lights nothing until the pointer stops (Andre,
+//     2026-11-29).
+//   - A selected title's ring draws its 6 closest lines and "+N more"
+//     draws the rest (Andre, 2026-11-29).
 //   - A guide opened from a title's details names its current stop's lines.
 //   - No Char mark line carries a phase dot.
 //   - Portuguese: the same counts read "+4 outros".
@@ -67,7 +72,10 @@ const read = () => {
   const errors = [];
   const out = {};
   page.on('pageerror', e => errors.push('page error: ' + e.message));
-  const go = async (q) => { await page.goto(URL_BASE + q); await appReady(page, 900); await page.mouse.move(700, 30); await page.waitForTimeout(300); };
+  // Every address asks for Release date: the names on lines are its own, and
+  // desktop opens in the Multiverse since 2026-11-30, whose lines are unnamed.
+  const release = (q) => q + (q.includes('?') ? '&' : '?') + 'sort=release';
+  const go = async (q) => { await page.goto(URL_BASE + release(q)); await appReady(page, 900); await page.mouse.move(700, 30); await page.waitForTimeout(300); };
 
   // Hover names a card's own lines, tidily.
   const hoverCard = async (id) => {
@@ -88,6 +96,47 @@ const read = () => {
   // "+K more threads" (Andre, 2026-11-28).
   const hulk = out.hulk = await hoverCard('incredible-hulk');
   if (!hulk.texts.includes('Bruce Banner') || hulk.texts.some(t => /thread/.test(t)) || hulk.overlaps) errors.push('hovering The Incredible Hulk: its long line to The Avengers should read "Bruce Banner", with no "more threads" and no overlap: ' + JSON.stringify(hulk.texts));
+  // Hover lights only the lines that can be followed on screen: every lit line
+  // ends at a card on screen (or within 40px of it), and a line to a card far
+  // off screen stays out (Notion "Connections: hover lights only the lines you
+  // can follow on screen", Andre, 2026-11-29). The First Avenger, at the
+  // default view, has lines to titles in later rows below the fold.
+  await hoverCard('cap-first-avenger');
+  const far = out.farLines = await page.evaluate(() => {
+    const id = 'cap-first-avenger';
+    const near = (o) => { const r = document.querySelector('.card[data-id="' + o + '"]').getBoundingClientRect(); return r.right > -40 && r.left < innerWidth + 40 && r.bottom > -40 && r.top < innerHeight + 40; };
+    const ls = [...document.querySelectorAll('.connection-layer path[data-ch]')].filter(p => p.dataset.a === id || p.dataset.b === id).map(p => ({ o: p.dataset.a === id ? p.dataset.b : p.dataset.a, lit: p.dataset.em === '1' }));
+    return { lines: ls.length, lit: ls.filter(l => l.lit).length, litFar: ls.filter(l => l.lit && !near(l.o)).map(l => l.o), unlitNear: ls.filter(l => !l.lit && near(l.o)).map(l => l.o) };
+  });
+  if (!far.lit || far.litFar.length || far.unlitNear.length || far.lit === far.lines) errors.push('hovering The First Avenger: lines should light only to cards on screen, and at least one far line should stay out: ' + JSON.stringify(far));
+  // A pointer moving fast along a line doesn't light it; stopping on it does
+  // (Notion "Connections: line hover waits while the pointer is moving fast",
+  // Andre, 2026-11-29). Playwright's own moves are too slow to be fast, so the
+  // sweep sends the pointer events itself, 8ms apart, along the Hulk →
+  // Avengers line where it shows between the cards.
+  await page.mouse.move(700, 30); await page.waitForTimeout(500);
+  const sweep = out.fastSweep = await page.evaluate(async () => {
+    const q = [...document.querySelectorAll('.connection-layer path[data-ch]')].find(p => [p.dataset.a, p.dataset.b].includes('incredible-hulk') && [p.dataset.a, p.dataset.b].includes('avengers'));
+    if (!q) return null;
+    const L = q.getTotalLength(), m = q.getScreenCTM(), pts = [];
+    for (let k = 0; k <= 200; k += 2) { const r = q.getPointAtLength(L * k / 200), p = { x: r.x * m.a + r.y * m.c + m.e, y: r.x * m.b + r.y * m.d + m.f }, top = document.elementFromPoint(p.x, p.y); if (top && top.getAttribute('data-hit')) pts.push(p); }
+    const tip = () => !!document.querySelector('.line-tooltip .tt-titles');
+    let prev = document.body, litWhileFast = 0; const t0 = performance.now();
+    for (const p of pts) {
+      const t = document.elementFromPoint(p.x, p.y) || document.body, o = { clientX: p.x, clientY: p.y, bubbles: true };
+      t.dispatchEvent(new PointerEvent('pointermove', o));
+      if (t !== prev) { prev.dispatchEvent(new MouseEvent('mouseout', { ...o, relatedTarget: t })); t.dispatchEvent(new MouseEvent('mouseover', { ...o, relatedTarget: prev })); prev = t; }
+      t.dispatchEvent(new MouseEvent('mousemove', o));
+      await new Promise(r => setTimeout(r, 8));
+      if (tip()) litWhileFast++;
+    }
+    const ms = Math.round(performance.now() - t0);
+    await new Promise(r => setTimeout(r, 450));
+    const litAfterRest = tip();
+    prev.dispatchEvent(new MouseEvent('mouseout', { clientX: 700, clientY: 30, bubbles: true, relatedTarget: document.body }));
+    return { samples: pts.length, ms, litWhileFast, litAfterRest };
+  });
+  if (!sweep || sweep.samples < 20 || sweep.litWhileFast || !sweep.litAfterRest) errors.push('a fast pass along the Hulk → Avengers line should light nothing, and stopping on it should light it: ' + JSON.stringify(sweep));
   // The pointer in the gap between two lines of a bundle finds the bundle.
   await page.mouse.move(700, 30); await page.waitForTimeout(300);
   const gap = await page.evaluate(() => { const ps = [...document.querySelectorAll('.connection-layer path[data-a="iron-man"][data-b="iron-man-2"][data-ch]')]; if (ps.length < 2) return null;
@@ -126,11 +175,19 @@ const read = () => {
   const ring = out.ring = await page.evaluate(() => ({ ...(() => { const ls = [...document.querySelectorAll('svg.connection-labels > g')]; return { labels: ls.map(g => g.textContent) }; })(),
     marks: [...document.querySelectorAll('.card[data-id]:not(.ring-hidden) .char-mark-faces')].map(f => f.closest('.card').getAttribute('data-id')) }));
   if (ring.labels.length !== 1 || !/^Tony Stark · in \d+ of these$/.test(ring.labels[0])) errors.push('Iron Man 2 ring: expected one lead line, got ' + JSON.stringify(ring.labels));
-  // A Char mark line carries no phase dot (Andre, 2026-11-28: beside a
-  // portrait it read as the character's color).
-  const markDots = await page.evaluate(() => document.querySelectorAll('.card-mark-line .card-phase').length);
+  // A Char mark line carries no dot (Andre, 2026-11-28: beside a portrait it
+  // read as the character's color).
+  const markDots = await page.evaluate(() => document.querySelectorAll('.card-mark-line .card-phase, .card-mark-line .card-reality').length);
   if (markDots) errors.push('Iron Man 2 ring: ' + markDots + ' Char mark lines still carry a phase dot');
   if (!ring.marks.includes('iron-man-3')) errors.push('Iron Man 2 ring: its first circle has no names on the cards: ' + JSON.stringify(ring.marks));
+  // A capped ring (Notion "Connections: a capped ring", Andre, 2026-11-29):
+  // What If…? draws its 6 closest lines and "+45 more"; the button draws all
+  // 51 and reads "Show fewer", which caps it again; the selection stays.
+  await go('titles/what-if');
+  const capRead = () => page.evaluate(() => ({ lines: document.querySelectorAll('.connection-layer path[data-ch]').length, btn: (document.querySelector('.ring-more button') || {}).textContent || null, path: location.pathname }));
+  const cap = out.cappedRing = { capped: await capRead() };
+  if (cap.capped.btn) { await page.click('.ring-more button'); await page.waitForTimeout(500); cap.all = await capRead(); await page.click('.ring-more button'); await page.waitForTimeout(500); cap.back = await capRead(); }
+  if (cap.capped.lines !== 6 || cap.capped.btn !== '+45 more' || !cap.all || cap.all.lines !== 51 || cap.all.btn !== 'Show fewer' || cap.all.path !== '/titles/what-if' || !cap.back || cap.back.lines !== 6) errors.push('What If…? ring: expected 6 lines and "+45 more", 51 and "Show fewer" after a click, then 6 again: ' + JSON.stringify(cap));
   await go('titles/thor');
   const rh = out.ringHover = await hoverCard('thor-ragnarok');
   rh.lines = await page.evaluate(() => [...document.querySelectorAll('path[data-em="1"][data-ch]')].map(p => p.getAttribute('data-ch')));

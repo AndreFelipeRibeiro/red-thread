@@ -53,13 +53,19 @@ export interface Copy {
   sub?: string;
   /** The support line's width: 430 on a title, 520 on a character. */
   subWidth?: number;
+  /** A title from another reality says so under its name, in the reality's
+   *  color: "Earth-828, outside the Sacred Timeline" (Notion "Reality marks
+   *  across the app"). Absent on the Sacred Timeline. */
+  reality?: { id: string; text: string };
 }
 
 export interface CardInfo {
   poster: PosterArt;
   name: string;
   year: number;
-  phaseColor: string;
+  /** The year line's dot: with the V6 switch on, the title's reality color
+   *  outside the Sacred Timeline, else null (no dot); off, its phase color. */
+  realityColor: string | null;
   connections: number;
 }
 
@@ -149,6 +155,14 @@ function copyColumn(input: LinkInput, c: PreviewColors, brand: Brand): Node {
     h('div', { display: 'flex', fontSize: size, fontWeight: 600, lineHeight: name && size >= 96 ? 1 : 1.04,
       letterSpacing: -0.03 * size, color: c.foreground, paddingBottom: Math.round(size * 0.08) }, copy.heading),
   ];
+  if (copy.reality) {
+    const tone = c.realities[copy.reality.id] || c.muted;
+    const mark = svgURI(`<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 14 14"><circle cx="7" cy="7" r="7" fill="${esc(tone)}"/></svg>`);
+    // The dot on the first line's middle (30 × 1.28 = 38.4 tall), so a
+    // wrapped name keeps it beside its start.
+    message.push(h('div', { display: 'flex', alignItems: 'flex-start', gap: 12, width: copy.subWidth || 520, fontSize: 30, fontWeight: 600, lineHeight: 1.28, letterSpacing: -0.15, color: tone },
+      img(mark, 14, 14, { marginTop: 12, flexShrink: 0 }), h('div', { display: 'flex' }, copy.reality.text)));
+  }
   if (copy.sub) {
     message.push(h('div', { display: 'flex', width: copy.subWidth || 520, fontSize: 30, lineHeight: 1.28, letterSpacing: -0.15, color: c.muted }, copy.sub));
   }
@@ -215,7 +229,8 @@ const level = (a: [number, number], b: [number, number]) => {
 
 // The Spatial card (src/app/spatial-card.tsx; Figma "Spatial card", 170 ×
 // 330 at rest), at a scale: poster at 2:3, the connections count, the title
-// on two lines at most, and the phase dot with the year.
+// on two lines at most, and the year, with a reality's dot before it for a
+// title outside the Sacred Timeline (phases have no color since 2026-11-30).
 const CONN_ICON = '<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="8" r="2.5"/><circle cx="10" cy="18" r="2.5"/><path d="M8.4 6.5 15.6 7.5M7 8.4 9.2 15.6M16.5 10.1 11.6 16.2"/>';
 
 function spatialCard(card: CardInfo, x: number, y: number, s: number, c: PreviewColors): Node {
@@ -239,7 +254,7 @@ function spatialCard(card: CardInfo, x: number, y: number, s: number, c: Preview
   h('div', { display: 'flex', flexDirection: 'column', gap: 4 * s, padding: `${8 * s}px ${12 * s}px` },
     h('div', { display: 'block', width: 128 * s, fontSize: 15 * s, fontWeight: 500, lineHeight: 1.3, letterSpacing: -0.4 * s, color: c.foreground, lineClamp: 2 }, card.name),
     h('div', { display: 'flex', alignItems: 'center', gap: 5 * s },
-      h('div', { display: 'flex', width: 7 * s, height: 7 * s, borderRadius: 3.5 * s, backgroundColor: card.phaseColor }),
+      card.realityColor ? h('div', { display: 'flex', width: 7 * s, height: 7 * s, borderRadius: 3.5 * s, backgroundColor: card.realityColor }) : h('div', { display: 'none' }),
       h('div', { display: 'flex', fontSize: 11 * s, lineHeight: 1.35, color: c.muted }, String(card.year)))));
 }
 

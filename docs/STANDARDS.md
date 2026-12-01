@@ -375,8 +375,9 @@ once (`/mcp`, then figma, then Authenticate). Codex adds it with
 - Tokens: shadcn's CSS variables (`--background`, `--foreground`, `--primary`,
   `--border`, `--ring`, `--radius`, …) in one stylesheet with a light `:root`
   block and a `.dark` block are the token file V4-PLAN.md §6 describes; names
-  match the Figma variables. Phase colours become tokens there (`--phase-1`
-  … `--phase-6`, both themes), and so do collection status (`--status-seen`,
+  match the Figma variables. Phase colours became tokens there (`--phase-1`
+  … `--phase-6`; retired 2026-11-30, when phases went neutral and color came
+  to mean a reality), and so do collection status (`--status-seen`,
   `--status-seen-text`, `--status-watch`) and `--on-color`, the ink for text on
   a phase or status fill, which turns light in the light theme because those
   fills turn dark.
@@ -435,6 +436,12 @@ never cut without "…" (Notion "Portuguese copy pass", 2026-11-25).
   a "See more" where the full text matters.
 - **Dates in tight chips**: the compact form, day and month only ("17 dez",
   "Dec 18"; `MCU_GUIDE.targetDate(g, true)`).
+- **A release day in Portuguese** is short, "Lançado em 24 Set. 2025": the
+  day, the short month capitalized, the year (Andre, 2026-11-29: "Lançado
+  em 24 de setembro de 2025" took two lines in the phone details). English
+  keeps the full month; a month alone keeps its full name in both ("março
+  de 2027"). The `releaseDateStyle` of a locale's `meta`
+  (locales/pt-BR.js), read by `MCU_I18N.release`.
 
 `qa/test-overflow.js` fails on text that runs past or is cut without "…"
 (English and Portuguese, 1440px and 375px); `qa/overflow-audit.js` is the

@@ -66,7 +66,10 @@ const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile:
   const errors = [];
   page.on('console', m => { if (m.type() === 'error' && !m.text().includes('ERR_FAILED')) errors.push(m.text()); });
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
-  await go(page);
+  // Release date, where a pin gathers the character's titles into one row on
+  // screen: desktop opens in the Multiverse since 2026-11-30, whose pin keeps
+  // the lanes and leaves the first card off screen.
+  await page.goto(URL + '?sort=release'); await settle(page);
 
   const pin = async (label) => {
     await page.fill('.search-wrap input', '');

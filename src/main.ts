@@ -29,6 +29,9 @@ import { startTheme } from './theme';
 // system, or the visitor's override, from here on.
 startTheme();
 
+// The V6 switch, before anything reads it (src/flags.ts).
+import './flags';
+
 // Order matters and matches the order index.html used:
 import './config';          // window.MCU_CONFIG, read by supabase-client
 // Vercel Web Analytics, on production only (src/analytics.ts).

@@ -30,6 +30,11 @@ export interface Title {
   story?: string;
   /** Context for alternate realities, beside `story`. */
   storyNote?: string;
+  /** The reality the title happens in (Notion "Reality tag"). */
+  reality: RealityId;
+  /** Other realities the story crosses into, where it does: the canvas's
+   *  bridges, later (Notion "Realities"). Attached from CROSSINGS. */
+  crossings?: Crossing[];
   accent: string;
   /** Character ids, in billing order. */
   cast: string[];
@@ -57,6 +62,25 @@ export interface Title {
   editions?: Edition[];
 }
 
+/** Where a title happens (Notion "Reality tag", 2026-11-29): `616` the
+ *  Sacred Timeline, `tva` outside time, `whatif` the What If…? branches, and
+ *  the numbered Earths. Its name is the locale string `reality.<id>`. */
+export type RealityId = '616' | 'tva' | 'whatif' | '828' | '10005' | '86445';
+
+/** A reality a story crosses into without happening there: a home reality,
+ *  or one only visited (Earth-838, the Raimi and Webb Earths, the Void, the
+ *  unnumbered X-Men Earth at the end of The Marvels). */
+export type VisitedRealityId = RealityId | '838' | '96283' | '120703' | 'void' | 'xmen';
+
+/** How a title crosses: `branches` splits a new timeline off that reality,
+ *  `visits` goes there, `meets` brings people from there into this one. */
+export type CrossingKind = 'branches' | 'visits' | 'meets';
+
+export interface Crossing {
+  reality: VisitedRealityId;
+  kind: CrossingKind;
+}
+
 /** A cut of a title, such as Avengers: Endgame Encore. */
 export interface Edition {
   id: string;
@@ -78,6 +102,9 @@ export interface Character {
   initials: string;
   /** The title id this character is most associated with, where one stands out. */
   prime?: string;
+  /** A variant from another reality (the Raimi and Webb Peter Parkers, Notion
+   *  "Reality marks across the app"): where it comes from. */
+  reality?: VisitedRealityId;
 }
 
 /** Whether a stop is essential to a guide or an optional extra. */

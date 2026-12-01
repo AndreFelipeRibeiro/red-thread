@@ -253,12 +253,15 @@ function burstConfetti(palette) {
   canvasBurst(W, H, colors);
 }
 
-// The phase colours are CSS tokens now (var(--phase-1)…), and neither a
-// canvas nor the Lottie player can read var(): resolve each one first.
+// Ink and the brand red, with the Seen green and white: phases lost their
+// colors (Notion "Neutral phases", Andre, 2026-11-30: "Neutral too"), and
+// color in the app means a reality. Neither a canvas nor the Lottie player
+// can read var(): resolve each one first.
 function celebrationColors(palette) {
   const root = getComputedStyle(document.documentElement);
   const resolve = (c) => { const m = /^var\((--[\w-]+)\)$/.exec(c); return m ? root.getPropertyValue(m[1]).trim() || '#888' : c; };
-  return (palette && palette.length ? palette : Object.values(window.PHASE_COLORS || {}).concat(['var(--seen)', '#d4a05a', '#ffffff'])).map(resolve);
+  return (palette && palette.length ? palette : (window.MCU_REALITIES ? ['var(--brand)', 'var(--foreground)', 'var(--muted-foreground)', 'var(--seen)', '#ffffff']
+    : [1, 2, 3, 4, 5, 6].map((n) => 'var(--phase-' + n + ')').concat(['var(--seen)', '#d4a05a', '#ffffff']))).map(resolve);
 }
 
 // "C · Star pop", a small win's celebration: from the toast's icon, above the

@@ -213,6 +213,7 @@ export interface FilterSheetProps {
   typeFilter: string; setTypeFilter: (v: string) => void;
   budgetFilter: string; setBudgetFilter: (v: string) => void;
   releaseFilter: string; setReleaseFilter: (v: string) => void;
+  realityFilter?: string; setRealityFilter?: (v: string) => void;
   onClose: () => void;
   showing: number;
   onClear: () => void;
@@ -222,9 +223,9 @@ export interface FilterSheetProps {
 // desktop (Notion "Rethink the Filters menu", option A), its footer the
 // button that closes the sheet ("Show 11 titles"). The sheet frame (handle,
 // swipe, Back, focus trap) is the shared `Sheet` in mobile.tsx.
-export function FilterSheet({ collectionFilter, setCollectionFilter, phaseFilter, setPhaseFilter, typeFilter, setTypeFilter, budgetFilter, setBudgetFilter, releaseFilter, setReleaseFilter, onClose, showing }: FilterSheetProps) {
+export function FilterSheet({ collectionFilter, setCollectionFilter, phaseFilter, setPhaseFilter, typeFilter, setTypeFilter, budgetFilter, setBudgetFilter, releaseFilter, setReleaseFilter, realityFilter, setRealityFilter, onClose, showing }: FilterSheetProps) {
   const Sheet = window.Sheet;
-  const f = { collectionFilter, setCollectionFilter, phaseFilter, setPhaseFilter, typeFilter, setTypeFilter, budgetFilter, setBudgetFilter, releaseFilter, setReleaseFilter };
+  const f = { collectionFilter, setCollectionFilter, phaseFilter, setPhaseFilter, typeFilter, setTypeFilter, budgetFilter, setBudgetFilter, releaseFilter, setReleaseFilter, realityFilter, setRealityFilter };
   return (
     <Sheet onClose={onClose} tall label={tr('filters.title')}>
       <FiltersPanel f={f} phone showing={showing} onDone={onClose}/>
