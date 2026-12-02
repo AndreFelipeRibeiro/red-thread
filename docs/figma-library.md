@@ -88,6 +88,8 @@ surface uses them, so they have no Figma counterpart until one does.
 | List header | `16:82` | `desktop-list.tsx` `DlSortHeader` |
 | Phase header (no dot since 2026-11-30: phases have no color) | `16:87` | `desktop-list.tsx` `GroupHeader` |
 | Phone title row (Seen, Unseen, Up next; a Char mark switch, as on the List row); a Reality switch, the reality mark ending the meta row (2026-11-29) | `63:691` | `list-parts.tsx` (m-lrow) |
+| Phone title row · swiped: a row held at the swipe threshold, the Watchlist action showing under it; the row is an exposed instance, and its Reality switch shows the V6 reality mark (off by default) (phone design pass, 2026-12-01) | `484:805` | `src/app/status-actions.tsx` `SwipeRow` |
+| Empty state: the list's message when nothing matches, its mark, title, line and action (phone design pass, 2026-12-01) | `472:757` | `list-parts.tsx` `EmptyState` |
 | Char mark (Size: Row, Phone row, Card, Phone card, Selected card × Faces: 1, 2, 3): a picked or searched character's overlapping portraits and name, quiet, under a title (V5 Batch 26, Notion "Titles: show the picked character on each of their title rows") | `224:740` | `src/app/list-parts.tsx` `CharMark` |
 | Reality tag (Reality: Sacred Timeline, Outside time, What If…?, Earth-828, Earth-10005, Earth-86445, Visited × Name: Colored, Muted; Notion "Reality marks across the app", 2026-11-29) | `400:730` | `src/app/title-details.tsx` `RealityTag` (the dot and the name, `reality-*` variables), nested and exposed in List row, Phone title row, Up next, Guide stop, Search suggestion and Character card behind a Reality / Realities switch |
 | Phone phase header | `63:642` | `desktop-list.tsx` `GroupHeader` (phone) |
@@ -105,11 +107,11 @@ surface uses them, so they have no Figma counterpart until one does.
 | Count pill (State: Default, Hover, Open, Filtered, Hidden): the canvas's count, a white pill with 8px corners and `icon/chevron-down`; a filter or a hidden lane shows in it with × (Round 6; not shipped yet) | `405:871` | `spatial-chrome.tsx` `ContextSummary` (`.ctx-count`) |
 | Count menu: the count pill's menu, "On the canvas" and the realities with checkbox, dot, name and count, one row Hidden; hovering a row shows its Reality card (Round 6; not shipped yet) | `405:879` | `spatial-chrome.tsx` `ContextSummary` (`.ctx-menu`) |
 | Visit mark: the chip under a card whose story visits an Earth with no lane ("visits Earth-838") (Round 6; not shipped yet) | `405:929` | `spatial-chrome.tsx` `VisitMark` |
-| Multiverse line (State: Rest, Hover): the Multiverse's one line per pair of titles, `muted-foreground` at 40% (45% in Dark, code only) and 2.25 wide at rest, the pair's main character's color and 3.6 wide on hover; drawn only between cards on screen, never named (Realities Round 8, 2026-11-30; not shipped yet) | `430:3859` | `src/app/app.tsx` `FloatingConnections` (`merged`) |
+| Multiverse line (State: Rest, Hover): the Multiverse's one line per pair of titles, `muted-foreground` at 40% (45% in Dark, code only) and 1.5 wide at rest, the pair's main character's color and 1.875 wide on hover (2.25 and 3.6 until 2026-12-01); drawn only between cards on screen, never named (Realities Round 8, 2026-11-30; not shipped yet) | `430:3859` | `src/app/app.tsx` `FloatingConnections` (`merged`) |
 | Edge cue (Side: Above, Below; Reality and Count text): in the Multiverse, a lane running above or below the screen, as a chip naming it with a 3px line in its color on that edge (wayfinding W1, 2026-11-30; V6, not shipped yet) | `446:824` | `src/app/spatial-chrome.tsx` `EdgeCues` |
 | Bridge card (Name and Leads text): a bridge between lanes, hovered, following the pointer; a click goes to its far end (wayfinding W3, 2026-11-30; V6, not shipped yet) | `446:837` | `src/app/spatial-chrome.tsx` `LaneLayer` (`bridge-card`) |
 | Thread label (Kind = Name, Count; text properties Name and Count): a name on the canvas's lines, for the title in focus (selected or hovered) and the pair view, a hovered ring card's spoke, and once under a selected title in its ring (V5 Batch 34, Notion "Connections: fewer labels") | `353:691` | `src/app/app.tsx` `FloatingConnections` (`labelEls`) |
-| Phone nav bar (View: Titles, Connections; the current tab, since 2026-11-27) | `295:780` (Titles `22:42`) | `src/app/phone-header.tsx` `MobileNavBar` |
+| Phone nav bar (View: Titles, Connections, Guides; the current tab, since 2026-11-27; Guides since 2026-12-01) | `295:780` (Titles `22:42`) | `src/app/phone-header.tsx` `MobileNavBar` |
 | Details panel (since the Details pass, 2026-11-29: no year in the eyebrow, the runtime under the release, one story line last with the reality) | `19:104` | `src/app/title-details.tsx` `DrawerFrame`, `TitleDetailsBody` |
 | Status actions | `19:24` | `src/app/status-actions.tsx` `TitleStatusActions` (inline) |
 | Cast row | `19:14` | `title-details.tsx` `CastConnections` |
@@ -121,7 +123,7 @@ surface uses them, so they have no Figma counterpart until one does.
 | Guide card (State: Following, Not followed, Complete); a Realities switch, "crosses 4 realities" (2026-11-29) | `147:696` | `guides-ui.tsx` (guide shelves) |
 | Picker poster (Seen) | `23:13` | `src/app/picker.tsx` |
 | Picker dialog | `23:43` | `picker.tsx` |
-| Phone app bar (Sort, then Filters, since 2026-11-29) | `34:662` | `src/app/phone-header.tsx` `MobileTopBar` |
+| Phone app bar (Sort, then Filters, since 2026-11-29; a set since 2026-12-01, State: Default, Guides, Search open, Filter on; the old component is its Default variant, so App Screens' instances stay linked) | `473:961` (Default `34:662`) | `src/app/phone-header.tsx` `MobileTopBar` |
 | Sort menu (View: Default, the list and phones; Connections, desktop Connections, The Multiverse first, since 2026-11-30) | `430:3847` (Default `38:699`) | `src/app/header-controls.tsx` `SortMenu`, `SortList` (desktop popover) |
 | Account menu | `38:729` | `src/app/account.tsx` `AccountPanel` |
 | Filters panel (since Realities Round 6, 2026-11-29, not shipped yet: 420 wide, Clear in the header, Status, When (phases 1–6 and All / Out now / Coming soon), every switch 40px buttons in a 46px track (2026-11-30), Where (six reality pills with an (i) each), What (type and budget), the match count at the bottom) | `38:797` | `header-controls.tsx` `FiltersPanel` (desktop popover) |
@@ -131,6 +133,10 @@ surface uses them, so they have no Figma counterpart until one does.
 | Filter sheet (the Filters panel's layout at the phone size since Realities Round 6, 2026-11-29, not shipped yet; each reality pill's (i) a 28 × 28 tap target; every switch one height, the release switch "All", 2026-11-30) | `36:705` | `phone-header.tsx` `FilterSheet` |
 | Details sheet (the same hero as the Details panel since 2026-11-29) | `37:801` | `title-details.tsx` `SheetFrame` + `TitleDetailsBody` (phones) |
 | Settings panel | `40:810` | `src/app/settings.tsx` `SettingsPanel` (the phone sheet shows the same content) |
+| Sort sheet: the phone's sort choices in a sheet (phone design pass, 2026-12-01) | `470:3696` | `header-controls.tsx` `SortMenu` with `SortList` (`phone`) |
+| Settings sheet: Settings on phones (phone design pass, 2026-12-01) | `486:3750` | `settings.tsx` `SettingsSheet` |
+| Account sheet: the account menu on phones (phone design pass, 2026-12-01) | `486:3797` | `src/app/account.tsx` `AccountSheet` |
+| Picker sheet: the Seen picker on phones, no phase dot (Neutral phases) (phone design pass, 2026-12-01) | `489:3660` | `src/app/picker.tsx` `SeenPicker` (`touch`) |
 | Search suggestion (Kind × State); a Reality switch, the reality mark after the sub line (2026-11-29) | `41:759` | `src/app/search-suggest.tsx` (one row) |
 | Search suggestions | `41:773` | `search-suggest.tsx` (the list) |
 | Character card (Device = Desktop, Phone); a Realities switch, "in 3 realities" and the title's reality under it (2026-11-29) | `81:729` | `src/app/char-card.tsx` `CharCard` (the pinned character's floating card; B.WIDGET, B.W_* in `banners.tsx`) |
@@ -144,6 +150,7 @@ surface uses them, so they have no Figma counterpart until one does.
 | Phone guide destination (State: Watchlist off, On Watchlist; "Then: …" after the stops) | `192:1629` | `guides-ui.tsx` `GuideDest` (phones) |
 | Phone guide stop (Up next, Default, Seen) | `64:704` | `guides-ui.tsx` (g-stop, phones) |
 | Phone guide promo (State: Not started, Complete: every stop a small seen poster) | `167:815` | `guides-ui.tsx` `GuidesHero` (phones) |
+| Guide dock (Device: Desktop, Phone): the followed guide's bar while you step through it, its name or step, count and meter, back and next (phone design pass, 2026-12-01) | `490:888` | `guides-ui.tsx` `GuideWidget` (`g-dock`) |
 | Shelf header (Label; See all and Arrows switches): the heading of a Guides shelf, since 2026-11-29 | `368:4320` | `guides-ui.tsx` (`g-shelf-head`) |
 | About dialog (Device: Desktop, Phone; the Welcome drawing and descriptor, three rows each led by a drawing, credits) | `119:1765` | `src/app/about.tsx` `AboutContent` in `ModalDialog` (desktop) or `Sheet` (phones) |
 | First visit welcome (Device: Desktop dialog, Phone sheet; the Welcome drawing, the descriptor, Show me around, Skip; Notion "First visit", 2026-11-27) | `300:1309` | `src/app/about.tsx` (the first visit's welcome) in `ModalDialog` or `Sheet` |
@@ -225,7 +232,10 @@ end dots, the same for a selected title, a pinned character and a guide
 (2026-11-27, Notion "Connections: a selected title's lines drop the
 glow"), and since 2026-11-28 in every state, the pair of two titles and a
 hovered line included (Notion "Connections: no glow on any line"). Every
-line is one 2.25 px width in every state, lit, resting or dimmed: a
+line is one 2.25 px width in every state, lit, resting or dimmed (1.5 px
+with the V6 switch on, as App Screens' Multiverse frames draw it, since 2026-12-01, Andre:
+"Let's save this same thinness on the other spatial views"; a hovered
+Multiverse line is 1.25 times as wide): a
 character's thread, a selected title's lines (which no longer thicken
 with the characters they share), Follow the thread, the pair of two
 titles, a guide's route (solid and dashed) and the threads among its

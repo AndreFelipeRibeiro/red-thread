@@ -23,6 +23,35 @@ Those entries are rebuilt from CHANGELOG.md, the git history of
 Notion tickets. To see one of those states in Figma, open the file's version
 history (File → Show version history) at the entry's date.
 
+## DS · 2026-12-01 · Thinner lines
+
+Published 2026-12-01 (Changelog row `499:671`); the Multiverse line reads Current, and App Screens has no instance of it to update. Andre, 2026-12-01: "Both thinner" (the Multiverse's gray lines, at rest and on hover), then "Let's save this same thinness on the other spatial views".
+
+- **Changed:** Multiverse line (`430:3859`): State = Rest from 2.25 to 1.5 wide (`430:3856`), State = Hover from 3.6 to 1.875 (`430:3858`, LINE_W × 1.25); its description says so.
+- **App Screens:** the drawn connection lines (the "connections" and "thread lines" groups) two thirds as wide in the 14 desktop frames that show the Multiverse, Light and Dark: The Multiverse and its wayfinding frame (2.25 to 1.5), Follow the thread (2 to 1.33), About and First visit 0, 4 and 6 (2.21 to 1.47), the frames' own scales kept. The frames that show V5 keep V5's width, as the V5 build does (Andre, 2026-12-01, "ok" to putting them back after they were thinned too): desktop Connections, Release date (2.25), and all 22 phone frames (1.8). The loose top-level "Connections" groups on both pages, outside every screen, were left as they were.
+- **Code:** `LINE_W` 1.5 in `src/app/app.tsx` with the V6 switch on (V5 keeps 2.25 until the V6 release), and `MERGED_HOVER` 1.25 (was 1.6).
+- **Ticket:** "Connections: thinner lines in every spatial view" (V6), Batch 37.
+
+## DS · 2026-12-01 · Picker sheet neutral, swiped row reality
+
+Published 2026-12-01 by Andre, with "Thinner lines" (Changelog row `495:3872`); Picker sheet and Phone title row · swiped read Current. It absorbs the earlier "Picker sheet, neutral phases" release, which was never published on its own. Andre, 2026-12-01: "the phases color will be dropped soon … make sure that those v6 changes … get reflected into these components already created, Desktop and Mobile".
+
+- **Changed:** Picker sheet (`489:3660`): its phase dots, bound to the retired `phase-1` and `phase-2` variables, are gone, as Picker dialog's went in "DS · 2026-11-30 · Neutral phases". No other new phone component carried a phase color.
+- **Changed:** Phone title row · swiped (`484:805`): the row is an exposed instance, so its Reality switch (the V6 reality mark, off by default) can be set from the swiped row.
+- **Tickets:** "Neutral phases: color means reality, everywhere" (V6, Batch 36); the V6 phone library ticket (https://app.notion.com/p/42a9e188029f813791b2c0986c1e7232).
+
+## DS · 2026-12-01 · Phone library: sheets, states, bars and the Guide dock
+
+Published 2026-12-01 by Andre (Changelog row `473:970`); every new and changed component read Current after it. From the phone design pass's audit (Notion "Phone design pass", 2026-11-30): seven V5 "Library: …" tickets, built in the Design System by the V6 Figma upkeep session at Andre's request ("feel free to start on these"), each in Awaiting review. App Screens takes them in the phone design pass after the publish.
+
+- **New:** Sort sheet (`470:3696`), Settings sheet (`486:3750`), Account sheet (`486:3797`) and Picker sheet (`489:3660`), on Dialogs & sheets.
+- **New:** Empty state (`472:757`) and Phone title row · swiped (`484:805`), on Lists & rows.
+- **New:** Guide dock (`490:888`; Device: Desktop, Phone), on Guides & Up next.
+- **Changed:** Phone app bar is a set (`473:961`; State: Default, Guides, Search open, Filter on). The old `34:662` is its Default variant, so App Screens' instances stay linked. Phone nav bar gains View = Guides.
+- **Tidied:** the App bar page's phone sets restacked; the App bar, Phone nav bar and Time bar sections resized; Search suggestion, Minimap tip and Bridge card moved down to keep the page's spacing.
+- **Noted for Andre:** at the swipe threshold the row still covers part of "Not seen" and the Watchlist icon; the component draws it as the app does.
+- **Tickets:** the seven "Library: …" tickets (V5, Design, no batch).
+
 ## DS · 2026-11-30 · Connection count and lane window
 
 Published 2026-11-30 by Andre (Changelog row `465:795`); Minimap tip and Time bar read Current. App Screens ("Screens · 2026-11-30 · Time bar window", row `279:17126`): the four Multiverse frames' Time bar is Window = Several lanes. Andre, 2026-11-30: the count on the dot's card ("let's try"), then "yes" to the library, with a Time bar variant for App Screens.
