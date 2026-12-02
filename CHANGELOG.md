@@ -13,6 +13,48 @@ landed related files separately; each is listed rather than implying those were
 separate product releases. The merge checkpoint is included explicitly.
 
 
+## V5 Batch 37 — First-use hint: point at the first title on screen that has connections
+
+Recorded: 2026-12-01 22:31 EST (-0500). Committed at 22:23 as [4068240](https://github.com/AndreFelipeRibeiro/red-thread/commit/4068240), pushed to `version/5.0` (V5 staging) and its `version/6.0` mirror (V6 staging, switch on) at 22:23 with the batch at [7b195d8](https://github.com/AndreFelipeRibeiro/red-thread/commit/7b195d8). Full regression on the pushed tree (frozen copy, tree da49e6d), twice. With the V6 switch off plus the REALITIES=1 checks: all 102 check runs clean, including the accessibility scans in English, Portuguese and dark with no violations. With every check at REALITIES=1 (production will run V6 next): 99 of 105 clean. test-micro passed when run alone. test-settings, test-dlist, test-urlstate, test-nextup and test-guidemode fail the same way on Batch 36 with the switch on: they still expect V5's default sort and names, so they need V6 updates before the switch defaults on. `qa/smoke.js` clean on the version-50 and version-60 previews.
+
+- The canvas hint points at Up next only when Up next has connections; otherwise at the first title on screen, in the current order, that has some. In Story order it used to point at Eyes of Wakanda, which connects with nothing.
+- Checked in `qa/test-hints.js`: Release date (Iron Man), Story order (Captain America), the Multiverse with the switch on, and a phone in Story order.
+
+## V5 Batch 37 — Connections: Ctrl+Z (⌘Z) undoes the last card dragged out of place
+
+Recorded: 2026-12-01 22:31 EST (-0500). Committed at 22:23 as [6eaf20d](https://github.com/AndreFelipeRibeiro/red-thread/commit/6eaf20d), pushed to `version/5.0` (V5 staging) and its `version/6.0` mirror (V6 staging, switch on) at 22:23 with the batch at [7b195d8](https://github.com/AndreFelipeRibeiro/red-thread/commit/7b195d8). Full regression on the pushed tree (frozen copy, tree da49e6d), twice. With the V6 switch off plus the REALITIES=1 checks: all 102 check runs clean, including the accessibility scans in English, Portuguese and dark with no violations. With every check at REALITIES=1 (production will run V6 next): 99 of 105 clean. test-micro passed when run alone. test-settings, test-dlist, test-urlstate, test-nextup and test-guidemode fail the same way on Batch 36 with the switch on: they still expect V5's default sort and names, so they need V6 updates before the switch defaults on. `qa/smoke.js` clean on the version-50 and version-60 previews.
+
+- On desktop Connections, ⌘Z / Ctrl+Z takes the last drag back with a glide; ⇧⌘Z, Ctrl+Shift+Z and Ctrl+Y put it again. The last 20 drags are kept; a new layout (sort, filter, search) clears them. Text fields keep their own undo. Screen readers hear which title moved. The shortcuts sheet lists both keys.
+- Checked in `qa/test-undo.js`, with the switch off and on. Not checked: Safari, Windows.
+
+## V5 Batch 37 — The bird's-eye hold: 2.5 seconds
+
+Recorded: 2026-12-01 22:31 EST (-0500). Committed at 22:23 as [000077d](https://github.com/AndreFelipeRibeiro/red-thread/commit/000077d), pushed to `version/5.0` (V5 staging) and its `version/6.0` mirror (V6 staging, switch on) at 22:23 with the batch at [7b195d8](https://github.com/AndreFelipeRibeiro/red-thread/commit/7b195d8). Full regression on the pushed tree (frozen copy, tree da49e6d), twice. With the V6 switch off plus the REALITIES=1 checks: all 102 check runs clean, including the accessibility scans in English, Portuguese and dark with no violations. With every check at REALITIES=1 (production will run V6 next): 99 of 105 clean. test-micro passed when run alone. test-settings, test-dlist, test-urlstate, test-nextup and test-guidemode fail the same way on Batch 36 with the switch on: they still expect V5's default sort and names, so they need V6 updates before the switch defaults on. `qa/smoke.js` clean on the version-50 and version-60 previews.
+
+- Every camera flight holds the bird's-eye view for 2.5 seconds instead of 3. Not behind the V6 switch, so it reaches V5.
+- Checked in `qa/test-realities.js`, which reads the value.
+
+## V5 Batch 37 — The Multiverse: the time bar's window glides with the camera (V6)
+
+Recorded: 2026-12-01 22:31 EST (-0500). Committed at 22:23 as [2afe3dc](https://github.com/AndreFelipeRibeiro/red-thread/commit/2afe3dc), pushed to `version/5.0` (V5 staging) and its `version/6.0` mirror (V6 staging, switch on) at 22:23 with the batch at [7b195d8](https://github.com/AndreFelipeRibeiro/red-thread/commit/7b195d8). Full regression on the pushed tree (frozen copy, tree da49e6d), twice. With the V6 switch off plus the REALITIES=1 checks: all 102 check runs clean, including the accessibility scans in English, Portuguese and dark with no violations. With every check at REALITIES=1 (production will run V6 next): 99 of 105 clean. test-micro passed when run alone. test-settings, test-dlist, test-urlstate, test-nextup and test-guidemode fail the same way on Batch 36 with the switch on: they still expect V5's default sort and names, so they need V6 updates before the switch defaults on. `qa/smoke.js` clean on the version-50 and version-60 previews.
+
+- With the V6 switch on, the time bar's window and its year glide with the camera (600ms, the cards' curve) instead of jumping; with reduced motion they snap, as the camera does. Behind the switch: V5 and production are unchanged.
+- Checked in `qa/test-realities.js`: partway through the intro and a lane click.
+
+## V5 Batch 37 — Connections: thinner lines in every spatial view (V6)
+
+Recorded: 2026-12-01 22:31 EST (-0500). Committed at 22:23 as [1b990d7](https://github.com/AndreFelipeRibeiro/red-thread/commit/1b990d7), pushed to `version/5.0` (V5 staging) and its `version/6.0` mirror (V6 staging, switch on) at 22:23 with the batch at [7b195d8](https://github.com/AndreFelipeRibeiro/red-thread/commit/7b195d8). Full regression on the pushed tree (frozen copy, tree da49e6d), twice. With the V6 switch off plus the REALITIES=1 checks: all 102 check runs clean, including the accessibility scans in English, Portuguese and dark with no violations. With every check at REALITIES=1 (production will run V6 next): 99 of 105 clean. test-micro passed when run alone. test-settings, test-dlist, test-urlstate, test-nextup and test-guidemode fail the same way on Batch 36 with the switch on: they still expect V5's default sort and names, so they need V6 updates before the switch defaults on. `qa/smoke.js` clean on the version-50 and version-60 previews.
+
+- With the V6 switch on every line is 1.5 wide instead of 2.25, and a hovered Multiverse line 1.25 times that instead of 1.6. V5 keeps 2.25.
+- Figma: "DS · 2026-12-01 · Thinner lines", published; App Screens' V5 frames keep V5's widths.
+- Checked in `qa/test-threads.js` (each switch state) and `qa/test-realities.js`.
+
+## V5 Batch 37 — Docs: the phone library in the library map, and three DS releases
+
+Recorded: 2026-12-01 22:31 EST (-0500). Committed at 22:23 as [7b195d8](https://github.com/AndreFelipeRibeiro/red-thread/commit/7b195d8), pushed to `version/5.0` (V5 staging) and its `version/6.0` mirror (V6 staging, switch on) at 22:23 with the batch at [7b195d8](https://github.com/AndreFelipeRibeiro/red-thread/commit/7b195d8). Full regression on the pushed tree (frozen copy, tree da49e6d), twice. With the V6 switch off plus the REALITIES=1 checks: all 102 check runs clean, including the accessibility scans in English, Portuguese and dark with no violations. With every check at REALITIES=1 (production will run V6 next): 99 of 105 clean. test-micro passed when run alone. test-settings, test-dlist, test-urlstate, test-nextup and test-guidemode fail the same way on Batch 36 with the switch on: they still expect V5's default sort and names, so they need V6 updates before the switch defaults on. `qa/smoke.js` clean on the version-50 and version-60 previews.
+
+- `docs/figma-library.md` maps the new phone components (sheets, Empty state, swiped row, Guide dock, app bar set, Guides in the nav bar); `docs/design-system-changelog.md` logs three releases, all published on 2026-12-01. Docs only.
+
 ## V5 Batch 36 — Connections: a capped ring (lines to the closest six, "+N more" shows the rest)
 
 Recorded: 2026-12-01 00:06 EST (-0500). Committed at 23:15 as [b5e28c3](https://github.com/AndreFelipeRibeiro/red-thread/commit/b5e28c3), pushed to `version/5.0` (V5 staging) at 23:45 on 2026-11-30 with the batch at [972aa0a](https://github.com/AndreFelipeRibeiro/red-thread/commit/972aa0a); `version/6.0` (V6 staging, switch on) created at the same commit. Full regression on the pushed tree (frozen copy, tree 868f42b): all 100 check runs clean, the V6 switch off plus the REALITIES=1 checks, including the accessibility scans in English, Portuguese and dark with no violations. `qa/smoke.js` clean on the version-50 preview. `qa/smoke.js` clean on the version-60 preview too (switch on), once the CHANGELOG push started its first build. Merged to `main` (production) at 00:15 on 2026-12-01 as [18bd940](https://github.com/AndreFelipeRibeiro/red-thread/commit/18bd940), with Batches 35 and 36 together: the staging tree plus CHANGELOG commits only, so no new regression. `qa/smoke.js` clean on production; production keeps the V6 switch off (`?realities=1` is ignored there); `/page-dates.json` still served with `X-Robots-Tag: noindex`. IndexNow: no address new or changed since 9323cfc, so nothing sent.
