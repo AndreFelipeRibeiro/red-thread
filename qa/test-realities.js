@@ -386,6 +386,40 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const ph = out.phone = await pp.evaluate(() => ({ lanes: document.querySelectorAll('.lane-label').length, bar: !!document.querySelector('.time-bar') }));
   if (ph.lanes || ph.bar) errors.push('phones keep Story order as it was, with no lanes or minimap: ' + JSON.stringify(ph));
 
+  // ---- The window glides with the camera (Andre, 2026-12-01) -----------------
+  // The bird's-eye intro (forced: automated browsers skip it) glides in from
+  // the whole story; partway, the time bar's window is between its bird's-eye
+  // width and its landed width, not jumped to the end. Then a lane clicked on
+  // the bar: partway, the window's top is between its two places too.
+  const intro = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  await intro.addInitScript(NOWELCOME + ' window.MCU_FORCE_INTRO = true;');
+  const ip = await intro.newPage();
+  ip.on('pageerror', (e) => errors.push('intro page error: ' + e.message));
+  await ip.goto(URL_BASE);
+  const glide = out.windowGlide = await ip.evaluate(async () => {
+    const box = () => { const w = document.querySelector('.time-window'); return w ? w.getBoundingClientRect() : null; };
+    const scale = () => new DOMMatrix(getComputedStyle(document.querySelector('.canvas')).transform).a;
+    const t0 = performance.now(), widths = [];
+    while (performance.now() - t0 < 6000) {
+      const b = box(), s = document.querySelector('.canvas') ? scale() : 0;
+      if (b) widths.push({ w: Math.round(b.width), s: Math.round(s * 100) / 100 });
+      await new Promise((r) => setTimeout(r, 30));
+    }
+    const start = widths[0], end = widths[widths.length - 1];
+    const mid = widths.filter((x) => x.s > start.s + 0.05 && x.s < end.s - 0.05);
+    // A lane clicked on the bar: Earth-828, below.
+    const before = box().top;
+    document.querySelector('.time-lane[aria-label="Earth-828"]').click();
+    const lane = [];
+    const t1 = performance.now();
+    while (performance.now() - t1 < 800) { lane.push(Math.round(box().top * 10) / 10); await new Promise((r) => setTimeout(r, 30)); }
+    const after = lane[lane.length - 1];
+    return { start, end, mid: mid.map((x) => x.w), laneMid: lane.filter((y) => (y - before) * (after - y) > 0).length, before, after };
+  });
+  if (!glide.mid.length || !glide.mid.every((x) => x < glide.start.w && x > glide.end.w) || !(glide.end.w < glide.start.w)) errors.push('partway through the bird\'s-eye glide the window is between its start and end widths: ' + JSON.stringify(glide));
+  if (glide.before === glide.after || !glide.laneMid) errors.push('a lane clicked on the bar moves the window through the glide, not in a jump: ' + JSON.stringify(glide));
+  await intro.close();
+
   console.log(JSON.stringify({ ...out, errors }, null, 1));
   await browser.close();
   server.close();

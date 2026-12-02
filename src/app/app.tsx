@@ -5514,7 +5514,7 @@ function App() {
         return (
           <>
           <window.EdgeCues cues={cues} top={cueTop} bottom={cueBottom} width={vw} onGo={goLane}/>
-          <window.TimeBar titles={order} places={at} rows={rows} counts={connCounts} canvasHot={hoveredTitle || null} canvasLane={nameLane} inView={inView} onTitleHover={setBarHot} lanes={layout.bands.filter(b => !b.folded).map(b => b.lane)} window={win} year={year} lit={highlightedChar ? highlightedIds : null} current={stepCurrent || selectedId || null}
+          <window.TimeBar titles={order} places={at} rows={rows} glide={cameraGlide} counts={connCounts} canvasHot={hoveredTitle || null} canvasLane={nameLane} inView={inView} onTitleHover={setBarHot} lanes={layout.bands.filter(b => !b.folded).map(b => b.lane)} window={win} year={year} lit={highlightedChar ? highlightedIds : null} current={stepCurrent || selectedId || null}
             onSeek={(f, grab) => center(first + f * span, !grab)} onPanRows={panRows}
             onGo={(id) => { const p = positions[id]; if (!p) return; const sc = Math.max(viewRef.current.scale, CARDS_ABOVE); glideTo({ x: vw / 2 - (p.x + CARD_W / 2) * sc, y: vh / 2 - (p.y + CARD_H / 2) * sc, scale: sc }); }}
             onLane={goLane}

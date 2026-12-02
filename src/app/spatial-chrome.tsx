@@ -410,6 +410,11 @@ function MinimapTip({ x, posters, dot, heading, lines, big = false }: { x: numbe
   );
 }
 
+// The camera's glide (app.tsx glideTo, the cards' MOVE): 600ms on this curve.
+const GLIDE_EASE = '600ms cubic-bezier(.2,.8,.2,1)';
+const GLIDE_LEFT = `left ${GLIDE_EASE}`;
+const GLIDE_BOX = ['left', 'width', 'top', 'height', 'opacity'].map((p) => `${p} ${GLIDE_EASE}`).join(', ');
+
 /** Story order's time bar (Notion "Realities", Round 6, approved 2026-11-29):
  *  a minimap of the lanes along the bottom of the canvas, six thin lines in
  *  the realities' colors with a dot per title, so it needs no key. The window
@@ -417,7 +422,7 @@ function MinimapTip({ x, posters, dot, heading, lines, big = false }: { x: numbe
  *  drag it (or the bar) to move through time, click a dot to go to that title,
  *  click a lane to go to that track. Every mark names itself on hover in the
  *  same light card. Desktop only; zoom sits at its right end. */
-export function TimeBar({ titles, places = null, rows = null, counts = null, canvasHot = null, canvasLane = null, inView = null, onTitleHover, lanes, window: win, year, onSeek, onPanRows, onGo, onLane, onLaneHover, lit = null, current = null }: {
+export function TimeBar({ titles, places = null, rows = null, counts = null, glide = false, canvasHot = null, canvasLane = null, inView = null, onTitleHover, lanes, window: win, year, onSeek, onPanRows, onGo, onLane, onLaneHover, lit = null, current = null }: {
   /** Each title's place along the bar, 0 to 1 (its place on the canvas, the
    *  story's long jumps included); by default, even steps. */
   places?: number[] | null;
@@ -425,6 +430,9 @@ export function TimeBar({ titles, places = null, rows = null, counts = null, can
    *  line; a half row past either end is that lane's whole row): the
    *  window's height. Null: every lane, the bar's whole height. */
   rows?: [number, number] | null;
+  /** The camera is gliding (app.tsx glideTo: 600ms on the cards' curve): the
+   *  window and its year glide with it rather than jump (Andre, 2026-12-01). */
+  glide?: boolean;
   /** Each title's number of connected titles, as its card's badge shows it:
    *  the dot's card gives it too (Andre, 2026-11-30). */
   counts?: Record<string, number> | null;
@@ -473,6 +481,10 @@ export function TimeBar({ titles, places = null, rows = null, counts = null, can
   React.useEffect(() => { if (onTitleHover) onTitleHover(hotDot); }, [hotDot]);
   React.useEffect(() => () => { if (onTitleHover) onTitleHover(null); }, []);
   const drag = React.useRef<null | { off: number; last: number; t: number; v: number; y: number }>(null);
+  const winRef = React.useRef<HTMLDivElement | null>(null);
+  const lastWin = React.useRef<[number, number] | null>(null);
+  const [liveYear, setLiveYear] = React.useState<string | null>(null);
+  const lastYear = React.useRef(year);
   // Let go of the window while it moves and it glides on, slowing to a stop,
   // the canvas with it (Andre, 2026-11-29). v is in bar widths per ms.
   const fling = React.useRef<number | null>(null);
@@ -553,24 +565,55 @@ export function TimeBar({ titles, places = null, rows = null, counts = null, can
     return null;
   })());
   const stop = (e: React.SyntheticEvent) => e.stopPropagation();
+  // While the camera glides, the window and its year ride the same 600ms
+  // curve as the canvas (spatial-card.tsx MOVE, app.tsx glideTo), and the
+  // year reads the title under the window's middle as it moves. Reduce
+  // motion: the camera snaps (no glide), and so does the window.
+  const w: [number, number] = win || [0, 1];
+  if (win) lastWin.current = win;
+  // The year shown: the live one while gliding (until the first frame reads
+  // it, the one shown before the glide), else the camera's.
+  const shownYear = glide ? (liveYear ?? lastYear.current) : year;
+  lastYear.current = shownYear;
+  React.useEffect(() => {
+    if (!glide) { setLiveYear(null); return undefined; }
+    let raf = 0;
+    const tick = () => {
+      const box = winRef.current, track = ref.current;
+      if (box && track) {
+        const b = box.getBoundingClientRect(), r = track.getBoundingClientRect();
+        const mid = ((b.left + b.right) / 2 - r.left) / r.width;
+        let best = -1, bd = Infinity;
+        titles.forEach((_, i) => { const d = Math.abs(f(i) - mid); if (d < bd) { bd = d; best = i; } });
+        const y = best >= 0 ? titles[best].story || '' : '';
+        setLiveYear((v) => (v === y ? v : y));
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => { cancelAnimationFrame(raf); setLiveYear(null); };
+  }, [glide]);
   return (
     <>
     <div className="time-veil pointer-events-none absolute right-0 bottom-0 left-0 z-29 h-[132px] bg-linear-to-t from-(--canvas-bottom) from-55% to-transparent" aria-hidden="true"/>
     <div className="time-bar absolute right-[150px] bottom-3 left-6 z-30 h-[92px] select-none" onMouseDown={stop} onWheel={stop} onClick={stop}
       role="group" aria-label={tr('timebar.label')}>
       {/* The year above the window, and Doomsday's name above its dot. */}
-      {win && <span className="absolute top-0 -translate-x-1/2 text-label font-semibold whitespace-nowrap text-foreground tabular-nums" style={{ left: pct((win[0] + win[1]) / 2) }}>{year}</span>}
+      {win && <span className="time-year absolute top-0 -translate-x-1/2 text-label font-semibold whitespace-nowrap text-foreground tabular-nums" style={{ left: pct((win[0] + win[1]) / 2), transition: glide ? GLIDE_LEFT : undefined }}>{shownYear}</span>}
       {doomI >= 0 && <button type="button" className="time-doom absolute top-[2px] -translate-x-1/2 cursor-pointer text-caption font-semibold whitespace-nowrap text-foreground"
         style={{ left: pct(f(doomI)) }} onMouseEnter={(e) => setHover({ kind: 'doom', x: e.clientX })} onMouseLeave={() => setHover(null)} onClick={() => onGo('doomsday')}>{tr('timebar.doomsday')}</button>}
       <div ref={ref} className="time-track absolute top-[26px] right-0 left-0 cursor-pointer" style={{ height: (lanes.length - 1) * gap + 4 }}
         onPointerDown={(e) => { if ((e.target as HTMLElement).closest('.time-dot, .time-window')) return; stopFling(); onSeek(at(e)); }}>
-        {win && (
-          <div className="time-window absolute -top-1.5 cursor-grab rounded-md border-[1.25px] border-foreground/30 bg-foreground/5 hover:border-foreground/70 active:cursor-grabbing"
+        {(win || lastWin.current) && (
+          <div ref={winRef} className="time-window absolute -top-1.5 cursor-grab rounded-md border-[1.25px] border-foreground/30 bg-foreground/5 hover:border-foreground/70 active:cursor-grabbing"
             // As tall as the lanes on screen, as wide as the time on screen
             // (Andre, 2026-11-30): a lane's row is its line ± half a row.
-            style={{ left: `calc(${pct(win[0])} - 6px)`, width: `calc(${pct(win[1] - win[0])} + 12px)`,
+            style={{ left: `calc(${pct(w[0])} - 6px)`, width: `calc(${pct(w[1] - w[0])} + 12px)`,
+              // Every lane on screen and every year: the bar's whole span,
+              // faded out, so a glide in from there can grow out of it.
+              opacity: win ? 1 : 0, pointerEvents: win ? undefined : 'none', transition: glide ? GLIDE_BOX : undefined,
               ...(rows ? { top: 2 + Math.max(-0.5, rows[0]) * gap - 4, height: Math.max(12, (Math.min(lanes.length - 0.5, rows[1]) - Math.max(-0.5, rows[0])) * gap + 8) } : { height: (lanes.length - 1) * gap + 16 }) }}
-            onPointerDown={(e) => { stopFling(); e.currentTarget.setPointerCapture(e.pointerId); const c = (win[0] + win[1]) / 2; drag.current = { off: at(e) - c, last: c, t: performance.now(), v: 0, y: e.clientY }; }}
+            onPointerDown={(e) => { stopFling(); e.currentTarget.setPointerCapture(e.pointerId); const c = (w[0] + w[1]) / 2; drag.current = { off: at(e) - c, last: c, t: performance.now(), v: 0, y: e.clientY }; }}
             onPointerMove={(e) => {
               const d = drag.current; if (!d) return;
               const c = at(e) - d.off, now = performance.now(), dt = now - d.t;
