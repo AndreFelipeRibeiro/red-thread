@@ -128,10 +128,10 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   });
   if (!wheel.a || !wheel.b || !wheel.c || !(wheel.a[0] - wheel.b[0] > 300) || wheel.a[2] !== wheel.b[2] || !(wheel.c[2] > wheel.b[2]) || !wheel.prevented || wheel.overscroll !== 'none') errors.push('in the Multiverse a sideways swipe pans without zooming, and a pinch zooms: ' + JSON.stringify(wheel));
 
-  // One bird's-eye hold for every flight, 3 seconds for a visitor (Andre,
-  // 2026-11-30; automated browsers keep a short one).
+  // One bird's-eye hold for every flight, 2.5 seconds for a visitor (Andre,
+  // 2026-12-01; automated browsers keep a short one).
   const hold = out.birdsEyeHold = await page.evaluate(() => window.MCU_BIRDS_EYE_HOLD);
-  if (hold !== 3000) errors.push('the bird\'s-eye hold should be 3000ms for every flight: ' + hold);
+  if (hold !== 2500) errors.push('the bird\'s-eye hold should be 2500ms for every flight: ' + hold);
 
   // ---- Notes give way at bird's-eye (Andre, 2026-11-30) ----------------------
   // A note that would touch a card, a lane's name or another note hides; at

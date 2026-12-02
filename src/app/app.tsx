@@ -3314,11 +3314,12 @@ function App() {
   // One bird's-eye hold for every flight: a character searched or pinned, a
   // filter lens, a guide, the Multiverse's intro (Andre, 2026-11-30: "make
   // sure it is universal, and that it stays up for 4 seconds"; it was 1s,
-  // and 2.4s for the intro; then 3 seconds, Andre, 2026-11-30). Automated
-  // browsers keep a short hold, so the QA checks that wait for a landing
-  // don't each wait 3s more; the checks read the real value from
+  // and 2.4s for the intro; then 3 seconds, Andre, 2026-11-30; then 2.5,
+  // Andre, 2026-12-01: "Let's reduce the birdeye view to 2.5 seconds").
+  // Automated browsers keep a short hold, so the QA checks that wait for a
+  // landing don't each wait 2.5s more; the checks read the real value from
   // window.MCU_BIRDS_EYE_HOLD.
-  const BIRDS_EYE_HOLD = 3000;
+  const BIRDS_EYE_HOLD = 2500;
   window.MCU_BIRDS_EYE_HOLD = BIRDS_EYE_HOLD;
   const FLY_HOLD = navigator.webdriver ? 1000 : BIRDS_EYE_HOLD;
   const INTRO_HOLD = navigator.webdriver ? 2400 : BIRDS_EYE_HOLD;
