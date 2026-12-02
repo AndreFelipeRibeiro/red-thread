@@ -130,7 +130,8 @@ const CANVAS = () => {
     await page.locator('.sort-menu-trigger').click(); await page.waitForTimeout(250);
     await page.locator('.sort-menu-pop [data-sort="chrono"][data-dir="asc"]').click(); await page.waitForTimeout(400);
     const sortNow = await page.evaluate(() => (document.querySelector('.sort-menu-trigger') || {}).textContent);
-    expect(/^Story order/.test(sortNow || ''), `Sort did not work in Explore: ${sortNow}`);
+    // With the V6 switch on, desktop's Story order is named "The Multiverse".
+    expect(/^(Story order|The Multiverse)/.test(sortNow || ''), `Sort did not work in Explore: ${sortNow}`);
 
     // Closing the guide: every control is on again; My list kept the link's
     // Series filter (each section keeps its own).

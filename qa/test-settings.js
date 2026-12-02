@@ -201,7 +201,10 @@ const PHONE = { viewport: { width: 375, height: 812 }, isMobile: true, hasTouch:
       }).observe(document.body, { childList: true, subtree: true });
       log.push({ type: 'present', sp: !!document.querySelector('.settings-panel'), t: at() });
     });
-    await page.goto(URL_BASE); await ready(page);
+    // With the V6 switch on desktop opens on the Multiverse, where The
+    // Incredible Hulk sits past the right edge at landing; this step is about
+    // Settings giving way to the details, so it takes Release order.
+    await page.goto(URL_BASE + (process.env.REALITIES === '1' ? '?sort=release' : '')); await ready(page);
     await gear();
     await record();
     await clickCard('incredible-hulk');

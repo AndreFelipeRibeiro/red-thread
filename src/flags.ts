@@ -5,10 +5,12 @@
 // phase colors included.
 //
 // How it is decided (vite.config.js defines the two build values):
-//   - __REALITIES_DEFAULT__: on when Vercel builds the `version/6.0` branch,
-//     off on every other Vercel build (`main`, `version/5.0`); on for local
-//     builds and the dev server, unless the build runs with REALITIES=0 (the
-//     QA runner does, so the regression checks what production gets).
+//   - __REALITIES_DEFAULT__: on for the production build (`main`,
+//     redthread.tv) and `version/6.0`, off for `version/5.0` and every other
+//     preview (V6 release, 2026-12-02); on for local builds and the dev
+//     server, unless the build runs with REALITIES=0 (the QA runner does: its
+//     REALITIES=1 checks, and the full regression with REALITIES=1, check what
+//     production gets).
 //   - __REALITIES_OVERRIDE__: false on the production build only. Elsewhere
 //     `?realities=0` or `?realities=1` turns it off or on for the rest of the
 //     tab's session (sessionStorage `mcu.realities`), and a check can set that
