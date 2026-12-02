@@ -191,6 +191,11 @@ function loadLocales() {
             iconOff: svg && shownEl && shownEl.firstElementChild ? Math.abs(mid(svg.getBoundingClientRect()) - mid(shownEl.firstElementChild.getClientRects()[0])) : null,
             inside: el.getBoundingClientRect().right <= ht.getBoundingClientRect().right + 1,
             oldLine: !!root.querySelector('.td-reality-name'),
+            // The reality in its own color with its dot, as the Reality tag
+            // draws it elsewhere (Notion "Details: the story line names the
+            // reality in its color", 2026-12-02), not in the line's gray.
+            dot: !!el.querySelector('.reality-dot'),
+            colored: (() => { const r = el.querySelector('.td-reality'); return r ? getComputedStyle(r).color !== getComputedStyle(el).color : null; })(),
           };
         });
         const where = `${device} ${lang} ${id}`;
@@ -204,6 +209,8 @@ function loadLocales() {
         const home = AGREED[id] || '616';
         if (home === '616' && got.realityShown) errors.push(`${where}: shows the Sacred Timeline ("${got.realityShown}")`);
         if (home !== '616' && got.realityShown !== S(lang, 'reality.' + home)) errors.push(`${where}: the reality shown is "${got.realityShown}"`);
+        if (home !== '616' && (!got.dot || !got.colored)) errors.push(`${where}: the reality shows with its dot, in its color: ` + JSON.stringify({ dot: got.dot, colored: got.colored }));
+        if (home === '616' && got.dot) errors.push(`${where}: a Sacred Timeline title shows a reality dot`);
         if (/\b(19|20)\d\d\b/.test(got.eyebrow)) errors.push(`${where}: the eyebrow still has the year ("${got.eyebrow}")`);
         if (!/^td-eyebrow,td-title,release-line,td-runtime(,td-edition)*,story-year(,td-crossing)?$/.test(got.order)) errors.push(`${where}: hero order ${got.order}`);
         if (got.gap < 4 || got.gap > 8) errors.push(`${where}: ${got.gap} px from the title to the release line (about 6 expected)`);

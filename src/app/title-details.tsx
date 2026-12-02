@@ -92,6 +92,19 @@ function StoryLine({ title, className = '' }: { title: Title | null | undefined;
   const main = when || (other ? realityName : I18N().storyLabel(title.story));
   const second = when && other ? realityName : note;
   const spoken = [when || (!other && main), note, realityFull].filter(Boolean).join(' · ');
+  // The reality as the Reality tag draws it everywhere else (the Titles list,
+  // the cards, search): a dot and the name in the reality's color (Notion
+  // "Details: the story line names the reality in its color", Andre,
+  // 2026-12-02: "Yes, file it for Batch 38"). Drawn here rather than with
+  // RealityTag, whose own spoken words the line already says.
+  const tag = other && realityName ? (
+    // Inline, not a flex box, so the line's first box (and the hourglass
+    // centered on it) stays the text's own.
+    <span className="reality-tag" data-reality={title.reality}>
+      <span className={cn('reality-dot mr-[5px] inline-block size-1.5 rounded-full align-middle', realityBg(title.reality!))}/>
+      <span className={cn('td-reality', realityText(title.reality!))}>{realityName}</span>
+    </span>
+  ) : null;
   return (
     <span className={cn('story-year detail flex min-w-0 items-start gap-1 text-label leading-[1.3] tabular-nums', DIM,
       '[&>svg]:mt-[calc((1.3em-11px)/2)] [&>svg]:flex-none [&>svg]:opacity-75', className)}
@@ -99,8 +112,10 @@ function StoryLine({ title, className = '' }: { title: Title | null | undefined;
       <Hourglass/>
       <span className="sr-only">{spoken}</span>
       <span aria-hidden="true">
-        <span className={cn(other && !when && 'td-reality')}>{main}</span>
-        {second && <span className={cn('story-note text-muted-foreground', other && 'td-reality')}> · {second}</span>}
+        {other && !when && tag ? tag : <span className={cn(other && !when && 'td-reality')}>{main}</span>}
+        {second && (other && when && tag
+          ? <span className="story-note text-muted-foreground"> · {tag}</span>
+          : <span className={cn('story-note text-muted-foreground', other && 'td-reality')}> · {second}</span>)}
       </span>
     </span>
   );
