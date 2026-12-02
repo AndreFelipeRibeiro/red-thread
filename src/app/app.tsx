@@ -529,8 +529,12 @@ function rankShared(chars, a, b, activeChars, starts) {
 // selected title's lines, Follow the thread, a guide's route and the threads
 // among its stops, lit or resting. Only the opacity tells the states apart
 // (Andre, 2026-11-28: "slightly thicker", "all the same size across the
-// board"; Notion "Connections: one line width everywhere").
-const LINE_W = 2.25;
+// board"; Notion "Connections: one line width everywhere"). With the V6
+// switch on it is thinner, 1.5 (Andre, 2026-12-01: the Multiverse's gray
+// lines read heavy at 2.25, "Both thinner", then "Let's save this same
+// thinness on the other spatial views"); V5 keeps 2.25. A hovered Multiverse
+// line is MERGED_HOVER times as wide.
+const LINE_W = window.MCU_REALITIES ? 1.5 : 2.25, MERGED_HOVER = 1.25;
 // A line's hover and click area (an invisible stroke over it), in canvas
 // units: wide enough to close the gap between two lines of one bundle (at most
 // 9 at the middle of a same-row arc, 7 elsewhere), so the pointer anywhere
@@ -1045,7 +1049,7 @@ function FloatingConnections({ visibleTitles, positions, hoveredTitle, activeCha
             // Gray at rest; lit, the pair's main character's color, and a
             // hovered line a little thicker.
             stroke={merged && !emphasized ? 'var(--thread-merged)' : charObj.color}
-            strokeWidth={merged && isHovered ? strokeW * 1.6 : strokeW}
+            strokeWidth={merged && isHovered ? strokeW * MERGED_HOVER : strokeW}
             opacity={baseOpacity}
             strokeLinecap="round"
             pointerEvents="stroke"

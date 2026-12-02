@@ -292,6 +292,13 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await go('');
   // Iron Man 2 in the middle of the screen, so Captain Marvel is on it too.
   await page.evaluate(async () => { [...document.querySelectorAll('.time-dot')].find((b) => b.getAttribute('aria-label') === 'Iron Man 2').click(); await new Promise((r) => setTimeout(r, 1500)); });
+  // The Multiverse's gray lines are thinner than a thread, at rest and
+  // hovered (Andre, 2026-12-01: "Both thinner"): 1.5, and 1.25x that hovered.
+  const widthOf = (a, b) => page.evaluate(([a, b]) => { const p = [...document.querySelectorAll(`path[data-a="${a}"][data-b="${b}"]`)].find((x) => x.getAttribute('stroke') !== 'transparent'); return p ? Number(p.getAttribute('stroke-width')) : null; }, [a, b]);
+  const thin = out.mergedWidth = { rest: await widthOf('captain-marvel', 'iron-man-2') };
+  const mid = await page.evaluate(() => { const p = [...document.querySelectorAll('path[data-a="captain-marvel"][data-b="iron-man-2"]')].find((x) => x.getAttribute('stroke') !== 'transparent'); if (!p) return null; const q = p.getPointAtLength(p.getTotalLength() / 2), m = p.getScreenCTM(); return { x: m.a * q.x + m.c * q.y + m.e, y: m.b * q.x + m.d * q.y + m.f }; });
+  if (mid) { await page.mouse.move(mid.x, mid.y); await wait(500); thin.hovered = await widthOf('captain-marvel', 'iron-man-2'); await page.mouse.move(700, 30); await wait(400); }
+  if (thin.rest !== 1.5 || thin.hovered !== 1.875) errors.push('the Multiverse\'s gray lines are 1.5 wide at rest and 1.875 hovered: ' + JSON.stringify(thin));
   pr.multiverse = await pairLabels('captain-marvel', 'iron-man-2');
   if (!pr.release || ['Tony Stark', 'James Rhodes', 'Pepper Potts', 'Happy Hogan'].some((n) => !pr.release.includes(n))) errors.push('the pair view of Iron Man ↔ Iron Man 2 names all four people they share: ' + JSON.stringify(pr.release));
   if (!pr.multiverse || !pr.multiverse.includes('Nick Fury')) errors.push('the Multiverse pair Captain Marvel ↔ Iron Man 2 opens on Nick Fury\'s line: ' + JSON.stringify(pr.multiverse));
