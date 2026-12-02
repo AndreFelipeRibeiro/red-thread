@@ -33,6 +33,12 @@ const URL = 'http://127.0.0.1:' + QA_PORT + '/';
 const MOBILE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
 const DESKTOP = { viewport: { width: 1440, height: 900 } };
 
+// With the V6 switch on, desktop opens in Story order (the Multiverse), and an
+// address with its own keys takes the app's defaults, not saved ones; this
+// check is about Release date's order, so with the switch on each address
+// asks for it (the V6 release, 2026-12-02).
+const REL = process.env.REALITIES === '1' ? 'sort=release' : '';
+const withRel = (q) => !REL ? q : q.includes('sort=') ? q : q + (q.includes('?') ? '&' : '?') + REL;
 async function ctxPage(browser, opts, init) {
   const ctx = await browser.newContext(opts);
   if (init) await ctx.addInitScript(init);
@@ -53,7 +59,7 @@ async function ctxPage(browser, opts, init) {
   return { ctx, page, errors };
 }
 const settle = page => require('./ready').appReady(page);
-const go = async page => { await page.goto(URL); await settle(page); };
+const go = async page => { await page.goto(withRel(URL)); await settle(page); };
 
 
 // Up next (MCU_nextUp in tracking.jsx, upnext.jsx): the earliest released
@@ -99,14 +105,14 @@ const PHONE320 = { viewport: { width: 320, height: 640 }, hasTouch: true, isMobi
   // 1. A new guest: the first title out, in release and story order, on the
   //    phone List; never a title not out yet. The card and the row agree.
   let { ctx, page, errors } = await ctxPage(browser, MOBILE, seedJs({}));
-  await page.goto(URL + '?view=list'); await settle(page);
+  await page.goto(withRel(URL + '?view=list')); await settle(page);
   let r = await phoneCard();
   out.newRelease = r;
   if (r.id !== out.expect.release) err(`new guest, release order: suggested ${r.id}, expected ${out.expect.release}`);
   if (r.n !== 1) err(`expected exactly one Up next in the card, found ${r.n}`);
   if (!r.region) err('the Up next row has no accessible name');
   if (r.rows !== 1 || r.rowId !== r.id || !r.pill) err(`the List should mark ${r.id} in its own row with the pill: ${JSON.stringify(r)}`);
-  await page.goto(URL + '?view=list&sort=chrono'); await settle(page);
+  await page.goto(withRel(URL + '?view=list&sort=chrono')); await settle(page);
   r = (await phoneCard()).id;
   out.newStory = r;
   if (r !== out.expect.story) err(`new guest, story order: suggested ${r}, expected ${out.expect.story}`);
@@ -114,7 +120,7 @@ const PHONE320 = { viewport: { width: 320, height: 640 }, hasTouch: true, isMobi
 
   // 2. Mark seen from the row moves on; Undo brings it back; the new
   //    suggestion is announced politely.
-  await page.goto(URL + '?view=list'); await settle(page);
+  await page.goto(withRel(URL + '?view=list')); await settle(page);
   await page.locator('.m-lrow.up-next .tsa-btn.seen').click(); await page.waitForTimeout(900);
   r = await phoneCard();
   out.afterMark = r;
@@ -143,7 +149,7 @@ const PHONE320 = { viewport: { width: 320, height: 640 }, hasTouch: true, isMobi
   const byTitle = T.filter(isOut).slice().sort((x, y) => x.title.localeCompare(y.title, 'en'));
   const byImdb = T.filter(isOut).slice().sort((x, y) => (x.imdb == null) - (y.imdb == null) || (y.imdb || 0) - (x.imdb || 0));
   for (const [q, want, label] of [['sort=title', byTitle[0], /A–Z order/], ['sort=title&order=desc', byTitle[byTitle.length - 1], /Z–A order/], ['sort=imdb', byImdb[0], /highest IMDb first/]]) {
-    await page.goto(URL + '?view=list&' + q); await settle(page);
+    await page.goto(withRel(URL + '?view=list&' + q)); await settle(page);
     r = await phoneCard();
     (out.listOrders = out.listOrders || {})[q] = { id: r.id, tag: r.tag, rowId: r.rowId };
     if (r.id !== want.id) err(`${q}: suggested ${r.id}, expected ${want.id}`);
@@ -152,7 +158,7 @@ const PHONE320 = { viewport: { width: 320, height: 640 }, hasTouch: true, isMobi
   }
 
   // 5. Search hides it, in the card and in the List.
-  await page.goto(URL + '?view=list'); await settle(page);
+  await page.goto(withRel(URL + '?view=list')); await settle(page);
   await page.locator('.m-search-btn').click().catch(() => {}); await page.waitForTimeout(150);
   await page.locator('.m-search-input input').fill('iron'); await page.waitForTimeout(800);
   if (await page.evaluate(() => !!document.querySelector('.un-mrow, .m-lrow.up-next'))) err('Up next shows during a search');
@@ -164,7 +170,7 @@ const PHONE320 = { viewport: { width: 320, height: 640 }, hasTouch: true, isMobi
   if (unreleased.length) {
     const allSeen = Object.fromEntries(byRelease.map(t => [t.id, 'seen']));
     ({ ctx, page, errors } = await ctxPage(browser, MOBILE, seedJs(allSeen)));
-    await page.goto(URL + '?view=list'); await settle(page);
+    await page.goto(withRel(URL + '?view=list')); await settle(page);
     r = await page.evaluate(() => ({ meter: !!document.querySelector('.spatial-overall.docked .pgh'), upnext: !!document.querySelector('.un-mrow'), row: !!document.querySelector('.m-lrow.up-next') }));
     out.caughtUp = r;
     if (!r.meter || r.upnext || r.row) err(`caught up: ${JSON.stringify(r)}, expected All titles alone`);
@@ -175,7 +181,7 @@ const PHONE320 = { viewport: { width: 320, height: 640 }, hasTouch: true, isMobi
   // 7. Watchlist tab: with nothing on it, nothing is suggested; back on All,
   //    Up next returns.
   ({ ctx, page, errors } = await ctxPage(browser, MOBILE, seedJs({})));
-  await page.goto(URL + '?view=list'); await settle(page);
+  await page.goto(withRel(URL + '?view=list')); await settle(page);
   await setColl(page, 'watchlist'); await page.waitForTimeout(700);
   r = await page.evaluate(() => ({ upnext: !!document.querySelector('.un-mrow'), row: !!document.querySelector('.m-lrow.up-next') }));
   out.watchEmpty = r;
@@ -188,7 +194,7 @@ const PHONE320 = { viewport: { width: 320, height: 640 }, hasTouch: true, isMobi
   // 8. Filters narrow it and the card names them.
   const firstSeries = T.filter(isOut).filter(t => t.type === 'series').sort((a, b) => a.release.localeCompare(b.release))[0];
   ({ ctx, page, errors } = await ctxPage(browser, MOBILE, seedJs({})));
-  await page.goto(URL + '?view=list&type=series'); await settle(page);
+  await page.goto(withRel(URL + '?view=list&type=series')); await settle(page);
   r = await phoneCard();
   out.series = { id: r.id, tag: r.tag };
   if (r.id !== firstSeries.id) err(`Series filter: suggested ${r.id}, expected ${firstSeries.id}`);
@@ -196,14 +202,14 @@ const PHONE320 = { viewport: { width: 320, height: 640 }, hasTouch: true, isMobi
 
   // 9. An old phone Grid link opens the List: no Grid cards (Notion "Phone:
   // remove the Grid view").
-  await page.goto(URL + '?view=grid'); await settle(page);
+  await page.goto(withRel(URL + '?view=grid')); await settle(page);
   r = await page.evaluate(() => ({ cards: document.querySelectorAll('.m-card').length, rows: document.querySelectorAll('.m-lrow').length }));
   if (r.cards || !r.rows) err(`?view=grid on a phone: ${JSON.stringify(r)}, expected the List`);
 
   // 10. Phone Spatial: the same card, docked in the same place, Up next in
   //     it (always, Andre 2026-11-16) and on the ringed card; its Up next
   //     opens the details.
-  await page.goto(URL + '?view=spatial'); await settle(page);
+  await page.goto(withRel(URL + '?view=spatial')); await settle(page);
   const chip = await page.evaluate(() => ({ title: (document.querySelector('.spatial-overall.docked .un-slide > :not(.un-leave) .un-title') || {}).textContent || null,
     up: (document.querySelector('.card.up-next') || { dataset: {} }).dataset.id || null }));
   if (chip.title !== name(out.expect.release) || chip.up !== out.expect.release) err(`phone Spatial: Up next in the card and on the canvas (${out.expect.release}): ${JSON.stringify(chip)}`);
@@ -215,7 +221,7 @@ const PHONE320 = { viewport: { width: 320, height: 640 }, hasTouch: true, isMobi
 
   // 11. 320px: nothing in the card or the Up next row runs past its edge.
   ({ ctx, page, errors } = await ctxPage(browser, PHONE320, seedJs({})));
-  await page.goto(URL + '?view=list&sort=title'); await settle(page);
+  await page.goto(withRel(URL + '?view=list&sort=title')); await settle(page);
   r = await page.evaluate(() => ['.spatial-overall.docked', '.m-lrow.up-next'].map(sel => {
     const c = document.querySelector(sel); if (!c) return sel + ' missing';
     const box = c.getBoundingClientRect();
@@ -227,13 +233,13 @@ const PHONE320 = { viewport: { width: 320, height: 640 }, hasTouch: true, isMobi
   // 12. Desktop: the compact card in Titles and on Connections, whose Up next
   //     selects the card and opens the drawer.
   ({ ctx, page, errors } = await ctxPage(browser, DESKTOP, seedJs({})));
-  await page.goto(URL + '?view=list'); await settle(page);
+  await page.goto(withRel(URL + '?view=list')); await settle(page);
   // Titles has the compact card too (Notion "Titles 3/5"), bottom right: a
   // new visitor's Up next is the first title out.
   r = await page.evaluate(() => ({ title: (document.querySelector('.dlist .spatial-overall .un-title') || {}).textContent || null, region: !!document.querySelector('.dlist .spatial-overall section.un-mrow[aria-label]'),
     pick: !!document.querySelector('.toolbar .ml-pick') }));
   if (r.title !== name(out.expect.release) || !r.region || !r.pick) err(`desktop List card, new visitor: ${JSON.stringify(r)}`);
-  await page.goto(URL + '?view=spatial'); await settle(page);
+  await page.goto(withRel(URL + '?view=spatial')); await settle(page);
   await page.locator('.spatial-overall .un-open').click(); await page.waitForTimeout(1500);
   r = await page.evaluate(() => ({ drawer: (document.querySelector('.drawer.open .td-title') || {}).textContent,
     selected: (document.querySelector('.card.selected') || { dataset: {} }).dataset.id, row: !!document.querySelector('.spatial-overall .un-mrow') }));
@@ -254,7 +260,7 @@ const PHONE320 = { viewport: { width: 320, height: 640 }, hasTouch: true, isMobi
     const states = Object.fromEntries(seenIds.map(id => [id, 'seen']).concat(watchIds.map(id => [id, 'watchlist'])));
     const isSeen = (t) => seenIds.includes(t.id);
     ({ ctx, page, errors } = await ctxPage(browser, DESKTOP, seedJs(states)));
-    await page.goto(URL + '?view=list'); await settle(page); await page.waitForTimeout(800);
+    await page.goto(withRel(URL + '?view=list')); await settle(page); await page.waitForTimeout(800);
     const mark = () => page.evaluate(() => {
       const rows = [...document.querySelectorAll('.dl-table .dl-row.up-next')];
       const r = rows[0];
@@ -316,7 +322,7 @@ const PHONE320 = { viewport: { width: 320, height: 640 }, hasTouch: true, isMobi
     const states = Object.fromEntries(seenIds.map(id => [id, 'seen']));
     const notOut = T.length - byRelease.length;
     ({ ctx, page, errors } = await ctxPage(browser, DESKTOP, seedJs(states)));
-    await page.goto(URL + '?view=spatial'); await settle(page); await page.waitForTimeout(600);
+    await page.goto(withRel(URL + '?view=spatial')); await settle(page); await page.waitForTimeout(600);
     const card = () => page.evaluate(() => {
       const c = document.querySelector('.spatial-overall');
       if (!c) return null;
@@ -361,7 +367,7 @@ const PHONE320 = { viewport: { width: 320, height: 640 }, hasTouch: true, isMobi
 
   // 13. Portuguese.
   ({ ctx, page, errors } = await ctxPage(browser, MOBILE, seedJs({}) + "localStorage.setItem('mcu.lang.v1','pt-BR');"));
-  await page.goto(URL + '?view=list'); await settle(page);
+  await page.goto(withRel(URL + '?view=list')); await settle(page);
   r = await page.evaluate(() => { const t = document.querySelector('.spatial-overall .un-tag'); return { tag: t && t.textContent, tip: t && t.getAttribute('title'), hide: (document.querySelector('.spatial-overall .un-hide') || { getAttribute: () => null }).getAttribute('aria-label') }; });
   out.pt = r;
   if (r.tag !== 'A seguir' || !/^A seguir · ordem de lançamento/.test(r.tip || '') || r.hide !== 'Ocultar este cartão por enquanto') err(`Portuguese reads "${r.tag}" / "${r.tip}" / "${r.hide}"`);

@@ -155,10 +155,10 @@ const themePrepaint = () => ({
   transformIndexHtml: () => [{ tag: 'script', children: THEME_PREPAINT, injectTo: 'head' }],
 });
 
-// The V6 switch (src/flags.ts, scripts/realities-flag.js): on for the
-// `version/6.0` preview, off for every other Vercel build, on locally unless
-// REALITIES=0 (the QA runner's build). The production build ignores
-// ?realities= overrides.
+// The V6 switch (src/flags.ts, scripts/realities-flag.js): on for production
+// (redthread.tv) and the `version/6.0` preview, off for `version/5.0` and
+// every other preview, on locally unless REALITIES=0 (the QA runner's build).
+// The production build ignores ?realities= overrides.
 const REALITIES_DEFAULT = realitiesDefault();
 const REALITIES_OVERRIDE = realitiesOverridable();
 

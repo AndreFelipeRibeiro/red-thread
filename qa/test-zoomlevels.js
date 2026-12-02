@@ -13,7 +13,8 @@
 //     Realities work).
 //   - The minimum zoom is 15% (typing 5% gives 15%; typing 30% from the
 //     cards settles at 15%, typing 41% from the overview at 42%).
-//   - A click on a Mini card zooms to its row at 42%, that title on screen;
+//   - A click on a Mini card opens its title's ring and details, as a card's
+//     click does (Andre, 2026-12-02; it used to zoom to the row at 42%);
 //     wheeling in from the overview lands the title under the pointer there.
 //   - Above 100%, with nothing in focus, lines between cards on screen are
 //     named at rest, none overlapping; at 90% none are.
@@ -142,7 +143,8 @@ const read = () => {
   const settled = out.settled = await page.evaluate(read);
   if (settled.zoom !== '15%' || settled.phases.length !== 6 || settled.cardsDrawn) errors.push('stopping halfway on the way out settles into the overview at 15%: ' + JSON.stringify(settled));
 
-  // A click on a Mini card: its row at 42%, that title on screen.
+  // A click on a Mini card: its title's ring and details (Andre, 2026-12-02:
+  // "Yes" to the ring, not the row at 42%), that title on screen.
   const onScreen = (id) => page.evaluate((id) => {
     const vp = document.querySelector('.viewport').getBoundingClientRect();
     const r = document.querySelector(`.card[data-id="${id}"]`).getBoundingClientRect();
@@ -151,8 +153,10 @@ const read = () => {
   await zoom(15);
   await page.locator('.phase-line[data-phase="3"] .mini-card[data-id="black-panther"]').click();
   await page.mouse.move(700, 30); await page.waitForTimeout(1800);
-  const open = out.open = await onScreen('black-panther');
-  if (open.zoom !== '42%' || !open.on || open.lines) errors.push('a click on Black Panther\'s Mini card should show its row at 42%, Black Panther on screen: ' + JSON.stringify(open));
+  const open = out.open = { ...(await onScreen('black-panther')), selected: await page.evaluate(() => !!document.querySelector('.card[data-id="black-panther"].selected')), ring: await page.evaluate(() => document.querySelectorAll('.card.ring-hidden').length) };
+  if (!open.selected || !open.ring || !open.on || open.lines) errors.push('a click on Black Panther\'s Mini card should open its ring, Black Panther on screen: ' + JSON.stringify(open));
+  // Back out of the ring and its details, so the overview can come back.
+  await page.keyboard.press('Escape'); await page.waitForTimeout(400); await page.keyboard.press('Escape'); await page.waitForTimeout(900);
 
   // Wheeling in from the overview: the title under the pointer stays under it.
   await zoom(5);

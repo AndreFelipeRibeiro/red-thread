@@ -23,6 +23,52 @@ Those entries are rebuilt from CHANGELOG.md, the git history of
 Notion tickets. To see one of those states in Figma, open the file's version
 history (File → Show version history) at the entry's date.
 
+## DS · 2026-12-02 · Phone sort label, short form
+
+Published 2026-12-02 by Andre (Changelog row `519:671`); the Phone app bar reads Current. Andre, 2026-12-02: option B, with "RT" for Tomatometer ("Critics might get confusing as IMDB is also a rated"); "ok, go ahead with the Figma updates".
+
+- **Changed (description only):** Phone app bar (`473:961`): where Sort's short name doesn't fit (a 375px phone at Default text: Story order, Tomatometer, Lançamento), Sort shows a shorter word, Story, RT, Estreia (`sortmenu.tiny.*`). It drops its label only where even that doesn't fit (320px, Large text). This replaces "Not drawn: the compact fit at Large text or in Portuguese (Sort drops its label)". No property was added, because the label is free text on the instance.
+- **App Screens:** no change. Its 32 phone frames with the app bar are 390px wide, where the build keeps the short name ("Release", or "Story order" on the two V6 Connections frames).
+- **Code:** `SortMenu` (mobile, `.sort-menu-tiny`) in `src/app/header-controls.tsx`; the toolbar row's fit steps in `src/app/phone-header.tsx` (step 4 is the shorter word; icon only moved to 5, narrow pills to 6).
+- **Ticket:** "Phone: Sort button loses its label for Story order and Rotten Tomatoes" (V5), Batch 38.
+
+## DS · 2026-12-02 · Details reality color
+
+Published 2026-12-02 by Andre, with "Phone sort label, short form" (Changelog row `517:671`); Details panel, Details sheet and Reality tag read Current. Andre, 2026-12-01: "Should we color code them on the details panel, desktop and mobile?"; 2026-12-02: "Yes, file it for Batch 38".
+
+- **Changed (descriptions only):** Details panel (`19:104`) and Details sheet (`37:801`): off the Sacred Timeline the story line names the reality as the Reality tag (Colored) draws it, "⧗ Set in 1964 · ● Earth-828"; a story that is its reality ("⧗ Outside time") is the tag itself. Reality tag (`400:730`): also used there.
+- **App Screens:** no change. Its Details frames show Sacred Timeline titles (Captain America: Civil War, Iron Man).
+- **Code:** `StoryLine` in `src/app/title-details.tsx`, behind the V6 switch.
+- **Ticket:** "Details: the story line names the reality in its color" (V6), Batch 38.
+
+## DS · 2026-12-01 · One line rule
+
+Published 2026-12-02 by Andre, with "Phone sort label, short form" (Changelog rows: Design System `508:671`, App Screens `309:17728`); the Multiverse line reads Current. Andre, 2026-12-01: "Let's go with A"; "the more standardized the caping and the connection rules on the spatial view are, the better"; "keep the lines".
+
+- **Changed (description only):** Multiverse line (`430:3859`) also stands for two more lines:
+  - the gray line Title (A–Z), IMDb and Rotten Tomatoes draw at rest between neighboring titles;
+  - the gray "+N more" line the timelines draw when two titles share more than 6 characters.
+  Its State = Hover is the hovered card's line in every order: one line to each connected title on screen.
+- **App Screens:** Desktop page, Connections section, "Connections · Title (A–Z), Avengers: Endgame hovered", Light (`309:16500`) and Dark (`309:17116`), built from library instances off Round 6's frame (Explorations `363:17008`). The Release frames need no change: their pairs stay under the cap.
+- **Review, 2026-12-02 (descriptions):** Mini card (`377:1084`) and Phase line (`377:1093`): a hovered Mini card draws its lines to the Mini cards it connects to, 1px on screen, unnamed, and the rest fade; a click opens the title's ring. Multiverse line: zoomed-out hover lines are 1px and take no hover; the grid orders name a hovered card's lines. App Screens: name pills on the Title (A–Z) hovered frames (`309:16500`, `309:17116`).
+- **App Screens, added 2026-12-02:** Desktop page, Connections section, "Connections overview · Captain America: The First Avenger hovered", Light (`320:18783`) and Dark (`320:19041`), copied from the overview frames (`227:14074`, `227:14323`). At 15%, the hovered Mini card draws one 1px line to each of the 21 titles it connects to, in the pair's main character's color, with no names; the other 42 fade to 35%. App Screens isn't a library, so nothing new to publish. Note: the Mini cards nested in the Phase lines for Phases 2–6 keep Phase 1's layer names (their Poster variant is right), in the original overview frames too.
+- **Code:** `FloatingConnections` in `src/app/app.tsx` (`LINE_CAP`, `MORE_LINE`, `hubBox`, `lineOrder`, `capBundles`).
+- **Ticket:** "Connections: one line rule for every order" (V5), Batch 38.
+
+## DS · 2026-12-01 · Phone visit marks and count pill
+
+Published 2026-12-02 by Andre, with "Phone sort label, short form" (Changelog rows: Design System `507:671`, App Screens `306:2`); Count pill, Visit mark, Spatial card and Zoom control read Current. Andre, 2026-12-01, picking direction A of "13 · Multiverse on phones": "Can I see the A version built?"
+
+- **Changed (descriptions only, nothing drawn changes):**
+  - Count pill (`405:871`): phones use its Filtered state when Where is the only filter. A tap opens Filters, and × clears Where with a 44px target. Any other filter keeps the phone's "· N filters".
+  - Visit mark (`405:929`): also drawn under the phone era rows' cards, in the short wording ("visitors from 2 Earths", `lanes.mark.meetsShort`), no wider than a card.
+  - Spatial card (`14:59`): notes that it has no hourglass yet, while the app draws one before the story's year or reality.
+  - Zoom control (`414:678`): new Style=Phone (`512:5433`), 32 tall like the Count pill, − and + 32 wide and the level 44, each target padded to 44 × 44. It shares the phone's top row with the Count pill, which stops short of it (Andre, 2026-12-02: "Share the top, and maybe make the zoom a bit smaller"). V5 phones take it too: it's one component. Several realities' dots in the Count pill overlap as a stack.
+- **App Screens:** Phone page, Connections section, two new frames, "Connections · Story order, V6 (direction A)", Light (`305:9041`) and Dark (`305:9214`), built from library instances off the ✅ Multiverse on phones board. They show the visit marks, the app's meta lines, and lines at rest by today's line rule at the V6 width.
+- **Review, 2026-12-02:** Count pill (`405:871`) State=Hidden names the realities still shown with their dots, "2 of 64 · Earth-86445" (the count leaves the hidden ones out in every order); State=Filtered is also desktop's Where, with no reality chips beside it. Count menu (`405:879`): with Where on, its rows are Where's realities. The phone pill takes the whole top row at rest and makes room while the zoom shows.
+- **Code:** `VisitMark` (`short`, `maxW`) and `ContextSummary`'s phone pill in `src/app/spatial-chrome.tsx`; the phone visit marks in `src/app/app.tsx`.
+- **Ticket:** "The Multiverse on phones: visit marks and the reality in the count pill" (V6), Batch 38.
+
 ## DS · 2026-12-01 · Thinner lines
 
 Published 2026-12-01 (Changelog row `499:671`); the Multiverse line reads Current, and App Screens has no instance of it to update. Andre, 2026-12-01: "Both thinner" (the Multiverse's gray lines, at rest and on hover), then "Let's save this same thinness on the other spatial views".
@@ -51,6 +97,15 @@ Published 2026-12-01 by Andre (Changelog row `473:970`); every new and changed c
 - **Tidied:** the App bar page's phone sets restacked; the App bar, Phone nav bar and Time bar sections resized; Search suggestion, Minimap tip and Bridge card moved down to keep the page's spacing.
 - **Noted for Andre:** at the swipe threshold the row still covers part of "Not seen" and the Watchlist icon; the component draws it as the app does.
 - **Tickets:** the seven "Library: …" tickets (V5, Design, no batch).
+
+## DS · 2026-11-30 · Line tooltip
+
+Published by Andre; Line tooltip (`422:817`) reads Current (checked 2026-12-02). Andre, 2026-11-30: "Let's add it to the design system, and to the App Screens later".
+
+- **New:** Line tooltip (`422:817`), on App bar & navigation after Visit mark: the card over a hovered line on Connections, with the two titles joined by ↔, "Shared characters" and one row per character (their color's dot and name). Text properties Title A, Title B and Character 1–4; booleans Show character 2–4. Desktop only. Not in `tools/figma/components.json`, since it exists only while hovering.
+- **Limit:** the app wraps a long title pair at 280px; the Figma titles row doesn't wrap.
+- **App Screens:** a later step.
+- **Ticket:** "Line tooltip: add the Connections line hover card to the Design System" (V5, Design).
 
 ## DS · 2026-11-30 · Connection count and lane window
 

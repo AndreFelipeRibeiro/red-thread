@@ -14,11 +14,14 @@
 //   - Cast and connections lists the main characters first (Thor: Thor, Loki,
 //     Jane Foster, Odin), and while a ring card is hovered lights who it
 //     shares (Ragnarok: Thor, Loki, Odin, Heimdall).
-//   - A long line with one character is named where it fits (Hulk → The
-//     Avengers: Bruce Banner); no "+K more threads" anywhere. The pair view
+//   - A hovered card's long line is named where it fits, for the hovered
+//     title's own lead first (Hulk → The Avengers: "Bruce Banner +1", Bruce
+//     and Tony; Notion "Connections: one line rule for every order",
+//     2026-12-01); no "+K more threads" anywhere. The pair view
 //     names its lines. The pointer in the gap between two lines of a bundle
 //     finds the bundle (Andre, 2026-11-28).
-//   - Hovering a card lights only its lines to cards on screen, and a fast
+//   - Hovering a card draws one lit line to each connected title whose
+//     card's center is on screen, and none to a title off screen; a fast
 //     pass along a line lights nothing until the pointer stops (Andre,
 //     2026-11-29).
 //   - A selected title's ring draws its 6 closest lines and "+N more"
@@ -95,7 +98,7 @@ const read = () => {
   // A long line with one character is named where it fits, and nothing says
   // "+K more threads" (Andre, 2026-11-28).
   const hulk = out.hulk = await hoverCard('incredible-hulk');
-  if (!hulk.texts.includes('Bruce Banner') || hulk.texts.some(t => /thread/.test(t)) || hulk.overlaps) errors.push('hovering The Incredible Hulk: its long line to The Avengers should read "Bruce Banner", with no "more threads" and no overlap: ' + JSON.stringify(hulk.texts));
+  if (!hulk.texts.some(t => /^Bruce Banner( \+\d+)?$/.test(t)) || hulk.texts.some(t => /thread/.test(t)) || hulk.overlaps) errors.push('hovering The Incredible Hulk: its long line to The Avengers should read "Bruce Banner" (+ who else they share), with no "more threads" and no overlap: ' + JSON.stringify(hulk.texts));
   // Hover lights only the lines that can be followed on screen: every lit line
   // ends at a card on screen (or within 40px of it), and a line to a card far
   // off screen stays out (Notion "Connections: hover lights only the lines you
@@ -104,11 +107,13 @@ const read = () => {
   await hoverCard('cap-first-avenger');
   const far = out.farLines = await page.evaluate(() => {
     const id = 'cap-first-avenger';
-    const near = (o) => { const r = document.querySelector('.card[data-id="' + o + '"]').getBoundingClientRect(); return r.right > -40 && r.left < innerWidth + 40 && r.bottom > -40 && r.top < innerHeight + 40; };
+    // On screen: the card's center is (the line rule, 2026-12-01).
+    const near = (o) => { const r = document.querySelector('.card[data-id="' + o + '"]').getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2; return x > 0 && x < innerWidth && y > 0 && y < innerHeight; };
     const ls = [...document.querySelectorAll('.connection-layer path[data-ch]')].filter(p => p.dataset.a === id || p.dataset.b === id).map(p => ({ o: p.dataset.a === id ? p.dataset.b : p.dataset.a, lit: p.dataset.em === '1' }));
-    return { lines: ls.length, lit: ls.filter(l => l.lit).length, litFar: ls.filter(l => l.lit && !near(l.o)).map(l => l.o), unlitNear: ls.filter(l => !l.lit && near(l.o)).map(l => l.o) };
+    const count = +((document.querySelector('.card[data-id="' + id + '"] .card-conn') || {}).textContent || '').replace(/\D/g, '') || 0;
+    return { lines: ls.length, lit: ls.filter(l => l.lit).length, titles: new Set(ls.map(l => l.o)).size, count, far: ls.filter(l => !near(l.o)).map(l => l.o) };
   });
-  if (!far.lit || far.litFar.length || far.unlitNear.length || far.lit === far.lines) errors.push('hovering The First Avenger: lines should light only to cards on screen, and at least one far line should stay out: ' + JSON.stringify(far));
+  if (!far.lit || far.far.length || far.lit !== far.lines || far.lit !== far.titles || !(far.titles < far.count)) errors.push('hovering The First Avenger: one lit line to each connected title on screen, none to a title off screen (fewer than its count): ' + JSON.stringify(far));
   // A pointer moving fast along a line doesn't light it; stopping on it does
   // (Notion "Connections: line hover waits while the pointer is moving fast",
   // Andre, 2026-11-29). Playwright's own moves are too slow to be fast, so the

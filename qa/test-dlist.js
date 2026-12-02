@@ -3,12 +3,16 @@ const { setColl } = require('./coll');
 const base = require('fs').readFileSync(__dirname + '/test-jit2.js', 'utf8');
 const head = base.slice(0, base.indexOf('(async () => {'));
 eval(head + `
+// With the V6 switch on, desktop opens in Story order (the Multiverse); this
+// check is about Release date\'s order, so it starts from it, as a visitor who
+// chose it would (the V6 release, 2026-12-02).
+const V6SEED = process.env.REALITIES === '1' ? "if (!localStorage.getItem('mcu.prefs.v1')) localStorage.setItem('mcu.prefs.v1', JSON.stringify({ version: 1, viewMode: 'list', desktopView: 'spatial', sort: 'release', sortDir: 'asc' }));" : '';
 const T = page => page.evaluate(() => { const c = document.querySelector('.canvas'); return c && c.style.transform; });
 (async () => {
   await new Promise(r => server.listen(QA_PORT, r));
   const browser = await chromium.launch();
   const out = {}; globalThis.__o = out;
-  let { ctx, page, errors } = await ctxPage(browser, { viewport: { width: 1440, height: 900 }, locale: 'en-US' }, SEED);
+  let { ctx, page, errors } = await ctxPage(browser, { viewport: { width: 1440, height: 900 }, locale: 'en-US' }, V6SEED + SEED);
   await page.goto('http://127.0.0.1:' + QA_PORT + '/'); await require('./ready').appReady(page);
   const fresh = await T(page);
   out.defaultSpatial = !!(await page.$('.viewport')) && !(await page.$('.dlist'));
@@ -60,7 +64,9 @@ const T = page => page.evaluate(() => { const c = document.querySelector('.canva
   await page.reload(); await require('./ready').appReady(page); await page.waitForTimeout(300); out.imdbReload = await st();
   expect(out.imdbReload.chips === 'IMDb rating · Lowest first' && out.imdbReload.activeHead === 'IMDb:ascending', 'a reload lost the IMDb order: ' + JSON.stringify(out.imdbReload));
   await pickSort('release', 'asc'); out.cleared = await st();
-  expect(out.cleared.chips === 'Release date · Oldest first' && out.cleared.activeHead === 'Released:ascending' && !/sort=|order=/.test(out.cleared.url), 'back to Release date: ' + JSON.stringify(out.cleared));
+  // The address names the sort only when it isn't the default: with the V6
+  // switch on, desktop's default is Story order, so Release date stays in it.
+  expect(out.cleared.chips === 'Release date · Oldest first' && out.cleared.activeHead === 'Released:ascending' && !/order=/.test(out.cleared.url) && (process.env.REALITIES === '1' ? /sort=release/.test(out.cleared.url) : !/sort=/.test(out.cleared.url)), 'back to Release date: ' + JSON.stringify(out.cleared));
   await page.locator('.dl-h.c-title button').click(); await page.waitForTimeout(400); out.title = await st();
   expect(out.title.chips === 'Title · A–Z' && out.title.activeHead === 'Title:ascending' && !out.title.groups.length, 'Title: ' + JSON.stringify(out.title));
   await pickSort('chrono', 'asc'); out.chrono = await st();
@@ -129,7 +135,7 @@ const T = page => page.evaluate(() => { const c = document.querySelector('.canva
   // widths, PT, drawer open
   out.widths = {};
   for (const w of [900, 1000, 1100, 1279, 1280, 1440, 1600, 1920]) {
-    ({ ctx, page, errors } = await ctxPage(browser, { viewport: { width: w, height: 900 }, locale: 'pt-BR' }, SEED + "localStorage.setItem('mcu.prefs.v1', JSON.stringify({version:1, desktopView:'list', sort:'imdb', sortDir:'desc'}));"));
+    ({ ctx, page, errors } = await ctxPage(browser, { viewport: { width: w, height: 900 }, locale: 'pt-BR' }, V6SEED + SEED + "localStorage.setItem('mcu.prefs.v1', JSON.stringify({version:1, desktopView:'list', sort:'imdb', sortDir:'desc'}));"));
     await page.goto('http://127.0.0.1:' + QA_PORT + '/'); await require('./ready').appReady(page);
     const a = await st();
     await page.locator('.dl-row[data-row-id]').nth(2).click(); await page.waitForTimeout(500);

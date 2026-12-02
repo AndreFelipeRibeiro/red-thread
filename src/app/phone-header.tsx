@@ -72,13 +72,15 @@ export function MobileTopBar({ onHome, section, search, setSearch, onPickTitle, 
   // an icon button, its label kept for screen readers (step 1); at 320px the
   // row's gaps tighten too (step 2), and at a large text size Filters becomes
   // an icon button as well (step 3; its name and count stay in aria-label);
-  // Sort keeps its icon (step 4), and the count pills narrow (step 5:
-  // Portuguese at Large text, 320px).
+  // Sort's name gives way to a shorter word ("Story", "RT", "Estreia":
+  // step 4, a 375px phone; Andre, 2026-12-02), then Sort keeps its icon
+  // (step 5), and the count pills narrow (step 6: Portuguese at Large text,
+  // 320px).
   const toolRow = React.useRef<HTMLDivElement | null>(null);
   // The pills' counts widen the row once the collection loads, so the row
   // fits again when they change.
   const { progress } = window.useCollection() as unknown as { progress: { seenTotal: number; watchlist: number } };
-  window.useFitSteps(toolRow, 5, [lang, section, sort, filterCount, collection, open, progress.seenTotal, progress.watchlist]);
+  window.useFitSteps(toolRow, 6, [lang, section, sort, filterCount, collection, open, progress.seenTotal, progress.watchlist]);
   // The field is drawn and focused inside the tap itself: iPhones only bring
   // up the keyboard for focus given during the gesture.
   const openSearch = () => {
@@ -123,13 +125,13 @@ export function MobileTopBar({ onHome, section, search, setSearch, onPickTitle, 
           <Button variant="ghost" className="m-clear h-11 shrink-0 px-2.5 text-body" onClick={() => { setSearch(''); setSearching(false); }}>{tr('search.done')}</Button>
         </div>
       ) : tools && (
-        <div ref={toolRow} className="m-toolrow group/toolrow flex min-w-0 items-center gap-2 data-[fit=2]:gap-1 data-[fit=3]:gap-1 data-[fit=4]:gap-1 data-[fit=5]:gap-1 data-[fit=4]:[&_.sort-menu-trigger]:gap-1.5 data-[fit=5]:[&_.sort-menu-trigger]:gap-1.5 data-[fit=4]:[&_.sort-menu-trigger]:px-2.5 data-[fit=5]:[&_.sort-menu-trigger]:px-2.5 data-[fit=4]:[&_.sort-menu-trigger>svg:last-child]:hidden data-[fit=5]:[&_.sort-menu-trigger>svg:last-child]:hidden data-[fit=4]:[&_.sort-menu-label]:hidden data-[fit=5]:[&_.sort-menu-label]:hidden">
+        <div ref={toolRow} className="m-toolrow group/toolrow flex min-w-0 items-center gap-2 data-[fit=2]:gap-1 data-[fit=3]:gap-1 data-[fit=4]:gap-1 data-[fit=5]:gap-1 data-[fit=6]:gap-1 data-[fit=5]:[&_.sort-menu-trigger]:gap-1.5 data-[fit=6]:[&_.sort-menu-trigger]:gap-1.5 data-[fit=5]:[&_.sort-menu-trigger]:px-2.5 data-[fit=6]:[&_.sort-menu-trigger]:px-2.5 data-[fit=5]:[&_.sort-menu-trigger>svg:last-child]:hidden data-[fit=6]:[&_.sort-menu-trigger>svg:last-child]:hidden data-[fit=5]:[&_.sort-menu-label]:hidden data-[fit=6]:[&_.sort-menu-label]:hidden">
           <SortMenu sort={sort} sortDir={sortDir} onChange={(k, d) => { setSort(k); setSortDir(d); }} mobile/>
           <Off off={guideActive && section === 'explore'}>
-            <Button variant="outline" className={cn('m-fpill relative h-11 gap-2 px-3 text-label text-foreground group-data-[fit=3]/toolrow:w-11 group-data-[fit=3]/toolrow:px-0 group-data-[fit=4]/toolrow:w-11 group-data-[fit=5]/toolrow:w-11 group-data-[fit=4]/toolrow:px-0 group-data-[fit=5]/toolrow:px-0', filterCount && 'act bg-(--field-hover)')}
+            <Button variant="outline" className={cn('m-fpill relative h-11 gap-2 px-3 text-label text-foreground group-data-[fit=3]/toolrow:w-11 group-data-[fit=3]/toolrow:px-0 group-data-[fit=4]/toolrow:w-11 group-data-[fit=5]/toolrow:w-11 group-data-[fit=6]/toolrow:w-11 group-data-[fit=4]/toolrow:px-0 group-data-[fit=5]/toolrow:px-0 group-data-[fit=6]/toolrow:px-0', filterCount && 'act bg-(--field-hover)')}
               onClick={onOpenFilters} aria-label={filterCount ? tr('filters.aria', { n: filterCount }) : tr('filters.title')} title={tr('filters.title')}>
               <svg className="size-[14px]" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M3 6h18M6 12h12M10 18h4"/></svg>
-              <span className="group-data-[fit=3]/toolrow:sr-only group-data-[fit=4]/toolrow:sr-only group-data-[fit=5]/toolrow:sr-only">{tr('filters.title')}</span>
+              <span className="group-data-[fit=3]/toolrow:sr-only group-data-[fit=4]/toolrow:sr-only group-data-[fit=5]/toolrow:sr-only group-data-[fit=6]/toolrow:sr-only">{tr('filters.title')}</span>
               {filterCount ? <span className="m-fcount absolute tabular-nums -top-1 -right-1 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-primary px-1 text-label font-bold text-primary-foreground">{filterCount}</span> : null}
             </Button>
           </Off>
