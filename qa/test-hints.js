@@ -62,7 +62,7 @@ const H = () => {
   const h = document.querySelector('.first-hint');
   if (!h || getComputedStyle(h).opacity !== '1') return null;
   const r = h.getBoundingClientRect();
-  return { id: h.dataset.hint, text: h.textContent, inside: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight };
+  return { id: h.dataset.hint, target: h.dataset.target || null, text: h.textContent, inside: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight };
 };
 const wait = (page) => page.waitForTimeout(1300);
 
@@ -110,12 +110,39 @@ const wait = (page) => page.waitForTimeout(1300);
     await s.ctx.close();
   }
   {
+    // The canvas hint points at a title that has connections (Andre,
+    // 2026-12-01: in Story order Up next is Eyes of Wakanda, which connects
+    // to nothing): Up next when it has some, else the first title on screen
+    // in the order that does. Release date opens on Iron Man (Up next);
+    // Story order skips Eyes of Wakanda for Captain America. V5 here, and the
+    // Multiverse with the V6 switch on.
+    for (const [name, q, v6] of [['release', '?view=spatial&sort=release', false], ['story', '?view=spatial&sort=chrono', false], ['multiverse', '?view=spatial&sort=chrono', true]]) {
+      const { ctx, page, errors: e } = await ctxPage(browser, { viewport: { width: 1440, height: 900 } });
+      if (v6) await page.addInitScript(() => sessionStorage.setItem('mcu.realities', '1'));
+      await page.goto(URL + q); await appReady(page); await wait(page);
+      const t = out['target ' + name] = await page.evaluate(H);
+      const want = name === 'release' ? 'iron-man' : 'cap-first-avenger';
+      expect(t && t.id === 'canvas' && t.target === want, `${name}: the canvas hint should point at ${want}, a title with connections: ${JSON.stringify(t)}`);
+      errors.push(...e);
+      await ctx.close();
+    }
+  }
+  {
     // Portuguese, on a phone.
     const { ctx, page, errors: e } = await ctxPage(browser, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
     await page.addInitScript(() => localStorage.setItem('mcu.lang.v1', 'pt-BR'));
     await page.goto(URL + '?view=spatial'); await appReady(page); await wait(page);
     const m = out.phone = await page.evaluate(H);
     expect(m && m.id === 'canvas' && /Escolha um título/.test(m.text) && m.inside, `the phone should show the canvas hint in Portuguese, inside the screen: ${JSON.stringify(m)}`);
+    errors.push(...e);
+    await ctx.close();
+  }
+  {
+    // A phone in Story order: past Eyes of Wakanda too.
+    const { ctx, page, errors: e } = await ctxPage(browser, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    await page.goto(URL + '?view=spatial&sort=chrono'); await appReady(page); await wait(page);
+    const m = out['phone story'] = await page.evaluate(H);
+    expect(m && m.id === 'canvas' && m.target && m.target !== 'eyes-of-wakanda', `the phone in Story order should point the hint at a title with connections: ${JSON.stringify(m)}`);
     errors.push(...e);
     await ctx.close();
   }

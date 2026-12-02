@@ -125,6 +125,8 @@ export function FirstHint({ id, text, anchor }: { id: string; text: string; anch
       if (!el || !box) { if (last !== 'none') { last = 'none'; setPlace(null); } }
       else {
         const r = el.getBoundingClientRect();
+        // Which card it points at, for the QA checks (test-hints).
+        box.dataset.target = (el as HTMLElement).dataset.id || '';
         const w = box.offsetWidth, h = box.offsetHeight, gap = 12, m = 12;
         const below = (r.top + r.bottom) / 2 < innerHeight / 2;
         const cx = (r.left + r.right) / 2;

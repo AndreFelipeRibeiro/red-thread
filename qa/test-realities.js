@@ -128,10 +128,10 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   });
   if (!wheel.a || !wheel.b || !wheel.c || !(wheel.a[0] - wheel.b[0] > 300) || wheel.a[2] !== wheel.b[2] || !(wheel.c[2] > wheel.b[2]) || !wheel.prevented || wheel.overscroll !== 'none') errors.push('in the Multiverse a sideways swipe pans without zooming, and a pinch zooms: ' + JSON.stringify(wheel));
 
-  // One bird's-eye hold for every flight, 3 seconds for a visitor (Andre,
-  // 2026-11-30; automated browsers keep a short one).
+  // One bird's-eye hold for every flight, 2.5 seconds for a visitor (Andre,
+  // 2026-12-01; automated browsers keep a short one).
   const hold = out.birdsEyeHold = await page.evaluate(() => window.MCU_BIRDS_EYE_HOLD);
-  if (hold !== 3000) errors.push('the bird\'s-eye hold should be 3000ms for every flight: ' + hold);
+  if (hold !== 2500) errors.push('the bird\'s-eye hold should be 2500ms for every flight: ' + hold);
 
   // ---- Notes give way at bird's-eye (Andre, 2026-11-30) ----------------------
   // A note that would touch a card, a lane's name or another note hides; at
@@ -292,6 +292,13 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await go('');
   // Iron Man 2 in the middle of the screen, so Captain Marvel is on it too.
   await page.evaluate(async () => { [...document.querySelectorAll('.time-dot')].find((b) => b.getAttribute('aria-label') === 'Iron Man 2').click(); await new Promise((r) => setTimeout(r, 1500)); });
+  // The Multiverse's gray lines are thinner than a thread, at rest and
+  // hovered (Andre, 2026-12-01: "Both thinner"): 1.5, and 1.25x that hovered.
+  const widthOf = (a, b) => page.evaluate(([a, b]) => { const p = [...document.querySelectorAll(`path[data-a="${a}"][data-b="${b}"]`)].find((x) => x.getAttribute('stroke') !== 'transparent'); return p ? Number(p.getAttribute('stroke-width')) : null; }, [a, b]);
+  const thin = out.mergedWidth = { rest: await widthOf('captain-marvel', 'iron-man-2') };
+  const mid = await page.evaluate(() => { const p = [...document.querySelectorAll('path[data-a="captain-marvel"][data-b="iron-man-2"]')].find((x) => x.getAttribute('stroke') !== 'transparent'); if (!p) return null; const q = p.getPointAtLength(p.getTotalLength() / 2), m = p.getScreenCTM(); return { x: m.a * q.x + m.c * q.y + m.e, y: m.b * q.x + m.d * q.y + m.f }; });
+  if (mid) { await page.mouse.move(mid.x, mid.y); await wait(500); thin.hovered = await widthOf('captain-marvel', 'iron-man-2'); await page.mouse.move(700, 30); await wait(400); }
+  if (thin.rest !== 1.5 || thin.hovered !== 1.875) errors.push('the Multiverse\'s gray lines are 1.5 wide at rest and 1.875 hovered: ' + JSON.stringify(thin));
   pr.multiverse = await pairLabels('captain-marvel', 'iron-man-2');
   if (!pr.release || ['Tony Stark', 'James Rhodes', 'Pepper Potts', 'Happy Hogan'].some((n) => !pr.release.includes(n))) errors.push('the pair view of Iron Man ↔ Iron Man 2 names all four people they share: ' + JSON.stringify(pr.release));
   if (!pr.multiverse || !pr.multiverse.includes('Nick Fury')) errors.push('the Multiverse pair Captain Marvel ↔ Iron Man 2 opens on Nick Fury\'s line: ' + JSON.stringify(pr.multiverse));
@@ -385,6 +392,40 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await pp.goto(URL_BASE + '?sort=chrono'); await appReady(pp, 900);
   const ph = out.phone = await pp.evaluate(() => ({ lanes: document.querySelectorAll('.lane-label').length, bar: !!document.querySelector('.time-bar') }));
   if (ph.lanes || ph.bar) errors.push('phones keep Story order as it was, with no lanes or minimap: ' + JSON.stringify(ph));
+
+  // ---- The window glides with the camera (Andre, 2026-12-01) -----------------
+  // The bird's-eye intro (forced: automated browsers skip it) glides in from
+  // the whole story; partway, the time bar's window is between its bird's-eye
+  // width and its landed width, not jumped to the end. Then a lane clicked on
+  // the bar: partway, the window's top is between its two places too.
+  const intro = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  await intro.addInitScript(NOWELCOME + ' window.MCU_FORCE_INTRO = true;');
+  const ip = await intro.newPage();
+  ip.on('pageerror', (e) => errors.push('intro page error: ' + e.message));
+  await ip.goto(URL_BASE);
+  const glide = out.windowGlide = await ip.evaluate(async () => {
+    const box = () => { const w = document.querySelector('.time-window'); return w ? w.getBoundingClientRect() : null; };
+    const scale = () => new DOMMatrix(getComputedStyle(document.querySelector('.canvas')).transform).a;
+    const t0 = performance.now(), widths = [];
+    while (performance.now() - t0 < 6000) {
+      const b = box(), s = document.querySelector('.canvas') ? scale() : 0;
+      if (b) widths.push({ w: Math.round(b.width), s: Math.round(s * 100) / 100 });
+      await new Promise((r) => setTimeout(r, 30));
+    }
+    const start = widths[0], end = widths[widths.length - 1];
+    const mid = widths.filter((x) => x.s > start.s + 0.05 && x.s < end.s - 0.05);
+    // A lane clicked on the bar: Earth-828, below.
+    const before = box().top;
+    document.querySelector('.time-lane[aria-label="Earth-828"]').click();
+    const lane = [];
+    const t1 = performance.now();
+    while (performance.now() - t1 < 800) { lane.push(Math.round(box().top * 10) / 10); await new Promise((r) => setTimeout(r, 30)); }
+    const after = lane[lane.length - 1];
+    return { start, end, mid: mid.map((x) => x.w), laneMid: lane.filter((y) => (y - before) * (after - y) > 0).length, before, after };
+  });
+  if (!glide.mid.length || !glide.mid.every((x) => x < glide.start.w && x > glide.end.w) || !(glide.end.w < glide.start.w)) errors.push('partway through the bird\'s-eye glide the window is between its start and end widths: ' + JSON.stringify(glide));
+  if (glide.before === glide.after || !glide.laneMid) errors.push('a lane clicked on the bar moves the window through the glide, not in a jump: ' + JSON.stringify(glide));
+  await intro.close();
 
   console.log(JSON.stringify({ ...out, errors }, null, 1));
   await browser.close();

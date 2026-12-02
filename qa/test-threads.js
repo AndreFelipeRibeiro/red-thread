@@ -32,6 +32,8 @@ const server = http.createServer((req, res) => {
 const URL_BASE = 'http://127.0.0.1:' + QA_PORT + '/';
 const NOWELCOME = "try { localStorage.setItem('mcu.welcome.v1', 'test'); localStorage.setItem('mcu.signInNudge.v1', '2'); } catch (e) {}";
 const DESK = { viewport: { width: 1440, height: 900 } };
+// Every Connections line is 2.25px, and 1.5px with the V6 switch on.
+const LINE_PX = process.env.REALITIES === '1' ? '1.5' : '2.25';
 
 // What is lit right now: the emphasised lines whose ends are not lit cards,
 // the number of lit cards, and the count the banner gives.
@@ -183,16 +185,17 @@ const lit = (prime, ch) => {
       // One width: the spokes no longer thicken with shared characters.
       widths: [...new Set([...document.querySelectorAll('path[data-em="1"]')].map(p => p.getAttribute('stroke-width')))] }));
     if (!q.lit || q.glow) errors.push('a selected title\'s lines should be lit with no glow: ' + JSON.stringify(q));
-    if (q.widths.join() !== '2.25') errors.push('a selected title\'s lines should all be 2.25px: ' + JSON.stringify(q.widths));
-    // Follow the thread draws every line, lit or resting, at the one 2.25px
-    // width every line on Connections has (Notion "Connections: one line
-    // width everywhere, a step thicker (2.25 px)").
+    if (q.widths.join() !== LINE_PX) errors.push('a selected title\'s lines should all be ' + LINE_PX + 'px: ' + JSON.stringify(q.widths));
+    // Follow the thread draws every line, lit or resting, at the one width
+    // every line on Connections has (Notion "Connections: one line width
+    // everywhere"): 2.25px, and 1.5px with the V6 switch on (Andre,
+    // 2026-12-01: "Let's save this same thinness on the other spatial views").
     await go('?title=gotg&explore=thread'); await page.waitForTimeout(600);
     const t = out.threadEven = await page.evaluate(() => ({ lines: document.querySelectorAll('path[data-ch]').length,
       lit: document.querySelectorAll('path[data-em="1"]').length,
       widths: [...new Set([...document.querySelectorAll('path[data-ch]')].map(p => p.getAttribute('stroke-width')))] }));
     if (!t.lines || !t.lit) errors.push('Follow the thread drew no lit lines: ' + JSON.stringify(t));
-    if (t.widths.join() !== '2.25') errors.push('Follow the thread\'s lines should all be 2.25px: ' + JSON.stringify(t.widths));
+    if (t.widths.join() !== LINE_PX) errors.push('Follow the thread\'s lines should all be ' + LINE_PX + 'px: ' + JSON.stringify(t.widths));
     // The pair of two titles (a line clicked) is plain too: no line glows in
     // any state (Notion "Connections: no glow on any line").
     await go('?title=gotg'); await page.waitForTimeout(1200);
@@ -207,7 +210,7 @@ const lit = (prime, ch) => {
         dots: document.querySelectorAll('svg circle[filter]').length,
         widths: [...new Set([...document.querySelectorAll('path[data-ch]')].map(p => p.getAttribute('stroke-width')))] }));
       if (!pv.lit || pv.glow || pv.dots) errors.push('the pair view\'s lines should be lit and plain: ' + JSON.stringify(pv));
-      if (pv.widths.join() !== '2.25') errors.push('the pair view\'s lines should all be 2.25px: ' + JSON.stringify(pv.widths));
+      if (pv.widths.join() !== LINE_PX) errors.push('the pair view\'s lines should all be ' + LINE_PX + 'px: ' + JSON.stringify(pv.widths));
     }
   }
 

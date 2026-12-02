@@ -71,6 +71,7 @@ the Portuguese "Quero ver" by Andre on 2026-11-16.
 | When: whether a title is out (replaces Released only) | All · Out now · Coming soon ("Out and coming" until Andre, 2026-11-29) | Todos · Já lançados · Em breve ("Lançados e por vir" was cut off on phones) | Released only, All titles (for this choice) |
 | The critics' score from Rotten Tomatoes | Tomatometer (the "RT" tag only beside its number) | Tomatometer (tag "RT") | RT as a word, Rotten score |
 | IMDb's audience score | IMDb rating (the "IMDb" tag beside its number) | Nota IMDb | IMDb score |
+| Taking back a card dragged on Connections, with ⌘Z / Ctrl+Z, and putting it again (Notion "Connections: Ctrl+Z (⌘Z) undoes the last canvas change", 2026-12-01); the toast's Undo for a mark uses the same verb | Undo moving a card · Redo; said aloud: {title} moved back · {title} moved again | Desfazer o movimento de um card · Refazer; em voz alta: {title} voltou ao lugar · {title} mudou de lugar de novo | Revert, Restore, Reset (for this) |
 
 ## Account and errors
 

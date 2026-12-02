@@ -529,8 +529,12 @@ function rankShared(chars, a, b, activeChars, starts) {
 // selected title's lines, Follow the thread, a guide's route and the threads
 // among its stops, lit or resting. Only the opacity tells the states apart
 // (Andre, 2026-11-28: "slightly thicker", "all the same size across the
-// board"; Notion "Connections: one line width everywhere").
-const LINE_W = 2.25;
+// board"; Notion "Connections: one line width everywhere"). With the V6
+// switch on it is thinner, 1.5 (Andre, 2026-12-01: the Multiverse's gray
+// lines read heavy at 2.25, "Both thinner", then "Let's save this same
+// thinness on the other spatial views"); V5 keeps 2.25. A hovered Multiverse
+// line is MERGED_HOVER times as wide.
+const LINE_W = window.MCU_REALITIES ? 1.5 : 2.25, MERGED_HOVER = 1.25;
 // A line's hover and click area (an invisible stroke over it), in canvas
 // units: wide enough to close the gap between two lines of one bundle (at most
 // 9 at the middle of a same-row arc, 7 elsewhere), so the pointer anywhere
@@ -1045,7 +1049,7 @@ function FloatingConnections({ visibleTitles, positions, hoveredTitle, activeCha
             // Gray at rest; lit, the pair's main character's color, and a
             // hovered line a little thicker.
             stroke={merged && !emphasized ? 'var(--thread-merged)' : charObj.color}
-            strokeWidth={merged && isHovered ? strokeW * 1.6 : strokeW}
+            strokeWidth={merged && isHovered ? strokeW * MERGED_HOVER : strokeW}
             opacity={baseOpacity}
             strokeLinecap="round"
             pointerEvents="stroke"
@@ -1622,6 +1626,15 @@ function App() {
   const [overrides, setOverrides] = useState({});
   const [draggingId, setDraggingId] = useState(null);
   const dragRef = useRef(null);
+  // Undo on the canvas (Notion "Connections: Ctrl+Z (⌘Z) undoes the last
+  // canvas change"): each drop that moved a card is a step { id, from, to },
+  // `from` being its override before the drag (null: its place in the
+  // layout). ⌘Z / Ctrl+Z takes the last step back, ⇧⌘Z / Ctrl+Shift+Z /
+  // Ctrl+Y puts it again. Drags only, the last CANVAS_UNDO_STEPS of them; a
+  // new layout (sort, filter, search) clears the overrides and the history
+  // with them, since the old places belong to the old layout.
+  const CANVAS_UNDO_STEPS = 20;
+  const canvasUndoRef = useRef({ past: [], future: [] });
 
   // Pan + zoom
   const [view, setView] = useState({ x: 0, y: 0, scale: 1 });
@@ -2259,7 +2272,7 @@ function App() {
   });
 
   // Reset overrides when sort/filter changes the layout
-  useEffect(() => { setOverrides({}); }, [sort, sortDir, phaseFilter, typeFilter, budgetFilter, releaseFilter, realityFilter, search]);
+  useEffect(() => { setOverrides({}); canvasUndoRef.current = { past: [], future: [] }; }, [sort, sortDir, phaseFilter, typeFilter, budgetFilter, releaseFilter, realityFilter, search]);
 
   const selectedTitle = selectedId ? window.TITLES.find(t => t.id === selectedId) : null;
   const drawerTitle = drawerId ? window.TITLES.find(t => t.id === drawerId) : null;
@@ -2662,7 +2675,12 @@ function App() {
     if (!d) return;
     if (d.raf) cancelAnimationFrame(d.raf);
     dragRef.current = null;
-    if (d.moved) setOverrides(prev => ({ ...prev, [d.id]: { x: d.x, y: d.y } }));
+    if (d.moved) {
+      const H = canvasUndoRef.current;
+      H.past = [...H.past, { id: d.id, from: overrides[d.id] || null, to: { x: d.x, y: d.y } }].slice(-CANVAS_UNDO_STEPS);
+      H.future = [];
+      setOverrides(prev => ({ ...prev, [d.id]: { x: d.x, y: d.y } }));
+    }
     setDragLabelId(null);
     setDraggingId(null);
   };
@@ -3300,11 +3318,12 @@ function App() {
   // One bird's-eye hold for every flight: a character searched or pinned, a
   // filter lens, a guide, the Multiverse's intro (Andre, 2026-11-30: "make
   // sure it is universal, and that it stays up for 4 seconds"; it was 1s,
-  // and 2.4s for the intro; then 3 seconds, Andre, 2026-11-30). Automated
-  // browsers keep a short hold, so the QA checks that wait for a landing
-  // don't each wait 3s more; the checks read the real value from
+  // and 2.4s for the intro; then 3 seconds, Andre, 2026-11-30; then 2.5,
+  // Andre, 2026-12-01: "Let's reduce the birdeye view to 2.5 seconds").
+  // Automated browsers keep a short hold, so the QA checks that wait for a
+  // landing don't each wait 2.5s more; the checks read the real value from
   // window.MCU_BIRDS_EYE_HOLD.
-  const BIRDS_EYE_HOLD = 3000;
+  const BIRDS_EYE_HOLD = 2500;
   window.MCU_BIRDS_EYE_HOLD = BIRDS_EYE_HOLD;
   const FLY_HOLD = navigator.webdriver ? 1000 : BIRDS_EYE_HOLD;
   const INTRO_HOLD = navigator.webdriver ? 2400 : BIRDS_EYE_HOLD;
@@ -4289,11 +4308,27 @@ function App() {
   // middle), the details' Cast and connections, the step arrows, the
   // guide's ×. (Phones open a card's details on the first tap, so the
   // ticket's "route to the details" needs no hint.)
+  // The canvas hint asks for a pick that shows connections, so it points at
+  // a title that has some (Andre, 2026-12-01: in Story order Up next is Eyes
+  // of Wakanda, which "doesn't really connect with anything"): Up next when
+  // it has connections, else the first title on screen in the current order
+  // that does.
+  const hintConnRef = useRef(connCounts);
+  hintConnRef.current = connCounts;
+  const hintOrder = useMemo(() => sortTitles(filtered, sort, sortDir).map(t => t.id), [filtered, sort, sortDir]);
+  const hintOrderRef = useRef(hintOrder);
+  hintOrderRef.current = hintOrder;
   const hintAnchor = useMemo(() => {
     const visible = (sel) => [...document.querySelectorAll(sel)].find(el => { const r = el.getBoundingClientRect(); return r.width && r.height; }) || null;
     if (hintId === 'canvas') return () => {
+      const onScreen = (el) => { const r = el.getBoundingClientRect(); return r.width && r.top > 60 && r.bottom < innerHeight - 40 && r.left > 0 && r.right < innerWidth; };
+      const linked = (el) => (hintConnRef.current[el.dataset.id] || 0) > 0;
       const up = document.querySelector('.card.up-next');
-      if (up) { const r = up.getBoundingClientRect(); if (r.top > 60 && r.bottom < innerHeight - 40 && r.left > 0 && r.right < innerWidth) return up; }
+      if (up && linked(up) && onScreen(up)) return up;
+      for (const id of hintOrderRef.current) {
+        const c = document.querySelector(`.card[data-id="${id}"]:not(.ring-hidden)`);
+        if (c && linked(c) && onScreen(c)) return c;
+      }
       let best = null, bd = Infinity;
       document.querySelectorAll('.card:not(.ring-hidden)').forEach(c => {
         const r = c.getBoundingClientRect(); if (!r.width) return;
@@ -4975,6 +5010,47 @@ function App() {
   }, []);
   const themeAnnouncer = <div className="story-sr theme-announce" aria-live="polite">{themeAnnounce}</div>;
 
+  // ⌘Z / Ctrl+Z on Connections takes the last drag back, and the card glides
+  // to where it was (its transform transition); ⇧⌘Z, Ctrl+Shift+Z and Ctrl+Y
+  // put it again. A text field keeps its own undo, a modal dialog its keys,
+  // and nothing happens while a card is held or the canvas isn't shown.
+  // Not a single-character shortcut, so it stays on when Settings turns those
+  // off (WCAG 2.1.4), as Escape and the arrows do. Screen readers hear which
+  // title moved; there is no toast (proposed separately, it needs Figma).
+  const canvasStepRef = useRef(null);
+  canvasStepRef.current = spatialShown && !isTouch ? (redo) => {
+    const H = canvasUndoRef.current;
+    const step = redo ? H.future.pop() : H.past.pop();
+    if (!step) return null;
+    (redo ? H.past : H.future).push(step);
+    const place = redo ? step.to : step.from;
+    setOverrides(prev => { const next = { ...prev }; if (place) next[step.id] = place; else delete next[step.id]; return next; });
+    followPendingRef.current = step.id;
+    return step;
+  } : null;
+  useEffect(() => {
+    let timer = null;
+    const onKey = (e) => {
+      if (!(e.metaKey || e.ctrlKey) || (e.metaKey && e.ctrlKey) || e.altKey || e.defaultPrevented) return;
+      const k = (e.key || '').toLowerCase();
+      const redo = (k === 'z' && e.shiftKey) || (k === 'y' && e.ctrlKey && !e.shiftKey);
+      if (k !== 'z' && !redo) return;
+      const apply = canvasStepRef.current;
+      if (!apply || dragRef.current) return;
+      const el = e.target;
+      if (el instanceof Element && el.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) return;
+      if (document.querySelector('[aria-modal="true"]')) return;
+      const step = apply(redo);
+      if (!step) return;
+      e.preventDefault();
+      const t = window.TITLES.find(x => x.id === step.id);
+      setThemeAnnounce(''); clearTimeout(timer);
+      if (t) timer = setTimeout(() => setThemeAnnounce(tr(redo ? 'keys.redone' : 'keys.undone', { title: I18N.titleName(t) })), 50);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => { window.removeEventListener('keydown', onKey); clearTimeout(timer); };
+  }, []);
+
   // Clicking a connection line opens the pair view and glides to it.
   const pickConnection = (c) => {
     if (selectedIdRef.current) { selectionReturnRef.current = null; setSelectedId(null); }
@@ -5442,7 +5518,7 @@ function App() {
         return (
           <>
           <window.EdgeCues cues={cues} top={cueTop} bottom={cueBottom} width={vw} onGo={goLane}/>
-          <window.TimeBar titles={order} places={at} rows={rows} counts={connCounts} canvasHot={hoveredTitle || null} canvasLane={nameLane} inView={inView} onTitleHover={setBarHot} lanes={layout.bands.filter(b => !b.folded).map(b => b.lane)} window={win} year={year} lit={highlightedChar ? highlightedIds : null} current={stepCurrent || selectedId || null}
+          <window.TimeBar titles={order} places={at} rows={rows} glide={cameraGlide} counts={connCounts} canvasHot={hoveredTitle || null} canvasLane={nameLane} inView={inView} onTitleHover={setBarHot} lanes={layout.bands.filter(b => !b.folded).map(b => b.lane)} window={win} year={year} lit={highlightedChar ? highlightedIds : null} current={stepCurrent || selectedId || null}
             onSeek={(f, grab) => center(first + f * span, !grab)} onPanRows={panRows}
             onGo={(id) => { const p = positions[id]; if (!p) return; const sc = Math.max(viewRef.current.scale, CARDS_ABOVE); glideTo({ x: vw / 2 - (p.x + CARD_W / 2) * sc, y: vh / 2 - (p.y + CARD_H / 2) * sc, scale: sc }); }}
             onLane={goLane}

@@ -52,12 +52,14 @@ export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
   const { tr } = window.useI18n();
   const ModalDialog = window.ModalDialog;
   const on = useKeysEnabled();
+  // Undo and redo on Connections (app.tsx) show the keys of this computer.
+  const mac = /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent);
   const groups: [string, [React.ReactNode, string][]][] = [
     [tr('keys.sections'), [['1', tr('nav.explore')], ['2', tr('nav.mylist')], ['3', tr('nav.guides')]]],
     [tr('keys.sort'), Object.entries(SORT_BY_KEY).map(([k, s]) => [k.toUpperCase(), (window.sortName ? window.sortName(s) : tr('sortmenu.name.' + s))])],
     [tr('keys.show'), Object.entries(STATUS_BY_KEY).map(([k, s]) => [k.toUpperCase(), tr(s === 'all' ? 'keys.all' : 'collection.' + s)])],
     [tr('keys.tools'), [['/', tr('keys.search')], ['F', tr('filters.title')], ['?', tr('keys.list')], [tr('keys.esc'), tr('keys.escText')]]],
-    [tr('keys.canvas'), [[<>←&nbsp;→</>, tr('keys.step')]]],
+    [tr('keys.canvas'), [[<>←&nbsp;→</>, tr('keys.step')], [mac ? '⌘Z' : 'Ctrl+Z', tr('keys.undo')], [mac ? '⇧⌘Z' : 'Ctrl+Y', tr('keys.redo')]]],
     [tr('keys.theme'), [['D', tr('theme.dark')], ['L', tr('theme.light')]]],
   ];
   return (
