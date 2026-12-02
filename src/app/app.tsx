@@ -1622,6 +1622,15 @@ function App() {
   const [overrides, setOverrides] = useState({});
   const [draggingId, setDraggingId] = useState(null);
   const dragRef = useRef(null);
+  // Undo on the canvas (Notion "Connections: Ctrl+Z (⌘Z) undoes the last
+  // canvas change"): each drop that moved a card is a step { id, from, to },
+  // `from` being its override before the drag (null: its place in the
+  // layout). ⌘Z / Ctrl+Z takes the last step back, ⇧⌘Z / Ctrl+Shift+Z /
+  // Ctrl+Y puts it again. Drags only, the last CANVAS_UNDO_STEPS of them; a
+  // new layout (sort, filter, search) clears the overrides and the history
+  // with them, since the old places belong to the old layout.
+  const CANVAS_UNDO_STEPS = 20;
+  const canvasUndoRef = useRef({ past: [], future: [] });
 
   // Pan + zoom
   const [view, setView] = useState({ x: 0, y: 0, scale: 1 });
@@ -2259,7 +2268,7 @@ function App() {
   });
 
   // Reset overrides when sort/filter changes the layout
-  useEffect(() => { setOverrides({}); }, [sort, sortDir, phaseFilter, typeFilter, budgetFilter, releaseFilter, realityFilter, search]);
+  useEffect(() => { setOverrides({}); canvasUndoRef.current = { past: [], future: [] }; }, [sort, sortDir, phaseFilter, typeFilter, budgetFilter, releaseFilter, realityFilter, search]);
 
   const selectedTitle = selectedId ? window.TITLES.find(t => t.id === selectedId) : null;
   const drawerTitle = drawerId ? window.TITLES.find(t => t.id === drawerId) : null;
@@ -2662,7 +2671,12 @@ function App() {
     if (!d) return;
     if (d.raf) cancelAnimationFrame(d.raf);
     dragRef.current = null;
-    if (d.moved) setOverrides(prev => ({ ...prev, [d.id]: { x: d.x, y: d.y } }));
+    if (d.moved) {
+      const H = canvasUndoRef.current;
+      H.past = [...H.past, { id: d.id, from: overrides[d.id] || null, to: { x: d.x, y: d.y } }].slice(-CANVAS_UNDO_STEPS);
+      H.future = [];
+      setOverrides(prev => ({ ...prev, [d.id]: { x: d.x, y: d.y } }));
+    }
     setDragLabelId(null);
     setDraggingId(null);
   };
@@ -4990,6 +5004,47 @@ function App() {
     return () => { window.removeEventListener('keydown', onKey); clearTimeout(timer); };
   }, []);
   const themeAnnouncer = <div className="story-sr theme-announce" aria-live="polite">{themeAnnounce}</div>;
+
+  // ⌘Z / Ctrl+Z on Connections takes the last drag back, and the card glides
+  // to where it was (its transform transition); ⇧⌘Z, Ctrl+Shift+Z and Ctrl+Y
+  // put it again. A text field keeps its own undo, a modal dialog its keys,
+  // and nothing happens while a card is held or the canvas isn't shown.
+  // Not a single-character shortcut, so it stays on when Settings turns those
+  // off (WCAG 2.1.4), as Escape and the arrows do. Screen readers hear which
+  // title moved; there is no toast (proposed separately, it needs Figma).
+  const canvasStepRef = useRef(null);
+  canvasStepRef.current = spatialShown && !isTouch ? (redo) => {
+    const H = canvasUndoRef.current;
+    const step = redo ? H.future.pop() : H.past.pop();
+    if (!step) return null;
+    (redo ? H.past : H.future).push(step);
+    const place = redo ? step.to : step.from;
+    setOverrides(prev => { const next = { ...prev }; if (place) next[step.id] = place; else delete next[step.id]; return next; });
+    followPendingRef.current = step.id;
+    return step;
+  } : null;
+  useEffect(() => {
+    let timer = null;
+    const onKey = (e) => {
+      if (!(e.metaKey || e.ctrlKey) || (e.metaKey && e.ctrlKey) || e.altKey || e.defaultPrevented) return;
+      const k = (e.key || '').toLowerCase();
+      const redo = (k === 'z' && e.shiftKey) || (k === 'y' && e.ctrlKey && !e.shiftKey);
+      if (k !== 'z' && !redo) return;
+      const apply = canvasStepRef.current;
+      if (!apply || dragRef.current) return;
+      const el = e.target;
+      if (el instanceof Element && el.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) return;
+      if (document.querySelector('[aria-modal="true"]')) return;
+      const step = apply(redo);
+      if (!step) return;
+      e.preventDefault();
+      const t = window.TITLES.find(x => x.id === step.id);
+      setThemeAnnounce(''); clearTimeout(timer);
+      if (t) timer = setTimeout(() => setThemeAnnounce(tr(redo ? 'keys.redone' : 'keys.undone', { title: I18N.titleName(t) })), 50);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => { window.removeEventListener('keydown', onKey); clearTimeout(timer); };
+  }, []);
 
   // Clicking a connection line opens the pair view and glides to it.
   const pickConnection = (c) => {
