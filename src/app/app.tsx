@@ -4289,11 +4289,27 @@ function App() {
   // middle), the details' Cast and connections, the step arrows, the
   // guide's ×. (Phones open a card's details on the first tap, so the
   // ticket's "route to the details" needs no hint.)
+  // The canvas hint asks for a pick that shows connections, so it points at
+  // a title that has some (Andre, 2026-12-01: in Story order Up next is Eyes
+  // of Wakanda, which "doesn't really connect with anything"): Up next when
+  // it has connections, else the first title on screen in the current order
+  // that does.
+  const hintConnRef = useRef(connCounts);
+  hintConnRef.current = connCounts;
+  const hintOrder = useMemo(() => sortTitles(filtered, sort, sortDir).map(t => t.id), [filtered, sort, sortDir]);
+  const hintOrderRef = useRef(hintOrder);
+  hintOrderRef.current = hintOrder;
   const hintAnchor = useMemo(() => {
     const visible = (sel) => [...document.querySelectorAll(sel)].find(el => { const r = el.getBoundingClientRect(); return r.width && r.height; }) || null;
     if (hintId === 'canvas') return () => {
+      const onScreen = (el) => { const r = el.getBoundingClientRect(); return r.width && r.top > 60 && r.bottom < innerHeight - 40 && r.left > 0 && r.right < innerWidth; };
+      const linked = (el) => (hintConnRef.current[el.dataset.id] || 0) > 0;
       const up = document.querySelector('.card.up-next');
-      if (up) { const r = up.getBoundingClientRect(); if (r.top > 60 && r.bottom < innerHeight - 40 && r.left > 0 && r.right < innerWidth) return up; }
+      if (up && linked(up) && onScreen(up)) return up;
+      for (const id of hintOrderRef.current) {
+        const c = document.querySelector(`.card[data-id="${id}"]:not(.ring-hidden)`);
+        if (c && linked(c) && onScreen(c)) return c;
+      }
       let best = null, bd = Infinity;
       document.querySelectorAll('.card:not(.ring-hidden)').forEach(c => {
         const r = c.getBoundingClientRect(); if (!r.width) return;
