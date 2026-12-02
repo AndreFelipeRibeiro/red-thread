@@ -140,7 +140,10 @@ these are the rules that bite most often:
   committed to, moved to the same commit at every push (pushing it needs
   the same approval as the push it mirrors). Its preview,
   `https://red-thread-git-version-60-afr-bfcd.vercel.app/`, builds with the
-  V6 switch on. `main` always builds with it off.
+  V6 switch on. Since the V6 release (Batch 38, 2026-12-02) `main` builds
+  with it on too: production is V6, and ignores `?realities=`. Staging
+  (`version/5.0`) and every other preview build with it off; there
+  `?realities=1` or `=0` still turns it on or off for the tab.
 - **Hotfixes to production** are made on `main` in `red-thread-live`, with
   the user's explicit approval for that change, then `main` is merged into
   `version/5.0` so V5 carries the fix.

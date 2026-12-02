@@ -70,6 +70,24 @@ changed, nothing sent" is a normal result for a batch that changes no page.
 Never for staging. Say in the recap what was sent and that it was accepted,
 or why it wasn't.
 
+After every merge to `main`, also **clean up the Ship approved column**
+(Andre, 2026-12-02: "that column is checked and cleaned up (tickets are marked
+as completed), anytime we push something to production, even for tickets that
+are not necessarily part of that given batch (or any batch for that matter)").
+Whoever runs the merge reviews every Ship approved ticket on the board, in
+every version and batch and with no batch, and closes it (the `close-ticket`
+skill, "Complete": Completed, ✅, Completed on, the next Completion order, its
+commits, and the calendar log) when either is true:
+
+- its work is now in production (its commit is in `main`);
+- it doesn't ship as a commit (Design, Marketing, Notion-only Ops) and Andre
+  approved it: it should have closed at his approval, so Completed on is that
+  approval's time, not the push's.
+
+A ticket whose work isn't in production yet (uncommitted, or only on staging)
+stays Ship approved, and the recap lists it with the reason. A ticket of the
+other version's thread is that orchestrator's to close; tell it which ones.
+
 A merge of an already-shipped batch to production repeats steps 2 and 3
 (CHANGELOG: "merged to main"), checks that 4 and 5 were done, and does them
 if they weren't. Its step 2 is the smoke test on production only, with no

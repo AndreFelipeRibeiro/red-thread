@@ -254,12 +254,19 @@ How it decides (Notion "Realities switch: V6 behind a flag in
   on V5's line (Batch 36, 37…), whichever version its tickets belong to.
   The recap and calendar title mark the V6 tickets, e.g. `Red Thread V5 –
   Batch 37 (Findability 21; V6: Reality marks)`.
-- **Regression:** the QA runner builds with `REALITIES=0`, as production
+- **Where the switch is on** (`scripts/realities-flag.js`, since the V6
+  release, Batch 38, 2026-12-02): production (`main`) and the `version/6.0`
+  preview; off on `version/5.0` (V5 staging) and every other preview; on
+  for local builds unless `REALITIES=0`. Production ignores `?realities=`
+  and the session key; the previews and local builds keep them.
+- **Regression:** the QA runner builds with `REALITIES=0`, as V5 staging
   does, so every check runs with the switch off. A check that needs it on
   says so in `qa/checks.json` (`env` `REALITIES=1`): `qa/serve-site.js`
   sets the session key for its pages (today `test-realities`,
   `test-reality`, `test-cards`, `test-pickperson`). A new V6 check is added
-  the same way.
+  the same way. Before a production push the whole regression also runs
+  once with every check at `REALITIES=1` (`REALITIES=1 bash qa/regress.sh`),
+  since production runs V6.
 - **Two orchestrators** (Andre, 2026-11-30): the V5 orchestrator session
   runs V5's tickets and sessions; the V6 orchestrator runs V6's, and V6
   sessions report to it. While there's one branch, the V5 orchestrator also
@@ -271,8 +278,10 @@ How it decides (Notion "Realities switch: V6 behind a flag in
   edits them until that session commits.
 - **The split:** once V5's last tickets have shipped, `version/6.0` becomes
   the working branch (and the folder switches to it), the switch and its V5
-  paths are deleted, and V6 batches start at Batch 1. The V6 release turns
-  the switch on in production and is tagged `v6.0`.
+  paths are deleted, and V6 batches start at Batch 1. The V6 release (Batch
+  38, 2026-12-02, tagged `v6.0`) turned the switch on in production; until
+  the split, `version/6.0` keeps mirroring `version/5.0`, so its preview
+  shows what production runs.
 
 ### Logging by track
 
@@ -418,7 +427,7 @@ changed the library has its release logged.
 | Social media and link previews | Figma [Red Thread – Social Media and OG link preview](https://www.figma.com/design/K08JKKD172ulOhUobzWFMb) (formerly "Launch carousel") | The launch carousel, captures, mockups, "OG · Link previews" |
 | Promo videos | Figma [Red Thread – Promo Videos](https://www.figma.com/design/OwiXe60JUJ6SK2GngrU89l); the `promo-video/` folder beside the repo | Storyboards and frames; captures, scripts and renders |
 | Before V4 | Figma [Red Thread – Before (V4)](https://www.figma.com/design/iDkkTvrXqP08Kxrs3XMfVf) | The pre-V5 screens with audit notes; history |
-| Code | GitHub `AndreFelipeRibeiro/red-thread`: `red-thread-wip` (`version/5.0`, staging; `version/6.0` mirrors it with the V6 switch on, "V5 and V6 side by side"), `red-thread-live` (`main`, production) | The app, its docs, the QA checks |
+| Code | GitHub `AndreFelipeRibeiro/red-thread`: `red-thread-wip` (`version/5.0`, staging; `version/6.0` mirrors it with the V6 switch on, "V5 and V6 side by side"), `red-thread-live` (`main`, production, V6 since 2026-12-02) | The app, its docs, the QA checks |
 | Rules and context | [AGENTS.md](../AGENTS.md) (the core), [STANDARDS.md](STANDARDS.md), the skills in `.claude/skills/`, this file, [HANDOFF.md](HANDOFF.md), [decisions.md](decisions.md), [glossary.md](glossary.md) | How to do each step; why things are as they are |
 | Release history | [CHANGELOG.md](../CHANGELOG.md) | Every committed change, with real times |
 | Design system history | [design-system-changelog.md](design-system-changelog.md), and the Changelog page of the Design System and of App Screens | Every Design System release and App Screens change, back to the first library (2026-11-17) |
