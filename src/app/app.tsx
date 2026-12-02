@@ -535,6 +535,14 @@ function rankShared(chars, a, b, activeChars, starts) {
 // thinness on the other spatial views"); V5 keeps 2.25. A hovered Multiverse
 // line is MERGED_HOVER times as wide.
 const LINE_W = window.MCU_REALITIES ? 1.5 : 2.25, MERGED_HOVER = 1.25;
+// One line rule for every order (Notion "Connections: one line rule for every
+// order", Andre, 2026-12-01). At rest the timelines (Release, Story, By Phase)
+// draw at most LINE_CAP of their characters' lines between two titles; the
+// rest fold into one gray line, MORE_LINE, which opens the pair view like any
+// line and is named "+N more" with the others.
+const LINE_CAP = 6, MORE_LINE = '__more';
+// A line hover on touch screens: none (see onHoverConnection).
+const NO_HOVER = () => {};
 // A line's hover and click area (an invisible stroke over it), in canvas
 // units: wide enough to close the gap between two lines of one bundle (at most
 // 9 at the middle of a same-row arc, 7 elsewhere), so the pointer anywhere
@@ -592,7 +600,7 @@ const glideEase = (() => {
 const lerpGeom = (f, g, e) => ({ x1: f.x1 + (g.x1 - f.x1) * e, y1: f.y1 + (g.y1 - f.y1) * e, cx: f.cx + (g.cx - f.cx) * e, cy: f.cy + (g.cy - f.cy) * e, x2: f.x2 + (g.x2 - f.x2) * e, y2: f.y2 + (g.y2 - f.y2) * e });
 const geomPath = (c) => `M ${c.x1} ${c.y1} Q ${c.cx} ${c.cy} ${c.x2} ${c.y2}`;
 
-function FloatingConnections({ visibleTitles, positions, hoveredTitle, activeChar, activeChars, litIds, onHoverConnection, hoveredConnection, selectedId, focusId, pair, onPickConnection, shownIds, route, drawChar, spokes = null, dragId = null, glide = true, followBox = null, onRingAll = null, restBox = null, drawAll = null, merged = null }) {
+function FloatingConnections({ visibleTitles, positions, hoveredTitle, activeChar, activeChars, litIds, onHoverConnection, hoveredConnection, selectedId, focusId, pair, onPickConnection, shownIds, route, drawChar, spokes = null, dragId = null, glide = true, onRingAll = null, restBox = null, drawAll = null, merged = null, lineOrder = null, capBundles = false, hubBox = null, noNames = false, zoomedOut = null }) {
   // `merged` (The Multiverse, Realities Round 8, Andre, 2026-11-30): one gray
   // line per pair of titles, only between cards on screen (merged is that
   // part of the canvas), named by the cards' faces rather than on the line; a
@@ -744,9 +752,11 @@ function FloatingConnections({ visibleTitles, positions, hoveredTitle, activeCha
     const apps = Object.values(byTitle);
     if (apps.length < 2) return;
     // The Multiverse links each person's titles in the order the canvas lays
-    // them out (story time), so a line joins neighbors, not release dates.
+    // them out (story time), so a line joins neighbors, not release dates;
+    // Title, IMDb and Rotten Tomatoes do too, in their grid's reading order
+    // (lineOrder), not by x.
     const ordered = merged
-      ? apps.sort((a, b) => ((positions[a.id] || {}).x || 0) - ((positions[b.id] || {}).x || 0) || a.id.localeCompare(b.id))
+      ? apps.sort((a, b) => (lineOrder ? (lineOrder.get(a.id) ?? 0) - (lineOrder.get(b.id) ?? 0) : ((positions[a.id] || {}).x || 0) - ((positions[b.id] || {}).x || 0)) || a.id.localeCompare(b.id))
       : apps.sort((a,b) => a.release.localeCompare(b.release) || a.id.localeCompare(b.id));
     for (let i = 0; i < ordered.length - 1; i++) {
       const a = ordered[i], b = ordered[i+1];
@@ -785,17 +795,24 @@ function FloatingConnections({ visibleTitles, positions, hoveredTitle, activeCha
   // came out as Rhodey's line), so its color and tooltip say who links them
   // most. The pair view draws a strand for each of them too.
   if (merged) connections.forEach(c => { const all = sharedAll(c.a, c.b); if (all) c.characters = all; });
-  // A card hovered in the Multiverse draws a line to every title it connects
-  // to on screen, not only each person's next and previous title (Andre,
-  // 2026-11-30: "all that are available on the screen"); at rest the lines
-  // stay one per neighboring pair.
-  if (merged && hoveredTitle && byId.has(hoveredTitle)) {
-    const have = new Set();
-    connections.forEach(c => { if (c.a === hoveredTitle) have.add(c.b); else if (c.b === hoveredTitle) have.add(c.a); });
+  // A hovered card, in every order, draws one line to each title it connects
+  // to whose card's center is on screen (hubBox), in the pair's main
+  // character's color, in place of its threads: the Multiverse's hover since
+  // Andre, 2026-11-30 ("all that are available on the screen"), made the rule
+  // everywhere (Notion "Connections: one line rule for every order", option
+  // A, 2026-12-01). Its count and the pair view still name everyone else.
+  const onHub = (id) => {
+    const p = positions[id];
+    if (!p || !hubBox) return false;
+    const cx = p.x + CARD_W / 2, cy = p.y + CARD_H / 2;
+    return cx > hubBox.x0 && cx < hubBox.x1 && cy > hubBox.y0 && cy < hubBox.y1;
+  };
+  if (hubBox && hoveredTitle && byId.has(hoveredTitle)) {
+    connections = connections.filter(c => c.a !== hoveredTitle && c.b !== hoveredTitle);
     visibleTitles.forEach(t => {
-      if (t.id === hoveredTitle || have.has(t.id)) return;
+      if (t.id === hoveredTitle || !onHub(t.id)) return;
       const all = sharedAll(hoveredTitle, t.id);
-      if (all) connections.push({ a: hoveredTitle, b: t.id, characters: all });
+      if (all) connections.push({ a: hoveredTitle, b: t.id, characters: all, hub: true });
     });
   }
   if (pair && !spokes) {
@@ -943,17 +960,13 @@ function FloatingConnections({ visibleTitles, positions, hoveredTitle, activeCha
     if (merged && (!inMerged(p1) || !inMerged(p2))) return null;
     const isHovered = hoveredConnection && hoveredConnection.a === conn.a && hoveredConnection.b === conn.b;
     const isPair = pair && pair.a === conn.a && pair.b === conn.b;
-    // A hovered title lights only the lines that can be followed: those whose
-    // other card is on screen or just past its edge (followBox). A line to a
-    // title far off screen ran out of view and named nothing there; Endgame
-    // lit 75, most of them leading off the edge (Notion "Connections: hover
-    // lights only the lines you can follow on screen", Andre, 2026-11-29).
-    // Selection, Follow the thread, the pair view and guides keep every line.
-    const far = followBox && focusId && (focusId === conn.a || focusId === conn.b) && (() => {
-      const o = positions[focusId === conn.a ? conn.b : conn.a];
-      return o.x + CARD_W < followBox.x0 || o.x > followBox.x1 || o.y + CARD_H < followBox.y0 || o.y > followBox.y1;
-    })();
-    const involvesFocus = focusId && (focusId === conn.a || focusId === conn.b) && !far;
+    // A hovered title's lines run only to titles on screen (hubBox above): a
+    // line to a title far off screen ran out of view and named nothing there;
+    // Endgame lit 75, most of them leading off the edge (Notion "Connections:
+    // hover lights only the lines you can follow on screen", Andre,
+    // 2026-11-29; the 40px followBox it used is gone). Selection, Follow the
+    // thread, the pair view, a pin and guides keep every line.
+    const involvesFocus = focusId && (focusId === conn.a || focusId === conn.b);
     const anyFocus = focusId || hoveredConnection || activeChar || pair;
     // The ring's spokes: one line per title, in its first shared character's
     // color (a bundle of one line per character tangled at The Avengers' 30);
@@ -967,15 +980,22 @@ function FloatingConnections({ visibleTitles, positions, hoveredTitle, activeCha
     // characters connecting these 2 titles").
     const spokeHovered = spokes && focusId && focusId !== spokes.focus && (conn.a === focusId || conn.b === focusId);
     const ranked = spokes ? rankShared(conn.characters, conn.a, conn.b, null, null) : null;
-    const chars = merged ? rankShared(conn.characters, conn.a, conn.b, null, null).slice(0, 1)
-      : !spokes ? conn.characters
+    // One line for a Multiverse pair and for a hovered card's line to each
+    // title; in the timelines at most LINE_CAP per pair, then MORE_LINE.
+    // A hovered card's line takes its own lead's color first (Hulk → The
+    // Avengers is Bruce Banner's, not Tony Stark's).
+    const chars = merged || conn.hub ? rankShared(conn.characters, conn.a, conn.b, conn.hub ? LEADS[conn.a] : null, null).slice(0, 1)
+      : !spokes ? (capBundles && !isPair && conn.characters.length > LINE_CAP
+        ? [...rankShared(conn.characters, conn.a, conn.b, activeChars, null).slice(0, LINE_CAP), MORE_LINE]
+        : conn.characters)
       : activeChar ? conn.characters.filter(ch => activeChars && activeChars.some(a => primeOf(a) === primeOf(ch)))
       : spokeHovered ? ranked
       : ranked.slice(0, 1);
     const N = chars.length;
 
     return chars.map((ch, i) => {
-      const charObj = window.CHARACTERS[ch];
+      const more = ch === MORE_LINE;
+      const charObj = more ? { color: 'var(--thread-merged)' } : window.CHARACTERS[ch];
       if (!charObj) return null;
       const offsetIdx = i - (N - 1) / 2;
       const offset = offsetIdx * 14;
@@ -986,7 +1006,7 @@ function FloatingConnections({ visibleTitles, positions, hoveredTitle, activeCha
       // lights Peggy's lines too), and only where both ends are lit cards: a
       // performer pin lights their own titles, so a line on to a title they are
       // not in stays dim. Every lit line ends in two lit cards.
-      const isChar = !!activeChars && activeChars.some(a => primeOf(a) === primeOf(ch))
+      const isChar = !more && !!activeChars && activeChars.some(a => primeOf(a) === primeOf(ch))
         && (!litIds || (litIds.has(conn.a) && litIds.has(conn.b)));
       const emphasized = pair ? isPair : activeChar ? isChar : (isHovered || involvesFocus);
       const dimmed = anyFocus && !emphasized;
@@ -996,7 +1016,12 @@ function FloatingConnections({ visibleTitles, positions, hoveredTitle, activeCha
       // everywhere", which follows "Follow the thread: every line one even
       // width"). The ring's spokes no longer thicken with the characters they
       // share.
-      const strokeW = LINE_W;
+      // Zoomed out (the overview, the Multiverse's bird's-eye), a hovered
+      // title's lines keep a steady 1px on screen (zoomedOut is that width in
+      // canvas units): at 15% the canvas's own width drew a third of a pixel
+      // (Andre, 2026-12-02: "the lines on that zoom level feel very thin";
+      // then, at 1.5px, "feels a bit heavy, let's bring that down a bit").
+      const strokeW = zoomedOut || LINE_W;
       // Zoom levels: back from the clusters, once the cards land, every line
       // draws itself in, left to right across the screen (drawAll is the
       // part of the canvas on screen), as a pinned thread does.
@@ -1018,13 +1043,19 @@ function FloatingConnections({ visibleTitles, positions, hoveredTitle, activeCha
       // either end).
       const onBox = (p) => p.x + CARD_W > restBox.x0 && p.x < restBox.x1 && p.y + CARD_H > restBox.y0 && p.y < restBox.y1;
       const restNamed = !!restBox && !anyFocus && onBox(p1) && onBox(p2);
-      if (!merged && ((emphasized && (isPair || (labelFocus && involvesFocus))) || restNamed) && !(dragId && (conn.a === dragId || conn.b === dragId))) {
+      // Names: never on the Multiverse's lines (its cards carry the faces),
+      // but a hovered card's lines in Title, IMDb and Rotten Tomatoes
+      // (lineOrder) are named as the timelines' are: their cards show only a
+      // year (Andre, 2026-12-02: "Yes").
+      if ((!merged || (conn.hub && lineOrder)) && !noNames && ((emphasized && (isPair || (labelFocus && involvesFocus))) || restNamed) && !(dragId && (conn.a === dragId || conn.b === dragId))) {
         const k = conn.a + '__' + conn.b;
         let bd = bundles.get(k);
-        if (!bd) { bd = { a: conn.a, b: conn.b, p1, p2, isPair, chars: [], colors: {}, off0: offset, lane0: i, rest: restNamed }; bundles.set(k, bd); }
+        if (!bd) { bd = { a: conn.a, b: conn.b, p1, p2, isPair, chars: [], colors: {}, off0: offset, lane0: i, rest: restNamed, hub: !!conn.hub }; bundles.set(k, bd); }
         // A pinned or hovered character's spoke is one line standing for all
         // its characters: its label names them all.
-        (spokes && activeChar ? conn.characters : [ch]).forEach(c => {
+        // So is a hovered card's one line to a title, and the gray "+N more"
+        // line names the characters it stands for.
+        (spokes && activeChar || conn.hub || more ? conn.characters : [ch]).forEach(c => {
           if (!bd.chars.includes(c) && window.CHARACTERS[c]) { bd.chars.push(c); bd.colors[c] = window.CHARACTERS[c].color; }
         });
       }
@@ -1042,17 +1073,17 @@ function FloatingConnections({ visibleTitles, positions, hoveredTitle, activeCha
             onClick={(e) => { e.stopPropagation(); if (onPickConnection) onPickConnection({ a: conn.a, b: conn.b }); }}
             // A resting line takes the theme's --thread-rest (quieter on the
             // light paper than on black); lit and dimmed lines keep theirs.
-            style={{transition:'opacity 220ms, stroke 220ms, stroke-width 220ms', cursor: 'pointer', ...(dimmed || emphasized ? {} : { opacity: merged ? 'var(--thread-merged-rest)' : 'var(--thread-rest)' }), ...(draw ? draw.style : {})}}
+            style={{transition:'opacity 220ms, stroke 220ms, stroke-width 220ms', cursor: 'pointer', ...(dimmed || emphasized ? {} : { opacity: merged || more ? 'var(--thread-merged-rest)' : 'var(--thread-rest)' }), ...(draw ? draw.style : {})}}
             className={draw ? draw.className : undefined}
             pathLength={draw ? draw.pathLength : undefined}
             fill="none"
             // Gray at rest; lit, the pair's main character's color, and a
             // hovered line a little thicker.
-            stroke={merged && !emphasized ? 'var(--thread-merged)' : charObj.color}
+            stroke={(merged && !emphasized) || more ? 'var(--thread-merged)' : charObj.color}
             strokeWidth={merged && isHovered ? strokeW * MERGED_HOVER : strokeW}
             opacity={baseOpacity}
             strokeLinecap="round"
-            pointerEvents="stroke"
+            pointerEvents={zoomedOut ? 'none' : 'stroke'}
             onMouseEnter={(e)=>hoverNearest(e, conn)}
             onMouseLeave={leaveLine}
           />
@@ -1069,7 +1100,10 @@ function FloatingConnections({ visibleTitles, positions, hoveredTitle, activeCha
       // next bundle. It carries
       // the line's data-a/-b/-lane/-off, so a dragged card redraws it, and no
       // data-ch, so it never counts as a line.
-      if (!dimmed || hoverOnly) hitEls.push({ em: emphasized && !hoverOnly, el: (
+      // Zoomed out, the lines exist only while a title is hovered: leaving it
+      // for a line removed the line from under a tooltip that stayed (Andre,
+      // 2026-12-02), so there they take no hover.
+      if (!zoomedOut && (!dimmed || hoverOnly)) hitEls.push({ em: emphasized && !hoverOnly, el: (
         <path key={'hit_'+ch+i+conn.a+conn.b} d={curve(p1,p2,offset,i,isPair)} data-hit="1"
           data-a={conn.a} data-b={conn.b} data-lane={i} data-off={offset} data-straight={isPair ? '1' : undefined}
           fill="none" stroke="transparent" strokeWidth={HIT_W} strokeLinecap="round" pointerEvents="stroke" style={{ cursor: 'pointer' }}
@@ -1127,7 +1161,7 @@ function FloatingConnections({ visibleTitles, positions, hoveredTitle, activeCha
   [...bundles.values()]
     .sort((x, y) => y.chars.length - x.chars.length || Math.abs(x.p1.x - x.p2.x) - Math.abs(y.p1.x - y.p2.x))
     .forEach(bd => {
-      const chs = rankShared(bd.chars, bd.a, bd.b, activeChars, starts);
+      const chs = rankShared(bd.chars, bd.a, bd.b, activeChars || (bd.hub ? LEADS[bd.a] : null), starts);
       const n = chs.length;
       const sameRow = Math.abs(bd.p1.y - bd.p2.y) < CARD_H * 0.5;
       const adjacent = bd.isPair || !!spokes || (sameRow && Math.abs(bd.p1.x - bd.p2.x) < CARD_W * 1.5);
@@ -1193,7 +1227,7 @@ function FloatingConnections({ visibleTitles, positions, hoveredTitle, activeCha
       {lineEls}
       {hitEls.filter(h => !h.em).map(h => h.el)}
       {hitEls.filter(h => h.em).map(h => h.el)}
-      <style>{`.connection-layer path { pointer-events: stroke; }`}</style>
+      {!zoomedOut && <style>{`.connection-layer path { pointer-events: stroke; }`}</style>}
     </svg>
     {/* Labels above the cards (z-index: shell.tsx), so none hides behind one. */}
     <svg ref={labelsRef} className={S.LABELS} style={{position:'absolute', top:0, left:0, width:'100%', height:'100%', pointerEvents:'none', overflow:'visible'}}>
@@ -2100,6 +2134,13 @@ function App() {
   // the other views' rules (Andre, 2026-11-30: "the ring view showing a
   // timeline-like interface and allowing for lateral scrolling").
   const lanesShown = timeBarOn && !pair && !threadLine && !ringIds && !(selectedId && !highlightedChar);
+  // The line rule (Notion "Connections: one line rule for every order",
+  // 2026-12-01): the orders laid out in time draw their characters' threads,
+  // capped; the others (Title, IMDb, Rotten Tomatoes) draw one quiet gray line
+  // between neighboring titles, as the Multiverse does, in their reading order.
+  const timeSort = sort === 'release' || sort === 'chrono' || sort === 'phase';
+  const quietLines = !timeSort && !threadLine;
+  const lineOrder = useMemo(() => new Map(sortTitles(filtered, sort, sortDir).map((t, i) => [t.id, i])), [filtered, sort, sortDir]);
 
   // Phones (E 5/5): while a title's details are open over the canvas, the
   // canvas dims everything not connected to it and outlines it; nothing
@@ -3181,6 +3222,27 @@ function App() {
   }, [ZOOM_MIN]);
   const blend = clusterable && overview ? blendAt(view.scale) : 0;
   const clustered = blend > 0.999;
+  // Leaving the overview (a Mini card clicked, a zoom in) drops its hover: the
+  // Mini card goes away under the pointer with no leave, and its lines and
+  // fading stayed on the cards (Andre, 2026-12-02: a click on Captain America
+  // landed on the phase rows still half-lit).
+  const wasClustered = useRef(clustered);
+  useEffect(() => {
+    if (wasClustered.current && !clustered) { clearTimeout(hoverTimer.current); setHoveredTitle(null); setHoveredConnection(null); }
+    wasClustered.current = clustered;
+  }, [clustered]);
+  // The overview, a title hovered: its lines run between the Mini cards, so
+  // FloatingConnections gets each card placed (in canvas units) where its
+  // Mini card sits on screen, centered (Notion "Connections: one line rule
+  // for every order": lines on hover in the overview, none at rest).
+  const overviewLinePos = useMemo(() => {
+    if (!clustered || !overview || !hoveredTitle) return null;
+    const out = {};
+    Object.entries(overview.minis).forEach(([id, m]) => {
+      out[id] = { x: (m.x + m.w / 2 - view.x) / view.scale - CARD_W / 2, y: (m.y + m.h / 2 - view.y) / view.scale - CARD_H / 2 };
+    });
+    return out;
+  }, [clustered, overview, hoveredTitle, view]);
   const scrubbing = blend > 0 && !clustered;
   const zlRef = useRef(null);
   zlRef.current = { on: clusterable && !!overview, overview, positions };
@@ -3692,6 +3754,7 @@ function App() {
       if (selectedIdRef.current && e && e.cancelable) e.preventDefault();
       setSelectedId(null);
       setPair(null);
+      setHoveredConnection(null);
     }
   };
 
@@ -3971,12 +4034,19 @@ function App() {
     hidden: hiddenRealities,
     onToggle: (id) => setHiddenRealities(h => h.includes(id) ? h.filter(x => x !== id) : [...h, id]),
   }), [hiddenRealities]);
+  // Realities hidden from the count pill's menu fold away in the lanes, and
+  // fade where they are in the other orders; the count leaves them out in both
+  // (Andre, 2026-12-02: "Yes, count them"), so one reality shown reads "2 of
+  // 64", not "64 titles".
+  const fadedByReality = window.MCU_REALITIES && !isTouch && desktopView === 'spatial' && !lanesOn && hiddenRealities.length
+    ? visible.filter(t => hiddenRealities.includes(t.reality || '616')).length : 0;
   const contextSummary = (variant, inList, showing) => (
     <ContextSummary variant={variant} inList={inList}
-      showing={showing == null ? visible.length : showing} total={window.TITLES.length}
+      showing={showing == null ? visible.length - (inList ? 0 : fadedByReality) : showing} total={window.TITLES.length}
       filters={{ search, setSearch, collectionFilter, setCollectionFilter, typeFilter, setTypeFilter,
         phaseFilter, setPhaseFilter, budgetFilter, setBudgetFilter, releaseFilter, setReleaseFilter, realityFilter, setRealityFilter }}
-      realities={window.MCU_REALITIES && !isTouch && desktopView === 'spatial' && !inList ? canvasRealities : null}/>
+      realities={window.MCU_REALITIES && !isTouch && desktopView === 'spatial' && !inList ? canvasRealities : null}
+      onOpen={() => setSheet('filters')} zoomShown={!isTouch || zoomPeek || zoomEdit != null}/>
   );
   const mobileShowing = viewMode === 'spatial' ? filtered.length : visible.length;
 
@@ -5308,8 +5378,11 @@ function App() {
               glideTo({ x: vw / 2 - (p.x + CARD_W / 2) * sc, y: 52 + (vh - 202) / 2 - (p.y + CARD_H / 2) * sc, scale: sc });
             }}/>
         )}
-        {!selectedId && layout.bands.length > 0 && layout.bands[0].lane && filtered.map(t => positions[t.id] && (
-          <window.VisitMark key={'vm-' + t.id} title={t} x={positions[t.id].x} y={positions[t.id].y + CARD_H + 12}/>
+        {/* Visit marks: under the Multiverse's cards on desktop, and under the
+            era rows' cards in Story order on phones (Notion "The Multiverse on
+            phones: visit marks and the reality in the count pill", direction A). */}
+        {!selectedId && layout.bands.length > 0 && (layout.bands[0].lane || (isTouch && window.MCU_REALITIES && sort === 'chrono')) && filtered.map(t => positions[t.id] && (
+          <window.VisitMark key={'vm-' + t.id} title={t} x={positions[t.id].x} y={positions[t.id].y + CARD_H + 12} short={isTouch} maxW={isTouch ? CARD_W : undefined}/>
         ))}
         {!selectedId && layout.bands.filter(b => !b.lane).map(b => {
           const label = b.phase ? tr('phase.label', { n: b.phase })
@@ -5330,15 +5403,25 @@ function App() {
           // Clustered, the canvas draws no lines at all.
           // The lanes' bird's-eye draws tracks and bridges only, until a title,
           // a character or a line is in focus (Realities, Round 6).
-          visibleTitles={clustered || (lanesOn && view.scale < CARDS_ABOVE && !highlightedChar && !hoveredTitle && !selectedId) ? NO_TITLES : lineTitles}
-          positions={positions}
-          glide={!linesSettling}
+          // So does a zoomed-out view of the orders without time (Notion
+          // "Connections: one line rule for every order": the zoomed-out views
+          // draw no lines at rest, and a hovered title still draws its own).
+          visibleTitles={(clustered && !hoveredTitle) || ((lanesOn || !timeSort) && view.scale < CARDS_ABOVE && !highlightedChar && !hoveredTitle && !selectedId) ? NO_TITLES : lineTitles}
+          positions={overviewLinePos || positions}
+          // In the overview the Mini cards are too small to carry names.
+          noNames={!!overviewLinePos}
+          zoomedOut={overviewLinePos || ((lanesOn || !timeSort) && view.scale < CARDS_ABOVE) ? 1 / view.scale : null}
+          glide={!linesSettling && !overviewLinePos}
           hoveredTitle={hoveredTitle}
           activeChar={activeChar}
           activeChars={activeChars}
           drawChar={linesSettling ? null : highlightedChar}
           litIds={activeChar ? highlightedIds : null}
-          onHoverConnection={hoverLine}
+          // Phones have no hover: a tap on a line opens the pair view, and the
+          // mouse events it emulates would leave the line "hovered" (every card
+          // dimmed but its two) after the pair view closed, as cards' hovers are
+          // ignored on touch too.
+          onHoverConnection={isTouch ? NO_HOVER : hoverLine}
           dragId={dragLabelId}
           hoveredConnection={hoveredConnection}
           selectedId={selectedId}
@@ -5362,15 +5445,25 @@ function App() {
             const vp = viewportRef.current;
             return { x0: -view.x / view.scale, y0: -view.y / view.scale, x1: (vp.clientWidth - view.x) / view.scale, y1: (vp.clientHeight - view.y) / view.scale };
           })() : null}
-          merged={timeBarOn && !highlightedChar && !pair && !guide && !ringIds && viewportRef.current ? (() => {
+          merged={(timeBarOn || quietLines) && !highlightedChar && !pair && !guide && !ringIds && viewportRef.current ? (() => {
             // The part of the canvas on screen.
             const vp = viewportRef.current, m = 0;
             return { x0: (-m - view.x) / view.scale, y0: (-m - view.y) / view.scale, x1: (vp.clientWidth + m - view.x) / view.scale, y1: (vp.clientHeight + m - view.y) / view.scale };
           })() : null}
-          followBox={hoveredTitle && !selectedId && !pair && !guide && !activeChar && viewportRef.current ? (() => {
-            const vp = viewportRef.current, m = 40;
-            return { x0: (-m - view.x) / view.scale, y0: (-m - view.y) / view.scale, x1: (vp.clientWidth + m - view.x) / view.scale, y1: (vp.clientHeight + m - view.y) / view.scale };
+          // A hovered title draws one line to each connected title whose card's
+          // center is on screen (Notion "Connections: one line rule for every
+          // order", option A). Selection, Follow the thread, the pair view, a
+          // pin and a guide keep their reach.
+          hubBox={hoveredTitle && !selectedId && !pair && !guide && !activeChar && !threadLine && !ringIds && viewportRef.current ? (() => {
+            const vp = viewportRef.current;
+            return { x0: -view.x / view.scale, y0: -view.y / view.scale, x1: (vp.clientWidth - view.x) / view.scale, y1: (vp.clientHeight - view.y) / view.scale };
           })() : null}
+          // At rest the timelines (Release, Story, By Phase) cap each pair at
+          // LINE_CAP lines plus one gray "+N more"; the orders without time
+          // (Title, IMDb, Rotten Tomatoes) draw one gray line between
+          // neighboring titles, in their grid's reading order.
+          capBundles={timeSort && !timeBarOn}
+          lineOrder={quietLines ? lineOrder : null}
         />
         {filtered.map(t => {
           const charHL = highlightedIds ? highlightedIds.has(t.id) : false;
@@ -5436,7 +5529,12 @@ function App() {
           {clusterRows.map((row, i) => overview.lines[i] && (
             <window.PhaseLine key={row.key} x={overview.lines[i].x} y={overview.lines[i].y} size={overview} label={row.label} phase={row.phase}
               titles={row.titles} caption={row.caption} reveal={clustered ? 1 : Math.max(0, (blend - 0.6) / 0.4)} cards={clustered}
-              onOpen={(id) => openCluster(row, id)}/>
+              // A Mini card clicked opens its title's ring and details, as a
+              // card's click does at the reading zoom (Andre, 2026-12-02: "Yes"
+              // to a tap on Captain America going to its ring, not its row);
+              // the phase's heading still travels to the row.
+              onOpen={(id) => (id ? onCardTap(id) : openCluster(row))}
+              onHoverTitle={isTouch ? undefined : hoverCard} lit={clustered && hoveredTitle ? hoverRelatedIds : null}/>
           ))}
         </div>
       )}

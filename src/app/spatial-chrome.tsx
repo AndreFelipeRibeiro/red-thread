@@ -40,30 +40,37 @@ export function ZoomControl({ scale, min, max, touch, rest, edit, onEdit, onComm
   edit: string | null; onEdit: (v: string | null) => void; onCommit: () => void; onCancel: () => void;
   onStep: (factor: number) => void;
 }) {
+  // Phones (Notion "The Multiverse on phones: visit marks and the reality in
+  // the count pill", Andre, 2026-12-02: "Share the top, and maybe make the
+  // zoom a bit smaller"): as tall as the count pill, − and + w-8 and the
+  // level min-w-11; each target is padded to at least 44 × 44 by an invisible
+  // area past its edge (− leftward, + rightward, all of them up and down).
   const btn = cn('zoom-btn h-auto rounded-none border-0 p-0 leading-none text-muted-foreground shadow-none hover:bg-muted hover:text-foreground focus-visible:ring-inset disabled:opacity-30 active:not-disabled:scale-92 motion-reduce:active:scale-100 [:root.reduce-motion_&]:active:scale-100',
-    touch ? 'size-[max(40px,2.5rem)] text-title' : 'w-6 text-heading');
+    touch ? 'relative w-8 text-heading after:absolute after:-inset-y-2' : 'w-6 text-heading');
   const val = cn('zoom-val min-w-12 border-x border-border px-1 py-[5px] text-center text-label text-muted-foreground tabular-nums outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset',
-    touch && 'h-[max(40px,2.5rem)] min-w-[54px]');
+    touch && 'relative min-w-11 py-0 after:absolute after:inset-x-0 after:-inset-y-2');
   const start = String(Math.round(scale * 100));
   return (
-    <div className={cn('zoom-ctl absolute flex items-stretch gap-px overflow-hidden rounded-md border border-input bg-(--control-surface) shadow-xs',
+    <div className={cn('zoom-ctl absolute flex items-stretch gap-px rounded-md border border-input bg-(--control-surface) shadow-xs',
+      // On phones the targets reach past the box, so it doesn't clip them.
+      !touch && 'overflow-hidden',
       touch
-        ? 'touch top-3 right-3 z-22 rounded-lg transition-opacity duration-250 motion-reduce:transition-none'
+        ? 'touch top-3 right-3 z-22 box-border h-[max(26px,1.625rem)] transition-opacity duration-250 motion-reduce:transition-none'
         // Story order: plain − level + at the minimap's right end, no box
         // (Realities, Round 6, Z-E).
         : plain ? 'plain z-31 right-6 bottom-[45px] border-0 bg-transparent shadow-none [&_.zoom-val]:border-x-0 [&_.zoom-val]:font-semibold [&_.zoom-val]:text-foreground [&_.zoom-btn]:w-7 [&_.zoom-btn]:rounded-md'
         : 'bottom-4 left-4',
       touch && rest && 'rest pointer-events-none opacity-0 focus-within:pointer-events-auto focus-within:opacity-100')}>
-      <Button variant="ghost" className={btn} onClick={() => onStep(1 / 1.15)} disabled={scale <= min + 1e-4} aria-label={tr('canvas.zoomOut')}>&minus;</Button>
+      <Button variant="ghost" className={cn(btn, touch && 'rounded-l-md after:-left-3 after:right-0')} onClick={() => onStep(1 / 1.15)} disabled={scale <= min + 1e-4} aria-label={tr('canvas.zoomOut')}>&minus;</Button>
       {edit != null
-        ? <input className={cn(val, 'edit w-12 bg-foreground/6 text-foreground', touch && 'w-[54px] text-title')} autoFocus value={edit} inputMode="decimal"
+        ? <input className={cn(val, 'edit w-12 bg-foreground/6 text-foreground', touch && 'w-11')} autoFocus value={edit} inputMode="decimal"
             onChange={(e) => onEdit(e.target.value)} onBlur={onCommit}
             onKeyDown={(e) => { if (e.key === 'Enter') onCommit(); if (e.key === 'Escape') onCancel(); }}/>
         : <button type="button" className={cn(val, 'cursor-pointer hover:text-foreground')}
             onClick={touch ? () => onEdit(start) : undefined}
             onDoubleClick={touch ? undefined : () => onEdit(start)}
             title={tr(touch ? 'canvas.zoomTypeTouch' : 'canvas.zoomTypeDesktop')}>{start}%</button>}
-      <Button variant="ghost" className={btn} onClick={() => onStep(1.15)} disabled={scale >= max - 1e-4} aria-label={tr('canvas.zoomIn')}>+</Button>
+      <Button variant="ghost" className={cn(btn, touch && 'rounded-r-md after:left-0 after:-right-3')} onClick={() => onStep(1.15)} disabled={scale >= max - 1e-4} aria-label={tr('canvas.zoomIn')}>+</Button>
     </div>
   );
 }
@@ -688,18 +695,21 @@ export function TimeBar({ titles, places = null, rows = null, counts = null, gli
 
 /** A title from another reality, or one that visits an Earth with no lane of
  *  its own, gets a small mark under its card in the lanes ("visits
- *  Earth-838", "visitors from 2 other Earths"). */
-export function VisitMark({ x, y, title }: { x: number; y: number; title: import('../types/catalog').Title }) {
+ *  Earth-838", "visitors from 2 other Earths"). Phones draw it under the era
+ *  rows' cards too (direction A), where the cards sit closer: `short` says
+ *  "visitors from 2 Earths", as the phone board does, and `maxW` (the card's
+ *  width) keeps a long one from running into its neighbor's. */
+export function VisitMark({ x, y, title, short = false, maxW }: { x: number; y: number; title: import('../types/catalog').Title; short?: boolean; maxW?: number }) {
   const lanes = ['616', 'tva', 'whatif', '828', '10005', '86445'];
   const off = (title.crossings || []).filter((c) => !lanes.includes(c.reality) && c.reality !== 'xmen');
   if (!off.length) return null;
   const meets = off.filter((c) => c.kind === 'meets');
-  const text = meets.length ? tr('lanes.mark.meets', { n: meets.length })
+  const text = meets.length ? tr(short ? 'lanes.mark.meetsShort' : 'lanes.mark.meets', { n: meets.length })
     : tr('lanes.mark.visits', { reality: off.map((c) => tr('reality.' + c.reality)).join(tr('lanes.and')) });
   return (
     <span className="visit-mark pointer-events-none absolute z-2 inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-2 py-0.5 text-caption whitespace-nowrap text-foreground/80 shadow-xs [.canvas.lines-settling_&]:opacity-0"
-      style={{ left: x, top: y }}>
-      <span className="size-1.5 rounded-full" style={{ background: realityColor(off[0].reality) }}/>{text}
+      style={{ left: x, top: y, maxWidth: maxW }}>
+      <span className="size-1.5 flex-none rounded-full" style={{ background: realityColor(off[0].reality) }}/><span className="min-w-0 truncate">{text}</span>
     </span>
   );
 }
@@ -748,10 +758,15 @@ export function overviewLayout(counts: number[], W: number, H: number, fontScale
  *  drawn where the Mini cards go: `reveal` (0 to 1) fades the heading in,
  *  and `cards` shows the Mini cards (and takes clicks) once the overview is
  *  all the way in. */
-export function PhaseLine({ x, y, size, label, phase, titles, caption, reveal, cards, onOpen }: {
+export function PhaseLine({ x, y, size, label, phase, titles, caption, reveal, cards, onOpen, onHoverTitle, lit = null }: {
   x: number; y: number; size: { w: number; h: number; gap: number; radius: number; head: number };
   label: string; phase?: number | null; titles: import('../types/catalog').Title[];
   caption: string; reveal: number; cards: boolean; onOpen: (id?: string) => void;
+  /** A Mini card hovered (or left: null): its title's lines draw (Notion
+   *  "Connections: one line rule for every order", 2026-12-01). */
+  onHoverTitle?: (id: string | null) => void;
+  /** While a title is hovered: it and the titles it connects to; the rest fade. */
+  lit?: Set<string> | null;
 }) {
   const down = React.useRef<{ x: number; y: number } | null>(null);
   const { w, h, gap, radius, head } = size;
@@ -778,9 +793,11 @@ export function PhaseLine({ x, y, size, label, phase, titles, caption, reveal, c
       {titles.map((t, k) => (
         <span key={t.id} data-id={t.id}
           className={cn('mini-card absolute block overflow-hidden border border-border bg-card shadow-card [&>*]:size-full [&_img]:size-full [&_img]:object-cover [&_svg]:size-full [&_.poster-mono-year]:hidden',
-            'transition-[translate] duration-200 hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0 [:root.reduce-motion_&]:hover:translate-y-0',
-            !cards && 'invisible')}
-          style={{ left: k * (w + gap), top: head, width: w, height: h, borderRadius: radius }}>
+            'transition-[translate,opacity] duration-200 hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0 [:root.reduce-motion_&]:hover:translate-y-0',
+            !cards && 'invisible', lit && !lit.has(t.id) && 'opacity-35')}
+          style={{ left: k * (w + gap), top: head, width: w, height: h, borderRadius: radius }}
+          onMouseEnter={onHoverTitle && cards ? () => onHoverTitle(t.id) : undefined}
+          onMouseLeave={onHoverTitle && cards ? () => onHoverTitle(null) : undefined}>
           <window.PosterArt title={t}/>
         </span>
       ))}
@@ -883,8 +900,14 @@ export interface ContextFilters {
  *  order and dims its cards in the other orders. */
 export interface CanvasRealities { list: { id: string; count: number }[]; hidden: string[]; onToggle: (id: string) => void }
 
-export function ContextSummary({ variant, inList = false, showing, total, filters: f, realities = null }: {
+export function ContextSummary({ variant, inList = false, showing, total, filters: f, realities = null, onOpen, zoomShown = true }: {
   variant: 'float' | 'line' | 'pill'; inList?: boolean; showing: number; total: number; filters: ContextFilters; realities?: CanvasRealities | null;
+  /** Opens the Filters sheet (the phone pill, when it names the reality). */
+  onOpen?: () => void;
+  /** Phones: the zoom control is up (a pinch, a double-tap), so the pill makes
+   *  room for it; otherwise the pill may take the whole top row (Andre,
+   *  2026-12-02: "the counter takes over the whole top area if needed"). */
+  zoomShown?: boolean;
 }) {
   const chips: [string, string, () => void][] = [];
   const query = f.search.trim();
@@ -908,7 +931,14 @@ export function ContextSummary({ variant, inList = false, showing, total, filter
   }
   // A reality hidden from the count pill's menu says so inside the pill, with
   // × to bring it back (R6-5).
-  const hiddenNote = realities && realities.hidden.length ? tr('ctx.realityHidden', { reality: realities.hidden.map((id) => tr('reality.' + id)).join(tr('lanes.and')) }) : null;
+  // Since 2026-12-02 it names the realities still shown, with their dots, as
+  // the phone's pill does (Andre: "Instead of saying all the realities that
+  // are hidden, should we just say the ones that are selected?"); with every
+  // one hidden it still says so.
+  const shownRealities = realities && realities.hidden.length ? realities.list.map((r) => r.id).filter((id) => !realities.hidden.includes(id)) : [];
+  const hiddenNote = realities && realities.hidden.length
+    ? (shownRealities.length ? shownRealities.map((id) => tr('reality.' + id)).join(tr('lanes.and')) : tr('ctx.realityHidden', { reality: realities.hidden.map((id) => tr('reality.' + id)).join(tr('lanes.and')) }))
+    : null;
   const clearAll = () => {
     f.setSearch(''); f.setCollectionFilter('all'); f.setTypeFilter('all');
     f.setPhaseFilter('all'); f.setBudgetFilter('all'); f.setReleaseFilter('all'); if (f.setRealityFilter) f.setRealityFilter('all');
@@ -918,6 +948,21 @@ export function ContextSummary({ variant, inList = false, showing, total, filter
   const stop = (e: React.SyntheticEvent) => e.stopPropagation();
   const clear = 'ctx-clear h-auto flex-none px-1 text-label font-normal whitespace-nowrap text-(--brand) hover:bg-transparent hover:underline';
 
+  // Desktop, V6: Where shows in the count pill, as on the phone (Andre,
+  // 2026-12-02, "Like phone": "Desktop's count pill carries Where: the
+  // realities' dots, the count and their names, with one × to clear. Its
+  // dropdown lists each reality so you can remove one at a time. No reality
+  // chips. Other filters (phase, type, budget) keep their chips."). With no
+  // Where, the pill names the realities its own menu leaves shown.
+  const whereIds = f.realityFilter && f.realityFilter !== 'all' ? f.realityFilter.split(',') : [];
+  const pillWhere = !!realities && !inList && whereIds.length > 0 && !!f.setRealityFilter;
+  const pillShown = pillWhere ? whereIds : shownRealities;
+  const pillNote = pillWhere ? whereIds.map((id) => tr('reality.' + id)).join(tr('lanes.and')) : hiddenNote;
+  const floatChips = realities && !inList ? chips.filter(([k]) => !k.startsWith('where-')) : chips;
+  const toggleWhere = (id: string) => {
+    const next = whereIds.includes(id) ? whereIds.filter((x) => x !== id) : [...whereIds, id];
+    f.setRealityFilter!(next.length ? next.join(',') : 'all');
+  };
   if (variant === 'float') {
     return (
       <div className={cn('ctx ctx-float pointer-events-none absolute top-3.5 left-4 z-40 flex max-w-[min(760px,calc(100%-32px))] flex-wrap items-center gap-x-2 gap-y-1.5 text-label [&>*]:pointer-events-auto',
@@ -928,24 +973,29 @@ export function ContextSummary({ variant, inList = false, showing, total, filter
           <span className="ctx-pill-wrap inline-flex h-8 items-center rounded-md border border-border bg-background shadow-xs has-data-popup-open:border-(--highlight-border)">
           <Popover>
             <PopoverTrigger render={<button type="button"/>} aria-label={tr('ctx.realitiesMenu', { count })}
-              className={cn('ctx-count ctx-pill inline-flex h-full cursor-pointer items-center gap-1.5 rounded-md pl-3 text-label font-semibold whitespace-nowrap text-foreground tabular-nums outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50', hiddenNote ? 'pr-1.5' : 'pr-2')}>
+              className={cn('ctx-count ctx-pill inline-flex h-full cursor-pointer items-center gap-1.5 rounded-md pl-3 text-label font-semibold whitespace-nowrap text-foreground tabular-nums outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50', pillNote ? 'pr-1.5' : 'pr-2')}>
+              {pillShown.length > 0 && <span className="inline-flex flex-none" aria-hidden="true">
+                {pillShown.map((id, i) => <span key={id} className={cn('size-2 rounded-full ring-2 ring-background', i > 0 && '-ml-0.5')} style={{ background: realityColor(id) }}/>)}
+              </span>}
               <span role="status">{count}</span>
-              {hiddenNote && <span className="ctx-hidden font-normal text-muted-foreground">{hiddenNote}</span>}
+              {pillNote && <span className={cn('ctx-hidden min-w-0 max-w-[420px] truncate font-normal text-muted-foreground', pillWhere && 'ctx-where-names')}>{pillNote}</span>}
               <ChevronDownIcon className="size-3.5 text-muted-foreground" aria-hidden="true"/>
             </PopoverTrigger>
             <PopoverContent align="start" sideOffset={6} className="ctx-menu w-[264px] gap-0 p-2">
               <div className="px-2 pt-1 pb-1.5 text-caption font-semibold text-muted-foreground">{tr('ctx.onCanvas')}</div>
               {realities.list.map(({ id, count: c }) => {
-                const on = !realities.hidden.includes(id);
+                // With Where on, the rows are Where's realities: each one
+                // checked can be removed on its own (or another added).
+                const on = pillWhere ? whereIds.includes(id) : !realities.hidden.includes(id);
                 // Hovering (or focusing) a row shows the reality's light card,
                 // the same one as the (i) in the Filters pills.
                 return (
                   <TooltipPrimitive.Root key={id}>
                   <TooltipPrimitive.Trigger render={<label/>} delay={120} closeDelay={60} className="flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 hover:bg-muted" data-reality={id}>
-                    <Checkbox checked={on} onCheckedChange={() => realities.onToggle(id)} className="data-checked:border-foreground data-checked:bg-foreground data-checked:text-background dark:data-checked:bg-foreground"/>
+                    <Checkbox checked={on} onCheckedChange={() => (pillWhere ? toggleWhere(id) : realities.onToggle(id))} className="data-checked:border-foreground data-checked:bg-foreground data-checked:text-background dark:data-checked:bg-foreground"/>
                     <span className="size-2 flex-none rounded-full" style={{ background: realityColor(id), opacity: on ? 1 : 0.4 }}/>
                     <span className={cn('flex-1 text-label', on ? 'text-foreground' : 'text-muted-foreground')}>{tr('reality.' + id)}</span>
-                    <span className={cn('text-caption tabular-nums', on ? 'text-muted-foreground' : 'font-semibold text-foreground/60')}>{on ? c : tr('ctx.hidden')}</span>
+                    <span className={cn('text-caption tabular-nums', on ? 'text-muted-foreground' : 'font-semibold text-foreground/60')}>{on || pillWhere ? c : tr('ctx.hidden')}</span>
                   </TooltipPrimitive.Trigger>
                   <TooltipPrimitive.Portal>
                     <TooltipPrimitive.Positioner side="right" align="start" sideOffset={14} alignOffset={-6} className="isolate z-90">
@@ -959,22 +1009,54 @@ export function ContextSummary({ variant, inList = false, showing, total, filter
               })}
             </PopoverContent>
           </Popover>
-          {hiddenNote && <button type="button" className="ctx-unhide mr-1 inline-flex size-6 cursor-pointer items-center justify-center rounded-sm text-heading leading-none text-muted-foreground hover:bg-muted hover:text-foreground"
+          {pillWhere ? <button type="button" className="ctx-unhide ctx-where-clear mr-1 inline-flex size-6 cursor-pointer items-center justify-center rounded-sm text-heading leading-none text-muted-foreground hover:bg-muted hover:text-foreground"
+            aria-label={tr('context.remove', { label: pillNote })} title={tr('context.remove', { label: pillNote })} onClick={() => f.setRealityFilter!('all')}>×</button>
+          : hiddenNote && <button type="button" className="ctx-unhide mr-1 inline-flex size-6 cursor-pointer items-center justify-center rounded-sm text-heading leading-none text-muted-foreground hover:bg-muted hover:text-foreground"
             aria-label={tr('ctx.showAll')} title={tr('ctx.showAll')} onClick={() => realities!.hidden.forEach((id) => realities!.onToggle(id))}>×</button>}
           </span>
         ) : <span className="ctx-count inline-flex h-7 items-center rounded-full border border-border bg-background px-[11px] text-label font-medium whitespace-nowrap text-foreground tabular-nums" role="status">{count}</span>}
-        {chips.map(([key, label, onClear]) => (
+        {floatChips.map(([key, label, onClear]) => (
           <Button key={key} variant="outline" onClick={onClear} title={tr('context.remove', { label })} aria-label={tr('context.remove', { label })}
             className="ctx-chip h-7 gap-1.5 rounded-full pr-2 pl-[11px] text-label font-medium [&_span]:text-heading [&_span]:leading-none [&_span]:opacity-60 hover:[&_span]:opacity-100">
             {label}<span aria-hidden="true">×</span>
           </Button>
         ))}
-        {chips.length > 1 && <Button variant="ghost" className={cn(clear, 'h-7 rounded-full bg-background/82 px-[11px]')} onClick={clearAll}>{tr('filters.clearAll')}</Button>}
+        {floatChips.length > 1 && <Button variant="ghost" className={cn(clear, 'h-7 rounded-full bg-background/82 px-[11px]')} onClick={clearAll}>{tr('filters.clearAll')}</Button>}
       </div>
     );
   }
 
   const pill = variant === 'pill';
+  // Phones, V6 (Notion "The Multiverse on phones: visit marks and the reality
+  // in the count pill", direction A, Andre, 2026-12-01: "Name only if Where
+  // alone"): with Where the only filter, the pill names the reality, as the
+  // desktop pill's Filtered state does: its dot, the count, the reality and
+  // ×, which clears it (a 44px target). A tap on the rest opens Filters,
+  // where Where lives; phones have no realities menu. Any other filter, alone
+  // or with Where, keeps "N filters".
+  const where = f.realityFilter && f.realityFilter !== 'all' ? f.realityFilter.split(',') : [];
+  if (pill && window.MCU_REALITIES && where.length && chips.length === where.length && f.setRealityFilter) {
+    const names = where.map((id) => tr('reality.' + id)).join(tr('lanes.and'));
+    return (
+      // It shares the top row with the zoom control (top right), stopping
+      // short of the zoom's targets: the reality's names truncate first.
+      <div className={cn('ctx ctx-pill ctx-where absolute top-3 left-3.5 z-40 box-border inline-flex h-[max(26px,1.625rem)] items-center rounded-md border border-border bg-background shadow-xs transition-[max-width] duration-250 motion-reduce:transition-none',
+        zoomShown ? 'max-w-[calc(100%-10.75rem)]' : 'max-w-[calc(100%-1.75rem)]')} data-zoom={zoomShown ? 'shown' : 'rest'} onTouchStart={stop} onMouseDown={stop}>
+        <button type="button" className="ctx-open inline-flex h-full min-w-0 cursor-pointer items-center gap-2 overflow-hidden rounded-md pr-1 pl-3 text-label outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          aria-label={tr('ctx.openFilters', { count, reality: names })} onClick={onOpen}>
+          {/* Several realities' dots overlap, as a stack, so the row stays
+              narrow enough to share with the zoom control at 320px. */}
+          <span className="inline-flex flex-none" aria-hidden="true">
+            {where.map((id, i) => <span key={id} className={cn('size-2 rounded-full ring-2 ring-background', i > 0 && '-ml-0.5')} style={{ background: realityColor(id) }}/>)}
+          </span>
+          <b className="flex-none font-semibold whitespace-nowrap text-foreground tabular-nums" role="status">{count}</b>
+          <span className="ctx-reality min-w-0 truncate text-muted-foreground">{names}</span>
+        </button>
+        <button type="button" className="ctx-where-clear relative mr-1 inline-flex h-6 w-6 flex-none cursor-pointer items-center justify-center rounded-sm text-heading leading-none text-muted-foreground after:absolute after:top-1/2 after:left-1/2 after:size-11 after:-translate-x-1/2 after:-translate-y-1/2 hover:bg-muted hover:text-foreground"
+          aria-label={tr('context.remove', { label: names })} title={tr('context.remove', { label: names })} onClick={() => f.setRealityFilter!('all')}>×</button>
+      </div>
+    );
+  }
   const chipList = (
     // The phone list names what is applied too (Notion "Rethink the Filters
     // menu"): the same removable chips as the desktop, under the count.
@@ -989,7 +1071,8 @@ export function ContextSummary({ variant, inList = false, showing, total, filter
   );
   const row = (
     <div className={cn('ctx flex items-center gap-x-2 gap-y-1.5 text-label text-muted-foreground', `ctx-${variant}`,
-      pill ? 'absolute top-3 left-3.5 z-40 box-border min-h-[max(26px,1.625rem)] max-w-[calc(100%-164px)] rounded-full border border-border bg-background/82 px-2.5 py-0.5 backdrop-blur-[6px] has-[.ctx-clear]:pr-1'
+      pill && 'transition-[max-width] duration-250 motion-reduce:transition-none', pill && (zoomShown ? 'max-w-[calc(100%-10.75rem)]' : 'max-w-[calc(100%-1.75rem)]'),
+      pill ? 'absolute top-3 left-3.5 z-40 box-border min-h-[max(26px,1.625rem)] rounded-full border border-border bg-background/82 px-2.5 py-0.5 backdrop-blur-[6px] has-[.ctx-clear]:pr-1'
         : '-mt-0.5 mb-2.5 min-h-[22px] justify-between')} onTouchStart={stop} onMouseDown={stop}>
       <span className="ctx-text inline-flex min-w-0 flex-nowrap gap-x-[1ch] overflow-hidden text-label leading-[1.4] tabular-nums [&_b]:font-semibold [&_b]:text-foreground" role="status">
         <span className="ctx-seg whitespace-nowrap"><b>{count}</b></span>

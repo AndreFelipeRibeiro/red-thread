@@ -250,6 +250,46 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const rowCard = out.rowCard = await page.evaluate(() => { const c = document.querySelector('.reality-pop'); return c ? c.textContent : null; });
   if (!rowCard || !/Earth-10005/.test(rowCard) || !/Deadpool & Wolverine/.test(rowCard)) errors.push('hovering a count menu row shows that reality\'s card: ' + JSON.stringify(rowCard));
   await page.keyboard.press('Escape');
+  // In the orders without lanes a hidden reality fades where it is, and the
+  // count leaves it out too (Andre, 2026-12-02: "Yes, count them"); the pill
+  // names the realities still shown (Andre, the same day).
+  await go('?sort=imdb');
+  const dimCount = out.dimCount = await page.evaluate(async () => {
+    document.querySelector('.ctx-pill').click();
+    await new Promise((r) => setTimeout(r, 400));
+    for (const id of ['616', 'tva', 'whatif', '828', '10005']) { document.querySelector(`.ctx-menu [data-reality="${id}"] [data-slot="checkbox"]`).click(); await new Promise((r) => setTimeout(r, 200)); }
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await new Promise((r) => setTimeout(r, 600));
+    const r = { pill: document.querySelector('.ctx-pill').textContent, note: (document.querySelector('.ctx-hidden') || {}).textContent || null };
+    const chip = document.querySelector('.ctx-unhide'); if (chip) chip.click();
+    await new Promise((r) => setTimeout(r, 600));
+    r.back = document.querySelector('.ctx-pill').textContent;
+    return r;
+  });
+  if (!/^2 of 64/.test(dimCount.pill) || dimCount.note !== 'Earth-86445' || !/^64 titles/.test(dimCount.back)) errors.push('IMDb with one reality shown: the pill counts 2 of 64 and names Earth-86445; × brings them all back: ' + JSON.stringify(dimCount));
+  // Where shows in the count pill, as on the phone: the dots, the count, the
+  // names and one × that clears it; its menu removes one reality at a time;
+  // no reality chips, while other filters keep theirs (Andre, 2026-12-02,
+  // "Like phone").
+  await go('?sort=imdb&reality=616,828&type=film');
+  const wherePill = out.wherePill = await page.evaluate(async () => {
+    const chipTexts = () => [...document.querySelectorAll('.ctx-chip')].map((c) => c.textContent);
+    const r = { pill: document.querySelector('.ctx-pill').textContent, dots: document.querySelectorAll('.ctx-pill .rounded-full').length, chips: chipTexts() };
+    document.querySelector('.ctx-pill').click();
+    await new Promise((res) => setTimeout(res, 400));
+    r.checked = [...document.querySelectorAll('.ctx-menu label')].filter((l) => l.querySelector('[data-checked]')).map((l) => l.dataset.reality).join();
+    document.querySelector('.ctx-menu [data-reality="828"] [data-slot="checkbox"]').click();
+    await new Promise((res) => setTimeout(res, 600));
+    r.one = document.querySelector('.ctx-pill').textContent;
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await new Promise((res) => setTimeout(res, 300));
+    document.querySelector('.ctx-where-clear').click();
+    await new Promise((res) => setTimeout(res, 600));
+    r.cleared = { pill: document.querySelector('.ctx-pill').textContent, url: location.search };
+    return r;
+  });
+  if (!/Sacred Timeline and Earth-828/.test(wherePill.pill) || wherePill.dots !== 2 || wherePill.chips.some((t) => /Sacred|Earth/.test(t)) || !wherePill.chips.some((t) => /Films/.test(t)) || wherePill.checked !== '616,828' || /Earth-828/.test(wherePill.one) || /reality=/.test(wherePill.cleared.url)) errors.push('Where shows in the desktop count pill, one × clears it, its menu removes one reality, no reality chips, Films keeps its chip: ' + JSON.stringify(wherePill));
+  await go('');
   await wait(300);
 
   // In Release order the same choice dims instead (desktop opens on the
