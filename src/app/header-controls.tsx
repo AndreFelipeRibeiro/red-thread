@@ -190,13 +190,17 @@ export function SortMenu({ sort, sortDir, onChange, mobile = false }: {
   );
   if (mobile) {
     // Phones: the short name and the direction as an arrow ("Release ↑"),
-    // and the menu in a bottom sheet.
+    // and the menu in a bottom sheet. Where the short name doesn't fit (a
+    // 375px phone: "Story order", "Tomatometer", "Lançamento"), the toolbar
+    // row's step 4 swaps in a shorter word ("Story", "RT", "Estreia") before
+    // a later step drops the name altogether (Andre, 2026-12-02).
     return (
       <div className="sort-menu mobile-sort relative shrink-0">
         <button type="button" className={triggerCls} aria-haspopup="dialog" aria-expanded={open}
           aria-label={tr('sortmenu.aria', { label: current })} title={tr('sortmenu.aria', { label: current })} onClick={() => setOpen(true)}>
           {icon}
-          <span className="sort-menu-label truncate">{short}</span>
+          <span className="sort-menu-label truncate group-data-[fit=4]/toolrow:hidden">{short}</span>
+          <span className="sort-menu-label sort-menu-tiny hidden truncate group-data-[fit=4]/toolrow:inline">{tr('sortmenu.tiny.' + sortKey(sort))}</span>
           <span className="sort-menu-dir flex-none text-muted-foreground" aria-hidden="true">{sortDir === 'desc' ? '↓' : '↑'}</span>
         </button>
         {/* In the app root, not the header: the header is a containing
@@ -438,7 +442,7 @@ export function StatusCounts({ value, onChange, phone = false, keepOn = false }:
   const Icon = window.CollectionIcon;
   const items: [string, string][] = [['seen', 'counts.seenAria'], ['watchlist', 'counts.watchAria']];
   return (
-    <div className={cn('status-counts flex flex-none items-center', phone ? 'ml-auto gap-1.5 group-data-[fit=3]/toolrow:gap-1 group-data-[fit=4]/toolrow:gap-1 group-data-[fit=5]/toolrow:gap-1' : 'gap-1.5')}>
+    <div className={cn('status-counts flex flex-none items-center', phone ? 'ml-auto gap-1.5 group-data-[fit=3]/toolrow:gap-1 group-data-[fit=4]/toolrow:gap-1 group-data-[fit=5]/toolrow:gap-1 group-data-[fit=6]/toolrow:gap-1' : 'gap-1.5')}>
       {items.map(([kind, aria]) => {
         const on = value === kind;
         const n = counts ? counts[kind] : null;
@@ -449,7 +453,7 @@ export function StatusCounts({ value, onChange, phone = false, keepOn = false }:
               // The phone row's tightest steps (320px, Large text): the count
               // pills alone; the icon stays in the name. The desktop header does
               // the same below 1100px, where the row runs out of room.
-              phone ? 'h-11 group-data-[fit=3]/toolrow:px-1.5 group-data-[fit=4]/toolrow:px-1.5 group-data-[fit=5]/toolrow:px-1 [&_.sc-icon]:group-data-[fit=3]/toolrow:hidden [&_.sc-icon]:group-data-[fit=4]/toolrow:hidden [&_.sc-icon]:group-data-[fit=5]/toolrow:hidden' : 'h-10 max-[1100px]:px-2 max-[1100px]:[&_.sc-icon]:hidden group-data-[fit=2]/toprow:px-2 group-data-[fit=3]/toprow:px-2 group-data-[fit=4]/toprow:px-2 [&_.sc-icon]:group-data-[fit=2]/toprow:hidden [&_.sc-icon]:group-data-[fit=3]/toprow:hidden [&_.sc-icon]:group-data-[fit=4]/toprow:hidden')}
+              phone ? 'h-11 group-data-[fit=3]/toolrow:px-1.5 group-data-[fit=4]/toolrow:px-1.5 group-data-[fit=5]/toolrow:px-1.5 group-data-[fit=6]/toolrow:px-1 [&_.sc-icon]:group-data-[fit=3]/toolrow:hidden [&_.sc-icon]:group-data-[fit=4]/toolrow:hidden [&_.sc-icon]:group-data-[fit=5]/toolrow:hidden [&_.sc-icon]:group-data-[fit=6]/toolrow:hidden' : 'h-10 max-[1100px]:px-2 max-[1100px]:[&_.sc-icon]:hidden group-data-[fit=2]/toprow:px-2 group-data-[fit=3]/toprow:px-2 group-data-[fit=4]/toprow:px-2 [&_.sc-icon]:group-data-[fit=2]/toprow:hidden [&_.sc-icon]:group-data-[fit=3]/toprow:hidden [&_.sc-icon]:group-data-[fit=4]/toprow:hidden')}
             onClick={() => onChange(on && !keepOn ? 'all' : kind)}>
             <span className="sc-icon inline-flex size-[13px] flex-[0_0_13px]" aria-hidden="true"><Icon kind={kind}/></span>
             {n != null && <CountBadge n={n} kind={kind} on={on} appeared={!!before && !before[kind] && n > 0}/>}

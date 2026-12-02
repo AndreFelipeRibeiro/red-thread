@@ -43,8 +43,8 @@ the Portuguese "Quero ver" by Andre on 2026-11-16.
 
 | Idea | Use (English) | Use (Portuguese) | Not |
 | --- | --- | --- | --- |
-| The in-universe timeline | Story order | Ordem da história (short, in the Sort button: História) | Chronological, Chrono, Timeline |
-| By first release | Release date (short, in the Sort button: Release) | Data de lançamento (short: Lançamento) | Date, Premiere |
+| The in-universe timeline | Story order (short, in the Sort button: Story order; on a 375px phone where that doesn't fit: Story; Andre, 2026-12-02) | Ordem da história (short, in the Sort button: História) | Chronological, Chrono, Timeline |
+| By first release | Release date (short, in the Sort button: Release) | Data de lançamento (short: Lançamento; on a 375px phone where that doesn't fit: Estreia; Andre, 2026-12-02) | Date, Premiere (in English) |
 | The MCU's phases | Phase 1 … Phase 6 | Fase 1 … Fase 6 | PH 1, PHASE I, P1, By Phase, F 1 |
 | When a story takes place | Set in | Se passa em | Story set in, Takes place |
 | The reality a title happens in (Notion "Reality tag", 2026-11-29; locale keys `reality.*`). In the details it ends the story line, "Set in 2023 · What If…?", and only outside the Sacred Timeline (Notion "Details panel: a layout and content pass"); read aloud, in the tooltip and in the page text it is always "Reality: {name}". Names first, the Earth number where the films give only a number; Andre still decides numbers vs. names | Reality: {name} | Realidade: {name} | Universe, Dimension, Timeline (alone) |
@@ -69,7 +69,7 @@ the Portuguese "Quero ver" by Andre on 2026-11-16.
 | The count pill's menu on Connections (Realities, Round 6): the realities with their counts; unchecking one folds its lane, or dims its cards outside Story order; hovering a row shows that reality's card, as the (i) in Filters does | On the canvas · Hidden · {reality} hidden | No canvas · Oculta · {reality} oculta | Jump to (dropped), Layers |
 | The Filters panel's three sections (Realities, Round 6) | When · Where · What | Quando · Onde · O quê | Group, Phase/Reality switch |
 | When: whether a title is out (replaces Released only) | All · Out now · Coming soon ("Out and coming" until Andre, 2026-11-29) | Todos · Já lançados · Em breve ("Lançados e por vir" was cut off on phones) | Released only, All titles (for this choice) |
-| The critics' score from Rotten Tomatoes | Tomatometer (the "RT" tag only beside its number) | Tomatometer (tag "RT") | RT as a word, Rotten score |
+| The critics' score from Rotten Tomatoes | Tomatometer (the "RT" tag beside its number, and "RT" in the phone's Sort button where Tomatometer doesn't fit; Andre, 2026-12-02) | Tomatometer (tag "RT"; "RT" in the phone's Sort button where it doesn't fit) | RT as a word elsewhere, Rotten score |
 | IMDb's audience score | IMDb rating (the "IMDb" tag beside its number) | Nota IMDb | IMDb score |
 | Taking back a card dragged on Connections, with ⌘Z / Ctrl+Z, and putting it again (Notion "Connections: Ctrl+Z (⌘Z) undoes the last canvas change", 2026-12-01); the toast's Undo for a mark uses the same verb | Undo moving a card · Redo; said aloud: {title} moved back · {title} moved again | Desfazer o movimento de um card · Refazer; em voz alta: {title} voltou ao lugar · {title} mudou de lugar de novo | Revert, Restore, Reset (for this) |
 
