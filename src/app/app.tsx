@@ -3319,11 +3319,12 @@ function App() {
   // filter lens, a guide, the Multiverse's intro (Andre, 2026-11-30: "make
   // sure it is universal, and that it stays up for 4 seconds"; it was 1s,
   // and 2.4s for the intro; then 3 seconds, Andre, 2026-11-30; then 2.5,
-  // Andre, 2026-12-01: "Let's reduce the birdeye view to 2.5 seconds").
-  // Automated browsers keep a short hold, so the QA checks that wait for a
-  // landing don't each wait 2.5s more; the checks read the real value from
-  // window.MCU_BIRDS_EYE_HOLD.
-  const BIRDS_EYE_HOLD = 2500;
+  // Andre, 2026-12-01: "Let's reduce the birdeye view to 2.5 seconds"; then
+  // 2, Andre, 2026-12-02: "let's reduce the birdeyes timer to just 2
+  // seconds"). Automated browsers keep a short hold, so the QA checks that
+  // wait for a landing don't each wait 2s more; the checks read the real
+  // value from window.MCU_BIRDS_EYE_HOLD.
+  const BIRDS_EYE_HOLD = 2000;
   window.MCU_BIRDS_EYE_HOLD = BIRDS_EYE_HOLD;
   const FLY_HOLD = navigator.webdriver ? 1000 : BIRDS_EYE_HOLD;
   const INTRO_HOLD = navigator.webdriver ? 2400 : BIRDS_EYE_HOLD;
