@@ -40,7 +40,7 @@ Reconcile catches whatever slipped through.
 
 | Stage | Produces | Lives in | Moves on when | Ticket status |
 | --- | --- | --- | --- | --- |
-| Idea | A ticket: the request, why, done when; Track; placement (parent epic or standalone) | Notion master backlog | Someone claims it (top of the Backlog column first) | Backlog |
+| Idea | A ticket: the request, why, done when; Track; placement (parent epic or standalone) | Notion master backlog | Someone claims it (top of the "Backlog (priority)" view first) | Backlog |
 | Explore | Options to compare, named A, B, C…, each round versioned (see "The paper trail") | Claude Design (a claude.ai artifact), or straight in Figma Explorations | Andre picks a direction, written in the ticket's Trail | In progress |
 | Design | Hi-fi frames built from library instances, each exploration a named Figma version, the selected one marked; behavior as Dev Mode annotations. Light first (Dark too when it's cheap); Portuguese only once a direction is close or approved, not in the first rounds (Andre, 2026-11-27) | Figma Explorations file | Andre reviews it | In progress, then Awaiting review |
 | Design approved | Andre's sign-off; the ticket's **Figma** field holds the exact frame (`node-id` link) and the body names the approved version | Notion ticket | Andre sets it | **Design approved** |
@@ -269,14 +269,18 @@ How it decides (Notion "Realities switch: V6 behind a flag in
   since production runs V6.
 - **Two orchestrators** (Andre, 2026-11-30): the V5 orchestrator session
   runs V5's tickets and sessions; the V6 orchestrator runs V6's, and V6
-  sessions report to it. While there's one branch, the V5 orchestrator also
-  does what both share: the push (with the V6 orchestrator's word on which
-  V6 tickets are ready), the `version/6.0` mirror, merges to `main`, and
-  these rules.
+  sessions report to it. Until the split, the V5 orchestrator also did what
+  both share: the push (with the V6 orchestrator's word on which V6 tickets
+  were ready), the `version/6.0` mirror, merges to `main`, and these rules.
+  Since the split (2026-12-03, Andre: "V6 orchestrator"), the V6
+  orchestrator does all of it: pushes, merges to `main`, tags and these
+  rules. V6 Batch 1 was the V5 orchestrator's last push.
 - **One owner per set of files:** both versions share the `red-thread-wip`
   worktree, so a session says which files it holds, and no other session
   edits them until that session commits.
-- **The split:** once V5's last tickets have shipped, `version/6.0` becomes
+- **The split** (done 2026-12-03, Andre: "nothing should be shipped to V5
+  any longer"; `version/5.0` is frozen at `c40db5e`, and V6 Batch 1 was the
+  first push to `version/6.0` alone): once V5's last tickets have shipped, `version/6.0` becomes
   the working branch (and the folder switches to it), the switch and its V5
   paths are deleted, and V6 batches start at Batch 1. The V6 release (Batch
   38, 2026-12-02, tagged `v6.0`) turned the switch on in production; until
@@ -293,7 +297,7 @@ moment it's made.
 
 | Track | Event title | Made when | Ticket closes |
 | --- | --- | --- | --- |
-| Development, and Ops in the repo | `Red Thread V5 – Batch <n> (<keywords>)` | the batch is pushed (the `ship-batch` skill) | at the push, with its commit |
+| Development, and Ops in the repo | `Red Thread V6 – Batch <n> (<keywords>)` | the batch is pushed (the `ship-batch` skill) | at the push, with its commit |
 | Design | `Red Thread V5 – Design (<keywords>)` | Andre approves the session's ticket | at his approval: no commit |
 | Marketing | `Red Thread V5 – Marketing (<keywords>)` | Andre approves the session's ticket | at his approval: no commit |
 | Ops, Notion-only | `Red Thread V5 – Ops (<keywords>)` | Andre approves the session's ticket | at his approval: no commit |
@@ -427,7 +431,7 @@ changed the library has its release logged.
 | Social media and link previews | Figma [Red Thread – Social Media and OG link preview](https://www.figma.com/design/K08JKKD172ulOhUobzWFMb) (formerly "Launch carousel") | The launch carousel, captures, mockups, "OG · Link previews" |
 | Promo videos | Figma [Red Thread – Promo Videos](https://www.figma.com/design/OwiXe60JUJ6SK2GngrU89l); the `promo-video/` folder beside the repo | Storyboards and frames; captures, scripts and renders |
 | Before V4 | Figma [Red Thread – Before (V4)](https://www.figma.com/design/iDkkTvrXqP08Kxrs3XMfVf) | The pre-V5 screens with audit notes; history |
-| Code | GitHub `AndreFelipeRibeiro/red-thread`: `red-thread-wip` (`version/5.0`, staging; `version/6.0` mirrors it with the V6 switch on, "V5 and V6 side by side"), `red-thread-live` (`main`, production, V6 since 2026-12-02) | The app, its docs, the QA checks |
+| Code | GitHub `AndreFelipeRibeiro/red-thread`: `red-thread-wip` (`version/6.0`, staging, since the split on 2026-12-03; `version/5.0` is frozen, "V5 and V6 side by side"), `red-thread-live` (`main`, production, V6 since 2026-12-02) | The app, its docs, the QA checks |
 | Rules and context | [AGENTS.md](../AGENTS.md) (the core), [STANDARDS.md](STANDARDS.md), the skills in `.claude/skills/`, this file, [HANDOFF.md](HANDOFF.md), [decisions.md](decisions.md), [glossary.md](glossary.md) | How to do each step; why things are as they are |
 | Release history | [CHANGELOG.md](../CHANGELOG.md) | Every committed change, with real times |
 | Design system history | [design-system-changelog.md](design-system-changelog.md), and the Changelog page of the Design System and of App Screens | Every Design System release and App Screens change, back to the first library (2026-11-17) |

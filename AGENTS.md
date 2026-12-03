@@ -40,12 +40,12 @@ rulebook is linked, and is followed just the same:
     [figma-components](.claude/skills/figma-components/SKILL.md): the
     Figma ⇄ code check.
 
-This checkout is **V5** (branch `version/5.0`, folder `red-thread-wip`),
-and since 2026-11-30 it also carries **V6** (Realities and what comes after)
-behind a switch: the V6 build is the `version/6.0` preview, a mirror of
-this branch, and production stays V5 until the V6 release. How the two run
-side by side (the switch, the previews, batches, file ownership, the split)
-is in [docs/WORKFLOW.md](docs/WORKFLOW.md), "V5 and V6 side by side".
+This checkout is **V6** (branch `version/6.0`, folder `red-thread-wip`)
+since the split on 2026-12-03 (Andre: "nothing should be shipped to V5 any
+longer"). V5 (`version/5.0`) is frozen at `c40db5e`, the V6 release's
+staging commit; production has run V6 since the V6 release (Batch 38,
+2026-12-02, tagged `v6.0`). How the two ran side by side until then (the
+switch, the previews, batches, file ownership, the split) is in [docs/WORKFLOW.md](docs/WORKFLOW.md), "V5 and V6 side by side".
 Read [docs/V5-KICKOFF.md](docs/V5-KICKOFF.md) before V5 work: it sets out
 what V5 is, the environment and the order of work.
 [docs/V4-KICKOFF.md](docs/V4-KICKOFF.md) and docs/V4-PLAN.md are V4's
@@ -57,7 +57,7 @@ came to be.
 1. `git status` in the worktree. If there are uncommitted changes you did not
    make in this session, stop and ask the user. Never edit, stash, reset,
    discard or commit another agent's pending work.
-2. `git fetch origin`; if `version/5.0` moved, fast-forward only
+2. `git fetch origin`; if `version/6.0` moved, fast-forward only
    (`git pull --ff-only`) on a clean tree.
 3. Open the Notion master backlog's **All tasks** board (see "Backlog
    workflow"). Ship anything already in **Ship approved**
@@ -129,24 +129,23 @@ these are the rules that bite most often:
   - `red-thread-live` — `main`, production. The main checkout (it holds the
     repository's `.git`). Used only for merges to `main` and for hotfixes.
   - `red-thread-wip` — the version in progress, a linked worktree of
-    `red-thread-live`. Today `version/5.0`; when the next version starts, this
+    `red-thread-live`. Today `version/6.0` (since 2026-12-03); when the next version starts, this
     folder switches to its new branch instead of a new folder being made.
-- `version/5.0` is **V5 staging**, checked out in `red-thread-wip`. It
-  started on 2026-11-14 from `d11d5b5` (V4 Batch 8, the commit `main` and
-  `version/4.0` shared). Every push deploys the Vercel preview
-  `https://red-thread-git-version-50-afr-bfcd.vercel.app/`, with the V6
-  switch off.
-- `version/6.0` is **V6 staging**: a mirror of `version/5.0`, never
-  committed to, moved to the same commit at every push (pushing it needs
-  the same approval as the push it mirrors). Its preview,
-  `https://red-thread-git-version-60-afr-bfcd.vercel.app/`, builds with the
-  V6 switch on. Since the V6 release (Batch 38, 2026-12-02) `main` builds
-  with it on too: production is V6, and ignores `?realities=`. Staging
-  (`version/5.0`) and every other preview build with it off; there
-  `?realities=1` or `=0` still turns it on or off for the tab.
+- `version/6.0` is **V6 staging** and the working branch since the split
+  (2026-12-03), checked out in `red-thread-wip`. Every push deploys the
+  Vercel preview `https://red-thread-git-version-60-afr-bfcd.vercel.app/`,
+  with the V6 switch on. `main` builds with it on too: production is V6, and
+  ignores `?realities=`.
+- `version/5.0` was **V5 staging**, from 2026-11-14 (`d11d5b5`, V4 Batch 8)
+  to the split. It is frozen at `c40db5e`: nothing is committed or pushed to
+  it any longer, and its preview
+  (`https://red-thread-git-version-50-afr-bfcd.vercel.app/`) stays as V5
+  left it, with the switch off. Until the switch and its V5 paths are
+  deleted, every other preview builds with it off too, where `?realities=1`
+  or `=0` still turns it on or off for the tab.
 - **Hotfixes to production** are made on `main` in `red-thread-live`, with
   the user's explicit approval for that change, then `main` is merged into
-  `version/5.0` so V5 carries the fix.
+  `version/6.0` so V6 carries the fix.
 - Released versions are history: branches and their Vercel previews are kept,
   and each shipped state has a tag (`v2-import`, `v3-final`, `v4.0`,
   `v4-final`; V5 gets `v5.0` at its first merge to `main`). Create and push a
@@ -155,8 +154,8 @@ these are the rules that bite most often:
   [docs/STANDARDS.md](docs/STANDARDS.md), "Released versions".
 - `main` is **production**: `https://redthread.tv/`. The project's own
   `https://mcu-connections.vercel.app/` redirects there, path and query
-  included (`vercel.json`), and so does `www`. It serves V4 (last merge: V4
-  Batch 8, `d11d5b5`). Each V5 batch reaches `main` only with the user's
+  included (`vercel.json`), and so does `www`. It serves V6 since 2026-12-02
+  (`v6.0`, `9fe12c1`). Each batch reaches `main` only with the user's
   explicit approval for that merge.
 - Every branch deploys automatically through Vercel's Git integration; there
   is no Vercel CLI step. Check a deploy with the commit status on GitHub.
@@ -167,8 +166,8 @@ these are the rules that bite most often:
   **Ship approved** in Notion. Prior approval does not carry over to a new revision.
   Do not push layout experiments for review.
 - **Never merge to `main` without the user's explicit approval for that merge.**
-  Merge with `git merge --no-ff version/5.0` from an up-to-date `main`, push
-  `main`, then fast-forward `version/5.0` to the merge commit so both match.
+  Merge with `git merge --no-ff version/6.0` from an up-to-date `main`, push
+  `main`, then fast-forward `version/6.0` to the merge commit so both match.
 - Work usually ships in batches: implement and verify a few tickets, push the
   batch to staging for the user to try (often on a phone), then merge when they
   approve.
@@ -207,10 +206,13 @@ completed tickets, the V5 tickets and the unversioned ideas), and the
 get a board of their own. **V4 Tasks** (under **Red Thread - V4**) and **V3
 Tasks** (under **Red Thread - V3**) are history; do not add tickets there.
 
-- **Priority = the order of the Backlog column in the "All tasks" board view**,
-  top first. Take the top unclaimed ticket unless the user names others. Do not
-  use another view's order (Notion keeps a separate manual order per view);
-  the **By track** board shows the same open tickets by Track, for looking
+- **Priority = the order of the "Backlog (priority)" board view**, top
+  first: Status = Backlog and no Sub-items, unsorted, so the user can drag
+  cards into order (Andre, 2026-12-02). Take the top unclaimed ticket unless
+  the user names others. Do not use another view's order (Notion keeps a
+  separate manual order per view): **All tasks** sorts every column newest
+  first (Completed by Completed on, then Completion order), and the **By
+  track** board shows the same open tickets by Track, both for looking
   only. The user drags cards to set the order; agents cannot reorder cards
   and must not add priority numbers. A card titled `———` is the user's divider:
   tickets above it are the next ones to do.
@@ -218,7 +220,7 @@ Tasks** (under **Red Thread - V3**) are history; do not add tickets there.
   and **Parent item** / **Sub-items** link them (Notion's sub-items relation).
   - Claim only **leaf tickets**: tickets with no Sub-items. An Epic, or a Task
     that has Sub-items, is a container: never claim it, set it In progress or
-    put code against it. Work its children, top of the Backlog column first.
+    put code against it. Work its children in their "Backlog (priority)" order.
   - A parent is Completed only when all of its Sub-items are Completed; the
     agent that completes the last child proposes closing the parent in its
     handoff, and the user approves it like any other ticket.
@@ -231,7 +233,7 @@ Tasks** (under **Red Thread - V3**) are history; do not add tickets there.
     Parent item, no Level), which suits one-off bugs and small improvements.
     Say which one you chose, and why, when you report the new ticket.
   - **When the user names an epic or a parent task** ("work the shadcn pass
-    epic"), work its leaf tickets in their Backlog column order, one at a
+    epic"), work its leaf tickets in their "Backlog (priority)" order, one at a
     time: claim, build, verify, hand off to Awaiting review, then take the
     next. Stop where the user said to stop (e.g. "stop after 1/5"), when a
     ticket is Blocked, or when the next one's "Before you start" isn't met,
@@ -307,7 +309,7 @@ Tasks** (under **Red Thread - V3**) are history; do not add tickets there.
   needs Ship approved. Never set it yourself.
 - **Ship approved** is the user's own flag, set by them and nobody else. It means
   they have approved *that ticket's current revision* and you may commit and
-  push it to `version/5.0` without asking again. Never set it yourself, and
+  push it to `version/6.0` without asking again. Never set it yourself, and
   never read it as approval for anything beyond that ticket.
   - It does **not** authorise a merge to `main`. That still needs the user's
     explicit approval for that merge (see "Branches, deploys and approvals").
@@ -400,7 +402,7 @@ is in [docs/STANDARDS.md](docs/STANDARDS.md), "Translated text".
 
 ## Working with another agent
 
-Claude and Codex take turns in the same `version/5.0` worktree
+Claude and Codex take turns in the same `version/6.0` worktree
 (`red-thread-wip`).
 Uncommitted changes are the hand-off point; the Notion claim says who holds
 which ticket. When asked to review the other agent's work, read only

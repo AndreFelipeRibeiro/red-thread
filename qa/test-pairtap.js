@@ -78,7 +78,8 @@ const SMALL = { viewport: { width: 375, height: 667 }, hasTouch: true, isMobile:
     const during = await pos();
     R.pairMoved = Object.keys(before).filter(k => before[k] !== during[k]);
     if (!R.pairMoved.length) errors.push('a tap on a line opens the pair view: ' + JSON.stringify(pt));
-    const spot = R.spot = await page.evaluate(() => { for (let y = 160; y < innerHeight - 160; y += 10) for (let x = 20; x < innerWidth - 20; x += 10) { const el = document.elementFromPoint(x, y); if (el && (el.classList.contains('canvas') || el.classList.contains('viewport') || (el.tagName === 'svg' && !el.closest('.card')))) return [x, y]; } return null; });
+    // Not the count pill's chevron, an svg too (2026-12-02).
+    const spot = R.spot = await page.evaluate(() => { for (let y = 160; y < innerHeight - 160; y += 10) for (let x = 20; x < innerWidth - 20; x += 10) { const el = document.elementFromPoint(x, y); if (el && (el.classList.contains('canvas') || el.classList.contains('viewport') || (el.tagName === 'svg' && !el.closest('.card, .ctx')))) return [x, y]; } return null; });
     if (!spot) errors.push('no empty canvas to tap');
     else {
       await page.touchscreen.tap(spot[0], spot[1]); await page.waitForTimeout(1400);

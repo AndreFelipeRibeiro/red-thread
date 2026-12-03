@@ -311,14 +311,28 @@ export function RealityCard({ id }: { id: string }) {
   );
 }
 
-export function FiltersPanel({ f, phone = false, showing, onDone }: {
+export function FiltersPanel({ f, phone = false, showing, onDone, focus = null }: {
   f: FilterValues;
   phone?: boolean;
   /** Phones: how many titles the view will show (the button's count). */
   showing?: number;
   onDone?: () => void;
+  /** Phones, V6: 'where' when the count pill opened the sheet. */
+  focus?: 'where' | null;
 }) {
   window.useI18n();
+  // The phone count pill opens Filters at Where (Notion "Phone: the count
+  // pill gets a chevron and opens Filters at Where", Andre, 2026-12-02): the
+  // sheet opens scrolled so Where sits at the top, and its heading flashes
+  // once so the jump reads as intentional. When and What stay in the sheet.
+  const rootRef = React.useRef<HTMLDivElement>(null);
+  React.useLayoutEffect(() => {
+    if (focus !== 'where' || !rootRef.current) return;
+    const sec = rootRef.current.querySelector('.f-where') as HTMLElement | null;
+    const scroller = rootRef.current.closest('.m-sheet-body') as HTMLElement | null;
+    if (!sec || !scroller) return;
+    scroller.scrollTop += sec.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 6;
+  }, [focus]);
   const n = activeFilterCount(f);
   const total = window.TITLES.length;
   const match = window.TITLES.filter((t) => window.MCU_filterMatches(t, { phase: f.phaseFilter, type: f.typeFilter, budget: f.budgetFilter, release: f.releaseFilter, reality: f.realityFilter || 'all' })).length;
@@ -327,7 +341,9 @@ export function FiltersPanel({ f, phone = false, showing, onDone }: {
     const next = chosen.indexOf(p) === -1 ? chosen.concat(p) : chosen.filter((x) => x !== p);
     f.setPhaseFilter(next.length ? next.sort().join(',') : 'all');
   };
-  const where = !f.realityFilter || f.realityFilter === 'all' ? [] : f.realityFilter.split(',');
+  // reality=none (every reality turned off in the count pill's menu) has
+  // no reality picked here: picking one starts from it.
+  const where = !f.realityFilter || f.realityFilter === 'all' || f.realityFilter === 'none' ? [] : f.realityFilter.split(',');
   const toggleWhere = (k: string) => {
     if (!f.setRealityFilter) return;
     const next = where.indexOf(k) === -1 ? where.concat(k) : where.filter((x) => x !== k);
@@ -337,7 +353,7 @@ export function FiltersPanel({ f, phone = false, showing, onDone }: {
   const chipH = phone ? 'min-h-[max(40px,2.5rem)]' : 'min-h-[max(36px,2.25rem)]';
   const section = (title: string, hint: string, children: React.ReactNode, key: string) => (
     <section className={cn('f-section flex flex-col gap-3', 'f-' + key)} aria-label={title}>
-      <div className="flex items-baseline gap-2 leading-[1.3]">
+      <div className={cn('flex items-baseline gap-2 leading-[1.3]', focus === key && 'f-flash -mx-2 -my-1 rounded-md px-2 py-1 animate-[f-flash_1.4s_ease-out_0.25s_both] motion-reduce:animate-none')}>
         <span className="text-body font-semibold text-foreground">{title}</span>
         <span className="text-caption text-muted-foreground">{hint}</span>
       </div>
@@ -345,7 +361,7 @@ export function FiltersPanel({ f, phone = false, showing, onDone }: {
     </section>
   );
   return (
-    <div className="filters-panel flex flex-col gap-6">
+    <div ref={rootRef} className="filters-panel flex flex-col gap-6">
       <div className="flex items-center gap-2">
         <div className="flex-1 text-heading leading-[1.3] font-semibold text-foreground">{tr('filters.title')}</div>
         {n > 0 && <button type="button" className="pop-clear cursor-pointer rounded-md text-label font-semibold text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50" onClick={clearAll}>{tr('filters.clear')}</button>}

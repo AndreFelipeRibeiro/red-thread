@@ -102,7 +102,7 @@ export function BandLabel({ x, y, phase, color, plain, touch, count = null, chil
 /** A reality's color token, as a CSS value. */
 export const realityColor = (k: string) => `var(--reality-${['616', 'tva', 'whatif', '828', '10005', '86445'].includes(k) ? k : 'visited'})`;
 
-type LaneBand = { lane: string; x: number; x1: number; y: number; count: number; folded?: boolean };
+type LaneBand = { lane: string; x: number; x1: number; y: number; count: number };
 type Pos = Record<string, { x: number; y: number }>;
 
 /** Story order's lanes on desktop (Notion "Realities", Round 6, approved
@@ -151,7 +151,6 @@ export function LaneLayer({ bands, positions, card, view, width, height, hot = n
   // run on into Doomsday and bend up into it.
   bands.forEach((b) => {
     const y = trackY(b), c = realityColor(b.lane);
-    if (b.folded) { paths.push({ key: 'track-' + b.lane, color: c, op: 0.35, dash: true, d: `M 40 ${y} L ${width - 40} ${y}` }); return; }
     const into = doom && (b.lane === '828' || b.lane === '10005');
     if (into) {
       const ex = doom.x + W / 2 + (b.lane === '828' ? -10 : 10), r = 40 * Math.min(4, k);
@@ -197,9 +196,9 @@ export function LaneLayer({ bands, positions, card, view, width, height, hot = n
   // Lanes a bridge leads into (Outside time, What If…?, Earth-10005) have
   // their bridge instead.
   const main = lane('616');
-  if (main && !main.folded) {
+  if (main) {
     const my = trackY(main);
-    bands.filter((b) => !b.folded && (b.lane === '828' || b.lane === '86445')).forEach((b) => {
+    bands.filter((b) => (b.lane === '828' || b.lane === '86445')).forEach((b) => {
       const x = b.x + W / 2, down = b.y > main.y, len = 90, c = realityColor(b.lane);
       const y2 = down ? my + len : my - len;
       // A click on the stub or its name goes to the lane (Andre, 2026-11-30).
@@ -218,7 +217,7 @@ export function LaneLayer({ bands, positions, card, view, width, height, hot = n
   // The sticky lane names: on the track's left end, or the left edge of the
   // screen once the lane runs off it.
   const left = (16 - view.x) * k;
-  const laneX = (b: LaneBand) => (b.folded ? Math.max(40, left) : Math.max(b.x, Math.min(left, b.x1)));
+  const laneX = (b: LaneBand) => Math.max(b.x, Math.min(left, b.x1));
   // Notes give way (Andre, 2026-11-30, at bird's-eye: "suppress some of these
   // in-canvas labels ... the ones that are getting covered by cards"). The
   // notes keep their screen size while the cards shrink, so a note that would
@@ -306,7 +305,7 @@ export function LaneLayer({ bands, positions, card, view, width, height, hot = n
             style={{ left: x, top: b.y - 30 * k, transform: `scale(${k})`, transformOrigin: '0 0' }}>
             <span className={cn('self-center rounded-full transition-[width,height] duration-150 motion-reduce:transition-none', hot === b.lane ? 'size-2.5' : 'size-[7px]')} style={{ background: realityColor(b.lane) }}/>
             <span className="text-label font-semibold text-foreground">{tr('reality.' + b.lane)}</span>
-            <span className="text-caption text-muted-foreground tabular-nums">{b.folded ? tr('lanes.folded', { n: b.count }) : <>{tr('lanes.count', { n: b.count })} · {tr('lanes.sub.' + b.lane)}</>}</span>
+            <span className="text-caption text-muted-foreground tabular-nums">{tr('lanes.count', { n: b.count })} · {tr('lanes.sub.' + b.lane)}</span>
           </div>
         );
       })}
@@ -896,8 +895,9 @@ export interface ContextFilters {
 // `showing` counts titles matching every filter, including the collection one,
 // which only dims cards in Spatial.
 /** The realities on the canvas, for the count pill's menu (Realities, Round
- *  6, R6-6 and R6-7): each with its count; `hidden` folds its lane in Story
- *  order and dims its cards in the other orders. */
+ *  6): each with its count; `hidden` is what Where leaves out. Since
+ *  2026-12-02 the menu is Where, so a reality left out leaves the canvas
+ *  (its lane, its cards) as it does from Filters. */
 export interface CanvasRealities { list: { id: string; count: number }[]; hidden: string[]; onToggle: (id: string) => void }
 
 export function ContextSummary({ variant, inList = false, showing, total, filters: f, realities = null, onOpen, zoomShown = true }: {
@@ -929,15 +929,15 @@ export function ContextSummary({ variant, inList = false, showing, total, filter
     const ids = f.realityFilter.split(',');
     ids.forEach((id) => chips.push(['where-' + id, tr('reality.' + id), () => { const rest = ids.filter((x) => x !== id); if (f.setRealityFilter) f.setRealityFilter(rest.length ? rest.join(',') : 'all'); }]));
   }
-  // A reality hidden from the count pill's menu says so inside the pill, with
-  // × to bring it back (R6-5).
-  // Since 2026-12-02 it names the realities still shown, with their dots, as
-  // the phone's pill does (Andre: "Instead of saying all the realities that
-  // are hidden, should we just say the ones that are selected?"); with every
-  // one hidden it still says so.
+  // With Where set, from Filters or the count pill's menu (one state,
+  // reality= in the address), the pill names the realities shown, with their
+  // dots, as the phone's pill does (Andre, 2026-12-02: "Instead of saying all
+  // the realities that are hidden, should we just say the ones that are
+  // selected?"); with none shown (reality=none) it says "Every reality
+  // hidden".
   const shownRealities = realities && realities.hidden.length ? realities.list.map((r) => r.id).filter((id) => !realities.hidden.includes(id)) : [];
   const hiddenNote = realities && realities.hidden.length
-    ? (shownRealities.length ? shownRealities.map((id) => tr('reality.' + id)).join(tr('lanes.and')) : tr('ctx.realityHidden', { reality: realities.hidden.map((id) => tr('reality.' + id)).join(tr('lanes.and')) }))
+    ? (shownRealities.length ? shownRealities.map((id) => tr('reality.' + id)).join(tr('lanes.and')) : tr('reality.none'))
     : null;
   const clearAll = () => {
     f.setSearch(''); f.setCollectionFilter('all'); f.setTypeFilter('all');
@@ -952,17 +952,11 @@ export function ContextSummary({ variant, inList = false, showing, total, filter
   // 2026-12-02, "Like phone": "Desktop's count pill carries Where: the
   // realities' dots, the count and their names, with one × to clear. Its
   // dropdown lists each reality so you can remove one at a time. No reality
-  // chips. Other filters (phase, type, budget) keep their chips."). With no
-  // Where, the pill names the realities its own menu leaves shown.
-  const whereIds = f.realityFilter && f.realityFilter !== 'all' ? f.realityFilter.split(',') : [];
-  const pillWhere = !!realities && !inList && whereIds.length > 0 && !!f.setRealityFilter;
-  const pillShown = pillWhere ? whereIds : shownRealities;
-  const pillNote = pillWhere ? whereIds.map((id) => tr('reality.' + id)).join(tr('lanes.and')) : hiddenNote;
+  // chips. Other filters (phase, type, budget) keep their chips.").
+  const pillWhere = !!realities && !inList && !!hiddenNote && !!f.setRealityFilter;
+  const pillShown = shownRealities;
+  const pillNote = hiddenNote;
   const floatChips = realities && !inList ? chips.filter(([k]) => !k.startsWith('where-')) : chips;
-  const toggleWhere = (id: string) => {
-    const next = whereIds.includes(id) ? whereIds.filter((x) => x !== id) : [...whereIds, id];
-    f.setRealityFilter!(next.length ? next.join(',') : 'all');
-  };
   if (variant === 'float') {
     return (
       <div className={cn('ctx ctx-float pointer-events-none absolute top-3.5 left-4 z-40 flex max-w-[min(760px,calc(100%-32px))] flex-wrap items-center gap-x-2 gap-y-1.5 text-label [&>*]:pointer-events-auto',
@@ -984,18 +978,17 @@ export function ContextSummary({ variant, inList = false, showing, total, filter
             <PopoverContent align="start" sideOffset={6} className="ctx-menu w-[264px] gap-0 p-2">
               <div className="px-2 pt-1 pb-1.5 text-caption font-semibold text-muted-foreground">{tr('ctx.onCanvas')}</div>
               {realities.list.map(({ id, count: c }) => {
-                // With Where on, the rows are Where's realities: each one
-                // checked can be removed on its own (or another added).
-                const on = pillWhere ? whereIds.includes(id) : !realities.hidden.includes(id);
+                // Each row turns its reality on or off in Where.
+                const on = !realities.hidden.includes(id);
                 // Hovering (or focusing) a row shows the reality's light card,
                 // the same one as the (i) in the Filters pills.
                 return (
                   <TooltipPrimitive.Root key={id}>
                   <TooltipPrimitive.Trigger render={<label/>} delay={120} closeDelay={60} className="flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 hover:bg-muted" data-reality={id}>
-                    <Checkbox checked={on} onCheckedChange={() => (pillWhere ? toggleWhere(id) : realities.onToggle(id))} className="data-checked:border-foreground data-checked:bg-foreground data-checked:text-background dark:data-checked:bg-foreground"/>
+                    <Checkbox checked={on} onCheckedChange={() => realities.onToggle(id)} className="data-checked:border-foreground data-checked:bg-foreground data-checked:text-background dark:data-checked:bg-foreground"/>
                     <span className="size-2 flex-none rounded-full" style={{ background: realityColor(id), opacity: on ? 1 : 0.4 }}/>
                     <span className={cn('flex-1 text-label', on ? 'text-foreground' : 'text-muted-foreground')}>{tr('reality.' + id)}</span>
-                    <span className={cn('text-caption tabular-nums', on ? 'text-muted-foreground' : 'font-semibold text-foreground/60')}>{on || pillWhere ? c : tr('ctx.hidden')}</span>
+                    <span className="text-caption text-muted-foreground tabular-nums">{c}</span>
                   </TooltipPrimitive.Trigger>
                   <TooltipPrimitive.Portal>
                     <TooltipPrimitive.Positioner side="right" align="start" sideOffset={14} alignOffset={-6} className="isolate z-90">
@@ -1009,10 +1002,8 @@ export function ContextSummary({ variant, inList = false, showing, total, filter
               })}
             </PopoverContent>
           </Popover>
-          {pillWhere ? <button type="button" className="ctx-unhide ctx-where-clear mr-1 inline-flex size-6 cursor-pointer items-center justify-center rounded-sm text-heading leading-none text-muted-foreground hover:bg-muted hover:text-foreground"
-            aria-label={tr('context.remove', { label: pillNote })} title={tr('context.remove', { label: pillNote })} onClick={() => f.setRealityFilter!('all')}>×</button>
-          : hiddenNote && <button type="button" className="ctx-unhide mr-1 inline-flex size-6 cursor-pointer items-center justify-center rounded-sm text-heading leading-none text-muted-foreground hover:bg-muted hover:text-foreground"
-            aria-label={tr('ctx.showAll')} title={tr('ctx.showAll')} onClick={() => realities!.hidden.forEach((id) => realities!.onToggle(id))}>×</button>}
+          {pillWhere && <button type="button" className="ctx-unhide ctx-where-clear mr-1 inline-flex size-6 cursor-pointer items-center justify-center rounded-sm text-heading leading-none text-muted-foreground hover:bg-muted hover:text-foreground"
+            aria-label={tr('ctx.showAll')} title={tr('ctx.showAll')} onClick={() => f.setRealityFilter!('all')}>×</button>}
           </span>
         ) : <span className="ctx-count inline-flex h-7 items-center rounded-full border border-border bg-background px-[11px] text-label font-medium whitespace-nowrap text-foreground tabular-nums" role="status">{count}</span>}
         {floatChips.map(([key, label, onClear]) => (
@@ -1047,10 +1038,11 @@ export function ContextSummary({ variant, inList = false, showing, total, filter
           {/* Several realities' dots overlap, as a stack, so the row stays
               narrow enough to share with the zoom control at 320px. */}
           <span className="inline-flex flex-none" aria-hidden="true">
-            {where.map((id, i) => <span key={id} className={cn('size-2 rounded-full ring-2 ring-background', i > 0 && '-ml-0.5')} style={{ background: realityColor(id) }}/>)}
+            {where.filter((id) => id !== 'none').map((id, i) => <span key={id} className={cn('size-2 rounded-full ring-2 ring-background', i > 0 && '-ml-0.5')} style={{ background: realityColor(id) }}/>)}
           </span>
           <b className="flex-none font-semibold whitespace-nowrap text-foreground tabular-nums" role="status">{count}</b>
           <span className="ctx-reality min-w-0 truncate text-muted-foreground">{names}</span>
+          <ChevronDownIcon className="ctx-chevron size-3.5 flex-none text-muted-foreground" aria-hidden="true"/>
         </button>
         <button type="button" className="ctx-where-clear relative mr-1 inline-flex h-6 w-6 flex-none cursor-pointer items-center justify-center rounded-sm text-heading leading-none text-muted-foreground after:absolute after:top-1/2 after:left-1/2 after:size-11 after:-translate-x-1/2 after:-translate-y-1/2 hover:bg-muted hover:text-foreground"
           aria-label={tr('context.remove', { label: names })} title={tr('context.remove', { label: names })} onClick={() => f.setRealityFilter!('all')}>×</button>
@@ -1069,16 +1061,30 @@ export function ContextSummary({ variant, inList = false, showing, total, filter
       ))}
     </div>
   );
+  // Phones, V6 (Notion "Phone: the count pill gets a chevron and opens
+  // Filters at Where", Andre, 2026-12-02): on the canvas the pill carries the
+  // desktop pill's chevron, and a tap opens Filters at Where. Before, the
+  // count was only a status.
+  const opens = pill && !!window.MCU_REALITIES && !!onOpen;
+  const text = (
+    <span className="ctx-text inline-flex min-w-0 flex-nowrap gap-x-[1ch] overflow-hidden text-label leading-[1.4] tabular-nums [&_b]:font-semibold [&_b]:text-foreground" role="status">
+      <span className="ctx-seg whitespace-nowrap"><b>{count}</b></span>
+      {/* The narrowest phones: the Spatial pill keeps just the count and Clear. */}
+      {chips.length > 0 && <>{' '}<span className={cn('ctx-seg ctx-nfilters whitespace-nowrap', pill && 'max-[359px]:hidden')}>· {tr('context.filters', { n: chips.length })}</span></>}
+    </span>
+  );
   const row = (
     <div className={cn('ctx flex items-center gap-x-2 gap-y-1.5 text-label text-muted-foreground', `ctx-${variant}`,
       pill && 'transition-[max-width] duration-250 motion-reduce:transition-none', pill && (zoomShown ? 'max-w-[calc(100%-10.75rem)]' : 'max-w-[calc(100%-1.75rem)]'),
       pill ? 'absolute top-3 left-3.5 z-40 box-border min-h-[max(26px,1.625rem)] rounded-full border border-border bg-background/82 px-2.5 py-0.5 backdrop-blur-[6px] has-[.ctx-clear]:pr-1'
         : '-mt-0.5 mb-2.5 min-h-[22px] justify-between')} onTouchStart={stop} onMouseDown={stop}>
-      <span className="ctx-text inline-flex min-w-0 flex-nowrap gap-x-[1ch] overflow-hidden text-label leading-[1.4] tabular-nums [&_b]:font-semibold [&_b]:text-foreground" role="status">
-        <span className="ctx-seg whitespace-nowrap"><b>{count}</b></span>
-        {/* The narrowest phones: the Spatial pill keeps just the count and Clear. */}
-        {chips.length > 0 && <>{' '}<span className={cn('ctx-seg ctx-nfilters whitespace-nowrap', pill && 'max-[359px]:hidden')}>· {tr('context.filters', { n: chips.length })}</span></>}
-      </span>
+      {opens ? (
+        <button type="button" className="ctx-open -my-0.5 -ml-2.5 inline-flex min-h-[max(24px,1.5rem)] min-w-0 cursor-pointer items-center gap-1.5 rounded-full py-0.5 pr-1 pl-2.5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          aria-label={tr('ctx.realitiesMenu', { count })} onClick={onOpen}>
+          {text}
+          <ChevronDownIcon className="ctx-chevron size-3.5 flex-none text-muted-foreground" aria-hidden="true"/>
+        </button>
+      ) : text}
       {chips.length > 0 && <Button variant="ghost" className={cn(clear, 'h-[max(26px,1.625rem)]')} onClick={clearAll}>{tr('context.clear')}</Button>}
     </div>
   );

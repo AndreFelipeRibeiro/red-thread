@@ -23,6 +23,31 @@ Those entries are rebuilt from CHANGELOG.md, the git history of
 Notion tickets. To see one of those states in Figma, open the file's version
 history (File → Show version history) at the entry's date.
 
+## DS · 2026-12-02 · Phone count pill chevron
+
+Published 2026-12-02 by Andre (Changelog row `538:5457`; App Screens row `333:9352`); Count pill and Title count read Current. Andre, 2026-12-02 (V6 thread): the phone pill gets the desktop pill's chevron, and a tap opens the Filters sheet scrolled to Where. No popover on phones, and no simplified sheet.
+
+- **Changed:** Count pill (`405:871`) gets a Style property. The four existing variants become Style = Desktop and are otherwise unchanged. New: Style = Phone, State = Default (`538:5445`): 28 tall, full corners, background and border, no shadow, the count and `icon/chevron-down`. Style = Phone, State = Filtered (`538:5448`): the Filtered look (dots, "2 of 64", the names), then the chevron, then ×. The description and the page header are updated, and a "Phone" label sits over the new row. Title count (`20:35`): the description now says it is the switch-off look, with no chevron.
+- **App Screens:** the two V6 phone Connections frames (`305:9041`, `305:9214`) swapped Title count for Count pill Style = Phone, State = Default after the publish ("64 titles" and the chevron).
+- **Code:** `ContextSummary` in `src/app/spatial-chrome.tsx`; `FiltersPanel` (`focus`) in `src/app/header-controls.tsx`; `FilterSheet` in `src/app/phone-header.tsx`; `filtersAt` in `src/app/app.tsx`; `@keyframes f-flash` in `src/index.css`.
+- **Ticket:** "Phone: the count pill gets a chevron and opens Filters at Where" (V6), Batch 39.
+
+## DS · 2026-12-02 · Descriptions: escaped characters
+
+Published 2026-12-02 by Andre (Changelog row `534:2764`); all 128 library components read Current after it. Andre, 2026-12-02: "fix the Phone app bar description now", then "Yes, clean all 106 as one release".
+
+- **Changed (descriptions only, nothing visual):** 116 components whose descriptions showed escape codes instead of the characters (`&quot;`, `&#39;`, `&lt;`, `&amp;`), from every icon to Button, App bar, Illustration and the phone sheets. The Phone app bar (`473:961`) had been escaped several times over (`&amp;amp;amp;#39;`). 123 components read Changed: these 116, and 7 that contain them (Search suggestions, Status actions, Guide continue card, Menu switch, Settings panel, and two retired ones).
+- **How:** each description is rewritten through `descriptionMarkdown`, which keeps the characters as written. The plain `description` setter re-escapes apostrophes and quotes when it stores them, which is how the Phone app bar got this way, so write descriptions through `descriptionMarkdown`. When read back, `description` still shows `<`, `>` and `&` as entities, and that's only how it reads.
+
+## DS · 2026-12-02 · Count menu is Where
+
+Published 2026-12-02 by Andre (Changelog row `530:679`); Count menu, Count pill and Lane label read Current. Andre, 2026-12-02: "I'd like for the count pill's reality menu to work exactly how the Filters (where) work at the moment."
+
+- **Changed:** Count menu (`405:879`): an unchecked row keeps its count (no "Hidden"); the description says the menu is Where (`reality=` in the address), and that unchecking a reality takes its lane and cards out while the camera frames the rest. Count pill (`405:871`): State = Hidden removed, since it is Filtered now; the description gives "Every reality hidden" for `reality=none`. Lane label (`404:850`): the Folded property and its six Folded = true variants removed, and the page note updated. No file used any of the removed variants.
+- **App Screens:** no change. No frame showed the folded lane, the Hidden row or the Hidden pill.
+- **Code:** `ContextSummary` and `LaneLayer` in `src/app/spatial-chrome.tsx`; `realityFilter` and `computeLayout` in `src/app/app.tsx`.
+- **Ticket:** "The count pill's reality menu doesn't update the address (?reality=)" (V6), Batch 39.
+
 ## DS · 2026-12-02 · Phone sort label, short form
 
 Published 2026-12-02 by Andre (Changelog row `519:671`); the Phone app bar reads Current. Andre, 2026-12-02: option B, with "RT" for Tomatometer ("Critics might get confusing as IMDB is also a rated"); "ok, go ahead with the Figma updates".

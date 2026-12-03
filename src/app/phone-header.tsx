@@ -219,18 +219,20 @@ export interface FilterSheetProps {
   onClose: () => void;
   showing: number;
   onClear: () => void;
+  /** 'where' when the count pill opened the sheet: it opens at Where. */
+  focus?: 'where' | null;
 }
 
 // The Filters sheet: the phone's Filters panel, the same FiltersPanel as
 // desktop (Notion "Rethink the Filters menu", option A), its footer the
 // button that closes the sheet ("Show 11 titles"). The sheet frame (handle,
 // swipe, Back, focus trap) is the shared `Sheet` in mobile.tsx.
-export function FilterSheet({ collectionFilter, setCollectionFilter, phaseFilter, setPhaseFilter, typeFilter, setTypeFilter, budgetFilter, setBudgetFilter, releaseFilter, setReleaseFilter, realityFilter, setRealityFilter, onClose, showing }: FilterSheetProps) {
+export function FilterSheet({ collectionFilter, setCollectionFilter, phaseFilter, setPhaseFilter, typeFilter, setTypeFilter, budgetFilter, setBudgetFilter, releaseFilter, setReleaseFilter, realityFilter, setRealityFilter, onClose, showing, focus = null }: FilterSheetProps) {
   const Sheet = window.Sheet;
   const f = { collectionFilter, setCollectionFilter, phaseFilter, setPhaseFilter, typeFilter, setTypeFilter, budgetFilter, setBudgetFilter, releaseFilter, setReleaseFilter, realityFilter, setRealityFilter };
   return (
     <Sheet onClose={onClose} tall label={tr('filters.title')}>
-      <FiltersPanel f={f} phone showing={showing} onDone={onClose}/>
+      <FiltersPanel f={f} phone showing={showing} onDone={onClose} focus={focus}/>
     </Sheet>
   );
 }

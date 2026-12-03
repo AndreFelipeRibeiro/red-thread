@@ -246,7 +246,7 @@ window.MCU_storyEras = { eraOf: chronoEras, storyYear, starts: ERA_STARTS };
 const LANES = ['tva', 'whatif', '616', '828', '10005', '86445'];
 const LANE_H = CARD_H + 280;
 window.MCU_LANES = LANES;
-function computeLayout(titles, sort, dir = DEFAULT_SORT_DIR[sort], lanes = false, folded = []) {
+function computeLayout(titles, sort, dir = DEFAULT_SORT_DIR[sort], lanes = false) {
   const ordered = sortTitles(titles, sort, dir);
   const positions = {};
   let layoutBands = [];
@@ -296,18 +296,14 @@ function computeLayout(titles, sort, dir = DEFAULT_SORT_DIR[sort], lanes = false
     });
   } else if (sort === 'chrono' && lanes) {
     // The lanes: a title's slot along the story is its place in the order,
-    // its row its reality's lane. A lane with no title left (a filter or the
-    // count menu hides it) takes no room.
-    // A lane folded from the count pill's menu stays as one thin line with
-    // its name (Realities, Round 6, R6-6), its titles out of the layout.
-    const present = LANES.filter(k => folded.includes(k) || ordered.some(t => (t.reality || '616') === k));
+    // its row its reality's lane. A lane with no title left (Where, from
+    // Filters or the count pill's menu, leaves it out) takes no room. The
+    // menu's folded lane (R6-6) was dropped on 2026-12-02: the menu is Where.
+    const present = LANES.filter(k => ordered.some(t => (t.reality || '616') === k));
     const laneY = {};
     let yy = 120;
-    present.forEach(k => { laneY[k] = yy; yy += folded.includes(k) ? 150 : LANE_H; });
+    present.forEach(k => { laneY[k] = yy; yy += LANE_H; });
     const laneBand = {};
-    present.filter(k => folded.includes(k)).forEach(k => {
-      laneBand[k] = { lane: k, folded: true, x: 80, x1: 80, y: laneY[k] - CARD_W * 0.6, count: window.TITLES.filter(t => (t.reality || '616') === k).length };
-    });
     // Even steps, with room where the story jumps far (Notion "The Multiverse:
     // wayfinding across lanes", Andre, 2026-11-30: Eyes of Wakanda, 1260 BC,
     // "shouldn't be that close" to Captain America, 1943): half a step more
@@ -1321,6 +1317,10 @@ function readURLState() {
   // One reality or several (reality=tva,828), as Filters' Where section sets.
   const re = (q.get('reality') || '').split(',').filter(k => LANES.indexOf(k) !== -1);
   if (re.length) out.reality = [...new Set(re)].sort().join(',');
+  // reality=none: every reality turned off in the count pill's menu, which
+  // shares this state (Notion "The count pill's reality menu doesn't update
+  // the address", 2026-12-02).
+  else if (q.get('reality') === 'none') out.reality = 'none';
   const t = q.get('title'); if (t && window.TITLES.some(x => x.id === t)) out.title = t;
   const c = q.get('char'); if (c && window.CHARACTERS && window.CHARACTERS[c]) out.char = c;
   const g = q.get('guide'); if (g && (window.GUIDES || []).some(x => x.id === g)) out.guide = g;
@@ -1449,6 +1449,9 @@ function App() {
   const drawerIdRef = useRef(null);
   drawerIdRef.current = drawerId;
   const [sheet, setSheet] = useState(null);
+  // Phones, V6: the count pill opens Filters at Where ('where'); the header's
+  // Filters button opens it at the top (null).
+  const [filtersAt, setFiltersAt] = useState(null);
   // Desktop About dialog (phones use the 'about' sheet).
   const [aboutOpen, setAboutOpen] = useState(false);
   // Settings: a panel on desktop, a sheet on phones (sheet === 'settings').
@@ -1837,14 +1840,18 @@ function App() {
   // cursor mid-click. Collection is a dimming treatment on the canvas, and a
   // separate `visible` memo downstream of `ordered` for the flat mobile lists.
   // Story order on desktop Connections: the reality lanes (computeLayout).
-  // The count pill's menu folds a reality out of the lanes, or, in the other
-  // orders, dims its cards (hiddenRealities, a session choice, kept in no
-  // address or preference).
+  // The count pill's menu is Filters' Where seen from the canvas (Notion "The
+  // count pill's reality menu doesn't update the address (?reality=)", Andre,
+  // 2026-12-02: "I'd like for the count pill's reality menu to work exactly
+  // how the Filters (where) work"): one state, realityFilter, the realities
+  // shown (reality= in the address, reality=none for none), which either
+  // control writes. A reality left out leaves the layout, its lane and its
+  // cards, and the camera frames what is left. The menu's own fold and dim
+  // (R6-6, R6-7) are gone.
   // The lanes are V6 (src/flags.ts): off the switch Story order keeps V5's era rows.
   const lanesOn = window.MCU_REALITIES && !isTouch && sort === 'chrono' && desktopView === 'spatial';
   // The sort menu calls Story order "The Multiverse" where its lanes are.
   window.MCU_lanesView = window.MCU_REALITIES && !isTouch && desktopView === 'spatial';
-  const [hiddenRealities, setHiddenRealities] = useState([]);
   // The lane hovered on the time bar: the canvas bolds its track (LaneLayer).
   const [hotLane, setHotLane] = useState(null);
   // The title hovered on the time bar (its card outlines), and a lane's name
@@ -1856,7 +1863,7 @@ function App() {
   const keepSelected = (() => {
     const st = selectedId && window.TITLES.find(t => t.id === selectedId);
     if (!st || !window.MCU_REALITIES) return null;
-    const out = (realityFilter !== 'all' && !realityMatches(st, realityFilter)) || (lanesOn && hiddenRealities.includes(st.reality || '616'));
+    const out = realityFilter !== 'all' && !realityMatches(st, realityFilter);
     return out ? selectedId : null;
   })();
   const filtered = useMemo(() => {
@@ -1882,9 +1889,8 @@ function App() {
     if (pinnedTitleIds && (charOnly || isTouch) && !lanesOn) {
       list = list.filter(t => pinnedTitleIds.has(t.id));
     }
-    if (lanesOn && hiddenRealities.length) list = list.filter(t => t.id === keepSelected || !hiddenRealities.includes(t.reality || '616'));
     return list;
-  }, [phaseFilter, typeFilter, budgetFilter, releaseFilter, realityFilter, searchCharMatches, pinnedTitleIds, charOnly, isTouch, guide, lanesOn, hiddenRealities, keepSelected]);
+  }, [phaseFilter, typeFilter, budgetFilter, releaseFilter, realityFilter, searchCharMatches, pinnedTitleIds, charOnly, isTouch, guide, lanesOn, keepSelected]);
 
   // How much of each phase and era has been seen. Deliberately NOT derived from
   // `visible`: the collection tab must not feed back into its own numbers, or
@@ -1983,7 +1989,7 @@ function App() {
     return { result, lead, detail: parts.join(' · '), scoped, watchScope };
   }, [collectionReady, search, collectionFilter, phaseFilter, typeFilter, budgetFilter, pinnedTitleIds, pinnedActor, highlightedChar, sort, sortDir, collectionStates, lang, guide, guideStepTitles, followedV, skipsVersion]);
 
-  const sortLayout = useMemo(() => computeLayout(filtered, sort, sortDir, lanesOn, hiddenRealities), [filtered, sort, sortDir, lanesOn, hiddenRealities, sort === 'title' ? lang : '']);
+  const sortLayout = useMemo(() => computeLayout(filtered, sort, sortDir, lanesOn), [filtered, sort, sortDir, lanesOn, sort === 'title' ? lang : '']);
   // The guide line (Notion "Guide line: an open guide lays its stops out in a
   // line on Connections"): an open guide shows only its own titles, in its
   // order, one row, the destination last, as Follow the thread does; the rest
@@ -3120,7 +3126,7 @@ function App() {
       // Up next card at the top right and the time bar (Andre, 2026-11-30:
       // the row sat right under Up next on a laptop). Its name sits 30px
       // above its cards; the other lanes are found by their edge cues.
-      const main = timeBarOn ? layout.bands.find(b => b.lane === '616' && !b.folded) : null;
+      const main = timeBarOn ? layout.bands.find(b => b.lane === '616') : null;
       if (main) {
         const top = 122, bottomY = rect.height - 176, labelH = 30;
         const h = CARD_H * scale + labelH;
@@ -4031,22 +4037,23 @@ function App() {
   // The count pill's menu: every reality with its number of titles.
   const canvasRealities = useMemo(() => ({
     list: ['616', 'tva', 'whatif', '828', '10005', '86445'].map(id => ({ id, count: window.TITLES.filter(t => (t.reality || '616') === id).length })).filter(r => r.count),
-    hidden: hiddenRealities,
-    onToggle: (id) => setHiddenRealities(h => h.includes(id) ? h.filter(x => x !== id) : [...h, id]),
-  }), [hiddenRealities]);
-  // Realities hidden from the count pill's menu fold away in the lanes, and
-  // fade where they are in the other orders; the count leaves them out in both
-  // (Andre, 2026-12-02: "Yes, count them"), so one reality shown reads "2 of
-  // 64", not "64 titles".
-  const fadedByReality = window.MCU_REALITIES && !isTouch && desktopView === 'spatial' && !lanesOn && hiddenRealities.length
-    ? visible.filter(t => hiddenRealities.includes(t.reality || '616')).length : 0;
+    hidden: realityFilter === 'all' ? [] : LANES.filter(k => !realityFilter.split(',').includes(k)),
+    // A row's checkbox turns its reality on or off in Where: every reality on
+    // is 'all' (no reality= in the address), none on is 'none'.
+    onToggle: (id) => setRealityFilter(f => {
+      const all = LANES.filter(k => window.TITLES.some(t => (t.reality || '616') === k));
+      const on = f === 'all' ? all : f === 'none' ? [] : f.split(',');
+      const next = on.includes(id) ? on.filter(x => x !== id) : [...on, id];
+      return all.every(k => next.includes(k)) ? 'all' : next.length ? next.sort().join(',') : 'none';
+    }),
+  }), [realityFilter]);
   const contextSummary = (variant, inList, showing) => (
     <ContextSummary variant={variant} inList={inList}
-      showing={showing == null ? visible.length - (inList ? 0 : fadedByReality) : showing} total={window.TITLES.length}
+      showing={showing == null ? visible.length : showing} total={window.TITLES.length}
       filters={{ search, setSearch, collectionFilter, setCollectionFilter, typeFilter, setTypeFilter,
         phaseFilter, setPhaseFilter, budgetFilter, setBudgetFilter, releaseFilter, setReleaseFilter, realityFilter, setRealityFilter }}
       realities={window.MCU_REALITIES && !isTouch && desktopView === 'spatial' && !inList ? canvasRealities : null}
-      onOpen={() => setSheet('filters')} zoomShown={!isTouch || zoomPeek || zoomEdit != null}/>
+      onOpen={() => { setFiltersAt('where'); setSheet('filters'); }} zoomShown={!isTouch || zoomPeek || zoomEdit != null}/>
   );
   const mobileShowing = viewMode === 'spatial' ? filtered.length : visible.length;
 
@@ -4237,7 +4244,7 @@ function App() {
   };
   const fitRealities = () => {
     const rect = viewportRef.current && viewportRef.current.getBoundingClientRect();
-    const lanes = layout.bands.filter(b => b.lane && !b.folded);
+    const lanes = layout.bands.filter(b => b.lane);
     if (!rect || !timeBarOn || lanes.length < 2) return false;
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     Object.values(layout.positions).forEach((p: { x: number; y: number }) => {
@@ -4993,7 +5000,7 @@ function App() {
   // lane above or below. A pinned character or an open guide keeps ←/→ for
   // its steps (above); typing, menus and dialogs keep their own arrows.
   const laneKeysRef = useRef(null);
-  laneKeysRef.current = lanesShown && !highlightedChar && !guide ? { bands: layout.bands.filter(b => !b.folded) } : null;
+  laneKeysRef.current = lanesShown && !highlightedChar && !guide ? { bands: layout.bands } : null;
   useEffect(() => {
     const onKey = (e) => {
       const K = laneKeysRef.current;
@@ -5480,10 +5487,7 @@ function App() {
           const isHighlighted = pair ? !!inPair : (charHL || (hoverFocusId === t.id && !phoneFocus) || !!onLine);
           // Visual only — the card stays in the layout so nothing reflows.
           const isCollDimmed = (collectionFilter !== 'all' && !guide
-            && !window.matchesCollection(collectionStates[t.id] || 'none', collectionFilter, t))
-            // A reality unchecked in the count pill's menu dims in the orders
-            // without lanes (Realities, Round 6, R6-7).
-            || (!lanesOn && !guide && hiddenRealities.includes(t.reality || '616'));
+            && !window.matchesCollection(collectionStates[t.id] || 'none', collectionFilter, t));
           return (
             <Card
               key={t.id}
@@ -5558,7 +5562,7 @@ function App() {
         // lane's row runs from its name to its cards' bottom; between two
         // lanes the row changes halfway across the gap. Null when every lane
         // is on screen (the bar's whole height).
-        const ub = layout.bands.filter(b => !b.folded);
+        const ub = layout.bands;
         const rowTop = ub.map(b => b.y - 30), rowBot = ub.map(b => b.y + CARD_H);
         const edge = ub.map((b, j) => (j < ub.length - 1 ? (rowBot[j] + rowTop[j + 1]) / 2 : rowBot[j] + 40));
         const rowOf = (cy) => {
@@ -5593,12 +5597,12 @@ function App() {
         // follow one that is on it. Not over a selection, a pinned person, a
         // guide or the bird's-eye view (every lane is on screen there).
         // The lanes on screen, for the bar to read a little stronger.
-        const inView = layout.bands.filter(b => b.lane && !b.folded && view.y + (b.y + CARD_H) * view.scale > 52 && view.y + (b.y - 30) * view.scale < vh - 132).map(b => b.lane);
+        const inView = layout.bands.filter(b => b.lane && view.y + (b.y + CARD_H) * view.scale > 52 && view.y + (b.y - 30) * view.scale < vh - 132).map(b => b.lane);
         const cues = [];
         const cueTop = 0, cueBottom = vh - 132;
         if (!selectedId && !highlightedChar && !guide && view.scale >= CARDS_ABOVE) {
           const sy = (y) => view.y + y * view.scale, sx = (x) => view.x + x * view.scale;
-          const lanes = layout.bands.filter(b => b.lane && !b.folded);
+          const lanes = layout.bands.filter(b => b.lane);
           const shown = (b) => sy(b.y + CARD_H) > 52 && sy(b.y - 30) < cueBottom;
           if (lanes.some(shown)) lanes.filter(b => !shown(b)).forEach(b => {
             const side = sy(b.y + CARD_H) <= 52 ? 'above' : 'below';
@@ -5617,7 +5621,7 @@ function App() {
         return (
           <>
           <window.EdgeCues cues={cues} top={cueTop} bottom={cueBottom} width={vw} onGo={goLane}/>
-          <window.TimeBar titles={order} places={at} rows={rows} glide={cameraGlide} counts={connCounts} canvasHot={hoveredTitle || null} canvasLane={nameLane} inView={inView} onTitleHover={setBarHot} lanes={layout.bands.filter(b => !b.folded).map(b => b.lane)} window={win} year={year} lit={highlightedChar ? highlightedIds : null} current={stepCurrent || selectedId || null}
+          <window.TimeBar titles={order} places={at} rows={rows} glide={cameraGlide} counts={connCounts} canvasHot={hoveredTitle || null} canvasLane={nameLane} inView={inView} onTitleHover={setBarHot} lanes={layout.bands.map(b => b.lane)} window={win} year={year} lit={highlightedChar ? highlightedIds : null} current={stepCurrent || selectedId || null}
             onSeek={(f, grab) => center(first + f * span, !grab)} onPanRows={panRows}
             onGo={(id) => { const p = positions[id]; if (!p) return; const sc = Math.max(viewRef.current.scale, CARDS_ABOVE); glideTo({ x: vw / 2 - (p.x + CARD_W / 2) * sc, y: vh / 2 - (p.y + CARD_H / 2) * sc, scale: sc }); }}
             onLane={goLane}
@@ -5676,7 +5680,7 @@ function App() {
           onHome={onHomeClick}
           section={section}
           search={search} setSearch={setSearch} onPickTitle={pickTitle} onPickPerson={pickPerson} onSubmitSearch={submitSearch}
-          onOpenFilters={() => { if (viewMode !== 'spatial') window.captureFlip(); setSheet('filters'); }}
+          onOpenFilters={() => { if (viewMode !== 'spatial') window.captureFlip(); setFiltersAt(null); setSheet('filters'); }}
           filterCount={filterCount}
           sort={sort} sortDir={sortDir} setSort={changeSort} setSortDir={setSortDir}
           onOpenAccount={() => setSheet('account')}
@@ -5719,7 +5723,7 @@ function App() {
             budgetFilter={budgetFilter} setBudgetFilter={setBudgetFilter}
             releaseFilter={releaseFilter} setReleaseFilter={setReleaseFilter}
             realityFilter={realityFilter} setRealityFilter={setRealityFilter}
-            showing={mobileShowing}
+            showing={mobileShowing} focus={filtersAt}
             onClear={() => { setPhaseFilter('all'); setTypeFilter('all'); setBudgetFilter('all'); setReleaseFilter('all'); setRealityFilter('all'); }}
             onClose={() => { setSheet(null); requestAnimationFrame(() => window.playPendingFlip()); }}
           />
