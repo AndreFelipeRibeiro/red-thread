@@ -1,7 +1,6 @@
 // Full pass: picking ANY actor or character from the search suggestions has to
 // open the pinned widget, with a count that matches the catalogue. Every
 // character and every actor is exercised, not a sample.
-var V6 = process.env.REALITIES === '1';
 const QA_PORT = +process.env.PORT || 8204; // regress/quick give each check its own port
 const { chromium } = require('playwright');
 const path = require('path');
@@ -110,9 +109,8 @@ const subjects = []
     // A variant from another reality (the Raimi and Webb Peter Parkers) is
     // found by its own name but its row reads as the character, told apart by
     // its performer and reality (Notion "Reality marks across the app").
-    // With the V6 switch off (src/flags.ts) a variant is a row of its own name, as in V5.
-    row: V6 && CHARACTERS[id].reality ? CHARACTERS[CHARACTERS[id].prime].name : CHARACTERS[id].name,
-    actor: V6 && CHARACTERS[id].reality ? CHARACTERS[id].actor : null,
+    row: CHARACTERS[id].reality ? CHARACTERS[CHARACTERS[id].prime].name : CHARACTERS[id].name,
+    actor: CHARACTERS[id].reality ? CHARACTERS[id].actor : null,
     // A part several people played names one of them and gives their share;
     // a part with one performer gives the titles lit, the whole identity.
     count: performersOf(id) > 1 ? tallyOf[id][topOf[id]] : identOf(id).size,

@@ -63,8 +63,8 @@ export interface CardInfo {
   poster: PosterArt;
   name: string;
   year: number;
-  /** The year line's dot: with the V6 switch on, the title's reality color
-   *  outside the Sacred Timeline, else null (no dot); off, its phase color. */
+  /** The year line's dot: the title's reality color outside the Sacred
+   *  Timeline, else null (no dot). */
   realityColor: string | null;
   connections: number;
 }

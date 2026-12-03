@@ -87,7 +87,7 @@ export interface CardProps {
   isUpNext?: boolean;
   /** Its dot hovered on the time bar: an outline in its reality's color. */
   isEcho?: boolean;
-  /** The selected card's color behind the V6 switch: its lead's (app.tsx). */
+  /** The selected card's color: its lead's (app.tsx). */
   selColor?: string | null;
   /** The card whose poster is hovered in Cast and connections (desktop). */
   isPeek?: boolean;
@@ -205,8 +205,7 @@ export function SpatialCard({ title, pos, onClick, onHover, onDragStart, onFocus
         // stepping through a guide shows where you are (Andre, 2026-11-17).
         atStop && 'guide-at')}
       style={{
-        // V5 (the V6 switch off): the phase's color, as before.
-        '--sel-color': (isSelected && selColor) || window.MCU_phaseColor(title.phase) || window.realityColor(title.reality || '616'),
+        '--sel-color': (isSelected && selColor) || window.realityColor(title.reality || '616'),
         ...(isCurrent && curColor ? { '--cur-color': curColor } : {}),
         // 2D on purpose: a 3D transform would give each of the 64 cards its own
         // GPU layer, which phones cannot afford when zoomed far out.
@@ -352,9 +351,7 @@ export function CardText({ title, skipped = false, query, mark, pop = false, tou
   // Phases have no color (Notion "Neutral phases", Andre, 2026-11-30): the
   // year line's dot is a reality's, only on a title outside the Sacred
   // Timeline, so a dot always means another Earth.
-  const reality = window.MCU_REALITIES && title.reality && title.reality !== '616' ? title.reality : null;
-  // V5 (the switch off): every card's year line keeps its phase's dot.
-  const phaseDot = window.MCU_phaseColor(title.phase);
+  const reality = title.reality && title.reality !== '616' ? title.reality : null;
   const dot = <span className="card-sep flex-none text-muted-foreground/60" aria-hidden="true">·</span>;
   const upcoming = !window.MCU_isReleased(title);
   return (
@@ -377,7 +374,6 @@ export function CardText({ title, skipped = false, query, mark, pop = false, tou
       </div>}
       {!overview && !mark && <div className={cn('card-year card-line flex min-w-0 items-center gap-x-[5px] text-muted-foreground tabular-nums', pop ? 'text-card-meta-pop leading-[1.35]' : fit ? 'text-card-meta-lg leading-[1.3]' : 'text-card-meta leading-[1.35]', skipped && 'opacity-40')}>
         {reality && <span className={cn('card-reality flex-none rounded-full', pop ? 'size-[8px]' : 'size-[7px]')} style={{ background: window.realityColor(reality) }} role="img" aria-label={tr('reality.' + reality)} title={tr('reality.' + reality)}/>}
-        {phaseDot && <span className={cn('card-phase flex-none rounded-full', pop ? 'size-[8px]' : 'size-[7px]')} style={{ background: phaseDot }} role="img" aria-label={tr('phase.label', { n: title.phase })} title={tr('phase.label', { n: title.phase })}/>}
         {(facet === 'year' || facet === 'imdb' || facet === 'rt') && <span className="flex-none whitespace-nowrap">{title.year}</span>}
         {facet === 'story' && title.story && <window.StoryYear title={title} className={cn('card-story min-w-0 text-[inherit] in-[.card]:text-[inherit] [&>svg]:size-[1em]')}/>}
         {facet === 'budget' && <span className="card-budget flex-none whitespace-nowrap">{title.budget != null ? tr('budget.format', { n: title.budget }) : '—'}</span>}

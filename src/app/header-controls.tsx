@@ -389,7 +389,7 @@ export function FiltersPanel({ f, phone = false, showing, onDone, focus = null }
           options={[['all', 'filter.release.all'], ['released', 'filter.release.released'], ['coming', 'filter.release.coming']].map(([v, k]) => ({ value: v, label: tr(k),
             attrs: { 'data-release': v } }))}/>
       </>, 'when')}
-      {f.setRealityFilter && window.MCU_REALITIES && section(tr('filters.where'), tr('filters.whereHint'), (
+      {f.setRealityFilter && section(tr('filters.where'), tr('filters.whereHint'), (
         <div role="group" aria-label={tr('filters.where')} className="f-realities flex flex-wrap gap-2">
           {REALITIES.map((k) => {
             const on = where.indexOf(k) !== -1;

@@ -32,8 +32,8 @@ const server = http.createServer((req, res) => {
 const URL_BASE = 'http://127.0.0.1:' + QA_PORT + '/';
 const NOWELCOME = "try { localStorage.setItem('mcu.welcome.v1', 'test'); localStorage.setItem('mcu.signInNudge.v1', '2'); } catch (e) {}";
 const DESK = { viewport: { width: 1440, height: 900 } };
-// Every Connections line is 2.25px, and 1.5px with the V6 switch on.
-const LINE_PX = process.env.REALITIES === '1' ? '1.5' : '2.25';
+// Every Connections line is 1.5px.
+const LINE_PX = '1.5';
 
 // What is lit right now: the emphasised lines whose ends are not lit cards,
 // the number of lit cards, and the count the banner gives.
@@ -188,8 +188,7 @@ const lit = (prime, ch) => {
     if (q.widths.join() !== LINE_PX) errors.push('a selected title\'s lines should all be ' + LINE_PX + 'px: ' + JSON.stringify(q.widths));
     // Follow the thread draws every line, lit or resting, at the one width
     // every line on Connections has (Notion "Connections: one line width
-    // everywhere"): 2.25px, and 1.5px with the V6 switch on (Andre,
-    // 2026-12-01: "Let's save this same thinness on the other spatial views").
+    // everywhere"): 1.5px since V6 (Andre, 2026-12-01: "Let's save this same thinness on the other spatial views").
     await go('?title=gotg&explore=thread'); await page.waitForTimeout(600);
     const t = out.threadEven = await page.evaluate(() => ({ lines: document.querySelectorAll('path[data-ch]').length,
       lit: document.querySelectorAll('path[data-em="1"]').length,

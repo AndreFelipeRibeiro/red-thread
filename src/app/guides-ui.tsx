@@ -849,7 +849,7 @@ function GuideCard({ guide, onPick, className = '' }) {
   const [said, setSaid] = React.useState('');
   // The realities its route crosses, in the order it meets them (Notion
   // "Reality marks across the app"): said only when there is more than one.
-  const realities = window.MCU_REALITIES ? [...new Set(MCU_GUIDE.stops(guide, true).map(s => s.title.reality).filter(Boolean))] : [];
+  const realities = [...new Set(MCU_GUIDE.stops(guide, true).map(s => s.title.reality).filter(Boolean))];
   return (
     <article className={cn('g-gcard @container/gcard relative flex flex-col gap-2.5 rounded-xl border bg-card p-3 text-card-foreground shadow-xs transition-colors hover:bg-muted/40', followed && 'followed', p.complete && 'done', className)}>
       {/* A narrow card's posters are too small for their years. */}

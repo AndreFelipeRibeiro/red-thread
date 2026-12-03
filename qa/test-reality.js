@@ -135,10 +135,8 @@ function loadLocales() {
         if (text == null) { errors.push(`${lang} page for ${t.id}: no page text`); continue; }
         const want = loc[lang].strings['reality.line'].replace('{reality}', loc[lang].strings['reality.' + t.reality]);
         const lines = [...text.matchAll(/<p>([^<]*)<\/p>/g)].map(m => unesc(m[1]));
-        // A site built with the V6 switch off (qa/run.js builds it so, as
-        // production) carries no reality line; built with it on, every page does.
-        if (process.env.QA_BUILD_REALITIES === '0') { if (lines.includes(want)) errors.push(`${lang} page for ${t.id}: a reality line in a build with the V6 switch off`); else R.pages += 1; }
-        else if (!lines.includes(want)) errors.push(`${lang} page for ${t.id}: no "${want}"`);
+        // Every page carries its reality line.
+        if (!lines.includes(want)) errors.push(`${lang} page for ${t.id}: no "${want}"`);
         else R.pages += 1;
       }
     }

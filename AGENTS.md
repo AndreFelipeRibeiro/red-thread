@@ -133,16 +133,14 @@ these are the rules that bite most often:
     folder switches to its new branch instead of a new folder being made.
 - `version/6.0` is **V6 staging** and the working branch since the split
   (2026-12-03), checked out in `red-thread-wip`. Every push deploys the
-  Vercel preview `https://red-thread-git-version-60-afr-bfcd.vercel.app/`,
-  with the V6 switch on. `main` builds with it on too: production is V6, and
-  ignores `?realities=`.
+  Vercel preview `https://red-thread-git-version-60-afr-bfcd.vercel.app/`.
+  Every build, `main` (production) and every preview, is V6: the switch that
+  kept V5 and V6 apart was removed in V6 Batch 3.
 - `version/5.0` was **V5 staging**, from 2026-11-14 (`d11d5b5`, V4 Batch 8)
   to the split. It is frozen at `c40db5e`: nothing is committed or pushed to
   it any longer, and its preview
   (`https://red-thread-git-version-50-afr-bfcd.vercel.app/`) stays as V5
-  left it, with the switch off. Until the switch and its V5 paths are
-  deleted, every other preview builds with it off too, where `?realities=1`
-  or `=0` still turns it on or off for the tab.
+  left it.
 - **Hotfixes to production** are made on `main` in `red-thread-live`, with
   the user's explicit approval for that change, then `main` is merged into
   `version/6.0` so V6 carries the fix.
@@ -290,7 +288,7 @@ Tasks** (under **Red Thread - V3**) are history; do not add tickets there.
     current one ships. If the user wants part of a batch to ship first, ask
     which tickets, and ship those as the current batch.
   - V6 tickets are active work (since 2026-11-30): they ship in the
-    current batch like any other, behind the V6 switch. Unversioned ideas
+    current batch like any other. Unversioned ideas
     stay **Deferred**. Leave a
     ticket without a Version unless it says which one it is for; guessing a
     version for an idea nobody has scheduled is worse than leaving it blank.

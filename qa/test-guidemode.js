@@ -130,7 +130,7 @@ const CANVAS = () => {
     await page.locator('.sort-menu-trigger').click(); await page.waitForTimeout(250);
     await page.locator('.sort-menu-pop [data-sort="chrono"][data-dir="asc"]').click(); await page.waitForTimeout(400);
     const sortNow = await page.evaluate(() => (document.querySelector('.sort-menu-trigger') || {}).textContent);
-    // With the V6 switch on, desktop's Story order is named "The Multiverse".
+    // Desktop's Story order is named "The Multiverse" where its lanes are.
     expect(/^(Story order|The Multiverse)/.test(sortNow || ''), `Sort did not work in Explore: ${sortNow}`);
 
     // Closing the guide: every control is on again; My list kept the link's

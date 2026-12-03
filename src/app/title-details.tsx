@@ -85,7 +85,7 @@ function StoryLine({ title, className = '' }: { title: Title | null | undefined;
   if (!title) return null;
   const other = isOtherReality(title);
   if (!title.story && !other) return null;
-  const realityName = title.reality && window.MCU_REALITIES ? tr('reality.' + title.reality) : '';
+  const realityName = title.reality ? tr('reality.' + title.reality) : '';
   const realityFull = realityName ? tr('reality.line', { reality: realityName }) : '';
   const isTime = !!title.story && /^(c\. )?\d/.test(title.story);
   const when = isTime ? tr('story.setIn', { story: I18N().storyLabel(title.story) }) : null;
@@ -149,8 +149,7 @@ export const realityBg = (id: string) => REALITY_BG[realityTone(id)];
  *  (docs/design-tokens.md, "Translucent colors"). */
 export const realityTint = (id: string) => cn(REALITY_BG[realityTone(id)], 'opacity-30');
 /** Outside the Sacred Timeline: the titles that name their reality. */
-// Reality marks are V6 (src/flags.ts): off the switch no title names one.
-export const isOtherReality = (t: Title | null | undefined) => window.MCU_REALITIES && !!t && !!t.reality && t.reality !== '616';
+export const isOtherReality = (t: Title | null | undefined) => !!t && !!t.reality && t.reality !== '616';
 /** A story with no year that is its reality (Loki's "Outside time", What
  *  If…?'s "Multiverse"): the reality takes its place, said once. */
 export const storyIsReality = (t: Title | null | undefined) => isOtherReality(t) && !!t && !!t.story && !/^(c\. )?\d/.test(t.story);
@@ -163,7 +162,7 @@ export function RealityTag({ title, reality, always = false, muted = false, clas
   title?: Title | null; reality?: string | null; always?: boolean; muted?: boolean; className?: string;
 }) {
   const id = reality || (title && title.reality) || null;
-  if (!window.MCU_REALITIES || !id || (id === '616' && !always)) return null;
+  if (!id || (id === '616' && !always)) return null;
   const name = tr('reality.' + id);
   return (
     <span className={cn('reality-tag inline-flex min-w-0 items-center gap-[5px]', !muted && realityText(id), className)} data-reality={id}>
@@ -194,7 +193,7 @@ export function TitleMetaLine({ title, className = '' }: { title: Title | null |
  *  Earth-120703": a title's crossings in words, a short line under the story
  *  line in the details. A branch isn't said (it needs the canvas's bridges). */
 export function CrossingLine({ title, className = '' }: { title: Title | null | undefined; className?: string }) {
-  if (!window.MCU_REALITIES || !title || !title.crossings || !title.crossings.length) return null;
+  if (!title || !title.crossings || !title.crossings.length) return null;
   const lang = I18N().lang || 'en';
   const list = (ids: string[]) => {
     // In a sentence the Sacred Timeline takes its article ("Visits the Sacred
@@ -478,7 +477,7 @@ export function TitleDetailsBody({ title, surface, search, headingRef, headingId
                 eyebrow, which the release line gives; the facts about
                 watching it together (release, runtime, other cuts); then one
                 story line with the reality. */}
-            <div className={cn('td-eyebrow text-label font-medium text-muted-foreground', c.eyebrow)} style={{ color: window.MCU_phaseColor(title.phase) || undefined }}>{phase} · {type}</div>
+            <div className={cn('td-eyebrow text-label font-medium text-muted-foreground', c.eyebrow)}>{phase} · {type}</div>
             <h2 className={cn('td-title m-0 leading-[1.2] font-semibold tracking-tight text-pretty', c.title)} id={headingId} ref={headingRef} tabIndex={headingRef ? -1 : undefined}>
               <Highlight text={I18N().titleName(title)} query={search}/>
             </h2>

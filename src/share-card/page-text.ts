@@ -32,7 +32,7 @@ export type PageTexts = Map<string, string>;
 /** `lang` writes the Portuguese pages (Notion "Findability 6"): their links,
  *  names, guide text and dates in Portuguese, and loc must be the Portuguese
  *  tables over the English ones. */
-export function pageTexts(cat: Catalog, loc: LocaleTables, lang: AddressLang = 'en', realities = true): PageTexts {
+export function pageTexts(cat: Catalog, loc: LocaleTables, lang: AddressLang = 'en'): PageTexts {
   const tr = makeTr(loc);
   const pt = lang === 'pt-BR';
   /** A guide's own text in this language, else English. */
@@ -153,8 +153,8 @@ export function pageTexts(cat: Catalog, loc: LocaleTables, lang: AddressLang = '
       : '';
     out.set('title/' + t.id, wrap(
       `<h1>${esc(titleName(t))} (${t.year})</h1><p>${esc(facts.join(' · '))}</p>`
-      // The reality line, as the details show it (Notion "Reality tag"); V6 only.
-      + (realities ? `<p>${esc(tr('reality.line', { reality: tr('reality.' + t.reality) }))}</p>` : '')
+      // The reality line, as the details show it (Notion "Reality tag").
+      + `<p>${esc(tr('reality.line', { reality: tr('reality.' + t.reality) }))}</p>`
       // Its English name, where Brazil's differs, so searches for it still
       // find the Portuguese page ("Título original: Avengers: Doomsday").
       + (pt && titleName(t) !== t.title ? `<p>${esc(tr('page.originalTitle', { name: t.title }))}</p>` : '')
@@ -165,8 +165,8 @@ export function pageTexts(cat: Catalog, loc: LocaleTables, lang: AddressLang = '
   }
 
   // A character's intro (Findability 18), as the Character panel's About
-  // shows it; where their titles happen only with the realities on.
-  const introTitles = cat.titles.map((t) => ({ id: t.id, release: t.release, year: t.year, reality: realities ? t.reality : undefined, cast: t.cast }));
+  // shows it, with where their titles happen.
+  const introTitles = cat.titles.map((t) => ({ id: t.id, release: t.release, year: t.year, reality: t.reality, cast: t.cast }));
   const introWords = { tr, prime, charName, name: (f: { id: string }) => titleName(byId.get(f.id) as Title) };
 
   for (const id of Object.keys(cat.characters)) {

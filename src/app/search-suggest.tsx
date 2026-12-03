@@ -97,11 +97,11 @@ function ssBuild(query) {
     const s = ssBest(I.charNames(id), q);
     if (s === null) return;
     const c = window.CHARACTERS[id];
-    if (c.reality && window.MCU_REALITIES) {
+    if (c.reality) {
       out.push({ kind: 'character', key: 'c:' + id, id, label: I.charName(c.prime), actor: c.actor, reality: c.reality, score: s, n: titlesOf[id].size });
       return;
     }
-    const reality = window.MCU_REALITIES && hasVariants(id) ? '616' : null;
+    const reality = hasVariants(id) ? '616' : null;
     const roster = window.MCU_creditRoster()[id] || [];
     if (roster.length < 2) {
       out.push({ kind: 'character', key: 'c:' + id, id, label: I.charName(id), reality, score: s, n: identityTitles[primeOf(id)].size });

@@ -13,10 +13,8 @@
 // - the phone's selected card is the same card, larger: the title at 15px or
 //   more and the meta at 13px or more; a tap opens the details.
 // Every failed expectation lands in `errors`, which is what regress.sh gates on.
-// The V6 switch (src/flags.ts): off in the regression, as production. On,
-// a Sacred Timeline card has no dot and the selected outline is ink; off, the
-// phase's dot and color, as V5.
-var V6 = process.env.REALITIES === '1';
+// Phases are neutral (Notion "Neutral phases"): a Sacred Timeline card has
+// no dot, and a selected card's outline is its lead's color.
 process.env.PORT = process.env.PORT || '8312';
 {
   const fs0 = require('fs');
@@ -90,7 +88,7 @@ const LINEFIT = () => {
     const a = await page.evaluate(CARD, '.card[data-id="iron-man-2"]');
     out[scheme + ' rest'] = a;
     expect(a && Math.abs(a.ratio - 2 / 3) < 0.01 && !a.over.length && !a.band && !a.acts, `${scheme}: at rest: ${JSON.stringify(a)}`);
-    expect(a && (V6 ? !a.dot : a.dot) && /2010/.test(a.line) && !/Set in|\$|connection/.test(a.line) && a.marks === 0 && a.conn > 0 && a.connCorner, `${scheme}: the meta line and corners: ${JSON.stringify(a)}`);
+    expect(a && !a.dot && /2010/.test(a.line) && !/Set in|\$|connection/.test(a.line) && a.marks === 0 && a.conn > 0 && a.connCorner, `${scheme}: the meta line and corners: ${JSON.stringify(a)}`);
     const fit = out[scheme + ' line fit'] = await page.evaluate(LINEFIT);
     expect(fit.cards > 40 && !fit.over.length && !fit.series.length, `${scheme}: a card's meta line runs past its padding, or keeps "Series" beside its release pill: ${JSON.stringify(fit)}`);
     const seen = await page.evaluate(CARD, '.card[data-id="iron-man"]');
@@ -119,15 +117,14 @@ const LINEFIT = () => {
     expect(!sel.acts && !sel.over.length && Math.abs(sel.ratio - 2 / 3) < 0.01 && Math.abs(sel.w / selScale - restW / restScale) < 2,
       `${scheme}: the selected card: ${JSON.stringify(out[scheme + ' selected'])}`);
     // Its outline is its own color, not the highlight's gray (Andre 2026-11-27:
-    // "App follows Figma, phase ring"). With the V6 switch off that's its
-    // phase's; behind the switch a selected title takes its lead's color, as
-    // its ring's lines do (Andre, 2026-11-30: "it should be yellow, or the
+    // "App follows Figma, phase ring"). A selected title takes its lead's
+    // color, as its ring's lines do (Andre, 2026-11-30: "it should be yellow, or the
     // lead actor's color"): Thor's yellow.
     const ring = out[scheme + ' selected ring'] = await page.evaluate(() => { const c = document.querySelector('.card[data-id="thor"]');
       const probe = document.createElement('div'); probe.style.color = getComputedStyle(c).getPropertyValue('--sel-color'); c.appendChild(probe);
       const sel = getComputedStyle(probe).color; probe.style.color = window.CHARACTERS.thor.color; const lead = getComputedStyle(probe).color; probe.remove();
       return { border: getComputedStyle(c).borderTopColor, sel, lead }; });
-    expect(ring.sel && ring.border === ring.sel && (!V6 || ring.sel === ring.lead), `${scheme}: the selected card's outline should be its own color (behind the V6 switch, Thor's yellow): ${JSON.stringify(ring)}`);
+    expect(ring.sel && ring.border === ring.sel && ring.sel === ring.lead, `${scheme}: the selected card's outline should be its own color (Thor's yellow): ${JSON.stringify(ring)}`);
     errors.push(...e);
     await ctx.close();
   }
@@ -239,7 +236,7 @@ const LINEFIT = () => {
   // no phase dot) instead, except while a search is on: a title matched by
   // its name (Ragnarok) says where it is set again.
   {
-    const cases = [['release', '', 'year'], ['chrono', '', V6 ? 'mark' : 'story'], ['chrono', '', 'story', 'ragnarok'], ['imdb', '', 'imdb'], ['rt', '', 'imdb'], ['title', '', 'year'], ['phase', '', 'year'], ['release', '?budget=mid&sort=release', 'budget']];
+    const cases = [['release', '', 'year'], ['chrono', '', 'mark'], ['chrono', '', 'story', 'ragnarok'], ['imdb', '', 'imdb'], ['rt', '', 'imdb'], ['title', '', 'year'], ['phase', '', 'year'], ['release', '?budget=mid&sort=release', 'budget']];
     for (const [sort, q, want, search] of cases) {
       const { ctx, page, errors: e } = await ctxPage(browser, { viewport: { width: 1440, height: 900 } }, { ...prefs, sort }, {});
       await page.goto(URL + q); await settle(page); await page.waitForTimeout(500);
@@ -253,7 +250,7 @@ const LINEFIT = () => {
           budget: has('.card-budget'), dot: has('.card-phase'), h: c.offsetHeight, text: line.innerText.replace(/\n/g, ' ') }; });
       out['facet ' + sort + q + (search ? ' search ' + search : '')] = r;
       const got = r.budget ? 'budget' : r.story ? 'story' : r.mark ? 'mark' : r.imdb ? 'imdb' : r.year ? 'year' : 'none';
-      expect(got === want && (V6 || want === 'mark' ? !r.dot : r.dot) && !r.inLine && (want !== 'imdb' || (r.year && r.scoreLeft < 20)), `cards with sort ${sort}${q}${search ? ' and a search for ' + search : ''}: expected ${want}, got ${JSON.stringify(r)}`);
+      expect(got === want && !r.dot && !r.inLine && (want !== 'imdb' || (r.year && r.scoreLeft < 20)), `cards with sort ${sort}${q}${search ? ' and a search for ' + search : ''}: expected ${want}, got ${JSON.stringify(r)}`);
       errors.push(...e);
       await ctx.close();
     }
