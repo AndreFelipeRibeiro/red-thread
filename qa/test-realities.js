@@ -6,10 +6,10 @@
 //   - The minimap time bar: a dot per title, a window while zoomed in, a
 //     click on a dot moves the camera to it; zoom at its right end; a lane
 //     hovered on it bolds that lane's track on the canvas.
-//   - The count pill opens "On the canvas"; unchecking What If…? folds its
-//     lane ("hidden"), the pill reads "60 of 64 · What If…? hidden", its ×
-//     brings it back; in
-//     Release order the same choice dims its cards instead.
+//   - The count pill opens "On the canvas", which is Where: unchecking What
+//     If…? takes its lane and cards out, writes reality=, zooms the camera
+//     out and the pill reads "60 of 64" with the realities shown; its ×
+//     brings it back; in Release order the same choice takes the cards out.
 //   - Filters: Where narrows to a reality; When's "Coming soon" keeps only
 //     unreleased titles; an (i) opens a reality's card.
 //   - Phones keep Story order's era rows; Portuguese names the lanes.
@@ -222,18 +222,25 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   if (nameLane !== '2px') errors.push('hovering the Sacred Timeline\'s name thickens its minimap line: ' + JSON.stringify(nameLane));
 
   // ---- The count pill's menu -----------------------------------------------
+  // The menu is Where (Notion "The count pill's reality menu doesn't update
+  // the address (?reality=)", Andre, 2026-12-02: "work exactly how the
+  // Filters (where) work"): unchecking a reality takes its lane and cards
+  // out, writes reality=, and the camera zooms out to frame what is left.
   const fold = out.fold = await page.evaluate(async () => {
+    const scale = () => new DOMMatrix(getComputedStyle(document.querySelector('.canvas')).transform).a;
     document.querySelector('.ctx-pill').click();
     await new Promise((r) => setTimeout(r, 400));
     const rows = [...document.querySelectorAll('.ctx-menu label')].map((l) => l.dataset.reality);
+    const before = scale();
     document.querySelector('.ctx-menu [data-reality="whatif"] [data-slot="checkbox"]').click();
-    await new Promise((r) => setTimeout(r, 1200));
+    await new Promise((r) => setTimeout(r, 1600));
     const r = {
-      rows,
+      rows, before, after: scale(),
       pill: document.querySelector('.ctx-pill').textContent,
       chip: (document.querySelector('.ctx-hidden') || {}).textContent || null,
-      folded: [...document.querySelectorAll('.lane-label[data-lane="whatif"]')].map((l) => l.textContent)[0] || null,
+      lane: !!document.querySelector('.lane-label[data-lane="whatif"]'),
       whatIfCard: !!document.querySelector('.card[data-id="what-if"]'),
+      url: location.search,
     };
     const chip = document.querySelector('.ctx-unhide');
     if (chip) chip.click();
@@ -242,7 +249,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     return r;
   });
   if (fold.rows.join() !== '616,tva,whatif,828,10005,86445') errors.push('the count pill lists the six realities, the Sacred Timeline first: ' + JSON.stringify(fold.rows));
-  if (!/^60 of 64/.test(fold.pill) || !fold.chip || !/hidden · 4 titles/.test(fold.folded || '') || fold.whatIfCard || !fold.back) errors.push('unchecking What If…? folds its lane and the pill says so; its × brings it back: ' + JSON.stringify(fold));
+  if (!/^60 of 64/.test(fold.pill) || !fold.chip || fold.lane || fold.whatIfCard || !/reality=10005,616,828,86445,tva(&|$)/.test(fold.url) || !(fold.after < fold.before * 0.9) || !fold.back) errors.push('unchecking What If…? takes its lane and cards out, writes reality=, zooms the camera out, and the pill names the rest; its × brings it back: ' + JSON.stringify(fold));
   // Hovering a row shows that reality's light card, as the (i) in Filters does.
   if (!(await page.$('.ctx-menu'))) { await page.click('.ctx-pill'); await wait(400); }
   await page.hover('.ctx-menu [data-reality="10005"]');
@@ -250,8 +257,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const rowCard = out.rowCard = await page.evaluate(() => { const c = document.querySelector('.reality-pop'); return c ? c.textContent : null; });
   if (!rowCard || !/Earth-10005/.test(rowCard) || !/Deadpool & Wolverine/.test(rowCard)) errors.push('hovering a count menu row shows that reality\'s card: ' + JSON.stringify(rowCard));
   await page.keyboard.press('Escape');
-  // In the orders without lanes a hidden reality fades where it is, and the
-  // count leaves it out too (Andre, 2026-12-02: "Yes, count them"); the pill
+  // In the orders without lanes the same choice takes the cards out, and the
+  // count leaves them out (Andre, 2026-12-02: "Yes, count them"); the pill
   // names the realities still shown (Andre, the same day).
   await go('?sort=imdb');
   const dimCount = out.dimCount = await page.evaluate(async () => {
@@ -292,18 +299,18 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await go('');
   await wait(300);
 
-  // In Release order the same choice dims instead (desktop opens on the
-  // Multiverse since Round 8, so ask for Release date).
+  // In Release order the same choice takes the cards out and the grid closes
+  // up, as Where does (desktop opens on the Multiverse since Round 8, so ask
+  // for Release date).
   await go('?sort=release');
   const dim = out.dim = await page.evaluate(async () => {
     document.querySelector('.ctx-pill').click();
     await new Promise((r) => setTimeout(r, 400));
     document.querySelector('.ctx-menu [data-reality="tva"] [data-slot="checkbox"]').click();
     await new Promise((r) => setTimeout(r, 900));
-    const c = document.querySelector('.card[data-id="loki-s1"]');
-    return { present: !!c, dimmed: !!c && /coll-dim|dimmed/.test(c.className + ' ' + (c.parentElement ? c.parentElement.className : '')), opacity: c ? getComputedStyle(c).opacity : null };
+    return { loki: !!document.querySelector('.card[data-id="loki-s1"]'), url: location.search };
   });
-  if (!dim.present || (!dim.dimmed && !(Number(dim.opacity) < 1))) errors.push('in Release order an unchecked reality dims its cards: ' + JSON.stringify(dim));
+  if (dim.loki || !/reality=10005,616,828,86445,whatif(&|$)/.test(dim.url)) errors.push('in Release order an unchecked reality\'s cards leave the canvas, as with Where: ' + JSON.stringify(dim));
   // Phases have no color (Notion "Neutral phases", Andre, 2026-11-30): a
   // card's year line has a dot only outside the Sacred Timeline, in its
   // reality's color.

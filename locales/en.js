@@ -402,6 +402,7 @@ window.MCU_LOCALES.en = {
     'reality.828': 'Earth-828',
     'reality.10005': 'Earth-10005',
     'reality.86445': 'Earth-86445',
+    'reality.none': 'Every reality hidden',
     // Realities a story only visits (Notion "Reality marks across the app"):
     // no titles of their own, so they read only in sentences and search.
     'reality.838': 'Earth-838',
@@ -449,12 +450,10 @@ window.MCU_LOCALES.en = {
     'lanes.mark.meetsShort': { one: 'visitors from {n} Earth', other: 'visitors from {n} Earths' },
     'lanes.mark.visits': 'visits {reality}',
     'lanes.and': ' and ',
-    'lanes.folded': { one: 'hidden · {n} title', other: 'hidden · {n} titles' },
     // The minimap time bar under Story order's lanes.
     'timebar.label': 'Time in the story',
     'timebar.doomsday': 'Doomsday',
     'ctx.onCanvas': 'On the canvas',
-    'ctx.hidden': 'Hidden',
     'ctx.showAll': 'Show every reality',
     'ctx.openFilters': 'Open Filters ({count}, {reality})',
     'ctx.realityHidden': '{reality} hidden',

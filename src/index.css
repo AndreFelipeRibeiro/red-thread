@@ -653,6 +653,9 @@
 @keyframes un-slide-in { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
 @keyframes mfade { from { opacity: 0 } }
 @keyframes mrise { from { transform: translateY(100%) } }
+/* The Where heading, once, when the phone count pill opens Filters at Where
+   (src/app/header-controls.tsx FiltersPanel). */
+@keyframes f-flash { 25% { background-color: var(--muted); } to { background-color: transparent; } }
 @keyframes card-enter { from { opacity: 0; } }
 @keyframes m-vslot-in { from { max-width: 0; margin-left: -8px; opacity: 0; clip-path: inset(0 100% 0 0); } }
 /* The phase meters' segments lighting up (src/app/list-parts.tsx
