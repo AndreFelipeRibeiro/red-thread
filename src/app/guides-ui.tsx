@@ -142,6 +142,34 @@ const MCU_GUIDE = {
     }
     return about && word ? gtr('runtime.about', { t: text }) : text;
   },
+  // The facts row under About this guide (Findability 18): the stops by
+  // kind, the watching time, who it's for (event guides) and when it was
+  // last reviewed.
+  facts(g) {
+    const ess = MCU_GUIDE.stops(g, false);
+    const films = ess.filter(s => s.title.type === 'film'), series = ess.filter(s => s.title.type !== 'film');
+    const kinds = [films.length && gtr('guide.fact.films', { n: films.length }), series.length && gtr('guide.fact.series', { n: series.length })].filter(Boolean).join(', ');
+    const out = [{ key: 'stops', label: gtr('guide.fact.stops'), value: gtr('guide.fact.stopsValue', { n: ess.length, kinds }) }];
+    const mins = (list) => list.filter(s => window.MCU_isReleased(s.title)).reduce((a, s) => a + (s.title.runtime || 0), 0);
+    const total = mins(ess);
+    if (total) {
+      const t = MCU_GUIDE.duration(total, true);
+      out.push({ key: 'time', label: gtr('guide.fact.time'), value: films.length && series.length && mins(films) && mins(series)
+        ? gtr('guide.fact.timeSplit', { t, films: MCU_GUIDE.duration(mins(films), true, false), series: MCU_GUIDE.duration(mins(series), true, false) })
+        : t });
+    }
+    const target = g.target && MCU_GUIDE.title(g.target);
+    const date = MCU_GUIDE.targetDate(g);
+    if (target && date && !window.MCU_isReleased(target)) {
+      out.push({ key: 'for', label: gtr('guide.fact.for'), value: gtr(target.type === 'film' ? 'guide.fact.forFilm' : 'guide.fact.forSeries', { title: MCU_GUIDE.coverName(target, true), date }) });
+    }
+    if (/^\d{4}-\d{2}-\d{2}$/.test(g.reviewed || '')) {
+      let day = g.reviewed;
+      try { day = new Intl.DateTimeFormat(document.documentElement.lang || 'en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }).format(new Date(g.reviewed + 'T00:00:00Z')); } catch (e) { /* keep the ISO day */ }
+      out.push({ key: 'updated', label: gtr('guide.fact.updated'), value: day });
+    }
+    return out;
+  },
   // "about 4 h left", or '' when nothing is left.
   left(g, statusOf) {
     const { left } = MCU_GUIDE.minutes(g, statusOf);
@@ -1242,8 +1270,8 @@ function GuideModule({ guide, layout = 'list', includeOptional, setIncludeOption
     // card (GuideWidget). Clicks and drags never reach the canvas behind it.
     return (
       <section aria-label={region} onMouseDown={stop} onClick={stop} onWheel={stop}
-        className={cn('guide-banner g-module spatial absolute top-3.5 right-4 z-40 w-[340px] max-w-[calc(100%-32px)] cursor-default', B.WIDGET,
-          'in-[.app:not(.touch).drawer-open]:right-[calc(var(--drawer-w)+16px)]', complete && 'done border-(--seen-border)')}>
+        className={cn('guide-banner g-module spatial absolute top-3.5 right-[18px] z-40 w-[340px] max-w-[calc(100%-36px)] cursor-default', B.WIDGET,
+          'in-[.app:not(.touch).drawer-open]:right-[calc(var(--drawer-w)+18px)]', complete && 'done border-(--seen-border)')}>
         <GuideWidget guide={guide} p={p} next={next ? next.title : null} currentId={currentId} pos={pos} stepCount={stepCount}
           stepIndex={stepIndex} current={currentId ? window.TITLES.find(t => t.id === currentId) || null : null}
           onOpenPage={onOpenPage} onOpenNext={onOpenNext} onPrev={onPrev} onNext={onNext} onJump={onJump} onClose={onClose}/>
@@ -1337,7 +1365,7 @@ function GuideModule({ guide, layout = 'list', includeOptional, setIncludeOption
 // titles card and the old pill, and is the same card as the desktop guide's
 // (GuideWidget, Andre 2026-11-16). Once complete it turns green and says what
 // the guide was for.
-function GuidePill({ guide, stepIndex, stepCount, current, next, onOpenNext, onSeenNext, onPrev, onNext, onJump = null, onClose }) {
+function GuidePill({ guide, stepIndex, stepCount, current, next, onOpenNext, onSeenNext, onPrev, onNext, onJump = null, onClose, grabber = null }) {
   const { statusOf } = window.useCollection();
   window.useI18n();
   useGuideSkips();
@@ -1365,7 +1393,10 @@ function GuidePill({ guide, stepIndex, stepCount, current, next, onOpenNext, onS
   return (
     <div ref={dockRef} className={cn(B.PILL, 'guide-pill g-dock', p.complete && 'done [--char-color:var(--seen)]')} role="group" aria-label={gtr('guide.regionAria', { name: MCU_GUIDE.name(guide) })}>
       {/* Outside the canvas, so the blur is allowed. */}
-      <div className={cn('g-dock-card', B.WIDGET, 'in-[.g-dock.done]:border-(--seen-border)')}>
+      {/* Findability 18: the dock is the guide's sheet folded down, with a
+          grabber on top (app.tsx's UnfoldSheet). */}
+      <div className={cn('g-dock-card', B.WIDGET, 'in-[.g-dock.done]:border-(--seen-border)', grabber && 'relative pt-5')}>
+        {grabber}
         <GuideWidget guide={guide} p={p} next={showNext} currentId={current ? current.id : null} pos={pos} stepCount={stepCount}
           stepIndex={stepIndex} current={current}
           onOpenNext={onOpenNext} onPrev={onPrev} onNext={onNext} onJump={onJump} onClose={onClose}/>
@@ -1591,14 +1622,16 @@ function GuideHeader({ guide, includeOptional, setIncludeOptional, phone, onBack
       {p.complete
         ? <p className="g-ready m-0 max-w-[560px] text-body leading-[1.45] text-muted-foreground [&_b]:text-(--seen-text)">{gloc(guide.done) && <><b>{gloc(guide.done)}</b> </>}{gtr('guide.allEssentialSeen')}</p>
         : <p className="g-blurb m-0 max-w-[560px] text-body leading-[1.45] text-muted-foreground">{MCU_GUIDE.blurb(guide)}</p>}
-      <div className="g-meter flex w-full max-w-[560px] flex-wrap items-center gap-x-3 gap-y-2 text-label font-semibold text-muted-foreground tabular-nums">
+      {/* Desktop: Mark all seen right beside the count (Findability 18,
+          the library's Guide header without the spacer). */}
+      <div className={cn('g-meter flex w-full flex-wrap items-center gap-x-3 gap-y-2 text-label font-semibold text-muted-foreground tabular-nums', phone && 'max-w-[560px]')}>
         <span className="h-1 w-[200px] overflow-hidden rounded-full bg-(--brand-tint-strong) in-[.app.touch]:min-w-0 in-[.app.touch]:flex-1" aria-hidden="true">
           <span className={cn('block h-full rounded-full', p.complete ? 'bg-(--seen)' : 'bg-(--brand)')} style={{ width: pct + '%' }}/>
         </span>
         <span className="pgh-count" aria-label={gtr('guide.progressAria', { seen: p.ess.seen, n: p.ess.released })}>
           {gtr('guide.hero.stopsOf', { seen: p.ess.seen, n: p.ess.released })}{nOpt ? ' · ' + gtr('guide.optN', { n: nOpt }) : ''}{skipped ? ' · ' + gtr('guide.skippedCount', { n: skipped }) : ''}{MCU_GUIDE.left(guide, statusOf) ? ' · ' + MCU_GUIDE.left(guide, statusOf) : ''}
         </span>
-        {!phone && <window.BulkHeaderAction ids={ids} group={name}/>}
+        {!phone && <window.BulkHeaderAction ids={ids} group={name} className="ml-0"/>}
       </div>
       {/* Phones: the countdown right after the progress, under "Until … ·
           Dec 18". */}
@@ -1637,6 +1670,83 @@ function GuideHeader({ guide, includeOptional, setIncludeOptional, phone, onBack
       </div>
       <span className="story-sr" aria-live="polite">{said}</span>
     </section>
+  );
+}
+
+// About this guide (Notion "Findability 18"; the library's Guide about): the
+// guide's own words, who it's for and how long it takes, and on desktop a
+// facts row. The same words are the page text crawlers read
+// (src/share-card/page-text.ts), so they are text people can see. Phones fold
+// it to three lines with Read more. Nothing when the guide has no About yet.
+/** A guide's About as paragraphs: they are split by a blank line. */
+function aboutParas(text: string): string[] {
+  return text.split(/\n\s*\n/).map(t => t.trim()).filter(Boolean);
+}
+
+function GuideAbout({ guide, phone }) {
+  window.useI18n();
+  const [open, setOpen] = React.useState(false);
+  const text = gloc(guide.about);
+  const id = 'g-about-' + guide.id;
+  if (!text) return null;
+  // Paragraphs are split by a blank line; folded, a phone shows the first.
+  const paras = aboutParas(text);
+  const shown = phone && !open ? paras.slice(0, 1) : paras;
+  const facts = MCU_GUIDE.facts(guide);
+  return (
+    <section className={cn('g-about flex min-w-0 flex-col gap-2', !phone && 'max-w-[680px]')} aria-labelledby={id + '-h'}>
+      <h3 id={id + '-h'} className="m-0 text-body font-semibold text-foreground">{gtr('guide.about')}</h3>
+      <div id={id} className="g-about-text flex flex-col gap-3">
+        {shown.map((t, i) => <p key={i} className={cn('m-0 text-body leading-[1.5] text-foreground', phone && !open && 'line-clamp-3')}>{t}</p>)}
+      </div>
+      {phone && (
+        <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}
+          className={cn('g-about-more -ml-1 self-start rounded-md px-1 text-body font-semibold text-foreground underline-offset-2 hover:underline', FOCUS)}>
+          {gtr(open ? 'guide.readLess' : 'guide.readMore')}
+        </button>
+      )}
+      {!phone && (
+        <dl className="g-facts m-0 mt-2 flex flex-wrap gap-x-8 gap-y-2">
+          {facts.map(f => (
+            <div key={f.key} className="flex min-w-0 flex-col gap-0.5">
+              <dt className="text-caption text-muted-foreground">{f.label}</dt>
+              <dd className="m-0 text-label text-foreground">{f.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </section>
+  );
+}
+
+// "Where it leads", set apart (Notion "Findability 18"; the library's Guide
+// destination, Placement = Set apart, and Guide route mark): on the desktop
+// Guide page the destination comes after the last stop, 64 px further down
+// on a dashed thread, as a tinted card with the → route mark, the poster,
+// the label, title and release, and Watchlist. It keeps the destination
+// row's hooks (`g-stop dest`, data-row-id).
+function GuideDestApart({ guide, current, onOpen }) {
+  const target = guide.target && MCU_GUIDE.title(guide.target);
+  if (!target) return null;
+  return (
+    <div className="g-dest-apart flex flex-col">
+      <span className="g-thread ml-[34px] h-16 w-0 border-l-2 border-dashed border-(--brand-border)" aria-hidden="true"/>
+      <section className={cn('g-stop dest g-dest relative flex items-center gap-4 rounded-xl border border-(--brand-border) bg-(--brand-tint) py-4 pr-5 pl-5 text-card-foreground', current && 'current shadow-[0_0_0_2px_var(--ring)]')}
+        data-row-id={target.id} aria-label={gtr('guide.destLabel', { title: GI18N.titleName(target) })}>
+        <span className="g-route grid size-7 flex-none place-items-center rounded-full border-[1.5px] border-(--brand-border) bg-(--brand-tint) text-(--brand-text) [&_svg]:size-3.5" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </span>
+        <button type="button" className={cn('g-open flex min-w-0 flex-1 cursor-pointer items-center gap-4 rounded-md text-left', FOCUS)} onClick={() => onOpen(target.id)}>
+          <span className={cn(POSTER, 'h-24 w-16 flex-none rounded-md border border-dashed border-muted-foreground/60')}><window.PosterArt title={target}/></span>
+          <span className="flex min-w-0 flex-col gap-1">
+            <span className="text-label font-semibold tracking-[.04em] text-muted-foreground uppercase">{gtr('guide.destPos')}</span>
+            <span className="g-title text-body leading-[1.3] font-semibold text-foreground">{GI18N.titleName(target)}</span>
+            <window.ReleaseLine title={target} className="g-release text-label"/>
+          </span>
+        </button>
+        <window.TitleStatusActions title={target} variant="inline" className="g-dest-tsa mt-0 flex-none"/>
+      </section>
+    </div>
   );
 }
 
@@ -1723,7 +1833,10 @@ function GuideView({ guide, includeOptional, setIncludeOptional, surface, curren
           <span role="img" aria-label={numLabel} className={cn('g-num font-semibold tabular-nums', desk ? 'text-(length:--step-figure)' : 'text-body', isNext ? 'text-foreground' : 'text-muted-foreground')}>{s.optional ? '+' : s.n}</span>
           {phone && canSkip(s) && <SkipButton guide={guide} stop={s} className="size-[max(32px,2rem)] basis-8" onDone={afterSkip}/>}
         </span>
-        <button type="button" role={desk ? 'cell' : undefined} className={cn('g-open flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-md text-left', FOCUS, skipped && 'opacity-55')} onClick={() => onOpen(s.id)}>
+        {/* The cell is a span around the button: a button can't carry role
+            cell (axe aria-allowed-role), as with g-numcell and g-acts. */}
+        <span role={desk ? 'cell' : undefined} className="g-opencell flex min-w-0 flex-1">
+        <button type="button" className={cn('g-open flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-md text-left', FOCUS, skipped && 'opacity-55')} onClick={() => onOpen(s.id)}>
           <span className={cn(POSTER, 'g-thumb rounded-xs', skipped ? 'h-[42px] w-7 flex-[0_0_28px]' : desk ? 'h-(--step-poster-h) w-(--step-poster-w) flex-[0_0_var(--step-poster-w)]' : 'h-[60px] w-10 flex-[0_0_40px]')}>
             <PosterArt title={t}/>
             {seen && <PosterSeen className="top-[3px] right-[3px] bottom-auto"/>}
@@ -1751,6 +1864,7 @@ function GuideView({ guide, includeOptional, setIncludeOptional, surface, curren
             <window.ReleaseBadge title={t} className="g-release mt-1"/>
           </span>
         </button>
+        </span>
         <span role={desk ? 'cell' : undefined} className="g-acts inline-flex flex-none items-center justify-end gap-1.5">
           {skipped ? <UnskipButton guide={guide} stop={s} className={phone ? 'min-h-[max(36px,2.25rem)]' : ''} onDone={afterSkip}/> : <>
             {desk && canSkip(s) && <SkipButton guide={guide} stop={s} className="size-[max(30px,1.875rem)] basis-[30px]" onDone={afterSkip}/>}
@@ -1779,24 +1893,111 @@ function GuideView({ guide, includeOptional, setIncludeOptional, surface, curren
     return (
       <div className={cn(S.SCROLL, 'g-scroll')}>
         <div className="mb-4">{header}</div>
+        {guide.about && <div className="mb-5"><GuideAbout guide={guide} phone/></div>}
         <div className="g-stops flex flex-col gap-[9px]">{rows}{dest}</div>
         {announcer}
       </div>
     );
   }
+  // Desktop (Findability 18, Guide B v3): the header across the page, About,
+  // the stops, then Where it leads set apart after the last stop.
   return (
     <div className="dlist g-desk relative @container min-h-0 flex-1 overflow-y-auto px-(--grid-margin) pt-6 pb-12 wide:in-[.app.drawer-open]:pr-[calc(var(--drawer-w)+var(--grid-margin))]" role="main" aria-label={name}>
       {/* The size steps (Notion "Size steps 2/3"), by this page's width. */}
       <div className="step-sizes mx-auto w-full max-w-(--content-max)">
-        <div className={cn('grid items-start gap-8', guide.target ? 'grid-cols-[minmax(0,1fr)_290px] max-[1100px]:grid-cols-1' : 'grid-cols-1')}>
-          {header}
-          {guide.target && <div className="pt-12 max-[1100px]:pt-0">{dest}</div>}
-        </div>
+        {header}
+        {guide.about && <div className="mt-8"><GuideAbout guide={guide} phone={false}/></div>}
         <div className="g-table mt-8 flex flex-col text-body" role="table" aria-label={name} ref={rowKeys.tableRef} onKeyDown={rowKeys.onKeyDown}>
           {rows}
         </div>
+        <GuideDestApart guide={guide} current={!!guide.target && currentId === guide.target} onOpen={onOpen}/>
       </div>
       {announcer}
+    </div>
+  );
+}
+
+// The guide in the desktop drawer on Connections (Notion "Findability 18",
+// Guide A v2; the library's Guide panel): opening a guide there opens the
+// drawer on the guide itself, not on stop 1. Its kind and date, the facts,
+// Start with the next stop and Follow, About this guide, then every stop with
+// its sentence. A stop opens that title in the drawer.
+function GuidePanel({ guide, includeOptional = false, headingRef = null, headingId = 'drawer-title', onOpen }) {
+  const { statusOf } = window.useCollection();
+  window.useI18n();
+  useGuideSkips();
+  useFollowedGuides();
+  const [said, setSaid] = React.useState('');
+  const PosterArt = window.PosterArt;
+  const p = MCU_GUIDE.progress(guide, statusOf);
+  const name = MCU_GUIDE.name(guide);
+  const date = MCU_GUIDE.targetDate(guide);
+  const kicker = p.complete ? gtr('guide.complete') : [MCU_GUIDE.kind(guide), date].filter(Boolean).join(' · ');
+  const stops = MCU_GUIDE.stops(guide, includeOptional);
+  const next = p.complete ? null : MCU_GUIDE.next(guide, includeOptional, statusOf);
+  const followed = MCU_GUIDE.isFollowed(guide.id);
+  const facts = MCU_GUIDE.facts(guide);
+  const fact = (key) => (facts.find(x => x.key === key) || { value: '' }).value;
+  const time = MCU_GUIDE.duration(MCU_GUIDE.minutes(guide).total, true);
+  const line = [gtr('guide.stops', { n: MCU_GUIDE.stops(guide, false).length }), time,
+    fact('updated') && gtr('guide.panel.updated', { date: fact('updated') })].filter(Boolean).join(' · ');
+  const toggleFollow = () => {
+    if (followed) { MCU_GUIDE.unfollow(guide.id); setSaid(gtr('guide.unfollowedSaid', { name })); }
+    else { MCU_GUIDE.follow(guide.id); setSaid(gtr('guide.followedSaid', { name })); }
+  };
+  const h3 = 'm-0 text-body font-semibold text-foreground';
+  return (
+    <div className="g-panel flex flex-col gap-6 px-6 pt-6 pb-8 min-[1600px]:px-7">
+      <header className="flex flex-col gap-2 pr-10">
+        <p className={cn('g-kind m-0 text-label font-semibold tracking-[.04em] uppercase', p.complete ? 'text-(--seen-text)' : BRAND_TEXT)}>{kicker}</p>
+        <h2 id={headingId} ref={headingRef} tabIndex={-1} className="m-0 text-title leading-[1.25] font-semibold tracking-tight text-foreground outline-none">{name}</h2>
+        <p className="m-0 text-label text-muted-foreground tabular-nums">{line}</p>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          {next && (
+            <Button className="g-panel-start h-10 px-3.5 text-body" onClick={() => onOpen(next.id)}>
+              {gtr(p.ess.seen ? 'guide.continueWith' : 'guide.startWith', { i: next.n })}
+            </Button>
+          )}
+          <Button variant="outline" className={cn('g-following h-10 gap-1.5 px-3.5 text-body [&_svg]:size-3.5', followed && 'on')} aria-pressed={followed}
+            aria-label={followed ? gtr('guide.unfollowAria', { name }) : gtr('guide.followAria', { name })} onClick={toggleFollow}>
+            {followed && <window.CheckIcon/>}
+            {followed ? gtr('guide.following') : gtr('guide.follow')}
+          </Button>
+        </div>
+      </header>
+      {guide.about && (
+        <section className="flex flex-col gap-3" aria-labelledby="g-panel-about">
+          <h3 id="g-panel-about" className={h3}>{gtr('guide.about')}</h3>
+          {aboutParas(gloc(guide.about)).map((t, i) => <p key={i} className="m-0 text-body leading-[1.5] text-foreground">{t}</p>)}
+        </section>
+      )}
+      <section className="flex flex-col gap-1" aria-labelledby="g-panel-stops">
+        <h3 id="g-panel-stops" className={cn(h3, 'mb-2')}>{gtr('guide.theStops')}</h3>
+        <ol className="-mx-2 my-0 flex list-none flex-col gap-1 p-0">
+          {stops.map(st => {
+            const seen = statusOf(st.id) === 'seen';
+            const why = MCU_GUIDE.why(st);
+            return (
+              <li key={st.id}>
+                <button type="button" onClick={() => onOpen(st.id)} data-title={st.id}
+                  className={cn('g-panel-stop flex w-full cursor-pointer items-start gap-3 rounded-lg px-2 py-2.5 text-left hover:bg-accent', FOCUS, next && next.id === st.id && 'bg-(--brand-tint)')}>
+                  <span className="w-5 flex-none pt-0.5 text-left text-label font-semibold text-muted-foreground tabular-nums">{st.optional ? '+' : st.n}</span>
+                  <span className={cn(POSTER, 'h-12 w-8 flex-[0_0_32px] rounded-xs')}>
+                    <PosterArt title={st.title}/>
+                    {seen && <PosterSeen className="top-[2px] right-[2px] bottom-auto"/>}
+                  </span>
+                  <span className="flex min-w-0 flex-col gap-0.5">
+                    <span className="text-body leading-[1.3] font-semibold text-foreground">{GI18N.titleName(st.title)}</span>
+                    <span className="flex min-w-0 items-center gap-1.5 text-label text-muted-foreground tabular-nums"><window.TitleMetaLine title={st.title}/></span>
+                    {why && <span className="mt-0.5 text-label leading-[1.4] text-foreground">{why}</span>}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      </section>
+      <span className="story-sr" aria-live="polite">{said}</span>
     </div>
   );
 }
@@ -2160,12 +2361,12 @@ function GuidePromoOffer({ promo, touch, onStart, onClose }) {
   return <window.ModalDialog onClose={onClose} labelledBy="gp-title" describedBy="gp-cd" className={PROMO_DIALOG}>{body}</window.ModalDialog>;
 }
 
-Object.assign(window, { GuideMenu, GuidesPage, GuideModule, GuidePill, GuideView, GuideMeter, GuideArt, GuidePartOf, GuideIcon, GuidesButton, GuidePromo, GuideOff, GuideOffHint, GuideSkipControl, GuideDetailsSkip });
+Object.assign(window, { GuideMenu, GuidesPage, GuideModule, GuidePill, GuideView, GuidePanel, GuideMeter, GuideArt, GuidePartOf, GuideIcon, GuidesButton, GuidePromo, GuideOff, GuideOffHint, GuideSkipControl, GuideDetailsSkip });
 
 // Exported so the shared `window` surface can be typed from the real
 // implementations rather than a second, drifting copy of their signatures
 // (src/types/globals.d.ts). The window publication above stays: it is what
 // every reader and 15 of the QA checks still use. docs/V4-PLAN.md §5.3.
-export { GuideMenu, GuideModule, GuidePill, GuideView, GuideMeter, GuideArt,
+export { GuideMenu, GuideModule, GuidePill, GuideView, GuidePanel, GuideMeter, GuideArt,
   GuidePartOf, GuideIcon, GuidesButton, GuidesPage, GuidePromo, GuideOff, GuideOffHint,
   GuideSkipControl, GuideDetailsSkip, MCU_GUIDE, useGuideSkips };

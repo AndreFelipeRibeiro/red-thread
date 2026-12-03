@@ -600,8 +600,9 @@ const tagErrors = (html, label, url) => {
     expect(after.path === '/titles/iron-man', 'page address: the app moved off /titles/iron-man to ' + after.path);
     expect(!after.text, 'page address: the readable text is still in the page after the app started');
     // The tab title follows what is open (Findability 2): the page's own
-    // title on arrival, the home page's once the details close.
-    expect(after.title === 'Iron Man (2008) · Red Thread', 'tab title on /titles/iron-man: ' + after.title);
+    // title on arrival (Findability 19: where it fits), the home page's once
+    // the details close.
+    expect(after.title === 'Iron Man (2008): where it fits in the MCU timeline · Red Thread', 'tab title on /titles/iron-man: ' + after.title);
     await page.keyboard.press('Escape');
     await page.waitForTimeout(700);
     const closed = await page.evaluate(() => ({ path: location.pathname, title: document.title }));

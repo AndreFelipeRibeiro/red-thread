@@ -254,14 +254,15 @@ const CANVAS = () => {
 
   // Desktop Connections, the guide line (Notion "Guide line", 2026-11-17):
   // only the guide's stops and its target stand on the canvas, in one row in
-  // guide order; a ?guide= link lands on the next stop with its details open;
+  // guide order; a ?guide= link lands on the next stop with the guide itself
+  // in the details (Findability 18), and its first stop opens that title;
   // Mark seen moves on to the next stop, whose card carries the gray
   // current-stop outline while Up next keeps the red one; Undo takes the mark
   // back and steps back to the title.
   {
     const { ctx, page, errors: e } = await ctxPage(browser, DESK, { lang: 'en' });
     await page.goto(URL + '?guide=before-doomsday'); await appReady(page);
-    await page.waitForFunction(() => /title=infinity-war/.test((location.search + ((p) => ({ titles: 'title', guides: 'guide', characters: 'char' })[p[1]] && p[2] ? (location.search ? '&' : '?') + ({ titles: 'title', guides: 'guide', characters: 'char' })[p[1]] + '=' + p[2] : ({ titles: 'list', guides: 'guides' })[p[1]] && !p[2] ? (location.search ? '&' : '?') + 'view=' + ({ titles: 'list', guides: 'guides' })[p[1]] : '')(location.pathname.split('/')))), null, { timeout: 8000 }).catch(() => {});
+    await page.waitForFunction(() => ((document.querySelector('.drawer.open h2') || {}).textContent || '') === 'Catch up before Avengers: Doomsday', null, { timeout: 8000 }).catch(() => {});
     await page.waitForTimeout(900);
     const line = await page.evaluate(() => {
       const shown = [...document.querySelectorAll('.card')].filter(c => !c.classList.contains('ring-hidden'));
@@ -271,7 +272,13 @@ const CANVAS = () => {
     out.guideLine = line;
     expect(line.ids.length === 13 && line.ids[0] === 'infinity-war' && line.ids[1] === 'endgame' && line.ids[12] === 'doomsday', `guide line: expected the 12 stops in order, then Doomsday: ${JSON.stringify(line)}`);
     expect(line.rows === 1, `guide line: the stops are not in one row: ${JSON.stringify(line)}`);
-    expect(/title=infinity-war/.test(line.url), `guide landing: the first stop's details did not open: ${line.url}`);
+    const landed = out.guideLanded = await page.evaluate(() => (document.querySelector('.drawer.open h2') || {}).textContent || null);
+    expect(landed === 'Catch up before Avengers: Doomsday' && /guide=before-doomsday/.test(line.url) && !/title=/.test(line.url), `guide landing: the guide should be in the details: ${JSON.stringify({ landed, url: line.url })}`);
+    // The first stop in the guide's panel opens its title.
+    await page.locator('.drawer.open .g-panel-stop').first().click();
+    await page.waitForFunction(() => window.MCU_stateParams(location.pathname, location.search).get('title') === 'infinity-war', null, { timeout: 4000 }).catch(() => {});
+    const opened = await page.evaluate(() => window.MCU_stateParams(location.pathname, location.search).get('title'));
+    expect(opened === 'infinity-war', `guide panel: its first stop did not open: ${opened}`);
     await page.locator('.drawer.open button', { hasText: 'Mark seen' }).first().click();
     await page.waitForFunction(() => /title=endgame/.test((location.search + ((p) => ({ titles: 'title', guides: 'guide', characters: 'char' })[p[1]] && p[2] ? (location.search ? '&' : '?') + ({ titles: 'title', guides: 'guide', characters: 'char' })[p[1]] + '=' + p[2] : ({ titles: 'list', guides: 'guides' })[p[1]] && !p[2] ? (location.search ? '&' : '?') + 'view=' + ({ titles: 'list', guides: 'guides' })[p[1]] : '')(location.pathname.split('/')))), null, { timeout: 4000 }).catch(() => {});
     await page.waitForTimeout(400);

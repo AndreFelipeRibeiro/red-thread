@@ -5,6 +5,7 @@ import {
   DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import * as B from './banners';
+import { appearancesOf, charIntro, sharesMost } from '../share-card/char-intro';
 
 // The pinned character's card (Notion "Connections with a character pinned:
 // bring the banner and the selected card in line with the new widgets",
@@ -34,7 +35,7 @@ const THUMB = 'overflow-hidden bg-muted [&>:first-child]:block [&>:first-child]:
 const FOCUS = 'outline-none focus-visible:ring-3 focus-visible:ring-ring/50';
 
 export function CharCard({ touch, inList = false, color, photo, initials, name, performer, titles, stepIndex, guideLabel = null, onGuide = null,
-  charOnly = null, setCharOnly = null, sharePayload, shareLabel, onPrev, onNext, onJump, onOpen, onTrail, onClose }: {
+  charOnly = null, setCharOnly = null, sharePayload, shareLabel, onPrev, onNext, onJump, onOpen, onTrail, onClose, grabber = null }: {
   touch: boolean;
   /** Desktop Titles: the list places the card itself. */
   inList?: boolean;
@@ -55,6 +56,8 @@ export function CharCard({ touch, inList = false, color, photo, initials, name, 
   /** A dash pressed: step straight to that title. */
   onJump: (id: string) => void;
   onOpen: (id: string) => void; onTrail: () => void; onClose: () => void;
+  /** Phones (Findability 18): the card is the character's sheet folded down. */
+  grabber?: React.ReactNode;
 }) {
   const { tr } = window.useI18n();
   // tracking.tsx is not typed yet: the part of the collection used here.
@@ -93,7 +96,9 @@ export function CharCard({ touch, inList = false, color, photo, initials, name, 
         touch
           ? 'docked absolute bottom-3 left-1/2 w-[min(420px,calc(100%-24px))] -translate-x-1/2 animate-[mrise_220ms_cubic-bezier(.2,.8,.2,1)] bg-background motion-reduce:animate-none'
           : inList ? 'w-[340px]'
-          : 'absolute top-3.5 right-4 w-[340px] max-w-[calc(100%-32px)] in-[.app:not(.touch).drawer-open]:right-[calc(var(--drawer-w)+16px)]')}>
+          : 'absolute top-3.5 right-[18px] w-[340px] max-w-[calc(100%-36px)] in-[.app:not(.touch).drawer-open]:right-[calc(var(--drawer-w)+18px)]',
+        grabber && 'pt-5')}>
+      {grabber}
       <div className={B.W_ROW}>
         {/* The poster opens the title; the photo on its corner opens the
             character's trail. */}
@@ -175,5 +180,100 @@ export function CharCard({ touch, inList = false, color, photo, initials, name, 
         </div>
       </div>
     </section>
+  );
+}
+
+// The character in the desktop drawer on Connections (Notion "Findability
+// 18", Character B v2; the library's Character panel): a character link
+// (/characters/<id>) pins them and opens the drawer on them. Portrait, who
+// plays them, their titles and realities, About (the intro the page text
+// also says, share-card/char-intro.ts), every appearance in release order,
+// who they share the most titles with, and their guides. A title opens in the
+// drawer; a person pins that person; a guide opens.
+export function CharPanel({ id, actor, photo, headingRef = null, headingId = 'drawer-title', onOpenTitle, onPin, onOpenGuide }: {
+  id: string; actor: string; photo: string | null;
+  headingRef?: React.Ref<HTMLHeadingElement> | null; headingId?: string;
+  onOpenTitle: (id: string) => void; onPin: (id: string) => void; onOpenGuide: (id: string) => void;
+}) {
+  const I = window.useI18n();
+  const { tr } = I;
+  const c = window.CHARACTERS[id];
+  const prime = (x: string) => { const ch = window.CHARACTERS[x] as { prime?: string } | undefined; return (ch && ch.prime) || x; };
+  const words = { tr: (k: string, v?: Record<string, string | number>) => tr(k, v), name: (t: { id: string }) => I.titleName(window.TITLES.find((x) => x.id === t.id) as Title), charName: (x: string) => I.charName(x), prime };
+  // Where their titles happen is said only with the realities on (V6).
+  const titles = window.TITLES.map((t) => ({ id: t.id, release: t.release, year: t.year, reality: window.MCU_REALITIES ? t.reality : undefined, cast: t.cast }));
+  const list = appearancesOf(titles, id, prime).map((t) => window.TITLES.find((x) => x.id === t.id) as Title);
+  const intro = charIntro(titles, id, actor, words);
+  const shares = sharesMost(titles, id, words).slice(0, 6);
+  const realities = window.MCU_REALITIES ? new Set(list.map((t) => t.reality).filter(Boolean)).size : 0;
+  const guides = (window.GUIDES || []).filter((g) => g.kind === 'character' && !!g.character && prime(g.character) === prime(id));
+  if (!c) return null;
+  const name = I.charName(id);
+  const h3 = 'm-0 text-body font-semibold text-foreground';
+  const PosterArt = window.PosterArt;
+  return (
+    <div className="c-panel flex flex-col gap-6 px-6 pt-6 pb-8 min-[1600px]:px-7">
+      <header className="flex items-center gap-5 pr-10">
+        <span className={cn('size-16 flex-none overflow-hidden rounded-full', THUMB)} style={{ background: c.color }} aria-hidden="true">
+          {photo ? <img src={photo} alt="" loading="lazy"/> : <span className="flex size-full items-center justify-center text-title font-semibold text-white">{c.initials}</span>}
+        </span>
+        <span className="flex min-w-0 flex-col gap-0.5">
+          <span className="text-label font-semibold tracking-[.04em] text-muted-foreground uppercase">{tr('char.kicker')}</span>
+          <h2 id={headingId} ref={headingRef} tabIndex={-1} className="m-0 text-title leading-[1.25] font-semibold tracking-tight text-foreground outline-none">{name}</h2>
+          <span className="text-label text-muted-foreground">{tr('char.playedBy', { actor })}</span>
+          <span className="text-label text-muted-foreground tabular-nums">{[tr('header.count', { n: list.length }), realities > 1 && tr('char.realities', { n: realities })].filter(Boolean).join(' · ')}</span>
+        </span>
+      </header>
+      {intro && (
+        <section className="flex flex-col gap-2" aria-labelledby="c-panel-about">
+          <h3 id="c-panel-about" className={h3}>{tr('char.about', { name })}</h3>
+          <p className="m-0 text-body leading-[1.5] text-foreground">{intro}</p>
+        </section>
+      )}
+      <section className="flex flex-col gap-1" aria-labelledby="c-panel-titles">
+        <h3 id="c-panel-titles" className={cn(h3, 'mb-2')}>{tr('char.appearances')}</h3>
+        <ol className="-mx-2 my-0 flex list-none flex-col gap-1 p-0">
+          {list.map((t, i) => (
+            <li key={t.id}>
+              <button type="button" data-title={t.id} onClick={() => onOpenTitle(t.id)}
+                className={cn('c-panel-title flex w-full cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-accent', FOCUS)}>
+                <span className="w-5 flex-none text-left text-label font-semibold text-muted-foreground tabular-nums">{i + 1}</span>
+                <span className={cn('relative h-12 w-8 flex-[0_0_32px] rounded-xs', THUMB)}><PosterArt title={t}/></span>
+                <span className="flex min-w-0 flex-col gap-0.5">
+                  <span className="text-body leading-[1.3] font-semibold text-foreground">{I.titleName(t)}</span>
+                  <span className="flex min-w-0 items-center gap-1.5 text-label text-muted-foreground tabular-nums"><window.TitleMetaLine title={t}/></span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ol>
+      </section>
+      {shares.length > 0 && (
+        <section className="flex flex-col gap-2" aria-labelledby="c-panel-shares">
+          <h3 id="c-panel-shares" className={h3}>{tr('char.sharesMost')}</h3>
+          <div className="flex flex-wrap gap-2">
+            {shares.map((s) => (
+              <button key={s.id} type="button" onClick={() => onPin(s.id)} aria-label={tr('char.sharesAria', { name: I.charName(s.id), n: s.n })}
+                className={cn('c-panel-share inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-border px-3 text-label text-foreground hover:bg-accent', FOCUS)}>
+                {I.charName(s.id)}<span className="text-muted-foreground tabular-nums">{s.n}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+      {guides.length > 0 && (
+        <section className="flex flex-col gap-2" aria-labelledby="c-panel-guides">
+          <h3 id="c-panel-guides" className={h3}>{tr('char.inGuides')}</h3>
+          {guides.map((g) => (
+            <button key={g.id} type="button" onClick={() => onOpenGuide(g.id)}
+              className={cn('c-panel-guide flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-lg border border-border px-3 py-2 text-left hover:bg-accent', FOCUS)}>
+              <window.GuideArt guide={g} size={30}/>
+              <span className="min-w-0 flex-1 truncate text-body font-medium text-foreground">{window.MCU_GUIDE.name(g)}</span>
+              <span className="text-title text-muted-foreground" aria-hidden="true">›</span>
+            </button>
+          ))}
+        </section>
+      )}
+    </div>
   );
 }

@@ -276,7 +276,9 @@ const T = () => {
     const after = out.finishAfter = await card();
     expect(!/Doomsday/.test(after) && /Spider-Man/.test(after), `finish: with the Doomsday guide finished, the card offers the next guide: ${after}`);
     await page.locator('.tour-choice[data-choice="guide"]').click(); await page.waitForTimeout(900);
-    const opened = out.finishOpened = await page.evaluate(() => new URLSearchParams(location.search).get('guide') || location.pathname);
+    // The guide's own address (/guides/animated) once no title is selected:
+    // the drawer opens on the guide (Findability 18).
+    const opened = out.finishOpened = await page.evaluate(() => window.MCU_stateParams(location.pathname, location.search).get('guide'));
     expect(opened === 'animated', `finish: the card opens the guide it names: ${opened}`);
     errors.push(...e.map(x => 'finish guide: ' + x));
     await ctx.close();

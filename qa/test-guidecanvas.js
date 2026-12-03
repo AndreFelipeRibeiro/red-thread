@@ -2,7 +2,8 @@
 // connections button that opens the guide on Connections", 2026-11-18):
 // See connections, beside Following and Share, opens Connections with the
 // guide open, landing as a shared ?guide= link does (desktop: the guide's card
-// top right, its next stop's details open; phones: the guide's dock).
+// top right on its next stop, the guide itself in the details (Findability
+// 18); phones: the guide's dock).
 // Every failed expectation lands in `errors`, which is what regress.sh gates on.
 const QA_PORT = +process.env.PORT || 8251; // regress/quick give each check its own port
 const { chromium } = require('playwright');
@@ -59,10 +60,12 @@ async function ctxPage(browser, opts) {
     url: ('?' + window.MCU_stateParams(location.pathname, location.search).toString()), page: !!document.querySelector('.g-head'),
     card: !!document.querySelector('.guide-banner.spatial'), dock: !!document.querySelector('.g-dock'),
     spatial: !!document.querySelector('.viewport'), details: (document.querySelector('.drawer.open h2') || {}).textContent || null,
+    step: ((document.querySelector('.guide-banner.spatial') || {}).textContent || '').includes('Avengers: Infinity War'),
   }));
 
-  // Desktop: the guide's page → Connections, the guide's card top right and
-  // its next stop (Infinity War, nothing seen) open in the details.
+  // Desktop: the guide's page → Connections, the guide's card top right on
+  // its next stop (Infinity War, nothing seen) and the guide in the details
+  // (Findability 18: the drawer opens on the guide; a stop swaps it).
   {
     const { ctx, page, errors: e } = await ctxPage(browser, { viewport: { width: 1440, height: 900 } });
     await page.goto(URL + '?view=list&guide=before-doomsday'); await appReady(page); await page.waitForTimeout(1200);
@@ -72,7 +75,7 @@ async function ctxPage(browser, opts) {
     await btn.click(); await page.waitForTimeout(2500);
     const a = out.desktop = await read(page);
     expect(/guide=before-doomsday/.test(a.url) && !/view=list/.test(a.url) && a.card && a.spatial && !a.page, `desktop: See connections should open Connections with the guide: ${JSON.stringify(a)}`);
-    expect(a.details === 'Avengers: Infinity War', `desktop: the next stop's details should be open: ${JSON.stringify(a)}`);
+    expect(a.details === 'Catch up before Avengers: Doomsday' && a.step, `desktop: the guide should be in the details, its card on the next stop: ${JSON.stringify(a)}`);
     errors.push(...e.map(x => 'desktop: ' + x));
     await ctx.close();
   }
