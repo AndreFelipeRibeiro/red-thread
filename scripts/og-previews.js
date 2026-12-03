@@ -202,6 +202,7 @@ export async function buildPreviews({ root, outDir }) {
     characters: { ...(ptRaw.characters || {}) },
     synopses: { ...(en.synopses || {}), ...(ptRaw.synopses || {}) },
     releases: { ...(ptRaw.releases || {}) },
+    storyWords: { ...(ptRaw.storyWords || {}) },
   };
   const ptEntries = previewEntries(catalog, pt, colors, SITE.replace(/^https:\/\//, ''), images, 'pt-BR', realities);
   const ptTexts = pageTexts(catalog, pt, 'pt-BR', realities);

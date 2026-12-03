@@ -51,6 +51,7 @@
 @source "./app/countdown.tsx";
 @source "./app/theme-lab.tsx";
 @source "./app/poster.tsx";
+@source "./app/unfold-sheet.tsx";
 
 @custom-variant dark (&:is(.dark *));
 

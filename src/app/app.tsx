@@ -7,7 +7,8 @@
 // real ones.
 import { FirstHint, MCU_HINTS, useHintsVersion } from './hints'
 import { TOUR_TITLE, TOUR_CHANGE_MS } from './first-visit';
-import { CharCard } from './char-card';
+import { CharCard, CharPanel } from './char-card';
+import { Grabber, UnfoldSheet } from './unfold-sheet';
 import { MCU_KEYS, ShortcutsDialog, SORT_BY_KEY, SECTION_BY_KEY, STATUS_BY_KEY, keyIsTaken } from './shortcuts';
 import React from 'react';
 import * as B from './banners';
@@ -88,6 +89,10 @@ const PAIR_GAP = 380;
 // Desktop, following a title's thread (Notion "Explore E 4/5", Andre
 // 2026-11-16): its connected titles in one row by release, this far apart.
 const LINE_GAP = 48;
+// An open guide's destination sits one more gap out than its stops, set
+// apart (Notion "Findability 18", Canvas v3): 48 + 96 = 144 px after the last
+// stop, with a → mark in the gap.
+const DEST_GAP = 96;
 // The desktop ring's circles, innermost first.
 const RING_CAPS = [6, 10, 16, 22];
 // The details drawer's width (--drawer-w in src/index.css: 380px, 440px from a
@@ -382,11 +387,15 @@ const keepFocusOnStep = () => {
   drawerStepTimer = setTimeout(() => { drawerStepFocus = false; }, 1000);
 };
 
-function CastDrawer({ title: current, back = null, ex = null, onClose, onCharacterClick, hoveredCharacter, onCharacterHover, activeChar, activeChars, search, onShowInExplore, peer = null }) {
+function CastDrawer({ title: current, subject = null, renderSubject = null, back = null, ex = null, onClose, onCharacterClick, hoveredCharacter, onCharacterHover, activeChar, activeChars, search, onShowInExplore, peer = null }) {
   // Slide in and out: mount closed and open on the next frame, and keep showing
   // the last title while it slides away. Switching titles swaps the content.
   const [title, setTitle] = useState(current);
+  // A guide or a character (Findability 18) when no title is open.
+  const [subj, setSubj] = useState(current ? null : subject);
   const [open, setOpen] = useState(false);
+  const shownNow = current || subject;
+  const subjKey = subject ? subject.kind + ':' + subject.id : '';
   // Keyboard flow for this modeless panel (no focus trap): remember what
   // opened it, move focus to its heading once it is visible (keyboard opens
   // only), and give focus
@@ -398,42 +407,43 @@ function CastDrawer({ title: current, back = null, ex = null, onClose, onCharact
     const aside = asideRef.current;
     const active = document.activeElement;
     const inPanel = !!(aside && active && aside.contains(active));
-    if (current) {
+    if (shownNow) {
       if (!openerRef.current && active && active !== document.body && !inPanel) openerRef.current = active;
       return;
     }
     const opener = openerRef.current;
     openerRef.current = null;
     if (opener && opener.isConnected && lastInput === 'keyboard' && (inPanel || active === document.body)) opener.focus({ preventScroll: true });
-  }, [current && current.id]);
+  }, [current && current.id, subjKey]);
   useEffect(() => {
     if (!open) return;
     if (headingRef.current && lastInput === 'keyboard' && !drawerStepFocus) headingRef.current.focus({ preventScroll: true });
     drawerStepFocus = false;
-  }, [open, title && title.id]);
+  }, [open, title && title.id, subj && subj.kind + ':' + subj.id]);
   // Details and cast scroll as one, so a new title starts at its poster rather
   // than wherever the last one's cast was scrolled to.
   const scrollRef = useRef(null);
   const explore = current && ex ? ex.explore : null;
-  useEffect(() => { if (scrollRef.current) scrollRef.current.scrollTop = 0; }, [title && title.id, explore && explore.kind]);
+  useEffect(() => { if (scrollRef.current) scrollRef.current.scrollTop = 0; }, [title && title.id, subj && subj.kind + ':' + subj.id, explore && explore.kind]);
   // Leaving the thread or trail puts keyboard focus back on the heading.
   useEffect(() => {
     if (headingRef.current && lastInput === 'keyboard' && open) headingRef.current.focus({ preventScroll: true });
   }, [explore && explore.kind]);
   useEffect(() => {
-    if (!current) { setOpen(false); return; }
-    setTitle(current);
+    if (!shownNow) { setOpen(false); return; }
+    setTitle(current || null);
+    setSubj(current ? null : subject);
     let inner = 0;
     const outer = requestAnimationFrame(() => { inner = requestAnimationFrame(() => setOpen(true)); });
     return () => { cancelAnimationFrame(outer); cancelAnimationFrame(inner); };
-  }, [current]);
-  if (!title) return null;
+  }, [current, subjKey]);
+  if (!title && !subj) return null;
   // The frame and the cast list are on the design system (title-details.tsx,
   // Notion "shadcn pass 3/5"); the behaviour above stays here.
   return (
     <window.DrawerFrame asideRef={asideRef} scrollRef={scrollRef} open={open} onClose={onClose}
-      onSlid={() => { if (!current) setTitle(null); }}>
-      {explore && explore.kind === 'thread' ? (
+      onSlid={() => { if (!shownNow) { setTitle(null); setSubj(null); } }}>
+      {!title && subj ? renderSubject && renderSubject(subj, headingRef) : explore && explore.kind === 'thread' ? (
         <window.ThreadView id={title.id} surface="drawer" headingRef={headingRef} headingId="drawer-title"
           onLeave={ex.onLeave} onOpen={ex.onOpen}/>
       ) : explore && explore.kind === 'trail' ? (
@@ -710,7 +720,7 @@ function FloatingConnections({ visibleTitles, positions, hoveredTitle, activeCha
     const pts = route.ids.map(centre).filter(Boolean);
     const segs = [];
     for (let i = 0; i < pts.length - 1; i++) segs.push([pts[i], pts[i + 1], false]);
-    const dest = route.target && centre(route.target);
+    const dest = route.target && !route.ids.includes(route.target) && centre(route.target);
     if (dest && pts.length) segs.push([pts[pts.length - 1], dest, true]);
     const d = (a, b) => {
       const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
@@ -724,6 +734,21 @@ function FloatingConnections({ visibleTitles, positions, hoveredTitle, activeCha
           <path key={i} d={d(a, b)} fill="none" style={{ stroke: 'var(--brand)' }} strokeWidth={LINE_W} strokeLinecap="round"
             strokeDasharray={dashed ? '10 9' : undefined} opacity={dashed ? 0.7 : 0.9}/>
         ))}
+        {/* The → mark in the destination's gap, on the dashed route
+            (Findability 18, Canvas v3): decorative, no click. */}
+        {dest && pts.length > 0 && (() => {
+          const a = pts[pts.length - 1], b = dest;
+          const dx = b.x - a.x, dy = b.y - a.y, dist = Math.hypot(dx, dy) || 1, sag = Math.min(90, 20 + dist * 0.12);
+          // The curve's midpoint (t = .5 on the quadratic above).
+          const mx = (a.x + b.x) / 2 - dy / dist * sag / 2, my = (a.y + b.y) / 2 + dx / dist * sag / 2;
+          return (
+            <g className="guide-route-mark" transform={`translate(${mx} ${my})`}>
+              <circle r="14" style={{ fill: 'var(--background)' }}/>
+              <circle r="14" style={{ fill: 'var(--brand)', stroke: 'var(--brand)' }} fillOpacity={0.1} strokeOpacity={0.45} strokeWidth={1.5}/>
+              <path d="M-6 0h11M1-5l5 5-5 5" fill="none" style={{ stroke: 'var(--brand-text)' }} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round"/>
+            </g>
+          );
+        })()}
       </svg>
     );
   }
@@ -1448,6 +1473,16 @@ function App() {
   const [drawerId, setDrawerId] = useState(null);
   const drawerIdRef = useRef(null);
   drawerIdRef.current = drawerId;
+  // Desktop (Notion "Findability 18"): the drawer can hold a guide or a
+  // character instead of a title, { kind: 'guide' | 'char', id }. A title
+  // opened from it takes the drawer over; closing the drawer closes both.
+  const [drawerSubject, setDrawerSubject] = useState(null);
+  const drawerSubjectRef = useRef(null);
+  drawerSubjectRef.current = drawerSubject;
+  useEffect(() => { if (drawerId) setDrawerSubject(null); }, [drawerId]);
+  // Phones (Findability 18): the guide's dock or the Character card unfolded
+  // into its sheet ('guide' | 'char'), or null.
+  const [phoneFold, setPhoneFold] = useState(null);
   const [sheet, setSheet] = useState(null);
   // Phones, V6: the count pill opens Filters at Where ('where'); the header's
   // Filters button opens it at the top (null).
@@ -1504,6 +1539,10 @@ function App() {
   // dims the rest of the canvas, steps through its stops) but in its own
   // order, with optional stops behind a switch. One of the two at a time.
   const [guideId, setGuideId] = useState(() => readURLState().guide || null);
+  // A folded sheet closes when what it shows goes away.
+  useEffect(() => {
+    if ((phoneFold === 'guide' && !guideId) || (phoneFold === 'char' && (!highlightedChar || guideId))) setPhoneFold(null);
+  }, [phoneFold, guideId, highlightedChar]);
   const [guideOptional, setGuideOptional] = useState(false);
   const guideOptionalById = useRef({});
   const guide = useMemo(() => (guideId && window.MCU_GUIDE ? window.MCU_GUIDE.get(guideId) : null), [guideId]);
@@ -1784,7 +1823,7 @@ function App() {
     const el = vp && vp.querySelector(`.card[data-id="${id}"]`);
     if (!el) return;
     const r = el.getBoundingClientRect(), v = vp.getBoundingClientRect();
-    const left = v.left + 24, right = v.right - (drawerIdRef.current ? drawerW() : 0) - 24;
+    const left = v.left + 24, right = v.right - (drawerIdRef.current || drawerSubjectRef.current ? drawerW() : 0) - 24;
     const top = v.top + 64, bottom = v.bottom - 64;
     let dx = 0, dy = 0;
     if (r.left < left) dx = left - r.left; else if (r.right > right) dx = right - r.right;
@@ -2057,9 +2096,12 @@ function App() {
     if (!guideLineIds || !guideLineIds.length) return sortLayout;
     const step = CARD_W + LINE_GAP, x0 = 240, y0 = 320;
     const positions = { ...sortLayout.positions };
-    guideLineIds.forEach((id, i) => { positions[id] = { x: x0 + i * step, y: y0 }; });
-    return { ...sortLayout, positions, bands: [], width: Math.max(sortLayout.width, x0 * 2 + guideLineIds.length * step), height: Math.max(sortLayout.height, y0 * 2 + CARD_H) };
-  }, [sortLayout, guideLineIds, lensLayout, charLineIds]);
+    // The destination, when it isn't a stop itself, comes last, set apart.
+    const apart = (id) => (guide && guide.target === id && !window.MCU_GUIDE.stops(guide, guideOptional).some(st => st.id === id) ? DEST_GAP : 0);
+    guideLineIds.forEach((id, i) => { positions[id] = { x: x0 + i * step + apart(id), y: y0 }; });
+    const extra = guideLineIds.some(apart) ? DEST_GAP : 0;
+    return { ...sortLayout, positions, bands: [], width: Math.max(sortLayout.width, x0 * 2 + guideLineIds.length * step + extra), height: Math.max(sortLayout.height, y0 * 2 + CARD_H) };
+  }, [sortLayout, guideLineIds, lensLayout, charLineIds, guide, guideOptional]);
   // Story order's time bar shows only over the lanes themselves.
   const timeBarOn = lanesOn && layout.bands.length > 0 && !!layout.bands[0].lane;
   const basePositions = layout.positions;
@@ -2268,7 +2310,7 @@ function App() {
     if (!vp || !p) return;
     const rect = vp.getBoundingClientRect();
     let left = 24, right = rect.width - 24, top = isTouch ? 56 : 52, bottom = rect.height - (isTouch ? 16 : 60);
-    if (!isTouch && drawerIdRef.current) right -= drawerW();
+    if (!isTouch && (drawerIdRef.current || drawerSubjectRef.current)) right -= drawerW();
     if (isTouch) {
       document.querySelectorAll('.g-dock, .char-pill, .char-card.docked, .spatial-overall.docked').forEach((el) => {
         const r = el.getBoundingClientRect();
@@ -2898,7 +2940,7 @@ function App() {
     const land = landScale(rect.width, isTouch);
     // Desktop: the room left of the details panel, when it is (or is about
     // to be) open.
-    const side = !isTouch && (opts.drawer || drawerIdRef.current) ? drawerW() : 0;
+    const side = !isTouch && (opts.drawer || drawerIdRef.current || drawerSubjectRef.current) ? drawerW() : 0;
     // Phones: the room above whatever is docked at the bottom.
     const bottom = isTouch ? dockTop(viewportRef.current, rect) : rect.height;
     const colW = CARD_W + 60;
@@ -3987,6 +4029,10 @@ function App() {
       else { setViewMode('list'); setSelectedId(null); }
       return;
     }
+    // Switching Connections, Titles or Guides closes the drawer's guide or
+    // character (Findability 18); a title's details stay open, and selected
+    // on the canvas, as before.
+    setDrawerSubject(null);
     if (opts && opts.select) {
       // "Show in Explore": that title, selected on the canvas.
       setDrawerId(opts.select);
@@ -4154,6 +4200,11 @@ function App() {
     if (isTouch) setDrawerId(null);
   };
   useEffect(() => { if (guideId) guideOptionalById.current[guideId] = guideOptional; }, [guideId, guideOptional]);
+  // The drawer's guide or character goes when it closes or is unpinned.
+  useEffect(() => {
+    const d = drawerSubjectRef.current;
+    if (d && ((d.kind === 'guide' && d.id !== guideId) || (d.kind === 'char' && (d.id !== highlightedChar || pinnedActor)))) setDrawerSubject(null);
+  }, [guideId, highlightedChar, pinnedActor]);
   const closeGuide = (opts) => {
     if (guideId && !(opts && opts.fromURL)) window.MCU_GUIDE.forget(guideId);
     setGuideId(null);
@@ -4186,7 +4237,9 @@ function App() {
         // (Andre, 2026-11-17).
         // Both fly in over the route to the stop (flyIn).
         if (first && isTouch) { setStepId(first); flyIn(); return; }
-        if (first) { stepTo(first, { camera: false }); flyIn({ drawer: true }); return; }
+        // Desktop (Findability 18, Guide A v2): the drawer opens on the guide
+        // itself, with the stepper on the stop.
+        if (first) { setStepId(first); setDrawerSubject({ kind: 'guide', id: guideId }); flyIn({ drawer: true }); return; }
       }
       resetView();
     });
@@ -4365,7 +4418,7 @@ function App() {
   // visitor came for what it shows). Each is marked done by its action below.
   const hintsV = useHintsVersion();
   const landedOnLinkRef = useRef(['guide', 'title', 'char'].some(k => stateParams(window.location.pathname, window.location.search).has(k)));
-  const hintOverlay = welcome || !!tour || !!sheet || aboutOpen || settingsOpen || pickerOpen || !!promo || keysOpen;
+  const hintOverlay = welcome || !!tour || !!sheet || !!phoneFold || aboutOpen || settingsOpen || pickerOpen || !!promo || keysOpen;
   const hintId = useMemo(() => {
     if (!MCU_HINTS.enabled() || hintOverlay || !spatialShown) return null;
     const open = (id) => !MCU_HINTS.isDone(id);
@@ -4717,6 +4770,9 @@ function App() {
     if (u.char) {
       if (urlChar !== u.char) pinSubject([u.char], null, u.title);
       if (u.title && !isTouch) setDrawerId(u.title);
+      // A character link with no title (/characters/<id>): the drawer opens
+      // on the character (Findability 18, Character B v2).
+      else if (!isTouch) setDrawerSubject({ kind: 'char', id: u.char });
       return;
     }
     if (urlChar) unpinCharacter();
@@ -4842,7 +4898,8 @@ function App() {
   useEffect(() => {
     let name = null;
     const t = urlTitle ? window.TITLES.find(x => x.id === urlTitle) : null;
-    if (t) name = `${I18N.titleName(t)} (${t.year})`;
+    // A title's: where it fits (Findability 19), as its page's own <title>.
+    if (t) name = tr('fits.pageName', { title: I18N.titleName(t), year: t.year });
     else if (guide) name = window.MCU_GUIDE.name(guide);
     else if (urlChar) name = I18N.charName(urlChar);
     // The index addresses (Findability 4) name their section, as their pages'
@@ -5256,6 +5313,7 @@ function App() {
         charOnly={isTouch ? null : charOnly} setCharOnly={isTouch ? null : setCharOnly}
         sharePayload={() => charSharePayload(ch)} shareLabel={tr('share.charLabel', { name: who })}
         onPrev={() => stepBy(-1)} onNext={() => stepBy(1)} onJump={(id) => stepTo(id)} onOpen={openTitle} onTrail={openTrail}
+        grabber={isTouch && !inList ? <Grabber label={tr('charcard.sheetOpen', { name: who })} onOpen={() => setPhoneFold('char')}/> : null}
         onClose={() => { setExplore(null); unpinCharacter(); }}/>
     );
   } : null;
@@ -5307,6 +5365,24 @@ function App() {
     guideAdvanceRef.current = null;
     if (at === a.to) stepTo(a.from);
   }, [collectionStates, stepId, drawerId, guide, spatialShown]);
+  // The drawer's guide or character (Findability 18), desktop only, while no
+  // title holds it. A stop or a title opens in the drawer, with the stepper
+  // on it; a person in "Shares the most titles with" is pinned in turn.
+  const subjectShown = !isTouch && !drawerTitle && !settingsOpen && !settingsShown && drawerSubject
+    && (drawerSubject.kind === 'guide' ? !!guide && guide.id === drawerSubject.id : !!window.CHARACTERS[drawerSubject.id])
+    ? drawerSubject : null;
+  const renderDrawerSubject = (d, headingRef) => {
+    if (d.kind === 'guide') {
+      return guide ? <window.GuidePanel guide={guide} includeOptional={guideOptional} headingRef={headingRef} onOpen={(id) => stepTo(id)}/> : null;
+    }
+    const c = window.CHARACTERS[d.id];
+    return (
+      <CharPanel id={d.id} actor={c.actor} photo={window.performerPortrait(c.actor, d.id)} headingRef={headingRef}
+        onOpenTitle={(id) => stepTo(id)}
+        onPin={(id) => { pinCharacter(id); setDrawerSubject({ kind: 'char', id }); }}
+        onOpenGuide={(id) => openGuide(id)}/>
+    );
+  };
   // The desktop guide's module, in the List or over the canvas.
   const guideModule = (layout) => guide && (
     <window.GuideModule guide={guide} layout={layout} includeOptional={guideOptional} setIncludeOptional={setGuideOptional}
@@ -5711,9 +5787,28 @@ function App() {
               current={stepIndex >= 0 ? stepList[stepIndex] : null}
               next={upNext && upNext.result && upNext.result.kind === 'next' ? upNext.result.title : null}
               onOpenNext={(id) => upNext && upNext.onOpen(id)} onSeenNext={seenNextStop}
-              onPrev={() => stepBy(-1)} onNext={() => stepBy(1)} onJump={(id) => stepTo(id)} onClose={closeGuide}/>
+              onPrev={() => stepBy(-1)} onNext={() => stepBy(1)} onJump={(id) => stepTo(id)} onClose={closeGuide}
+              grabber={<Grabber label={tr('guide.sheetOpen', { name: window.MCU_GUIDE.name(guide) })} onOpen={() => setPhoneFold('guide')}/>}/>
           ) : charPill}
         </div>
+        {/* The dock and the card unfolded (Findability 18, A · Unfold). A
+            stop or a title opens its own sheet; × , a drag down or Back
+            folds the sheet back into the stepper. */}
+        {guide && viewMode === 'spatial' && (
+          <UnfoldSheet dock=".g-dock" open={phoneFold === 'guide'} onOpen={() => setPhoneFold('guide')} onClose={() => setPhoneFold(null)} labelledBy="g-sheet-title">
+            <window.GuidePanel guide={guide} includeOptional={guideOptional} headingId="g-sheet-title"
+              onOpen={(id) => { setPhoneFold(null); setStepId(id); setDrawerId(id); }}/>
+          </UnfoldSheet>
+        )}
+        {!guide && charPill && highlightedChar && window.CHARACTERS[highlightedChar] && (
+          <UnfoldSheet dock=".char-card.docked" open={phoneFold === 'char'} onOpen={() => setPhoneFold('char')} onClose={() => setPhoneFold(null)} labelledBy="c-sheet-title">
+            <CharPanel id={highlightedChar} actor={window.CHARACTERS[highlightedChar].actor} headingId="c-sheet-title"
+              photo={window.performerPortrait(window.CHARACTERS[highlightedChar].actor, highlightedChar)}
+              onOpenTitle={(id) => { setPhoneFold(null); setStepId(id); setDrawerId(id); }}
+              onPin={(id) => pinCharacter(id)}
+              onOpenGuide={(id) => { setPhoneFold(null); openGuide(id); }}/>
+          </UnfoldSheet>
+        )}
         <window.MobileNavBar section={section} onSection={(v) => goSection(v)} onReselect={(v) => { if (v !== 'guides') return false; goSection(v); return true; }}/>
         {sheet === 'filters' && (
           <window.FilterSheet
@@ -5789,7 +5884,7 @@ function App() {
   }
 
   return (
-    <div className={`${S.APP} ${drawerTitle ? 'drawer-open' : ''}`}>
+    <div className={`${S.APP} ${drawerTitle || subjectShown ? 'drawer-open' : ''}`}>
       {upAnnouncer}
       {homeAnnouncer}
       {themeAnnouncer}
@@ -5865,8 +5960,9 @@ function App() {
         onAbout={() => setAboutOpen(true)} onShowWelcome={() => { setTour(null); MCU_HINTS.reset(); setWelcome(true); }}/>}
       <CastDrawer
         title={settingsOpen || settingsShown ? null : drawerTitle} back={detailBackProp}
+        subject={subjectShown} renderSubject={renderDrawerSubject}
         onShowInExplore={section !== 'explore' ? showInExplore : null}
-        onClose={() => { setSelectedId(null); setDrawerId(null); }}
+        onClose={() => { setSelectedId(null); setDrawerId(null); setDrawerSubject(null); }}
         onCharacterClick={exploreProps.onTrail}
         ex={exploreProps}
         hoveredCharacter={hoveredCharacter}

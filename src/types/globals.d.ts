@@ -330,6 +330,7 @@ declare global {
     GuideModule: GuidesUI['GuideModule'];
     GuidePill: GuidesUI['GuidePill'];
     GuideView: GuidesUI['GuideView'];
+    GuidePanel: GuidesUI['GuidePanel'];
     GuideMeter: GuidesUI['GuideMeter'];
     GuideArt: GuidesUI['GuideArt'];
     GuidePartOf: GuidesUI['GuidePartOf'];

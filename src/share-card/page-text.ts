@@ -18,6 +18,8 @@
 import type { Guide, Localized, Title } from '../types/catalog';
 import { makeTr, type Catalog, type LocaleTables } from './previews';
 import { homePath, indexPath, thingPath, type AddressLang } from './addresses';
+import { whereItFits, type FitsPart } from './where-it-fits';
+import { charIntro } from './char-intro';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -115,12 +117,23 @@ export function pageTexts(cat: Catalog, loc: LocaleTables, lang: AddressLang = '
       return `<li>${titleLink(t)}, ${esc(kindWord(t))}${extra}: ${esc(L(s.why))}</li>`;
     }).join('');
     out.set('guide/' + g.id, wrap(
-      `<h1>${esc(L(g.name))}</h1><p>${esc(L(g.blurb))}</p><p>${esc(facts.join(' · '))}</p>`
+      `<h1>${esc(L(g.name))}</h1><p>${esc(L(g.blurb))}</p>`
+      // About this guide, as the Guide page shows it (Findability 18).
+      + (g.about ? `<h2>${esc(tr('guide.about'))}</h2>` + L(g.about).split(/\n\s*\n/).map((t) => `<p>${esc(t.trim())}</p>`).join('') : '')
+      + `<p>${esc(facts.join(' · '))}</p>`
       + `<ol>${items}</ol><p>${esc(tr('page.updated', { date: longDate(g.reviewed) }))}</p>`,
     ));
   }
 
+  // Where it fits (Findability 18): the same paragraph as the details' third
+  // accordion, its title links as <a href>.
+  const storyLabel = (s: string) => Object.entries(loc.storyWords || {}).reduce((x, [k, v]) => x.split(k).join(v), s);
+  const fitsTitles = cat.titles.map((t) => ({ id: t.id, release: releaseOf(t), chronOrder: t.chronOrder, story: storyLabel(t.story || ''), cast: t.cast }));
+  const fitsWords = { lang, tr, prime, name: (f: { id: string }) => titleName(byId.get(f.id) as Title), date: (f: { release: string }) => longDate(f.release) };
+  const fitsHtml = (p: FitsPart) => (typeof p === 'string' ? esc(p) : `<a href="${path('title', p.id)}">${esc(p.text)}</a>`);
+
   for (const t of cat.titles) {
+    const fits = whereItFits(fitsTitles, t.id, fitsWords);
     const facts = [tr('phase.label', { n: t.phase }), kindWord(t), longDate(releaseOf(t))];
     if (t.runtime) facts.push(hm(t.runtime));
     const synopsis = loc.synopses && loc.synopses[t.id];
@@ -146,9 +159,15 @@ export function pageTexts(cat: Catalog, loc: LocaleTables, lang: AddressLang = '
       // find the Portuguese page ("Título original: Avengers: Doomsday").
       + (pt && titleName(t) !== t.title ? `<p>${esc(tr('page.originalTitle', { name: t.title }))}</p>` : '')
       + (synopsis ? `<p>${esc(synopsis)}</p>` : '')
+      + (fits ? `<h2>${esc(fits.label)}</h2><p>${fits.parts.map(fitsHtml).join('')}</p>` : '')
       + castList + threadList + guideList(guidesWith((g) => g.stops.some((s) => s.id === t.id))),
     ));
   }
+
+  // A character's intro (Findability 18), as the Character panel's About
+  // shows it; where their titles happen only with the realities on.
+  const introTitles = cat.titles.map((t) => ({ id: t.id, release: t.release, year: t.year, reality: realities ? t.reality : undefined, cast: t.cast }));
+  const introWords = { tr, prime, charName, name: (f: { id: string }) => titleName(byId.get(f.id) as Title) };
 
   for (const id of Object.keys(cat.characters)) {
     const titles = appearances(id);
@@ -156,9 +175,12 @@ export function pageTexts(cat: Catalog, loc: LocaleTables, lang: AddressLang = '
     const c = cat.characters[id];
     const name = charName(id);
     const first = `${titleName(titles[0])} (${titles[0].year})`;
+    const intro = charIntro(introTitles, id, c.actor, introWords);
     out.set('char/' + id, wrap(
-      `<h1>${esc(name)}</h1><p>${esc(tr('og.charEyebrow', { actor: c.actor }))}</p>`
-      + `<p>${esc(tr('og.charDesc', { name, n: titles.length, first }))}</p>`
+      `<h1>${esc(name)}</h1><p>${esc(tr('char.playedBy', { actor: c.actor }))}</p>`
+      + (intro
+        ? `<h2>${esc(tr('char.about', { name }))}</h2><p>${esc(intro)}</p>`
+        : `<p>${esc(tr('og.charDesc', { name, n: titles.length, first }))}</p>`)
       + `<h2>${esc(tr('page.appearances', { name }))}</h2><ol>${titles.map((t) => `<li>${titleLink(t)}, ${esc(kindWord(t))}</li>`).join('')}</ol>`
       + coStarList(id, titles)
       + guideList(guidesWith((g) => g.character === id)),

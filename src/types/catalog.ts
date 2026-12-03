@@ -134,6 +134,9 @@ export interface Guide {
   blurb: Localized;
   /** Shown once the guide is complete; absent on the evergreen collections. */
   done?: Localized;
+  /** About this guide (Findability 18): who it's for and how long it takes,
+   *  on the Guide page and in the page text crawlers read. */
+  about?: Localized;
   /** A draft awaiting Andre's approval: shown only in development and on
    *  Vercel previews (src/data/guides.ts). */
   draft?: boolean;

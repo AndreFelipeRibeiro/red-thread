@@ -130,7 +130,12 @@ export function FirstHint({ id, text, anchor }: { id: string; text: string; anch
         const w = box.offsetWidth, h = box.offsetHeight, gap = 12, m = 12;
         const below = (r.top + r.bottom) / 2 < innerHeight / 2;
         const cx = (r.left + r.right) / 2;
-        const x = Math.max(m, Math.min(innerWidth - m - w, cx - w / 2));
+        // Left of the desktop drawer when what it points at is (a guide's
+        // stepper beside the drawer, Findability 18), never over it.
+        const drawer = document.querySelector('.drawer.open');
+        const dl = drawer ? drawer.getBoundingClientRect().left : innerWidth;
+        const edge = r.right <= dl + 1 ? dl : innerWidth;
+        const x = Math.max(m, Math.min(edge - m - w, cx - w / 2));
         const y = below ? Math.min(r.bottom + gap, innerHeight - m - h) : Math.max(m, r.top - gap - h);
         const ax = Math.max(16, Math.min(w - 16, cx - x));
         const key = [x, y, ax, below].map(v => typeof v === 'number' ? Math.round(v) : v).join();

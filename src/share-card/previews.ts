@@ -10,6 +10,7 @@
 import type { Character, Guide, Title } from '../types/catalog';
 import type { CardInfo, LinkInput, PosterArt, Satellite } from './link-cards';
 import type { PreviewColors } from './tokens';
+import { fitsDescription } from './where-it-fits';
 
 type Plural = { one?: string; other: string };
 export interface LocaleTables {
@@ -19,6 +20,8 @@ export interface LocaleTables {
   synopses?: Record<string, string>;
   /** Release days that differ in this language's market (pt-BR: Doomsday). */
   releases?: Record<string, string>;
+  /** Words inside story labels (pt-BR: "Outside time" → "Fora do tempo"). */
+  storyWords?: Record<string, string>;
 }
 
 /** The app's tr() (i18n.js), for a build that has no page: plain strings
@@ -141,6 +144,21 @@ export function previewEntries(cat: Catalog, loc: LocaleTables, colors: PreviewC
     },
   });
 
+  // A title's page title and description (Notion "Findability 19"): where it
+  // fits, from the same facts as the details' Where it fits. A title counts as
+  // out once its release day (in this language's market) is before the build's.
+  const releaseOf = (t: Title) => (loc.releases && loc.releases[t.id]) || t.release;
+  const storyLabel = (s: string) => Object.entries(loc.storyWords || {}).reduce((x, [k, v]) => x.split(k).join(v), s);
+  const longDate = (iso: string) => {
+    const m = /^(\d{4})-(\d{2})(?:-(\d{2}))?$/.exec(iso);
+    if (!m) return iso;
+    const d = new Date(Date.UTC(+m[1], +m[2] - 1, m[3] ? +m[3] : 1));
+    return d.toLocaleDateString(lang, m[3] ? { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' } : { year: 'numeric', month: 'long', timeZone: 'UTC' });
+  };
+  const today = new Date().toISOString().slice(0, 10);
+  const fitsTitles = cat.titles.map((t) => ({ id: t.id, release: releaseOf(t), chronOrder: t.chronOrder, story: storyLabel(t.story || ''), cast: t.cast }));
+  const fitsWords = { lang, tr, prime, name: (f: { id: string }) => titleName(byId(f.id)), date: (f: { release: string }) => longDate(f.release) };
+
   // A title: its card in the middle, the titles its characters connect it to around.
   for (const t of cat.titles) {
     const name = titleName(t);
@@ -148,8 +166,13 @@ export function previewEntries(cat: Catalog, loc: LocaleTables, colors: PreviewC
     const kindWord = tr(t.type === 'film' ? 'type.film.one' : 'type.series.one');
     out.push({
       kind: 'title', id: t.id,
-      title: page(`${name} (${t.year})`),
-      description: shorten((loc.synopses && loc.synopses[t.id]) || tr('og.titleSub', { n }), 200),
+      title: page(tr('fits.pageName', { title: name, year: t.year })),
+      description: shorten(fitsDescription(fitsTitles, t.id, fitsWords, {
+        // A month-only release counts as out after that month.
+        upcoming: releaseOf(t) + (releaseOf(t).length === 7 ? '-31' : '') > today,
+        series: t.type === 'series',
+        guideStops: (cat.guides.find((g) => g.target === t.id && !g.draft) || { stops: [] }).stops.length || undefined,
+      }) || tr('og.titleSub', { n }), 320),
       alt: tr('og.titleAlt', { title: name }),
       input: {
         site, art: hub(t),

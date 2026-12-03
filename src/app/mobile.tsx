@@ -408,7 +408,7 @@ function MobileList({ header, currentId, titles, sort, sortDir, onSelect, charMa
 // closes the sheet, and closing any other way (×, scrim, swipe, Escape) steps
 // back over it so no stale entries pile up. A sheet entry left in history by
 // Forward or a reload is reused by the next sheet rather than duplicated.
-const sheetHistory = (() => {
+export const sheetHistory = (() => {
   let active = null;      // { token, onBack } for the sheet that owns the entry
   let ignorePops = 0;     // pops caused by our own history.back()
   let seq = 0;

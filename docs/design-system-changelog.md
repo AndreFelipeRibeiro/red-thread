@@ -23,6 +23,37 @@ Those entries are rebuilt from CHANGELOG.md, the git history of
 Notion tickets. To see one of those states in Figma, open the file's version
 history (File → Show version history) at the entry's date.
 
+## DS · 2026-12-03 · Panel lists aligned
+
+Published 2026-12-03 by Andre ("Published"; Changelog row `561:686`). Guide panel and Character panel read Current. Andre, 2026-12-03: "Can we please align the stops list with the title "The stops". Right now it's a bit indented. Let's please update the Figma files as well."
+
+- **Changed:** Guide panel (`551:3881`) and Character panel (`551:3882`). The stops and appearances lists now reach 8 px past the content edge on each side, like the code's `-mx-2`, and the rows' left padding is 7 px, so the stop number and the appearance thumbnail line up with the left edge of The stops and Every appearance, in release order. Phone guide stop and Phone title row did not change.
+- **App Screens:** no frames use these panels; nothing to update.
+- **Ticket:** Findability 18 (with 19) (V6).
+
+## DS · 2026-12-02 · Findability 18
+
+Published 2026-12-03 by Andre (Changelog row `551:4152`; App Screens row `336:28147`, "Screens · 2026-12-03 · Findability 18"). Every changed and new component reads Current. Andre, 2026-12-02: "Approve, promote" (the nine Library drafts of the approved Findability 18 board), then "Published".
+
+- **Changed:**
+  - Guide header (`172:774`): the meter's spacer is removed, so Mark all seen sits beside the count.
+  - Phone guide header (`172:1009`): its variants are fixed at 360 wide and their rows fill, so the count reflows instead of clipping when an instance is narrower.
+  - Guide dock (`490:888`) and Character card (`81:729`): a Grabber property. Device = Phone, Grabber = On (`550:824`, `550:1431`) is the folded sheet with a 36 × 4 grabber, the start of the phone swipe-up (A · Unfold). The existing variants are Grabber = Off.
+  - Guide destination (`192:1614`): a Placement property. Stacked is the card as it was. Set apart (`550:1570`) puts the card 64 px below the last stop on a dashed thread: a full-width tinted card with the route mark, the poster, the label, title and release, and Watchlist.
+  - Details panel (`19:104`) and Details sheet (`37:801`): Where it fits, closed, after Part of. The panel is 63 px taller.
+- **New:**
+  - Guide route mark (`550:1546`).
+  - Guide about (`550:1600`): Desktop with a facts row, and Phone folded to three lines with Read more.
+  - Where it fits (`551:787`): Desktop and Phone, Closed and Open.
+  - Guide panel (`551:3881`) and Character panel (`551:3882`): the Details panel's drawers, each with ×.
+- **Removed:** the "Drafts · Findability 18" page.
+- **App Screens:**
+  - Event guide (Light, Dark) is the approved Guide page: the header at full width, Guide about, the stops, then Where it leads set apart.
+  - Guide page and Guide complete: the header without the spacer.
+  - Connections: the Details panel with Where it fits.
+  - Phone: the Details sheets with Where it fits, and Character pinned on Connections with Grabber = On.
+- **Ticket:** "Findability 18: page text people can see, and richer guide text" (V6). Code not built yet.
+
 ## DS · 2026-12-02 · Phone count pill chevron
 
 Published 2026-12-02 by Andre (Changelog row `538:5457`; App Screens row `333:9352`); Count pill and Title count read Current. Andre, 2026-12-02 (V6 thread): the phone pill gets the desktop pill's chevron, and a tap opens the Filters sheet scrolled to Where. No popover on phones, and no simplified sheet.

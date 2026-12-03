@@ -21,6 +21,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import type { Title } from '../types/catalog';
 import { LEADS } from '@/data/leads';
+import { thingPath, type AddressLang } from '../share-card/addresses';
+import { whereItFits } from '../share-card/where-it-fits';
 
 const I18N = () => window.MCU_I18N;
 const tr = (key: string, vars?: Record<string, unknown>) => window.MCU_I18N.tr(key, vars);
@@ -307,7 +309,7 @@ export function Synopsis({ title, className = '' }: { title: Title; className?: 
 // Nothing is stored. Where to watch and "Part of" start closed (Notion
 // "Explore E 2/5"); "Part of" keeps two states, so opening it outside a guide
 // doesn't open it inside one, where the banner already says it.
-const detailOpen: Record<string, boolean> = { cast: true, watch: false, guides: false, guidesInGuide: false };
+const detailOpen: Record<string, boolean> = { cast: true, watch: false, guides: false, guidesInGuide: false, fits: false };
 const detailOpenListeners = new Set<() => void>();
 export function useDetailOpen(key: string): [boolean, (v: boolean) => void] {
   const [, bump] = React.useReducer((x: number) => x + 1, 0);
@@ -358,6 +360,43 @@ function DetailSlot({ name, title }: { name: string; title: Title }) {
   const Slot = slots[name];
   if (!Slot || (Slot.has && !Slot.has(title))) return null;
   return <section className={cn('td-slot mt-3.5', `td-slot-${name}`)}><Slot title={title}/></section>;
+}
+
+// Where it fits (Notion "Findability 18"): the title's place in Story order
+// and by release date, its neighbors and the titles its characters connect it
+// to, as one paragraph after Part of, closed to start. The words come from
+// share-card/where-it-fits.ts, which writes the same paragraph into the page
+// text crawlers read. A title link is a real link to its page that hops the
+// details there, as the cast's posters do.
+function WhereItFits({ title }: { title: Title }) {
+  const I = window.useI18n();
+  const fits = React.useMemo(() => {
+    const titles = window.TITLES.map((t) => ({ id: t.id, release: I.releaseDay(t) || t.release, chronOrder: t.chronOrder, story: I.storyLabel(t.story) || '', cast: t.cast }));
+    const byId = new Map(window.TITLES.map((t) => [t.id, t]));
+    return whereItFits(titles, title.id, {
+      lang: I.lang,
+      tr: (key, vars) => I.tr(key, vars),
+      name: (t) => I.titleName(byId.get(t.id) as Title),
+      date: (t) => I.release(byId.get(t.id) as Title).date || t.release,
+      prime: primeOfChar,
+    });
+  }, [title.id, I.lang]);
+  if (!fits) return null;
+  const lang: AddressLang = I.lang === 'pt-BR' ? 'pt-BR' : 'en';
+  return (
+    <section className="td-slot td-slot-fits mt-3.5">
+      <DetailSection id="fits" className="td-fits border-t pt-3" labelClass="p-0 text-label font-medium text-muted-foreground" bodyClass="pt-1.5"
+        label={fits.label}>
+        <p className="td-fits-text m-0 text-body text-foreground">
+          {fits.parts.map((p, i) => (typeof p === 'string' ? p : (
+            <a key={i} href={thingPath('title', p.id, lang)} data-title={p.id}
+              onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; e.preventDefault(); window.MCU_hopTitle(p.id); }}
+              className="font-medium text-(--brand-text) underline underline-offset-4 outline-none hover:decoration-2 focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-ring/50">{p.text}</a>
+          )))}
+        </p>
+      </DetailSection>
+    </section>
+  );
 }
 
 function DetailScores({ title }: { title: Title }) {
@@ -478,6 +517,7 @@ export function TitleDetailsBody({ title, surface, search, headingRef, headingId
         <Synopsis title={title} className={cn('td-synopsis mt-3.5', c.synopsis)}/>
         <DetailSlot name="watch" title={title}/>
         <DetailSlot name="guides" title={title}/>
+        <WhereItFits title={title}/>
       </div>
       {cast}
       {onThread && <FollowThreadButton title={title} onThread={onThread} className={surface === 'drawer' ? 'px-6 pb-6' : ''}/>}
