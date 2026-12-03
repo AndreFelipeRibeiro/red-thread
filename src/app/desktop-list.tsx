@@ -96,7 +96,7 @@ function dlGroups(titles, sort) {
     if (last && last.key === key) { last.items.push(t); return; }
     groups.push(chrono
       ? { key, era: era.eraOf[t.id], label: era.label(era.eraOf[t.id]), items: [t] }
-      : { key, phase: t.phase, label: I.tr('phase.label', { n: t.phase }), color: window.MCU_phaseColor(t.phase), items: [t] });
+      : { key, phase: t.phase, label: I.tr('phase.label', { n: t.phase }), items: [t] });
   });
   // A key that comes back later (a catalogue change breaking a run) gets its
   // own id, so React keys and the fold stay distinct.
@@ -218,11 +218,11 @@ function DlSortHeader({ col, label, end = false, sort, sortDir, setSort, setSort
   );
 }
 
-// A group's heading: a dot in the phase color, the name in the foreground,
+// A group's heading: the name in the foreground,
 // and the count ("4/6") after it, quieter: regular weight, muted and a step
 // smaller, so it doesn't compete with the name (Andre, 2026-11-21, Notion
 // "Titles headings"; the library's Phase header and Phone phase header draw
-// it). Era headings have no phase color, so no dot. A plain heading, not a
+// it). Phases have no color (Notion "Neutral phases"). A plain heading, not a
 // fold: the list opens at Up next, and the Unseen tab hides what you've seen.
 // Progress counts released titles in the catalogue's filters, not the tab
 // (app.tsx `groupProgress`), so Seen does not always read 100%; it is hidden
@@ -237,8 +237,7 @@ function GroupHeader({ g, prog, phone = false }) {
     <div role={phone ? undefined : 'row'} className={cn('dl-group', phone && 'm-ghead [.m-group:first-child>&]:-mt-1')}>
       <span role={phone ? undefined : 'cell'} className={cn('dl-group-head flex items-baseline gap-2 font-semibold text-foreground',
         phone ? 'pt-5 pb-2.5 text-heading' : 'pt-(--step-group-pt) pb-2.5 text-(length:--step-group)')}>
-        {/* "● Phase 1 4/6" (Andre, 2026-11-21): see the comment above. */}
-        {g.color && <span className="dl-group-dot size-2 flex-none self-center rounded-full" style={{ background: g.color }} aria-hidden="true"/>}
+        {/* "Phase 1 4/6" (Andre, 2026-11-21): see the comment above. */}
         <span className="dl-group-label -ml-0.5 whitespace-nowrap">{g.label}</span>
         {has && <span className={cn('dl-group-num font-normal tabular-nums text-muted-foreground', phone ? 'text-label' : 'text-(length:--step-meta)')} aria-hidden="true">{prog.seen}/{prog.released}</span>}
         {has && <span className="dl-group-count story-sr">{done ? tr('list.groupAll', { n: prog.released }) : tr('progress.seen', { seen: prog.seen, n: prog.released })}</span>}

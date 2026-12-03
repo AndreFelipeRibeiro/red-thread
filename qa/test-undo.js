@@ -7,8 +7,7 @@
 //   - In a text field (search) Ctrl+Z is the field's: the canvas stays.
 //   - A new layout (a sort) clears the history: Ctrl+Z then moves nothing.
 //   - The keyboard shortcuts sheet (?) lists undo and redo.
-// Run with REALITIES=1 too (checks.json): the same with the V6 switch on,
-// including its default canvas (the Multiverse).
+// The same on the default canvas (the Multiverse).
 // Every failed expectation lands in `errors`, which is what regress.sh gates on.
 const QA_PORT = +process.env.PORT || 8434;
 const { chromium } = require('playwright');
@@ -32,7 +31,6 @@ const server = http.createServer((req, res) => {
 });
 const URL_BASE = 'http://127.0.0.1:' + QA_PORT + '/';
 const NOWELCOME = "try { localStorage.setItem('mcu.welcome.v1', 'test'); localStorage.setItem('mcu.signInNudge.v1', '2'); } catch (e) {}";
-const V6 = process.env.REALITIES === '1';
 
 (async () => {
   await new Promise(r => server.listen(QA_PORT, r));
@@ -41,7 +39,7 @@ const V6 = process.env.REALITIES === '1';
   await ctx.addInitScript(NOWELCOME);
   const page = await ctx.newPage();
   const errors = [];
-  const out = { v6: V6 };
+  const out = {};
   page.on('pageerror', e => errors.push('page error: ' + e.message));
   const go = async (q) => { await page.goto(URL_BASE + q); await appReady(page, 600); };
   // The card's place on the canvas (its transform) and on screen.
@@ -146,7 +144,7 @@ const V6 = process.env.REALITIES === '1';
   };
 
   await pass('release', '?sort=release');
-  // The default canvas: V5's, or V6's Multiverse when the switch is on.
+  // The default canvas: the Multiverse.
   await pass('default', '');
 
   // The history keeps 20 steps: 22 drags, then 25 undos, leave the card

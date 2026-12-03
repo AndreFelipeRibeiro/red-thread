@@ -33,12 +33,11 @@ const URL = 'http://127.0.0.1:' + QA_PORT + '/';
 const MOBILE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
 const DESKTOP = { viewport: { width: 1440, height: 900 } };
 
-// With the V6 switch on, desktop opens in Story order (the Multiverse), and an
-// address with its own keys takes the app's defaults, not saved ones; this
-// check is about Release date's order, so with the switch on each address
-// asks for it (the V6 release, 2026-12-02).
-const REL = process.env.REALITIES === '1' ? 'sort=release' : '';
-const withRel = (q) => !REL ? q : q.includes('sort=') ? q : q + (q.includes('?') ? '&' : '?') + REL;
+// Desktop opens in Story order (the Multiverse), and an address with its own
+// keys takes the app's defaults, not saved ones; this check is about Release
+// date's order, so each address asks for it (the V6 release, 2026-12-02).
+const REL = 'sort=release';
+const withRel = (q) => q.includes('sort=') ? q : q + (q.includes('?') ? '&' : '?') + REL;
 async function ctxPage(browser, opts, init) {
   const ctx = await browser.newContext(opts);
   if (init) await ctx.addInitScript(init);

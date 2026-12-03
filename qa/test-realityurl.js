@@ -2,8 +2,7 @@ const QA_PORT = +process.env.PORT || 8473; // regress/quick give each check its 
 // The count pill's reality menu and Filters' Where are one state (Notion "The
 // count pill's reality menu doesn't update the address (?reality=)", Andre,
 // 2026-12-02: "if that action is initiated directly on the title counter …
-// the url stays the same"). With the V6 switch on (REALITIES=1), on desktop
-// Connections:
+// the url stays the same"). On desktop Connections:
 //   - unchecking a reality in the pill's menu writes reality= (the realities
 //     still shown), in the lanes and in Release order, and a reload keeps it:
 //     the same rows checked, the same pill;
@@ -12,7 +11,6 @@ const QA_PORT = +process.env.PORT || 8473; // regress/quick give each check its 
 //     hidden", and a reload keeps it;
 //   - a reality= link opens with the menu agreeing (only those rows checked);
 //   - Back and Forward leave the address and the menu agreeing.
-// With the switch off (plain run) there is no menu and reality= is ignored.
 const { chromium } = require('playwright');
 const path = require('path');
 const fs = require('fs');
@@ -63,7 +61,6 @@ async function ctxPage(browser, opts, init) {
 }
 const settle = page => require('./ready').appReady(page);
 
-const V6 = process.env.REALITIES === '1';
 const INIT = (lang) => `localStorage.setItem('mcu.welcome.v1','test'); localStorage.setItem('mcu.lang.v1','${lang}');`;
 
 const ALL = ['10005', '616', '828', '86445', 'tva', 'whatif'];
@@ -92,70 +89,64 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   // A shown set agrees when the address names exactly the rows checked.
   const agrees = (s) => s && (s.reality == null ? s.checked.join() === ALL.join() : s.reality === 'none' ? s.checked.length === 0 : s.reality.split(',').sort().join() === s.checked.join());
 
-  if (!V6) {
-    await page.goto(URL + '?reality=tva'); await settle(page); await wait(600);
-    R.off = { menu: !!(await page.$('.ctx-pill')), reality: await reality() };
-    if (R.off.menu) errors.push('with the switch off there is no realities menu');
-  } else {
-    // The lanes (Story order, desktop's default with the switch on).
-    await page.goto(URL); await settle(page); await wait(800);
-    await toggle(['616']);
-    const a = R.lanesOff616 = await state();
-    if (!a || a.reality !== '10005,828,86445,tva,whatif') errors.push('unchecking the Sacred Timeline in the pill writes reality= with the other five: ' + JSON.stringify(a));
-    if (!agrees(a)) errors.push('the menu and the address agree after a toggle: ' + JSON.stringify(a));
-    await page.keyboard.press('Escape'); await wait(200);
-    await reload();
-    const b = R.lanesReload = await state();
-    if (!b || b.reality !== a.reality || b.checked.join() !== a.checked.join() || b.pill !== a.pill) errors.push('a reload keeps the pill\'s realities: ' + JSON.stringify({ before: a, after: b }));
-    await page.keyboard.press('Escape'); await wait(200);
-    await toggle(['616']);
-    const c = R.allBack = await state();
-    if (!c || c.reality !== null || c.checked.join() !== ALL.join()) errors.push('checking every reality again drops reality= from the address: ' + JSON.stringify(c));
-    await page.keyboard.press('Escape'); await wait(200);
+  // The lanes (Story order, desktop's default).
+  await page.goto(URL); await settle(page); await wait(800);
+  await toggle(['616']);
+  const a = R.lanesOff616 = await state();
+  if (!a || a.reality !== '10005,828,86445,tva,whatif') errors.push('unchecking the Sacred Timeline in the pill writes reality= with the other five: ' + JSON.stringify(a));
+  if (!agrees(a)) errors.push('the menu and the address agree after a toggle: ' + JSON.stringify(a));
+  await page.keyboard.press('Escape'); await wait(200);
+  await reload();
+  const b = R.lanesReload = await state();
+  if (!b || b.reality !== a.reality || b.checked.join() !== a.checked.join() || b.pill !== a.pill) errors.push('a reload keeps the pill\'s realities: ' + JSON.stringify({ before: a, after: b }));
+  await page.keyboard.press('Escape'); await wait(200);
+  await toggle(['616']);
+  const c = R.allBack = await state();
+  if (!c || c.reality !== null || c.checked.join() !== ALL.join()) errors.push('checking every reality again drops reality= from the address: ' + JSON.stringify(c));
+  await page.keyboard.press('Escape'); await wait(200);
 
-    // Every reality off: reality=none, said in the pill, kept on reload.
-    await toggle(ALL);
-    const d = R.none = await state();
-    if (!d || d.reality !== 'none' || d.checked.length || !/Every reality hidden/.test(d.pill)) errors.push('every reality off writes reality=none and the pill says "Every reality hidden": ' + JSON.stringify(d));
-    await page.keyboard.press('Escape'); await wait(200);
-    await reload();
-    const e = R.noneReload = await state();
-    if (!e || e.reality !== 'none' || e.checked.length || !/Every reality hidden/.test(e.pill)) errors.push('a reload keeps reality=none: ' + JSON.stringify(e));
-    await page.keyboard.press('Escape'); await wait(200);
-    // The pill's × shows every reality again.
-    await page.click('.ctx-where-clear'); await wait(400);
-    const f = R.cleared = await state();
-    if (!f || f.reality !== null || f.checked.join() !== ALL.join()) errors.push('the pill\'s × shows every reality and drops reality=: ' + JSON.stringify(f));
-    await page.keyboard.press('Escape'); await wait(200);
+  // Every reality off: reality=none, said in the pill, kept on reload.
+  await toggle(ALL);
+  const d = R.none = await state();
+  if (!d || d.reality !== 'none' || d.checked.length || !/Every reality hidden/.test(d.pill)) errors.push('every reality off writes reality=none and the pill says "Every reality hidden": ' + JSON.stringify(d));
+  await page.keyboard.press('Escape'); await wait(200);
+  await reload();
+  const e = R.noneReload = await state();
+  if (!e || e.reality !== 'none' || e.checked.length || !/Every reality hidden/.test(e.pill)) errors.push('a reload keeps reality=none: ' + JSON.stringify(e));
+  await page.keyboard.press('Escape'); await wait(200);
+  // The pill's × shows every reality again.
+  await page.click('.ctx-where-clear'); await wait(400);
+  const f = R.cleared = await state();
+  if (!f || f.reality !== null || f.checked.join() !== ALL.join()) errors.push('the pill\'s × shows every reality and drops reality=: ' + JSON.stringify(f));
+  await page.keyboard.press('Escape'); await wait(200);
 
-    // Release order: the same, the cards dim and the count leaves them out.
-    await page.goto(URL + '?sort=release'); await settle(page); await wait(800);
-    await toggle(['tva']);
-    const g = R.release = await state();
-    if (!g || g.reality !== '10005,616,828,86445,whatif' || !agrees(g)) errors.push('in Release order, unchecking Outside time writes reality=: ' + JSON.stringify(g));
-    if (g && /^64 titles/.test(g.pill)) errors.push('the count leaves the hidden reality out: ' + JSON.stringify(g));
-    await page.keyboard.press('Escape'); await wait(200);
-    await reload();
-    const h = R.releaseReload = await state();
-    if (!h || h.reality !== g.reality || h.checked.join() !== g.checked.join()) errors.push('a reload keeps it in Release order: ' + JSON.stringify({ before: g, after: h }));
-    await page.keyboard.press('Escape'); await wait(200);
+  // Release order: the same, the cards dim and the count leaves them out.
+  await page.goto(URL + '?sort=release'); await settle(page); await wait(800);
+  await toggle(['tva']);
+  const g = R.release = await state();
+  if (!g || g.reality !== '10005,616,828,86445,whatif' || !agrees(g)) errors.push('in Release order, unchecking Outside time writes reality=: ' + JSON.stringify(g));
+  if (g && /^64 titles/.test(g.pill)) errors.push('the count leaves the hidden reality out: ' + JSON.stringify(g));
+  await page.keyboard.press('Escape'); await wait(200);
+  await reload();
+  const h = R.releaseReload = await state();
+  if (!h || h.reality !== g.reality || h.checked.join() !== g.checked.join()) errors.push('a reload keeps it in Release order: ' + JSON.stringify({ before: g, after: h }));
+  await page.keyboard.press('Escape'); await wait(200);
 
-    // A Where link opens with the menu agreeing.
-    await page.goto(URL + '?reality=828,tva'); await settle(page); await wait(800);
-    const i = R.link = await state();
-    if (!i || i.checked.join() !== '828,tva' || i.reality !== '828,tva') errors.push('a reality= link opens with only its realities checked in the menu: ' + JSON.stringify(i));
-    await page.keyboard.press('Escape'); await wait(200);
+  // A Where link opens with the menu agreeing.
+  await page.goto(URL + '?reality=828,tva'); await settle(page); await wait(800);
+  const i = R.link = await state();
+  if (!i || i.checked.join() !== '828,tva' || i.reality !== '828,tva') errors.push('a reality= link opens with only its realities checked in the menu: ' + JSON.stringify(i));
+  await page.keyboard.press('Escape'); await wait(200);
 
-    // Back and Forward: the address and the menu still agree.
-    await toggle(['whatif']);
-    await page.goBack(); await wait(800);
-    const j = R.back = await state();
-    if (!agrees(j)) errors.push('after Back, the address and the menu agree: ' + JSON.stringify(j));
-    await page.keyboard.press('Escape'); await wait(200);
-    await page.goForward(); await wait(800);
-    const k = R.forward = await state();
-    if (!agrees(k)) errors.push('after Forward, the address and the menu agree: ' + JSON.stringify(k));
-  }
+  // Back and Forward: the address and the menu still agree.
+  await toggle(['whatif']);
+  await page.goBack(); await wait(800);
+  const j = R.back = await state();
+  if (!agrees(j)) errors.push('after Back, the address and the menu agree: ' + JSON.stringify(j));
+  await page.keyboard.press('Escape'); await wait(200);
+  await page.goForward(); await wait(800);
+  const k = R.forward = await state();
+  if (!agrees(k)) errors.push('after Forward, the address and the menu agree: ' + JSON.stringify(k));
   errors.push(...pageErrors);
   await ctx.close();
   await browser.close();

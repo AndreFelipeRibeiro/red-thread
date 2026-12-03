@@ -114,11 +114,9 @@ const wait = (page) => page.waitForTimeout(1300);
     // 2026-12-01: in Story order Up next is Eyes of Wakanda, which connects
     // to nothing): Up next when it has some, else the first title on screen
     // in the order that does. Release date opens on Iron Man (Up next);
-    // Story order skips Eyes of Wakanda for Captain America. V5 here, and the
-    // Multiverse with the V6 switch on.
-    for (const [name, q, v6] of [['release', '?view=spatial&sort=release', false], ['story', '?view=spatial&sort=chrono', false], ['multiverse', '?view=spatial&sort=chrono', true]]) {
+    // Story order (the Multiverse) skips Eyes of Wakanda for Captain America.
+    for (const [name, q] of [['release', '?view=spatial&sort=release'], ['multiverse', '?view=spatial&sort=chrono']]) {
       const { ctx, page, errors: e } = await ctxPage(browser, { viewport: { width: 1440, height: 900 } });
-      if (v6) await page.addInitScript(() => sessionStorage.setItem('mcu.realities', '1'));
       await page.goto(URL + q); await appReady(page); await wait(page);
       const t = out['target ' + name] = await page.evaluate(H);
       const want = name === 'release' ? 'iron-man' : 'cap-first-avenger';

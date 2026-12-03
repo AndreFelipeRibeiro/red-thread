@@ -340,7 +340,7 @@ export function PhoneRow({ t, rank, ranked, lead, story = false, seen, watch, cu
             {dot}
             {ranked
               ? (t[lead] != null ? <ScoreChip kind={lead} title={t} compact className="m-score"/> : <span className="m-score">{tr('score.none')}</span>)
-              : <span style={{ color: window.MCU_phaseColor(t.phase) || undefined }}>{tr('phase.label', { n: t.phase })}</span>}
+              : <span>{tr('phase.label', { n: t.phase })}</span>}
             {story && t.story && !window.storyIsReality(t) && <>{dot}<StoryYear title={t}/></>}
             {/* The reality, outside the Sacred Timeline: its dot takes the place
                 of the separator (Notion "Reality marks across the app"). */}

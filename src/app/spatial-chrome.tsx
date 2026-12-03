@@ -81,8 +81,8 @@ export function ZoomControl({ scale, min, max, touch, rest, edit, onEdit, onComm
  *  canvas pixels. The labels wait for the cards after a new layout, then
  *  fade in with a small rise (`lines-settling` / `bands-settling` on the
  *  canvas). */
-export function BandLabel({ x, y, phase, color, plain, touch, count = null, children }: {
-  x: number; y: number; phase?: number | null; color?: string; plain: boolean; touch: boolean;
+export function BandLabel({ x, y, phase, plain, touch, count = null, children }: {
+  x: number; y: number; phase?: number | null; plain: boolean; touch: boolean;
   count?: { seen: number; released: number } | null; children: React.ReactNode;
 }) {
   return (
@@ -92,7 +92,7 @@ export function BandLabel({ x, y, phase, color, plain, touch, count = null, chil
       '[transition:opacity_320ms_ease_60ms,top_420ms_cubic-bezier(.2,.8,.2,1)_60ms] motion-reduce:[transition:opacity_200ms_ease]',
       '[.canvas.zl-scrub_&]:opacity-0 [.canvas.lines-settling_&]:top-[10px] [.canvas.lines-settling_&]:opacity-0 [.canvas.lines-settling_&]:transition-none [.canvas.bands-settling_&]:top-[10px] [.canvas.bands-settling_&]:opacity-0 [.canvas.bands-settling_&]:transition-none',
       'motion-reduce:[.canvas.lines-settling_&]:top-0 motion-reduce:[.canvas.bands-settling_&]:top-0')}
-      style={{ transform: `translate(${x}px, ${y}px)`, ...(phase && color ? { '--band': color } : {}) } as React.CSSProperties}>
+      style={{ transform: `translate(${x}px, ${y}px)` }}>
       {children}
       {count && <span className="band-count ml-2 font-semibold tabular-nums text-foreground" title={tr('progress.seen', { seen: count.seen, n: count.released })}>{count.seen}/{count.released}</span>}
     </div>
@@ -1026,7 +1026,7 @@ export function ContextSummary({ variant, inList = false, showing, total, filter
   // where Where lives; phones have no realities menu. Any other filter, alone
   // or with Where, keeps "N filters".
   const where = f.realityFilter && f.realityFilter !== 'all' ? f.realityFilter.split(',') : [];
-  if (pill && window.MCU_REALITIES && where.length && chips.length === where.length && f.setRealityFilter) {
+  if (pill && where.length && chips.length === where.length && f.setRealityFilter) {
     const names = where.map((id) => tr('reality.' + id)).join(tr('lanes.and'));
     return (
       // It shares the top row with the zoom control (top right), stopping
@@ -1065,7 +1065,7 @@ export function ContextSummary({ variant, inList = false, showing, total, filter
   // Filters at Where", Andre, 2026-12-02): on the canvas the pill carries the
   // desktop pill's chevron, and a tap opens Filters at Where. Before, the
   // count was only a status.
-  const opens = pill && !!window.MCU_REALITIES && !!onOpen;
+  const opens = pill && !!onOpen;
   const text = (
     <span className="ctx-text inline-flex min-w-0 flex-nowrap gap-x-[1ch] overflow-hidden text-label leading-[1.4] tabular-nums [&_b]:font-semibold [&_b]:text-foreground" role="status">
       <span className="ctx-seg whitespace-nowrap"><b>{count}</b></span>

@@ -233,8 +233,8 @@ end dots, the same for a selected title, a pinned character and a guide
 (2026-11-27, Notion "Connections: a selected title's lines drop the
 glow"), and since 2026-11-28 in every state, the pair of two titles and a
 hovered line included (Notion "Connections: no glow on any line"). Every
-line is one 2.25 px width in every state, lit, resting or dimmed (1.5 px
-with the V6 switch on, as App Screens' Multiverse frames draw it, since 2026-12-01, Andre:
+line is one 1.5 px width in every state, lit, resting or dimmed (2.25 px
+until V6; 1.5 as App Screens' Multiverse frames draw it, since 2026-12-01, Andre:
 "Let's save this same thinness on the other spatial views"; a hovered
 Multiverse line is 1.25 times as wide): a
 character's thread, a selected title's lines (which no longer thicken

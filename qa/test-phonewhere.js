@@ -1,7 +1,7 @@
 const QA_PORT = +process.env.PORT || 8475; // regress/quick give each check its own port
 // Phones: the count pill gets a chevron and opens Filters at Where (Notion
 // "Phone: the count pill gets a chevron and opens Filters at Where", Andre,
-// 2026-12-02). With the V6 switch on (REALITIES=1), on a phone's Connections
+// 2026-12-02). On a phone's Connections
 // canvas (375 x 812 and 320 x 640):
 //   - the pill shows the desktop pill's chevron, with no filter and with
 //     Where alone;
@@ -11,8 +11,6 @@ const QA_PORT = +process.env.PORT || 8475; // regress/quick give each check its 
 //   - a reality toggled there writes reality=, and "Show N titles" closes
 //     the sheet with the pill naming the realities, as Where does;
 //   - the header's Filters button still opens the sheet at its top.
-// With the switch off (plain run) the pill has no chevron and a tap on it
-// opens nothing: V5 as it was.
 const { chromium } = require('playwright');
 const path = require('path');
 const fs = require('fs');
@@ -63,7 +61,6 @@ async function ctxPage(browser, opts, init) {
 }
 const settle = page => require('./ready').appReady(page);
 
-const V6 = process.env.REALITIES === '1';
 const INIT = (lang) => `localStorage.setItem('mcu.welcome.v1','test'); localStorage.setItem('mcu.lang.v1','${lang}');`;
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -87,38 +84,34 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     });
     await page.goto(URL + '?view=spatial&sort=chrono'); await settle(page); await wait(600);
     const a = R[name + ' rest'] = await pill();
-    if (V6) {
-      if (!a || !a.chevron || !a.opens) errors.push(`${name}: the phone pill shows the chevron and opens Filters: ` + JSON.stringify(a));
-      await page.click('.ctx-pill .ctx-open'); await wait(700);
-      const s = R[name + ' sheet'] = await sheet();
-      if (!s) errors.push(`${name}: a tap on the pill opens the Filters sheet`);
-      else {
-        if (s.whereTop == null || s.whereTop < 0 || s.whereTop > s.height / 2 || s.whereBottom > s.height) errors.push(`${name}: the sheet opens with Where in view, its heading in the top half: ` + JSON.stringify(s));
-        if (!s.scrollTop) errors.push(`${name}: the sheet opens scrolled toward Where: ` + JSON.stringify(s));
-        if (!s.flash) errors.push(`${name}: the Where heading flashes once: ` + JSON.stringify(s));
-        if (!s.when || !s.what) errors.push(`${name}: When and What stay in the sheet: ` + JSON.stringify(s));
-      }
-      await page.click('.f-where [data-reality="tva"] button'); await wait(300);
-      await page.click('.f-where [data-reality="828"] button'); await wait(300);
-      R[name + ' url'] = await page.evaluate(() => new URLSearchParams(location.search).get('reality'));
-      if (R[name + ' url'] !== '828,tva') errors.push(`${name}: realities toggled in the sheet write reality=: ` + R[name + ' url']);
-      await page.click('.m-apply'); await wait(700);
-      const b = R[name + ' after'] = await pill();
-      if (await page.$('.m-sheet-body')) errors.push(`${name}: "Show N titles" closes the sheet`);
-      if (!b || !/Outside time/.test(b.text) || !/Earth-828/.test(b.text) || !b.chevron) errors.push(`${name}: the pill names the realities, with its chevron: ` + JSON.stringify(b));
-      // From Where alone, the pill opens Filters at Where again.
-      await page.click('.ctx-where .ctx-open'); await wait(700);
-      const c = R[name + ' again'] = await sheet();
-      if (!c || c.whereTop == null || c.whereTop < 0 || c.whereTop > c.height / 2) errors.push(`${name}: from Where alone the pill opens Filters at Where: ` + JSON.stringify(c));
-      await page.keyboard.press('Escape'); await wait(500);
-      // The header's Filters button opens the sheet at its top.
-      await page.click('.m-fpill'); await wait(700);
-      const d = R[name + ' header'] = await sheet();
-      if (!d || d.scrollTop !== 0 || d.flash) errors.push(`${name}: the header's Filters button opens the sheet at its top, no flash: ` + JSON.stringify(d));
-      await page.keyboard.press('Escape'); await wait(400);
-    } else {
-      if (!a || a.chevron || a.opens) errors.push(`${name}: with the switch off the phone pill has no chevron and opens nothing: ` + JSON.stringify(a));
+    if (!a || !a.chevron || !a.opens) errors.push(`${name}: the phone pill shows the chevron and opens Filters: ` + JSON.stringify(a));
+    await page.click('.ctx-pill .ctx-open'); await wait(700);
+    const s = R[name + ' sheet'] = await sheet();
+    if (!s) errors.push(`${name}: a tap on the pill opens the Filters sheet`);
+    else {
+      if (s.whereTop == null || s.whereTop < 0 || s.whereTop > s.height / 2 || s.whereBottom > s.height) errors.push(`${name}: the sheet opens with Where in view, its heading in the top half: ` + JSON.stringify(s));
+      if (!s.scrollTop) errors.push(`${name}: the sheet opens scrolled toward Where: ` + JSON.stringify(s));
+      if (!s.flash) errors.push(`${name}: the Where heading flashes once: ` + JSON.stringify(s));
+      if (!s.when || !s.what) errors.push(`${name}: When and What stay in the sheet: ` + JSON.stringify(s));
     }
+    await page.click('.f-where [data-reality="tva"] button'); await wait(300);
+    await page.click('.f-where [data-reality="828"] button'); await wait(300);
+    R[name + ' url'] = await page.evaluate(() => new URLSearchParams(location.search).get('reality'));
+    if (R[name + ' url'] !== '828,tva') errors.push(`${name}: realities toggled in the sheet write reality=: ` + R[name + ' url']);
+    await page.click('.m-apply'); await wait(700);
+    const b = R[name + ' after'] = await pill();
+    if (await page.$('.m-sheet-body')) errors.push(`${name}: "Show N titles" closes the sheet`);
+    if (!b || !/Outside time/.test(b.text) || !/Earth-828/.test(b.text) || !b.chevron) errors.push(`${name}: the pill names the realities, with its chevron: ` + JSON.stringify(b));
+    // From Where alone, the pill opens Filters at Where again.
+    await page.click('.ctx-where .ctx-open'); await wait(700);
+    const c = R[name + ' again'] = await sheet();
+    if (!c || c.whereTop == null || c.whereTop < 0 || c.whereTop > c.height / 2) errors.push(`${name}: from Where alone the pill opens Filters at Where: ` + JSON.stringify(c));
+    await page.keyboard.press('Escape'); await wait(500);
+    // The header's Filters button opens the sheet at its top.
+    await page.click('.m-fpill'); await wait(700);
+    const d = R[name + ' header'] = await sheet();
+    if (!d || d.scrollTop !== 0 || d.flash) errors.push(`${name}: the header's Filters button opens the sheet at its top, no flash: ` + JSON.stringify(d));
+    await page.keyboard.press('Escape'); await wait(400);
     errors.push(...pageErrors.map(e => `${name}: ${e}`));
     await ctx.close();
   }

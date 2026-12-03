@@ -71,7 +71,7 @@ const at = async (page, qs) => { await page.goto(URL + qs); await require('./rea
     drawerOpen: !!document.querySelector('.drawer.open'),
     drawerTitle: (document.querySelector('.drawer.open #drawer-title') || {}).textContent || null,
     selected: (document.querySelector('.card.selected .card-title') || {}).textContent || null,
-    // With the V6 switch on, desktop's Story order is named "The Multiverse".
+    // Desktop's Story order is named "The Multiverse" where its lanes are.
     sortOn: /^(Story order|The Multiverse)/.test((document.querySelector('.toolbar .sort-menu-trigger') || {}).textContent || ''),
     chips: [...document.querySelectorAll('.ctx-chip')].map(c => c.textContent.replace('×', '').trim()),
     cards: document.querySelectorAll('.card').length,

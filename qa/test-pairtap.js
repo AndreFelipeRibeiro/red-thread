@@ -4,7 +4,7 @@ const QA_PORT = +process.env.PORT || 8463; // regress/quick give each check its 
 // connections line, and then press outside, the cards are not going back to
 // its original position"). The tap's emulated mouse events had set the line
 // "hovered", which a touch never lets go: every card stayed dimmed but its
-// two, and the line stayed lit. 375 × 667, switch on and off (REALITIES).
+// two, and the line stayed lit. 375 × 667.
 const { chromium } = require('playwright');
 const path = require('path');
 const fs = require('fs');

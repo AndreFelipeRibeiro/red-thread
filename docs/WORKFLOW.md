@@ -208,84 +208,36 @@ track, takes a **Version** once it is scheduled.
 
 ### V5 and V6 side by side
 
-Since 2026-11-30, Realities and everything built on it are **V6** (Andre:
-"Flag, one branch (for now, later on I'd like to have a dedicated v6
-environment."). Until V5's last tickets ship, both versions live in one
-branch, `version/5.0`, and a **switch** decides which one a build shows:
+History, kept because AGENTS.md and older tickets point here. From
+2026-11-30 (Andre: "Flag, one branch (for now, later on I'd like to have a
+dedicated v6 environment.")) until the split, Realities and everything built
+on it were **V6** and lived in V5's branch, `version/5.0`, behind a
+build-time switch: off on V5 staging and, until the V6 release, in
+production; on in the `version/6.0` preview and locally. The V6 release
+(Batch 38, 2026-12-02, tagged `v6.0`) turned it on in production. After the
+split it was deleted with V5's code paths (Notion "After the split", V6
+Batch 3), so the app has one behavior, V6's, on every build, and the
+regression runs once.
 
-| Build | Switch | Shows |
-| --- | --- | --- |
-| Production, `main` (redthread.tv) | off | V5 |
-| `version/5.0` preview (red-thread-git-version-50-afr-bfcd.vercel.app) | off | V5, the Connections everyone has today |
-| `version/6.0` preview (red-thread-git-version-60-afr-bfcd.vercel.app) | on | V6: Realities and what comes after |
-| Local dev server (8126) | on | V6 |
-
-How it decides (Notion "Realities switch: V6 behind a flag in
-`version/5.0`"):
-
-- **One value per page load:** `window.MCU_REALITIES`, set in
-  `src/flags.ts`.
-- **The build default** comes from `scripts/realities-flag.js`, which
-  `vite.config.js` and the link previews both read. It is on when Vercel
-  builds `version/6.0` (`VERCEL_GIT_COMMIT_REF`), off on every other Vercel
-  build, and on locally. `REALITIES=0` or `REALITIES=1` at build time
-  forces it.
-- **Per tab:** `?realities=0` or `?realities=1` sets it for the tab's
-  session (`sessionStorage` `mcu.realities`), on every build except
-  production (`VERCEL_ENV=production` ignores it). Use it to compare V5 and
-  V6 on one preview.
-- **What it covers:** the Multiverse (lanes, time bar, merged lines, faces,
-  intro, wayfinding, the sort label, desktop opening on it), the count
-  pill's realities menu, Filters' Where, reality tags and marks everywhere
-  (lists, details, character card, search, guide cards, link previews and
-  page text), and Neutral phases. Off restores the phase colors.
-- **Build-time output** (link previews, page text) follows the build
-  default only, not the per-tab override.
-
-- **V6 is whatever the switch hides:** Realities and the Multiverse view,
-  the Reality tag and marks, Filters' Where, Neutral phases, the Fox and
-  Sony films. Its tickets take **Version V6** and are active work, not
-  Deferred. A V6 ticket is never done until the V5 build still looks and
-  works as before with the switch off.
-- **`version/6.0` mirrors `version/5.0`:** nobody commits to it. At every
-  push of `version/5.0` it is moved to the same commit (a fast-forward), so
-  both previews deploy the same code, each with its own switch.
-- **One batch line until the split:** a batch is still one push, numbered
-  on V5's line (Batch 36, 37…), whichever version its tickets belong to.
-  The recap and calendar title mark the V6 tickets, e.g. `Red Thread V5 –
-  Batch 37 (Findability 21; V6: Reality marks)`.
-- **Where the switch is on** (`scripts/realities-flag.js`, since the V6
-  release, Batch 38, 2026-12-02): production (`main`) and the `version/6.0`
-  preview; off on `version/5.0` (V5 staging) and every other preview; on
-  for local builds unless `REALITIES=0`. Production ignores `?realities=`
-  and the session key; the previews and local builds keep them.
-- **Regression:** the QA runner builds with `REALITIES=0`, as V5 staging
-  does, so every check runs with the switch off. A check that needs it on
-  says so in `qa/checks.json` (`env` `REALITIES=1`): `qa/serve-site.js`
-  sets the session key for its pages (today `test-realities`,
-  `test-reality`, `test-cards`, `test-pickperson`). A new V6 check is added
-  the same way. Before a production push the whole regression also runs
-  once with every check at `REALITIES=1` (`REALITIES=1 bash qa/regress.sh`),
-  since production runs V6.
 - **Two orchestrators** (Andre, 2026-11-30): the V5 orchestrator session
-  runs V5's tickets and sessions; the V6 orchestrator runs V6's, and V6
-  sessions report to it. Until the split, the V5 orchestrator also did what
-  both share: the push (with the V6 orchestrator's word on which V6 tickets
-  were ready), the `version/6.0` mirror, merges to `main`, and these rules.
-  Since the split (2026-12-03, Andre: "V6 orchestrator"), the V6
+  ran V5's tickets and sessions; the V6 orchestrator ran V6's, and V6
+  sessions reported to it. Until the split, the V5 orchestrator also did what
+  both shared: the push, the `version/6.0` mirror, merges to `main`, and
+  these rules. Since the split (2026-12-03, Andre: "V6 orchestrator"), the V6
   orchestrator does all of it: pushes, merges to `main`, tags and these
   rules. V6 Batch 1 was the V5 orchestrator's last push.
-- **One owner per set of files:** both versions share the `red-thread-wip`
+- **One owner per set of files:** sessions share the `red-thread-wip`
   worktree, so a session says which files it holds, and no other session
   edits them until that session commits.
 - **The split** (done 2026-12-03, Andre: "nothing should be shipped to V5
   any longer"; `version/5.0` is frozen at `c40db5e`, and V6 Batch 1 was the
-  first push to `version/6.0` alone): once V5's last tickets have shipped, `version/6.0` becomes
-  the working branch (and the folder switches to it), the switch and its V5
-  paths are deleted, and V6 batches start at Batch 1. The V6 release (Batch
-  38, 2026-12-02, tagged `v6.0`) turned the switch on in production; until
-  the split, `version/6.0` keeps mirroring `version/5.0`, so its preview
-  shows what production runs.
+  first push to `version/6.0` alone): `version/6.0` became the working
+  branch (and the folder switched to it), and V6 batches start at Batch 1.
+  Until then `version/6.0` mirrored `version/5.0` (a fast-forward at every
+  push), batches were numbered on V5's line with the V6 tickets marked in
+  the recap (`Red Thread V5 – Batch 37 (Findability 21; V6: Reality
+  marks)`), and a V6 ticket was done only once the V5 build still looked and
+  worked as before.
 
 ### Logging by track
 

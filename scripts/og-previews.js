@@ -41,7 +41,6 @@ import jpeg from 'jpeg-js';
 import { readLightTokens, previewColors } from '../src/share-card/tokens.ts';
 import { linkCard, paintSVG, LINK } from '../src/share-card/link-cards.ts';
 import { previewEntries, makeTr } from '../src/share-card/previews.ts';
-import { realitiesDefault } from './realities-flag.js';
 import { applyPreviewTags, insertPageText, insertInHead, setHtmlLang, setOgLocale, hreflangLinks } from '../src/share-card/meta.ts';
 import { structuredData, jsonLdScript } from '../src/share-card/structured-data.ts';
 import { pageTexts, INDEXES } from '../src/share-card/page-text.ts';
@@ -188,10 +187,8 @@ export async function buildPreviews({ root, outDir }) {
     portrait: (id) => fetched.get(portraitURL(id)),
   };
   const en = loadLocale(root, 'en');
-  // The V6 switch's build default decides reality marks and phase colors.
-  const realities = realitiesDefault();
-  const entries = previewEntries(catalog, en, colors, SITE.replace(/^https:\/\//, ''), images, 'en', realities);
-  const texts = pageTexts(catalog, en, 'en', realities);
+  const entries = previewEntries(catalog, en, colors, SITE.replace(/^https:\/\//, ''), images, 'en');
+  const texts = pageTexts(catalog, en, 'en');
   const data = structuredData(SITE, catalog, en);
   // The Portuguese pages (Notion "Findability 6"): Portuguese tables over the
   // English ones, as the app falls back key by key.
@@ -204,8 +201,8 @@ export async function buildPreviews({ root, outDir }) {
     releases: { ...(ptRaw.releases || {}) },
     storyWords: { ...(ptRaw.storyWords || {}) },
   };
-  const ptEntries = previewEntries(catalog, pt, colors, SITE.replace(/^https:\/\//, ''), images, 'pt-BR', realities);
-  const ptTexts = pageTexts(catalog, pt, 'pt-BR', realities);
+  const ptEntries = previewEntries(catalog, pt, colors, SITE.replace(/^https:\/\//, ''), images, 'pt-BR');
+  const ptTexts = pageTexts(catalog, pt, 'pt-BR');
   const ptData = structuredData(SITE, catalog, pt, 'pt-BR');
   /** Each page's fingerprint, by its address (Findability 17). */
   const hashes = new Map();

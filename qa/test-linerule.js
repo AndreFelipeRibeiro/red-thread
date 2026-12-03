@@ -1,10 +1,9 @@
 const QA_PORT = +process.env.PORT || 8449; // regress/quick give each check its own port
 // One line rule for every order (Notion "Connections: one line rule for every
-// order", Andre, 2026-12-01), desktop, both switch states:
+// order", Andre, 2026-12-01), desktop:
 //   - At rest, the timelines (Release date) draw at most 6 of their
 //     characters' lines between two titles; the rest fold into one gray line
-//     (data-ch "__more"). Every line is 2.25 wide with the switch off and 1.5
-//     with it on.
+//     (data-ch "__more"). Every line is 1.5 wide.
 //   - At rest, Title, IMDb and Rotten Tomatoes draw one gray line between
 //     neighboring titles, both cards on screen.
 //   - A hovered card, in every order, draws one line to each connected title
@@ -62,8 +61,7 @@ async function ctxPage(browser, opts, init) {
 }
 const settle = page => require('./ready').appReady(page);
 
-const V6 = process.env.REALITIES === '1';
-const WIDTH = V6 ? '1.5' : '2.25';
+const WIDTH = '1.5';
 
 (async () => {
   await new Promise(r => server.listen(QA_PORT, '127.0.0.1', r));

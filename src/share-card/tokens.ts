@@ -95,8 +95,6 @@ export interface PreviewColors {
   /** Text on the dark marks that sit on posters, and the mark's ground. */
   onImage: string;
   onImageBase: string;
-  /** V5's phase colors (the V6 switch off). */
-  phases: string[];
   /** Each reality's color, by reality id (the --reality-* tokens). */
   realities: Record<string, string>;
 }
@@ -123,7 +121,6 @@ export function previewColors(tokens: Tokens): PreviewColors {
     logo: t('logo'),
     onImage: t('on-image'),
     onImageBase: t('on-image-base'),
-    phases: [1, 2, 3, 4, 5, 6].map((n) => t('phase-' + n)),
     realities: Object.fromEntries(['616', 'tva', 'whatif', '828', '10005', '86445'].map((id) => [id, t('reality-' + id)])),
   };
 }

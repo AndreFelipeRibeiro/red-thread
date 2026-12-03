@@ -535,12 +535,11 @@ function rankShared(chars, a, b, activeChars, starts) {
 // selected title's lines, Follow the thread, a guide's route and the threads
 // among its stops, lit or resting. Only the opacity tells the states apart
 // (Andre, 2026-11-28: "slightly thicker", "all the same size across the
-// board"; Notion "Connections: one line width everywhere"). With the V6
-// switch on it is thinner, 1.5 (Andre, 2026-12-01: the Multiverse's gray
-// lines read heavy at 2.25, "Both thinner", then "Let's save this same
-// thinness on the other spatial views"); V5 keeps 2.25. A hovered Multiverse
-// line is MERGED_HOVER times as wide.
-const LINE_W = window.MCU_REALITIES ? 1.5 : 2.25, MERGED_HOVER = 1.25;
+// board"; Notion "Connections: one line width everywhere"). Since V6 it is
+// thinner, 1.5 (Andre, 2026-12-01: the Multiverse's gray lines read heavy
+// at 2.25, "Both thinner", then "Let's save this same thinness on the other
+// spatial views"). A hovered Multiverse line is MERGED_HOVER times as wide.
+const LINE_W = 1.5, MERGED_HOVER = 1.25;
 // One line rule for every order (Notion "Connections: one line rule for every
 // order", Andre, 2026-12-01). At rest the timelines (Release, Story, By Phase)
 // draw at most LINE_CAP of their characters' lines between two titles; the
@@ -1286,8 +1285,7 @@ const DESKTOP_VIEW_VALUES = ['spatial', 'list'];
 // (Realities Round 8, Andre, 2026-11-30: "Make it what Connections opens on");
 // phones, which have no lanes, keep Release date. A saved choice, or an
 // address with a sort, still wins.
-// Off the V6 switch (src/flags.ts) every device opens in Release date, as V5 did.
-const defaultSort = () => (window.innerWidth < 900 || !window.MCU_REALITIES ? 'release' : 'chrono');
+const defaultSort = () => (window.innerWidth < 900 ? 'release' : 'chrono');
 
 function readDisplayPrefs() {
   const prefs = { viewMode: 'list', desktopView: 'spatial', sort: defaultSort(), sortDir: DEFAULT_SORT_DIR[defaultSort()], guidesPage: false };
@@ -1439,8 +1437,7 @@ function App() {
   const [typeFilter, setTypeFilter] = useState(urlAtLoad.type || 'all');
   const [budgetFilter, setBudgetFilter] = useState(urlAtLoad.budget || 'all');
   const [releaseFilter, setReleaseFilter] = useState(urlAtLoad.release || 'all');
-  // Filters' Where is V6: off the switch a reality= link is ignored.
-  const [realityFilter, setRealityFilter] = useState((window.MCU_REALITIES && urlAtLoad.reality) || 'all');
+  const [realityFilter, setRealityFilter] = useState(urlAtLoad.reality || 'all');
   const [collectionFilter, setCollectionFilter] = useState('all');
   const [search, setSearch] = useState('');
   const [mediaReady, setMediaReady] = useState(!!window.MEDIA);
@@ -1887,10 +1884,9 @@ function App() {
   // control writes. A reality left out leaves the layout, its lane and its
   // cards, and the camera frames what is left. The menu's own fold and dim
   // (R6-6, R6-7) are gone.
-  // The lanes are V6 (src/flags.ts): off the switch Story order keeps V5's era rows.
-  const lanesOn = window.MCU_REALITIES && !isTouch && sort === 'chrono' && desktopView === 'spatial';
+  const lanesOn = !isTouch && sort === 'chrono' && desktopView === 'spatial';
   // The sort menu calls Story order "The Multiverse" where its lanes are.
-  window.MCU_lanesView = window.MCU_REALITIES && !isTouch && desktopView === 'spatial';
+  window.MCU_lanesView = !isTouch && desktopView === 'spatial';
   // The lane hovered on the time bar: the canvas bolds its track (LaneLayer).
   const [hotLane, setHotLane] = useState(null);
   // The title hovered on the time bar (its card outlines), and a lane's name
@@ -1901,7 +1897,7 @@ function App() {
   // (below). Null otherwise, so selecting a title never re-lays the canvas.
   const keepSelected = (() => {
     const st = selectedId && window.TITLES.find(t => t.id === selectedId);
-    if (!st || !window.MCU_REALITIES) return null;
+    if (!st) return null;
     const out = realityFilter !== 'all' && !realityMatches(st, realityFilter);
     return out ? selectedId : null;
   })();
@@ -4098,7 +4094,7 @@ function App() {
       showing={showing == null ? visible.length : showing} total={window.TITLES.length}
       filters={{ search, setSearch, collectionFilter, setCollectionFilter, typeFilter, setTypeFilter,
         phaseFilter, setPhaseFilter, budgetFilter, setBudgetFilter, releaseFilter, setReleaseFilter, realityFilter, setRealityFilter }}
-      realities={window.MCU_REALITIES && !isTouch && desktopView === 'spatial' && !inList ? canvasRealities : null}
+      realities={!isTouch && desktopView === 'spatial' && !inList ? canvasRealities : null}
       onOpen={() => { setFiltersAt('where'); setSheet('filters'); }} zoomShown={!isTouch || zoomPeek || zoomEdit != null}/>
   );
   const mobileShowing = viewMode === 'spatial' ? filtered.length : visible.length;
@@ -4745,7 +4741,7 @@ function App() {
     const view = section === 'guides' && !guideId ? 'guides' : isTouch ? viewMode : desktopView;
     if (view !== (isTouch ? 'list' : 'spatial')) p.view = view;
     else if (isTouch && view === 'list' && keepTitlesAddressRef.current && !urlTitle && !urlChar && !guideId) p.view = 'list';
-    if (sort !== (isTouch || !window.MCU_REALITIES ? 'release' : 'chrono')) p.sort = sort;
+    if (sort !== (isTouch ? 'release' : 'chrono')) p.sort = sort;
     if (sortDir !== DEFAULT_SORT_DIR[sort]) p.order = sortDir;
     if (phaseFilter !== 'all') p.phase = phaseFilter;
     if (typeFilter !== 'all') p.type = typeFilter;
@@ -4827,7 +4823,7 @@ function App() {
     setSearch('');
     setPhaseFilter('all'); setTypeFilter('all'); setBudgetFilter('all'); setReleaseFilter('all');
     setCollectionFilter('all');
-    { const ds = isTouch || !window.MCU_REALITIES ? 'release' : 'chrono'; setSort(ds); setSortDir(DEFAULT_SORT_DIR[ds]); }
+    { const ds = isTouch ? 'release' : 'chrono'; setSort(ds); setSortDir(DEFAULT_SORT_DIR[ds]); }
     setSheet(null); setAboutOpen(false); setWelcome(false); setPickerOpen(false); setPromo(null);
     setCardHidden(false);
     window.dispatchEvent(new Event('mcu:home'));
@@ -5464,7 +5460,7 @@ function App() {
         {/* Visit marks: under the Multiverse's cards on desktop, and under the
             era rows' cards in Story order on phones (Notion "The Multiverse on
             phones: visit marks and the reality in the count pill", direction A). */}
-        {!selectedId && layout.bands.length > 0 && (layout.bands[0].lane || (isTouch && window.MCU_REALITIES && sort === 'chrono')) && filtered.map(t => positions[t.id] && (
+        {!selectedId && layout.bands.length > 0 && (layout.bands[0].lane || (isTouch && sort === 'chrono')) && filtered.map(t => positions[t.id] && (
           <window.VisitMark key={'vm-' + t.id} title={t} x={positions[t.id].x} y={positions[t.id].y + CARD_H + 12} short={isTouch} maxW={isTouch ? CARD_W : undefined}/>
         ))}
         {!selectedId && layout.bands.filter(b => !b.lane).map(b => {
@@ -5476,7 +5472,7 @@ function App() {
             : (viewProgress.byEra && viewProgress.byEra[b.era]));
           return (
             <window.BandLabel key={b.phase ? 'p' + b.phase : 'e' + b.era} x={b.x} y={b.y - BAND_LABEL_H} phase={b.phase}
-              color={b.phase ? window.MCU_phaseColor(b.phase) || undefined : undefined} plain touch={isTouch}
+              plain touch={isTouch}
               count={g && g.released ? { seen: g.seen, released: g.released } : null}>
               {label}
             </window.BandLabel>
@@ -5591,10 +5587,10 @@ function App() {
               isUpNext={upNextCardId === t.id && !tour} isEcho={lanesShown && barHot === t.id} isPeek={!isTouch && peekId === t.id}
               isGuideAt={!!guide && (stepId || drawerId) === t.id}
               curColor={highlightedChar ? window.CHARACTERS[highlightedChar].color : null}
-              // Selected behind the V6 switch, a title takes its lead's color,
+              // Selected, a title takes its lead's color,
               // as its ring's lines and "Thor · in 10 of these" do (Andre,
               // 2026-11-30); in the lanes the cards keep their reality's.
-              selColor={window.MCU_REALITIES && selectedId === t.id && window.CHARACTERS[(LEADS[t.id] || [])[0]] ? window.CHARACTERS[(LEADS[t.id] || [])[0]].color : null}
+              selColor={selectedId === t.id && window.CHARACTERS[(LEADS[t.id] || [])[0]] ? window.CHARACTERS[(LEADS[t.id] || [])[0]].color : null}
               mark={(charMarks && charMarks[t.id]) || (ringMarks && ringMarks[t.id]) || (multiverseMarks && view.scale >= CARDS_ABOVE && multiverseMarks[t.id]) || null}
               searchQuery={search}
               scale={view.scale}

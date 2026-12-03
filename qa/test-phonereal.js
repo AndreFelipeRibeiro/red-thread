@@ -1,7 +1,7 @@
 const QA_PORT = +process.env.PORT || 8447; // regress/quick give each check its own port
 // The Multiverse on phones, direction A, the small first ticket (Notion "The
 // Multiverse on phones: visit marks and the reality in the count pill",
-// Andre, 2026-12-01). With the V6 switch on (REALITIES=1), on a phone:
+// Andre, 2026-12-01). On a phone:
 //   - Story order's era rows draw the visit marks under their cards, in the
 //     phone's short wording ("visitors from 2 Earths", "visits Earth-838"),
 //     no wider than a card and never over the next one, English and
@@ -12,9 +12,7 @@ const QA_PORT = +process.env.PORT || 8447; // regress/quick give each check its 
 //     the pill keeps "· 2 filters".
 //   - The pill and the phone's zoom control share the top row: the pill ends
 //     short of the zoom's targets at 375 and 320 wide, with 1 to 3 realities,
-//     every target there 44 × 44 or more (switch on and off).
-// With the switch off (plain run), the phone draws no visit marks and the
-// pill never names a reality: V5 as it was.
+//     every target there 44 × 44 or more.
 const { chromium } = require('playwright');
 const path = require('path');
 const fs = require('fs');
@@ -65,7 +63,6 @@ async function ctxPage(browser, opts, init) {
 }
 const settle = page => require('./ready').appReady(page);
 
-const V6 = process.env.REALITIES === '1';
 const INIT = (lang) => `localStorage.setItem('mcu.welcome.v1','test'); localStorage.setItem('mcu.lang.v1','${lang}');`;
 
 (async () => {
@@ -88,11 +85,9 @@ const INIT = (lang) => `localStorage.setItem('mcu.welcome.v1','test'); localStor
     const { ctx, page, errors: pageErrors } = await ctxPage(browser, MOBILE, INIT(lang));
     await page.goto(URL + (lang === 'en' ? '' : 'pt/') + '?view=spatial&sort=chrono'); await settle(page); await page.waitForTimeout(600);
     const m = R['marks ' + lang] = await marksOf(page);
-    if (V6) {
-      const want = lang === 'en' ? ['visitors from 2 Earths', 'visits Earth-838'] : ['visitantes de 2 Terras', 'visita Terra-838'];
-      want.forEach(w => { if (!m.texts.includes(w)) errors.push(`${lang}: the phone's era rows should draw the visit mark "${w}": ` + JSON.stringify(m.texts)); });
-      if (m.wider || m.overlaps.length || m.cut.length) errors.push(`${lang}: a phone visit mark is wider than a card, runs into another or is cut off: ` + JSON.stringify(m));
-    } else if (m.texts.length) errors.push(`${lang}: with the switch off the phone draws no visit marks: ` + JSON.stringify(m.texts));
+    const want = lang === 'en' ? ['visitors from 2 Earths', 'visits Earth-838'] : ['visitantes de 2 Terras', 'visita Terra-838'];
+    want.forEach(w => { if (!m.texts.includes(w)) errors.push(`${lang}: the phone's era rows should draw the visit mark "${w}": ` + JSON.stringify(m.texts)); });
+    if (m.wider || m.overlaps.length || m.cut.length) errors.push(`${lang}: a phone visit mark is wider than a card, runs into another or is cut off: ` + JSON.stringify(m));
     errors.push(...pageErrors.map(e => `phone ${lang} marks: ${e}`));
     await ctx.close();
   }
@@ -108,21 +103,18 @@ const INIT = (lang) => `localStorage.setItem('mcu.welcome.v1','test'); localStor
     });
     await page.goto(URL + '?view=spatial&sort=chrono&reality=tva'); await settle(page);
     const p = R.pill = await pillOf();
-    if (V6) {
-      if (!p.where || !/2 of \d+/.test(p.text) || !/Outside time/.test(p.text) || !/×/.test(p.text)) errors.push('with Where alone the phone pill shows the count, the reality and ×: ' + JSON.stringify(p));
-      if (!p.hit || p.hit[0] < 44 || p.hit[1] < 44) errors.push('the pill\'s × target should be at least 44 × 44: ' + JSON.stringify(p.hit));
-      await page.click('.ctx-open'); await page.waitForTimeout(700);
-      R.opens = await page.evaluate(() => { const d = document.querySelector('[role="dialog"]'); return d ? d.innerText.slice(0, 30) : null; });
-      if (!R.opens || !/Filters/.test(R.opens)) errors.push('a tap on the pill opens Filters: ' + JSON.stringify(R.opens));
-      await page.goto(URL + '?view=spatial&sort=chrono&reality=tva'); await settle(page);
-      await page.click('.ctx-where-clear'); await page.waitForTimeout(600);
-      const after = R.cleared = { ...(await pillOf()), url: await page.evaluate(() => location.search) };
-      if (after.where || /reality=/.test(after.url) || !/^\d+ titles$/.test(after.text.trim())) errors.push('× clears Where: ' + JSON.stringify(after));
-    } else if (p.where) errors.push('with the switch off the pill never names a reality: ' + JSON.stringify(p));
+    if (!p.where || !/2 of \d+/.test(p.text) || !/Outside time/.test(p.text) || !/×/.test(p.text)) errors.push('with Where alone the phone pill shows the count, the reality and ×: ' + JSON.stringify(p));
+    if (!p.hit || p.hit[0] < 44 || p.hit[1] < 44) errors.push('the pill\'s × target should be at least 44 × 44: ' + JSON.stringify(p.hit));
+    await page.click('.ctx-open'); await page.waitForTimeout(700);
+    R.opens = await page.evaluate(() => { const d = document.querySelector('[role="dialog"]'); return d ? d.innerText.slice(0, 30) : null; });
+    if (!R.opens || !/Filters/.test(R.opens)) errors.push('a tap on the pill opens Filters: ' + JSON.stringify(R.opens));
+    await page.goto(URL + '?view=spatial&sort=chrono&reality=tva'); await settle(page);
+    await page.click('.ctx-where-clear'); await page.waitForTimeout(600);
+    const after = R.cleared = { ...(await pillOf()), url: await page.evaluate(() => location.search) };
+    if (after.where || /reality=/.test(after.url) || !/^\d+ titles$/.test(after.text.trim())) errors.push('× clears Where: ' + JSON.stringify(after));
     await page.goto(URL + '?view=spatial&sort=chrono&reality=tva&type=series'); await settle(page);
     const both = R.withOther = await pillOf();
-    // V5 has no Where, so there the reality is dropped and only the type counts.
-    if (both.where || !(V6 ? /2 filters/ : /1 filter/).test(both.text)) errors.push('with another filter too, the pill keeps "N filters": ' + JSON.stringify(both));
+    if (both.where || !/2 filters/.test(both.text)) errors.push('with another filter too, the pill keeps "N filters": ' + JSON.stringify(both));
     errors.push(...pageErrors.map(e => `phone pill: ${e}`));
     await ctx.close();
   }
@@ -152,8 +144,8 @@ const INIT = (lang) => `localStorage.setItem('mcu.welcome.v1','test'); localStor
     const key = `${width} ${lang} ${where || 'none'}`;
     R['top ' + key] = { ...g, atRest };
     if (!atRest.zoomHidden) errors.push(`${key}: at rest the zoom control is hidden: ` + JSON.stringify(atRest));
-    if (V6 && where === '10005,828,86445' && !(atRest.w > g.pillW + 20)) errors.push(`${key}: at rest the pill takes more of the row than with the zoom up: ` + JSON.stringify({ rest: atRest.w, zoom: g.pillW }));
-    if (V6 && where && !g.where) errors.push(`${key}: the pill names the realities`);
+    if (where === '10005,828,86445' && !(atRest.w > g.pillW + 20)) errors.push(`${key}: at rest the pill takes more of the row than with the zoom up: ` + JSON.stringify({ rest: atRest.w, zoom: g.pillW }));
+    if (where && !g.where) errors.push(`${key}: the pill names the realities`);
     if (!g.zoomUp) errors.push(`${key}: a double-tap brings the zoom control up: ` + JSON.stringify(g));
     if (!(g.pillRight <= g.minus.left - 4)) errors.push(`${key}: with the zoom up, the pill runs into its targets: ` + JSON.stringify(g));
     for (const k of ['minus', 'val', 'plus', 'x']) if (g[k] && (g[k].w < 44 || g[k].h < 44)) errors.push(`${key}: the ${k} target is under 44 × 44: ` + JSON.stringify(g[k]));
@@ -163,14 +155,12 @@ const INIT = (lang) => `localStorage.setItem('mcu.welcome.v1','test'); localStor
   }
 
   // ---- The desktop lanes keep the long wording -------------------------------
-  if (V6) {
-    const { ctx, page, errors: pageErrors } = await ctxPage(browser, DESKTOP, INIT('en'));
-    await page.goto(URL + '?sort=chrono'); await settle(page); await page.waitForTimeout(800);
-    const d = R.desktop = await page.evaluate(() => [...document.querySelectorAll('.visit-mark')].map(m => m.textContent));
-    if (!d.includes('visitors from 2 other Earths')) errors.push('the desktop lanes keep "visitors from 2 other Earths": ' + JSON.stringify(d));
-    errors.push(...pageErrors.map(e => `desktop: ${e}`));
-    await ctx.close();
-  }
+  const { ctx, page, errors: pageErrors } = await ctxPage(browser, DESKTOP, INIT('en'));
+  await page.goto(URL + '?sort=chrono'); await settle(page); await page.waitForTimeout(800);
+  const d = R.desktop = await page.evaluate(() => [...document.querySelectorAll('.visit-mark')].map(m => m.textContent));
+  if (!d.includes('visitors from 2 other Earths')) errors.push('the desktop lanes keep "visitors from 2 other Earths": ' + JSON.stringify(d));
+  errors.push(...pageErrors.map(e => `desktop: ${e}`));
+  await ctx.close();
 
   await browser.close();
   server.close();

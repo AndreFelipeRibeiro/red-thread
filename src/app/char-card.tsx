@@ -70,8 +70,7 @@ export function CharCard({ touch, inList = false, color, photo, initials, name, 
   // The realities their titles happen in (Notion "Reality marks across the
   // app"): "in 3 realities" when they cross, and the dashes in each title's
   // reality color outside the Sacred Timeline.
-  // V6 only (src/flags.ts): off the switch the card is as V5 drew it.
-  const realityCount = window.MCU_REALITIES ? new Set(titles.map(t => t.reality).filter(Boolean)).size : 0;
+  const realityCount = new Set(titles.map(t => t.reality).filter(Boolean)).size;
   const otherReality = (t: Title) => window.isOtherReality(t);
   // Phones dock it over the bottom of the main area, so the list and the
   // canvas keep their last row clear of it (--dock-h, as a guide's dock).
@@ -200,12 +199,11 @@ export function CharPanel({ id, actor, photo, headingRef = null, headingId = 'dr
   const c = window.CHARACTERS[id];
   const prime = (x: string) => { const ch = window.CHARACTERS[x] as { prime?: string } | undefined; return (ch && ch.prime) || x; };
   const words = { tr: (k: string, v?: Record<string, string | number>) => tr(k, v), name: (t: { id: string }) => I.titleName(window.TITLES.find((x) => x.id === t.id) as Title), charName: (x: string) => I.charName(x), prime };
-  // Where their titles happen is said only with the realities on (V6).
-  const titles = window.TITLES.map((t) => ({ id: t.id, release: t.release, year: t.year, reality: window.MCU_REALITIES ? t.reality : undefined, cast: t.cast }));
+  const titles = window.TITLES.map((t) => ({ id: t.id, release: t.release, year: t.year, reality: t.reality, cast: t.cast }));
   const list = appearancesOf(titles, id, prime).map((t) => window.TITLES.find((x) => x.id === t.id) as Title);
   const intro = charIntro(titles, id, actor, words);
   const shares = sharesMost(titles, id, words).slice(0, 6);
-  const realities = window.MCU_REALITIES ? new Set(list.map((t) => t.reality).filter(Boolean)).size : 0;
+  const realities = new Set(list.map((t) => t.reality).filter(Boolean)).size;
   const guides = (window.GUIDES || []).filter((g) => g.kind === 'character' && !!g.character && prime(g.character) === prime(id));
   if (!c) return null;
   const name = I.charName(id);
