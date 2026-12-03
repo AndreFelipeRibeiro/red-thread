@@ -13,6 +13,21 @@ landed related files separately; each is listed rather than implying those were
 separate product releases. The merge checkpoint is included explicitly.
 
 
+## V6 Batch 1 — Count pill: its reality menu is Where
+
+Recorded: 2026-12-03 10:19 EST (-0500). Committed at 01:00 on 2026-12-03 as [8183dcb](https://github.com/AndreFelipeRibeiro/red-thread/commit/8183dcb), pushed to `version/6.0` (V6 staging, switch on) alone at 10:17 with the batch at [9c1d34f](https://github.com/AndreFelipeRibeiro/red-thread/commit/9c1d34f): the first V6 batch after the split, so `version/5.0` stays at c40db5e. Full regression on the pushed tree (frozen copy, tree 63797645), twice. With the switch on: all 113 check runs clean. With it off: 112 of 113; test-ringcenter's centering step failed under load (load average near 20) and passed alone. `qa/smoke.js` clean on the version-60 preview, which runs with the switch on in a fresh browser. Not on production yet: the merge to `main` waits for Andre.
+
+- The count pill's menu and Filters' Where are one state: either writes `?reality=` (every reality on drops it, none on is `reality=none`, "Every reality hidden"), reload and Back/Forward restore it, and the camera frames what is left. The menu's own folded lanes and dimmed cards are gone.
+- One commit with the phone pill ticket: both rewrite `ContextSummary` and the same App state.
+- Figma: "DS · 2026-12-02 · Count menu is Where", published; Count menu, Count pill and Lane label read Current. Checked in the new `qa/test-realityurl.js` and `qa/test-realities.js` (switch on).
+
+## V6 Batch 1 — Phone: the count pill opens Filters at Where
+
+Recorded: 2026-12-03 10:19 EST (-0500). Committed at 01:00 on 2026-12-03 as [8183dcb](https://github.com/AndreFelipeRibeiro/red-thread/commit/8183dcb), pushed to `version/6.0` (V6 staging, switch on) alone at 10:17 with the batch at [9c1d34f](https://github.com/AndreFelipeRibeiro/red-thread/commit/9c1d34f): the first V6 batch after the split, so `version/5.0` stays at c40db5e. Full regression on the pushed tree (frozen copy, tree 63797645), twice. With the switch on: all 113 check runs clean. With it off: 112 of 113; test-ringcenter's centering step failed under load (load average near 20) and passed alone. `qa/smoke.js` clean on the version-60 preview, which runs with the switch on in a fresh browser. Not on production yet: the merge to `main` waits for Andre.
+
+- With V6 on, the phone pill shows the desktop chevron, and a tap opens the Filters sheet scrolled to Where, whose heading flashes once (not with reduced motion). The header's Filters button still opens the sheet at its top. With the switch off the pill is unchanged.
+- Figma: "DS · 2026-12-02 · Phone count pill chevron", published; Count pill and Title count read Current, and the two V6 phone Connections frames in App Screens use the new pill. Checked in the new `qa/test-phonewhere.js` (375 and 320 wide, off and on); `qa/test-pairtap.js`'s empty-canvas probe now skips the pill.
+
 ## V5 Batch 38 — V6 release: the switch on in production
 
 Recorded: 2026-12-02 02:41 EST (-0500). Committed at 02:36 as [d1f3d21](https://github.com/AndreFelipeRibeiro/red-thread/commit/d1f3d21), pushed to `version/5.0` (V5 staging, switch off) and its `version/6.0` mirror (switch on) at 02:36 with the batch at [c061415](https://github.com/AndreFelipeRibeiro/red-thread/commit/c061415). Full regression on the pushed tree (frozen copy, tree eb9c819), twice. With every check at REALITIES=1 (production runs V6 from this batch): all 109 check runs clean. With the switch off: 108 of 109; test-micro's press-scale step flaked under load and passed alone. The accessibility scans in English, Portuguese and dark: no violations. `qa/smoke.js` clean on the version-50 and version-60 previews; in a fresh browser version-50 runs with the switch off (no Multiverse) and version-60 with it on. Merged to `main` (production) at 02:42 on 2026-12-02 as [9fe12c1](https://github.com/AndreFelipeRibeiro/red-thread/commit/9fe12c1) and tagged `v6.0`: the staging tree plus a CHANGELOG commit only, so no new regression. Production is V6: in a fresh browser redthread.tv runs with the switch on and ignores `?realities=0`; `qa/smoke.js` clean on production. IndexNow: 128 addresses new or changed since b6546d9, accepted (200).
