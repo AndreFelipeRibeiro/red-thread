@@ -16,6 +16,18 @@ type Localized = { en: string; 'pt-BR': string };
 export type Release = { version: number; month: string; items: Localized[] };
 
 export const RELEASES: Release[] = [
+  { version: 6, month: '2026-12', items: [
+    { en: 'The Multiverse on desktop: every Earth and timeline in its own lane on Connections, and color now always means a reality',
+      'pt-BR': 'O Multiverso no computador: cada Terra e linha do tempo na sua própria faixa em Conexões, e a cor agora sempre indica uma realidade' },
+    { en: 'Every title names the reality it happens in, from the Sacred Timeline to What If…?',
+      'pt-BR': 'Cada título diz em que realidade se passa, da Linha do Tempo Sagrada a What If…?' },
+    { en: 'Time in the story along the bottom of the screen, and dashed lines to follow a story where it crosses into another reality',
+      'pt-BR': 'O tempo na história na parte de baixo da tela, e linhas tracejadas para seguir uma história quando ela passa para outra realidade' },
+    { en: 'Filters in three parts, When, Where and What, with every reality under Where',
+      'pt-BR': 'Filtros em três partes, Quando, Onde e O quê, com cada realidade em Onde' },
+    { en: "Every guide says who it's for and what it covers, and every title shows where it fits in Story order",
+      'pt-BR': 'Cada guia diz para quem é e o que cobre, e cada título mostra onde se encaixa na ordem da história' },
+  ] },
   { version: 5, month: '2026-11', items: [
     { en: 'Three places to go: Connections, Titles and Guides, with a bottom bar on phones',
       'pt-BR': 'Três lugares para ir: Conexões, Títulos e Guias, com uma barra embaixo no celular' },
