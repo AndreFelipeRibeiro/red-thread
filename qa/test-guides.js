@@ -342,12 +342,12 @@ const DATA = () => {
   }
   await finish('details', ctx, errors);
 
-  // Desktop Spatial: one badge per stop (numbers, ✓ when seen, → for the
-  // destination) and the route drawn.
+  // Desktop Spatial: one badge per stop (numbers, ✓ when seen, a flag for the
+  // destination since 2026-12-03) and the route drawn.
   ({ ctx, page, errors } = await ctxPage(browser, DESKTOP, seedJs(seed1)));
   await page.goto(URL + `?guide=${plan.id}`); await settle(page); await page.waitForTimeout(800);
   const sp = await page.evaluate(() => ({
-    badges: [...document.querySelectorAll('.card-gnum')].map(b => b.textContent),
+    badges: [...document.querySelectorAll('.card-gnum')].map(b => b.querySelector('svg.card-gflag') ? 'flag' : b.textContent),
     route: document.querySelectorAll('.guide-route path').length,
     // The character threads among the stops arc under the row (Notion "Guide
     // line: draw the character connections among its stops", 2026-11-18):
@@ -366,7 +366,7 @@ const DATA = () => {
   const wantBadges = plan.ess.length + (plan.target ? 1 : 0);
   if (sp.badges.length !== wantBadges) err(`desktop Spatial: ${sp.badges.length} stop badges, expected ${wantBadges}`);
   if (sp.badges.filter(b => b === '✓').length !== 1) err(`desktop Spatial: expected one ✓ badge (${sp.badges.join(' ')})`);
-  if (plan.target && sp.badges.indexOf('→') === -1) err('desktop Spatial: no → badge on the destination');
+  if (plan.target && sp.badges.indexOf('flag') === -1) err('desktop Spatial: no flag badge on the destination');
   if (!sp.route) err('desktop Spatial: no guide route drawn');
   if (!sp.threads.n || sp.threads.outside) err(`desktop Spatial: the character threads should join the guide's stops: ${JSON.stringify(sp.threads)}`);
   if (!sp.meter) err('desktop Spatial: no guide meter in the floating module');

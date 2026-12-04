@@ -249,9 +249,9 @@ export function SpatialCard({ title, pos, onClick, onHover, onDragStart, onFocus
 
 // The card's one status mark, in the poster's top-right corner (Andre,
 // 2026-11-15): a check in a circle once seen; in a guide, the stop's own mark
-// in its place (the number, a ✓ once seen, + for an optional stop, → for the
-// destination, – when skipped). It sits on the art, so it carries its own dark
-// ground in both themes.
+// in its place (the number, a ✓ once seen, + for an optional stop, a flag
+// for the destination since 2026-12-03, – when skipped). It sits on the art,
+// so it carries its own dark ground in both themes.
 function gnumClass(cls: string) {
   const k = new Set(cls.split(/\s+/));
   const dashed = 'border-[1.5px] border-dashed bg-(--on-image-ground)';
@@ -265,6 +265,17 @@ function gnumClass(cls: string) {
 }
 
 type GuideBadge = { cls: string; label: string; text: string } | null | undefined;
+
+/** The destination's flag in its dashed ring (library: Card guide mark, Kind =
+ *  Destination; Andre's flag, 2026-12-03): a pole and pennant, set 1.5 px right
+ *  of center so the pennant, not the pole, sits in the middle. */
+function DestFlag({ pop = false }: { pop?: boolean }) {
+  return (
+    <svg className={cn('card-gflag flex-none overflow-visible', pop ? 'h-[12px] w-[8.5px] translate-x-[2px]' : 'h-[10px] w-[7px] translate-x-[1.5px]')} viewBox="0 0 7 10" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M0 0v10M0 .5h7L5.5 3 7 5.5H0"/>
+    </svg>
+  );
+}
 
 /** The poster's corner marks; `pop` is the phone's larger card. Top left: how
  *  many titles it connects to (the titles that share a character with it,
@@ -283,7 +294,7 @@ export function CardMark({ seen, guideBadge, skipped = false, connections = 0, p
   );
   const right = cn('card-mark absolute right-2 z-3', corner, pop && 'right-2.5');
   const status = guideBadge
-    ? <span className={right}><span className={cn(gnumClass(guideBadge.cls), skipped && 'opacity-80')} role="img" aria-label={guideBadge.label}>{guideBadge.text}</span></span>
+    ? <span className={right}><span className={cn(gnumClass(guideBadge.cls), skipped && 'opacity-80')} role="img" aria-label={guideBadge.label}>{guideBadge.cls.split(' ').includes('dest') ? <DestFlag pop={pop}/> : guideBadge.text}</span></span>
     : seen ? (
       <span className={right}>
         <span className={cn('card-seen inline-flex items-center justify-center rounded-full border-[1.5px] border-(--seen) bg-(--seen) text-(--seen-foreground) shadow-mark-lg',

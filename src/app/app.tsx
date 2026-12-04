@@ -14,7 +14,7 @@ import React from 'react';
 import * as B from './banners';
 import * as S from './shell';
 import ReactDOM from 'react-dom/client';
-import { addressFor, homePath, stateParams } from '@/share-card/addresses';
+import { addressFor, homePath, parseThingPath, stateParams } from '@/share-card/addresses';
 import { LEADS } from '@/data/leads';
 import { Button } from '@/components/ui/button';
 
@@ -729,17 +729,20 @@ function FloatingConnections({ visibleTitles, positions, hoveredTitle, activeCha
     };
     routeEl = (
       <svg className={`${S.THREADS} guide-route`} style={{position:'absolute', top:0, left:0, width:'100%', height:'100%', pointerEvents:'none', overflow:'visible'}} aria-hidden="true">
+        {/* The dashed leg to the destination runs straight (Notion "Where it
+            leads: join the destination to the last stop", canvas A · v1,
+            Andre 2026-12-03: "can we make the dashed connection line
+            straight"); the solid legs keep their bend under the cards. */}
         {segs.map(([a, b, dashed], i) => (
-          <path key={i} d={d(a, b)} fill="none" style={{ stroke: 'var(--brand)' }} strokeWidth={LINE_W} strokeLinecap="round"
+          <path key={i} d={dashed ? `M ${a.x} ${a.y} L ${b.x} ${b.y}` : d(a, b)} fill="none" style={{ stroke: 'var(--brand)' }} strokeWidth={LINE_W} strokeLinecap="round"
             strokeDasharray={dashed ? '10 9' : undefined} opacity={dashed ? 0.7 : 0.9}/>
         ))}
         {/* The → mark in the destination's gap, on the dashed route
             (Findability 18, Canvas v3): decorative, no click. */}
         {dest && pts.length > 0 && (() => {
           const a = pts[pts.length - 1], b = dest;
-          const dx = b.x - a.x, dy = b.y - a.y, dist = Math.hypot(dx, dy) || 1, sag = Math.min(90, 20 + dist * 0.12);
-          // The curve's midpoint (t = .5 on the quadratic above).
-          const mx = (a.x + b.x) / 2 - dy / dist * sag / 2, my = (a.y + b.y) / 2 + dx / dist * sag / 2;
+          // The straight leg's midpoint.
+          const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
           return (
             <g className="guide-route-mark" transform={`translate(${mx} ${my})`}>
               <circle r="14" style={{ fill: 'var(--background)' }}/>
@@ -1573,7 +1576,11 @@ function App() {
         label: st.optional ? tr(seen ? 'guide.optSeenAria' : 'guide.optAria') : tr(seen ? 'guide.stopSeenAria' : 'guide.stopAria', { i: st.n }),
       };
     });
-    if (guide.target) m[guide.target] = { text: '→', cls: 'dest', label: tr('guide.dest') };
+    // The destination's mark is a flag, the route's end (Notion "Where it
+    // leads: join the destination to the last stop", canvas A · v1 with
+    // Andre's flag, 2026-12-03): the → read as if there were more to its
+    // right. CardMark draws it for cls dest; the text stays empty.
+    if (guide.target) m[guide.target] = { text: '', cls: 'dest', label: tr('guide.dest') };
     return m;
   }, [guide, guideOptional, collectionStates, lang, skipsVersion]);
   // Finishing a guide's essential stops while it is open bursts green
@@ -4861,6 +4868,15 @@ function App() {
   const homeAnnouncer = <div className="story-sr" aria-live="polite">{homeAnnounce}</div>;
   useEffect(() => {
     if (urlAtLoad.title || urlAtLoad.char) applyURLSubject(urlAtLoad);
+    // Phones (Notion "Phones: a character link opens the Character sheet
+    // unfolded"): a character address with no title, loaded fresh, lands
+    // with the Character sheet open, as desktop opens its panel. The sheet
+    // mounts open, so it is simply there, with no unfold (UnfoldSheet starts
+    // at 1). Back, × and a drag down fold it into the card as usual; picking
+    // a character in the app, Back or Forward onto one, and the older
+    // ?char= query (no character page) still fold.
+    const page = parseThingPath(window.location.pathname);
+    if (isTouch && page && page.kind === 'char' && urlAtLoad.char && !urlAtLoad.title && !urlAtLoad.guide) setPhoneFold('char');
   }, []);
   // A page opened at its own address (a guide, title or character, or an
   // index page) keeps that path until the visitor does something (Notion

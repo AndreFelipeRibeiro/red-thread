@@ -42,6 +42,10 @@ eval(head + `
       const key = form + ' ' + lang;
       const { ctx, page, errors: e } = await ctxPage(browser, opts, SEED + "localStorage.setItem('mcu.lang.v1','" + lang + "');");
       await page.goto(URL0 + '/characters/peter'); await require('./ready').appReady(page);
+      // Phones land on a character address with the Character sheet open
+      // (Notion "Phones: a character link opens the Character sheet
+      // unfolded"); Escape folds it into the stepper this check measures.
+      if (form === 'phone') { await page.keyboard.press('Escape'); await page.waitForTimeout(500); }
       const seen = [];
       for (let i = 0; i < 11; i++) {
         const m = await measure(page, '.char-card .cc-title', '.char-card');
