@@ -13,6 +13,16 @@ landed related files separately; each is listed rather than implying those were
 separate product releases. The merge checkpoint is included explicitly.
 
 
+## V6 Batch 4 — Panels: portraits, row spacing, character links and Where it leads joined
+
+Recorded: 2026-12-03 21:52 EST (-0500). Committed and pushed to `version/6.0` (V6 staging) at 21:46 on 2026-12-03 as [236444f](https://github.com/AndreFelipeRibeiro/red-thread/commit/236444f), with Andre's ship approval on all four tickets (Ship approved in Notion). Figma gate: "DS · 2026-12-03 · After the split", "Panel rows" and "Where it leads joined" published by Andre ("Published all three"). Full regression on the tested tree (frozen copy, tree 24f4f106; the pushed tree differs only in those three "Published" lines of `docs/design-system-changelog.md`): all 108 check runs clean. `qa/smoke.js` clean on the version-60 preview (64 cards, 64 list rows, 64 phone rows, no errors). Not on production yet: the merge to `main` follows, with Andre's approval in chat ("Whenever these tests pass, go ahead and merge Batch 4 onto main").
+
+- Character panel and sheet: the portrait fills and crops to its circle instead of stretching.
+- Phones: a fresh load of `/characters/{id}` or `/pt/personagens/{slug}` opens the Character sheet unfolded, with no animation; Back, × and dragging down fold it. Picking a character in the app, `?char=` links, desktop and guides are unchanged.
+- Guide panel, guide sheet and Character panel: the number column is only as wide as the longest number, then 8 px to the poster (A · v1; the Character panel matches, Andre: "Yes, match it").
+- Guide page: Where it leads joins the last stop, 32 px under it, with a dashed thread from poster to poster and no route mark. Canvas: the leg to the destination is straight, and the destination's card carries Andre's flag in place of the →.
+- Figma: new Panel row (`577:890`) and Card guide mark (`578:870`); Guide panel, Character panel and Guide destination (Set apart) changed. Checked in the new `qa/test-charsheet.js`, `test-panelrows.js` and `test-wherelead.js`; `test-guides.js` and `test-titlefit.js` updated. Not checked: real iPhone Safari.
+
 ## V6 Batch 3 — After the split: the realities switch and V5's code paths are gone
 
 Recorded: 2026-12-03 17:50 EST (-0500). Committed and pushed to `version/6.0` (V6 staging) at 17:40 on 2026-12-03 as [59aa161](https://github.com/AndreFelipeRibeiro/red-thread/commit/59aa161), with Andre's ship approval in the build session ("Cool so let's ship it, and do any of the Figma cleaning up needed"). Full regression on the pushed tree (frozen copy, tree bd381ce1), once, since there is no switch left to run both ways: all 105 check runs clean. `qa/smoke.js` clean on the version-60 preview (64 cards, 64 list rows, 64 phone rows, no errors). Merged to `main` (production) at 18:00 on 2026-12-03 as [1df64d1](https://github.com/AndreFelipeRibeiro/red-thread/commit/1df64d1), with Andre's approval in chat ("Yes, merge it"); `version/6.0` fast-forwarded to it. `qa/smoke.js` clean on redthread.tv (64 cards, 64 list rows, 64 phone rows, no errors). IndexNow: nothing changed, nothing sent (the built pages are byte-identical). Status updated 2026-12-03 18:04 EST (-0500).
