@@ -6,20 +6,20 @@ An interactive explorer for the Marvel Cinematic Universe: films and series on
 a spatial map, connected by shared actors and characters. V3 adds seen/watchlist
 tracking, Google sign-in and cloud sync across devices.
 
-- [Production](https://redthread.tv/) — V4, published from `main`. The
-  project's own `mcu-connections.vercel.app` and `www.redthread.tv` redirect
-  there.
-- [V5 preview](https://red-thread-git-version-50-afr-bfcd.vercel.app/) — V5 in progress (look and feel, UX/UI, branding), published from `version/5.0`.
+- [Production](https://redthread.tv/) — V6, published from `main` since
+  2026-12-02 (tag `v6.0`). The project's own `mcu-connections.vercel.app` and
+  `www.redthread.tv` redirect there.
+- [V6 preview](https://red-thread-git-version-60-afr-bfcd.vercel.app/) — V6
+  staging, published from `version/6.0`.
+- [V5 preview](https://red-thread-git-version-50-afr-bfcd.vercel.app/) — V5 as it was left at the split (2026-12-03), published from `version/5.0` (frozen at `c40db5e`).
 - [V4 preview](https://red-thread-git-version-40-afr-bfcd.vercel.app/) — V4 as released, published from `version/4.0`.
 - [V3 preview](https://mcu-connections-git-version-30-afr-bfcd.vercel.app/) — V3 as released (its address from before the Vercel project was renamed).
   See the changelog for approved maintenance changes and deployment checks.
-- Work continues on `version/5.0`; [catalog audit and sources](docs/CATALOG-AUDIT.md).
+- Work continues on `version/6.0`; [catalog audit and sources](docs/CATALOG-AUDIT.md).
   The Notion master backlog (one board for every version) is the roadmap and
-  the live queue, and
-  [docs/V5-KICKOFF.md](docs/V5-KICKOFF.md) is the V5 brief (V4 and V3 Tasks,
-  [docs/V4-KICKOFF.md](docs/V4-KICKOFF.md) and the original
-  [phase checklist](V3-TASKS.md) are kept as history). V4 fixes, if any, are
-  made on `version/4.0` and merged forward.
+  the live queue. [docs/V5-KICKOFF.md](docs/V5-KICKOFF.md) is the V5 brief
+  (V4 and V3 Tasks, [docs/V4-KICKOFF.md](docs/V4-KICKOFF.md) and the original
+  [phase checklist](V3-TASKS.md) are kept as history).
   Future changes still require review and approval before committing/pushing
   and a separate approval before merging to main. Email/password Phase 6 is deferred.
 

@@ -64,6 +64,7 @@
     "src/app/first-visit.tsx": ["test-firstvisit", "test-welcome", "test-picker", "test-guidetime"],
     "src/assets/first-visit/": ["test-firstvisit"],
     "src/app/whats-new.tsx": ["test-whatsnew", "test-about", "test-i18n"],
+    "package.json": ["test-whatsnew"],
     "src/app/about.tsx": ["test-whatsnew", "test-share", "test-settings", "test-logo", "test-about", "test-welcome", "test-picker", "test-promo", "test-guidetime", "test-firstvisit"],
     "src/app/account.tsx": ["test-signin-lazy", "test-nav", "test-share", "test-settings", "test-picker", "test-about"],
     "src/app/celebrate.tsx": ["test-follow", "test-share", "test-settings", "test-cel", "test-nudgeundo"],

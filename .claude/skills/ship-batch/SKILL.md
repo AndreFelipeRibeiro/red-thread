@@ -18,7 +18,9 @@ order:
 0. **Every ticket in the batch has its Batch**: query the board for
    Development tickets, and Ops tickets with commits, that are In progress,
    Awaiting review or Ship approved with an empty Batch, and fix them before
-   anything else (the recap and the calendar event are built from it).
+   anything else (the recap and the calendar event are built from it). If
+   this push makes production run a new major version, the batch also
+   carries "A new version reaching production" (below).
 1. **Figma gate** (Andre, 2026-11-20: the library rules are always
    followed, not left to memory). For every ticket in the batch that
    changes how something looks:
@@ -97,6 +99,33 @@ new regression, when the tree being merged is the tree the staging run
 passed plus commits that change only CHANGELOG.md (Andre, 2026-11-21);
 anything else in between runs the regression again. Before ending a turn that pushed anything, check all seven
 (0 to 6).
+
+## A new version reaching production
+
+Andre, 2026-12-04 (V6 went to production on 2026-12-02 while Settings, About
+and What's new still said Version 5): "a new version always updates these
+and any other pages that show the app version whenever a new version major
+push hits production". So the push that makes production run a new major
+version (the one tagged `vN.0`, however it gets there: a merge, a switch
+turned on) carries, in the same batch, before step 2:
+
+- `package.json` and `package-lock.json` (its own two `"version"` lines, no
+  dependency) at `N.0.0`: Settings' footer shows it.
+- A Version N release on top of `RELEASES` in `src/app/whats-new.tsx`,
+  dated the release month, about five plain lines in English and Portuguese
+  drawn from the CHANGELOG, with the glossary's names, and Andre's OK on the
+  lines. About's What's new row and the Current mark follow from it.
+- README's opening list (what production runs, the previews, where work
+  continues) says the new version.
+- A search of `src/`, `locales/` and `index.html` for the old version in
+  anything a visitor sees (`Version N-1`, `Versão N-1`, `vN-1`); code
+  comments don't count.
+
+`qa/test-whatsnew.js` reads `package.json` and fails when Settings, About's
+row and the top of What's new don't all name its major version, so a bumped
+`package.json` without a What's new entry (or the reverse) can't pass the
+regression. It can't tell that neither was bumped: that is this list's job,
+and the recap says it was done.
 
 ## The full regression
 

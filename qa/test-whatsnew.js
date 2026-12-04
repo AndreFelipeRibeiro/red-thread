@@ -7,6 +7,9 @@
 // - in Portuguese it reads "Novidades" and "Versão";
 // - phone: the row opens it in the sheet, and Back steps back to About with
 //   the sheet still open.
+// - the version follows package.json (Notion "Version 6 in Settings, About and
+//   What's new"): About's row, the top release and Settings' footer all say
+//   the same major version.
 // Every failed expectation lands in `errors`, which is what regress.sh gates on.
 const QA_PORT = +process.env.PORT || 8247; // regress/quick give each check its own port
 const { chromium } = require('playwright');
@@ -31,6 +34,8 @@ const server = http.createServer((req, res) => {
   fs.createReadStream(f).pipe(res);
 });
 const URL = `http://127.0.0.1:${QA_PORT}/`;
+const PKG = require('../package.json').version;  // "6.0.0"
+const MAJOR = PKG.split('.')[0];
 
 async function ctxPage(browser, opts) {
   const ctx = await browser.newContext(opts);
@@ -73,6 +78,11 @@ const state = () => ({
     const { ctx, page, errors: e } = await ctxPage(browser, { viewport: { width: 1440, height: 900 } });
     await page.addInitScript((l) => localStorage.setItem('mcu.lang.v1', l), lang);
     await page.goto(URL); await appReady(page); await page.waitForTimeout(600);
+    // Settings' footer shows package.json's version.
+    await page.locator('.settings-btn').click(); await page.waitForTimeout(500);
+    const footer = await page.evaluate(() => [...document.querySelectorAll('.settings-panel footer p')].map(p => p.textContent).join(' | '));
+    expect(footer.includes(word + ' ' + PKG), `${lang}: Settings should end with "${word} ${PKG}": ${footer}`);
+    await page.keyboard.press('Escape'); await page.waitForTimeout(300);
     await page.locator('.acct-pill').click(); await page.waitForTimeout(300);
     await page.locator('.acct-foot-link').click(); await page.waitForTimeout(500);
     const about = await page.evaluate(state);
@@ -82,10 +92,10 @@ const state = () => ({
     const back = await page.evaluate(state);
     await page.keyboard.press('Escape'); await page.waitForTimeout(300);
     const closed = await page.evaluate(state);
-    out[lang] = { about: about.row, news: { title: news.title, versions: news.versions, focus: news.focus }, back: back.focus, closed: closed.open };
-    expect(about.about && new RegExp(word + ' 5').test(about.row || ''), `${lang}: About has no What's new row with the version: ${about.row}`);
+    out[lang] = { settings: footer, about: about.row, news: { title: news.title, versions: news.versions, focus: news.focus }, back: back.focus, closed: closed.open };
+    expect(about.about && (about.row || '').includes(word + ' ' + MAJOR + ' · '), `${lang}: About has no What's new row with the version: ${about.row}`);
     expect(news.news && news.title === title && news.focus === 'about-title', `${lang}: What's new did not open with focus on its heading: ${JSON.stringify(news)}`);
-    expect(news.versions.length >= 4 && news.versions[0] === word + ' 5' && news.current, `${lang}: expected the versions newest first, the first marked Current: ${JSON.stringify(news.versions)}`);
+    expect(news.versions.length >= 4 && news.versions[0] === word + ' ' + MAJOR && news.current, `${lang}: expected the versions newest first, the first marked Current: ${JSON.stringify(news.versions)}`);
     expect(back.about && !back.news && back.focus === 'about-news', `${lang}: Escape should step back to About, focus on the row: ${JSON.stringify(back)}`);
     expect(!closed.open, `${lang}: a second Escape should close About`);
     errors.push(...e);
@@ -103,7 +113,7 @@ const state = () => ({
     const back = await page.evaluate(state);
     const over = await page.evaluate(() => { const a = document.querySelector('.m-sheet .about'); return a ? a.scrollWidth > a.clientWidth + 1 : null; });
     out.phone = { news: news.news, back: { about: back.about, open: back.open }, over };
-    expect(news.news && news.versions[0] === 'Version 5', `phone: What's new did not open in the sheet: ${JSON.stringify(news)}`);
+    expect(news.news && news.versions[0] === 'Version ' + MAJOR, `phone: What's new did not open in the sheet: ${JSON.stringify(news)}`);
     expect(back.about && back.open, `phone: Back should step back to About with the sheet open: ${JSON.stringify(back)}`);
     expect(over === false, 'phone: About runs past the edge');
     errors.push(...e);
