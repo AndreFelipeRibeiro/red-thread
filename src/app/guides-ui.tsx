@@ -1720,22 +1720,24 @@ function GuideAbout({ guide, phone }) {
 }
 
 // "Where it leads", set apart (Notion "Findability 18"; the library's Guide
-// destination, Placement = Set apart, and Guide route mark): on the desktop
-// Guide page the destination comes after the last stop, 64 px further down
-// on a dashed thread, as a tinted card with the → route mark, the poster,
-// the label, title and release, and Watchlist. It keeps the destination
-// row's hooks (`g-stop dest`, data-row-id).
+// destination, Placement = Set apart): on the desktop Guide page the
+// destination comes 32 px under the last stop, as a tinted card with the
+// poster, the label, title and release, and Watchlist. Its poster sits in
+// the stops' poster column, and the last stop draws the dashed thread from
+// its poster down to this one (Notion "Where it leads: join the destination
+// to the last stop", Guide page A · v1, Andre 2026-12-03; the → route mark
+// left the card). It keeps the destination row's hooks (`g-stop dest`,
+// data-row-id).
 function GuideDestApart({ guide, current, onOpen }) {
   const target = guide.target && MCU_GUIDE.title(guide.target);
   if (!target) return null;
   return (
-    <div className="g-dest-apart flex flex-col">
-      <span className="g-thread ml-[34px] h-16 w-0 border-l-2 border-dashed border-(--brand-border)" aria-hidden="true"/>
-      <section className={cn('g-stop dest g-dest relative flex items-center gap-4 rounded-xl border border-(--brand-border) bg-(--brand-tint) py-4 pr-5 pl-5 text-card-foreground', current && 'current shadow-[0_0_0_2px_var(--ring)]')}
+    <div className="g-dest-apart mt-8 flex flex-col">
+      {/* The poster's left edge: the stops' poster center (row padding,
+          number column and gap: 3rem, then half the step poster), less half
+          this poster (2rem) and the card's border. */}
+      <section className={cn('g-stop dest g-dest relative flex items-center gap-4 rounded-xl border border-(--brand-border) bg-(--brand-tint) py-4 pr-5 pl-[calc(var(--spacing)*4+var(--step-poster-w)/2-1px)] text-card-foreground', current && 'current shadow-[0_0_0_2px_var(--ring)]')}
         data-row-id={target.id} aria-label={gtr('guide.destLabel', { title: GI18N.titleName(target) })}>
-        <span className="g-route grid size-7 flex-none place-items-center rounded-full border-[1.5px] border-(--brand-border) bg-(--brand-tint) text-(--brand-text) [&_svg]:size-3.5" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-        </span>
         <button type="button" className={cn('g-open flex min-w-0 flex-1 cursor-pointer items-center gap-4 rounded-md text-left', FOCUS)} onClick={() => onOpen(target.id)}>
           <span className={cn(POSTER, 'h-24 w-16 flex-none rounded-md border border-dashed border-muted-foreground/60')}><window.PosterArt title={target}/></span>
           <span className="flex min-w-0 flex-col gap-1">
@@ -1812,23 +1814,31 @@ function GuideView({ guide, includeOptional, setIncludeOptional, surface, curren
     // Desktop: the size steps, as the Titles list (Notion "Size steps 2/3").
     : 'g-tsa static z-auto flex-row gap-1.5 [transform:none] [&_.tsa-btn:not(.tsa-next)]:size-(--step-button) [&_.tsa-btn:not(.tsa-next)_svg]:size-(--step-icon) [&_.tsa-next]:h-(--step-button) @min-[84rem]:[&_.tsa-next]:text-body [&_.tsa-gap]:order-0';
   const otag = cn('g-otag ml-1.5 rounded-full border border-input px-[5px] py-px align-[1px] text-label font-medium', DIM);
-  const rows = stops.map(s => {
+  // Desktop: the last stop joins Where it leads (no divider; the dashed
+  // thread from its poster to the destination's, GuideDestApart).
+  const joinsDest = desk && !!(guide.target && MCU_GUIDE.title(guide.target));
+  const rows = stops.map((s, i) => {
     const seen = statusOf(s.id) === 'seen';
     const skipped = isSkipped(s);
     const isNext = !!next && next.id === s.id;
     const t = s.title;
     const why = MCU_GUIDE.why(s);
+    const joins = joinsDest && i === stops.length - 1;
     const numLabel = s.optional
       ? gtr(seen ? 'guide.optSeenAria' : skipped ? 'guide.optSkippedAria' : 'guide.optAria')
       : gtr(seen ? 'guide.stopSeenAria' : skipped ? 'guide.stopSkippedAria' : 'guide.stopAria', { i: s.n });
     const row = (
       <div key={s.id} data-row-id={s.id} role={desk ? 'row' : undefined}
         className={cn('g-stop relative flex items-center gap-3', seen && 'seen', s.optional && 'optional', skipped && 'skipped',
-          desk ? 'min-h-(--step-row-h) border-b border-border/70 px-3 py-2' : 'min-h-[78px] rounded-xl border bg-card py-2 pr-2.5 pl-2 text-card-foreground shadow-sm',
+          desk ? cn('min-h-(--step-row-h) px-3 py-2', !joins && 'border-b border-border/70') : 'min-h-[78px] rounded-xl border bg-card py-2 pr-2.5 pl-2 text-card-foreground shadow-sm',
           s.optional && !desk && 'border-dashed', skipped && (desk ? 'min-h-[56px] border-dashed' : 'min-h-0 border-dashed py-1.5'),
           isNext && cn('next up-next', desk ? 'bg-(--brand-tint)' : 'border-(--brand-border) bg-(--brand-tint)'),
           currentId === s.id && cn('current', desk ? 'shadow-[inset_3px_0_0_var(--ring)]' : 'shadow-[0_0_0_2px_var(--ring)]'))}>
         {isNext && <span className="g-next-bar absolute top-2.5 bottom-2.5 left-[-1px] w-[3px] rounded-full bg-(--brand)" aria-hidden="true"/>}
+        {/* The thread to Where it leads: from this poster's bottom (it is
+            centered in the row) down 32 px and through the card's border and
+            padding to the destination's poster, in the posters' column. */}
+        {joins && <span className="g-thread pointer-events-none absolute top-[calc(50%+var(--step-poster-h)/2)] bottom-[calc(var(--spacing)*-12-1px)] left-[calc(var(--spacing)*12+var(--step-poster-w)/2-1px)] z-1 w-0 border-l-2 border-dashed border-(--brand-border)" aria-hidden="true"/>}
         <span role={desk ? 'cell' : undefined} className="g-numcell inline-flex w-6 flex-none flex-col items-center gap-1.5">
           <span role="img" aria-label={numLabel} className={cn('g-num font-semibold tabular-nums', desk ? 'text-(length:--step-figure)' : 'text-body', isNext ? 'text-foreground' : 'text-muted-foreground')}>{s.optional ? '+' : s.n}</span>
           {phone && canSkip(s) && <SkipButton guide={guide} stop={s} className="size-[max(32px,2rem)] basis-8" onDone={afterSkip}/>}
@@ -1935,6 +1945,11 @@ function GuidePanel({ guide, includeOptional = false, headingRef = null, heading
   const kicker = p.complete ? gtr('guide.complete') : [MCU_GUIDE.kind(guide), date].filter(Boolean).join(' · ');
   const stops = MCU_GUIDE.stops(guide, includeOptional);
   const next = p.complete ? null : MCU_GUIDE.next(guide, includeOptional, statusOf);
+  // The number column is as wide as the list's longest number (1ch a
+  // digit), then 8 px to the poster (Notion "Guide panel and sheet: bring the
+  // poster closer to the stop number", A · v1, Andre 2026-12-03; library:
+  // Panel row). An optional stop's + takes one.
+  const numCol = ['w-[1ch]', 'w-[2ch]', 'w-[3ch]'][Math.min(3, String(Math.max(1, ...stops.map(st => st.n || 0))).length) - 1];
   const followed = MCU_GUIDE.isFollowed(guide.id);
   const facts = MCU_GUIDE.facts(guide);
   const fact = (key) => (facts.find(x => x.key === key) || { value: '' }).value;
@@ -1980,8 +1995,8 @@ function GuidePanel({ guide, includeOptional = false, headingRef = null, heading
             return (
               <li key={st.id}>
                 <button type="button" onClick={() => onOpen(st.id)} data-title={st.id}
-                  className={cn('g-panel-stop flex w-full cursor-pointer items-start gap-3 rounded-lg px-2 py-2.5 text-left hover:bg-accent', FOCUS, next && next.id === st.id && 'bg-(--brand-tint)')}>
-                  <span className="w-5 flex-none pt-0.5 text-left text-label font-semibold text-muted-foreground tabular-nums">{st.optional ? '+' : st.n}</span>
+                  className={cn('g-panel-stop flex w-full cursor-pointer items-start gap-2 rounded-lg px-2 py-2.5 text-left hover:bg-accent', FOCUS, next && next.id === st.id && 'bg-(--brand-tint)')}>
+                  <span className={cn('g-panel-num flex-none pt-0.5 text-left text-label font-semibold text-muted-foreground tabular-nums', numCol)}>{st.optional ? '+' : st.n}</span>
                   <span className={cn(POSTER, 'h-12 w-8 flex-[0_0_32px] rounded-xs')}>
                     <PosterArt title={st.title}/>
                     {seen && <PosterSeen className="top-[2px] right-[2px] bottom-auto"/>}

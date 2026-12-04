@@ -23,6 +23,32 @@ Those entries are rebuilt from CHANGELOG.md, the git history of
 Notion tickets. To see one of those states in Figma, open the file's version
 history (File → Show version history) at the entry's date.
 
+## DS · 2026-12-03 · Where it leads joined
+
+Published 2026-12-03 by Andre ("Published all three", with Panel rows and After the split; Changelog row `579:686`). Andre, 2026-12-03: "Where it leads: A · v1 · poster to poster, no arrow" and "A · v1 · straight, a flag in the corner", "I changed the flag icon just a bit".
+
+- **Changed:** Guide destination, Placement = Set apart (`550:1570`): 32 px under the last stop, with no route mark; its poster sits in the stops' poster column, and the dashed thread runs from the last stop's poster to this one. Guide route mark (`550:1546`), description only: it now marks the canvas's dashed route to the destination, which runs straight.
+- **New:** Card guide mark (`578:870`): a guide stop's mark in a Spatial card's poster corner. Kind = Stop is the number on primary; Kind = Destination is Andre's flag in the dashed primary ring, in place of the →.
+- **App Screens (after the publish):** accept the update; Event guide (Light, Dark) then shows the joined Where it leads, and its last Guide stop takes no divider (a stroke override on that instance).
+- **Ticket:** [Where it leads: join the destination to the last stop (Guide page and canvas)](https://app.notion.com/p/42c9e188029f81298b51ddfd37561f3f) (V6 Batch 4).
+
+## DS · 2026-12-03 · Panel rows
+
+Published 2026-12-03 by Andre ("Published all three", with Where it leads joined and After the split; Changelog row `577:942`). Andre, 2026-12-03: "Let's go with: A · v1 · fit the column, gap 8" and, on the Character panel, "Yes, match it".
+
+- **New:** Panel row (`577:890`): Kind = Stop (the number, the poster, title, meta line and the stop's reason; State = Up next takes brand-tint) or Appearance (the number, poster, title and meta line, centered) × Digits = 1, 2. The number column is as wide as the list's longest number (1ch a digit), left-aligned, then 8 px to the poster; the poster is an exposed Poster.
+- **Changed:** Guide panel (`551:3881`) and Character panel (`551:3882`) draw their lists with Panel row, in place of Phone guide stop and Phone title row, as the code does (a lighter row, no seen button), with the real copy of Catch up before Avengers: Doomsday and Yelena Belova. Phone guide stop and Phone title row did not change.
+- **App Screens:** no frames use these panels; nothing to update.
+- **Ticket:** [Guide panel and sheet: bring the poster closer to the stop number](https://app.notion.com/p/42b9e188029f81a7be58c3ce715f3f9d) (V6 Batch 4).
+
+## DS · 2026-12-03 · After the split
+
+Published 2026-12-03 by Andre ("Published all three", with Panel rows and Where it leads joined; Changelog row `572:707`). Andre, 2026-12-03: "Cool so let's ship it, and do any of the Figma cleaning up needed." The app lost the switch that kept V5 and V6 apart (V6 Batch 3), so no component may describe a switch-off or V5 look. The library drew none any more (no phase dots, Band label in ink); only descriptions changed.
+
+- **Changed (descriptions only):** Title count (`20:35`) is the desktop Titles list's plain count, no chevron, shown while a search or filter narrows it; the canvas uses Count pill. Count pill (`405:871`) drops its switch-off note. Band label (`20:38`), Phase header (`16:87`) and Phone phase header (`63:642`): no phase color or dot (Neutral phases). Spatial card (`14:59`): the meta line's dot is a reality's, and a selected card takes its lead character's color, else its reality's (reality-616 in the Selected variant). Wording only: Multiverse line (`430:3859`), Time bar (`404:1028`), Edge cue (`446:824`), Bridge card (`446:837`), Phone title row · swiped (`484:805`), Zoom control (`414:678`).
+- **App Screens:** no frames change.
+- **Ticket:** [After the split: remove the switch and V5's code paths](https://app.notion.com/p/42b9e188029f81039419faa668124fc9) (V6 Batch 3).
+
 ## DS · 2026-12-03 · Panel lists aligned
 
 Published 2026-12-03 by Andre ("Published"; Changelog row `561:686`). Guide panel and Character panel read Current. Andre, 2026-12-03: "Can we please align the stops list with the title "The stops". Right now it's a bit indented. Let's please update the Figma files as well."

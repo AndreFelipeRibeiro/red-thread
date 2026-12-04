@@ -201,6 +201,11 @@ export function CharPanel({ id, actor, photo, headingRef = null, headingId = 'dr
   const words = { tr: (k: string, v?: Record<string, string | number>) => tr(k, v), name: (t: { id: string }) => I.titleName(window.TITLES.find((x) => x.id === t.id) as Title), charName: (x: string) => I.charName(x), prime };
   const titles = window.TITLES.map((t) => ({ id: t.id, release: t.release, year: t.year, reality: t.reality, cast: t.cast }));
   const list = appearancesOf(titles, id, prime).map((t) => window.TITLES.find((x) => x.id === t.id) as Title);
+  // The number column is as wide as the longest number (1ch a digit), then
+  // 8 px to the poster, as in the Guide panel (Notion "Guide panel and sheet:
+  // bring the poster closer to the stop number", A · v1; Andre, 2026-12-03:
+  // "Yes, match it"; library: Panel row, Kind = Appearance).
+  const numCol = ['w-[1ch]', 'w-[2ch]', 'w-[3ch]'][Math.min(3, String(Math.max(1, list.length)).length) - 1];
   const intro = charIntro(titles, id, actor, words);
   const shares = sharesMost(titles, id, words).slice(0, 6);
   const realities = new Set(list.map((t) => t.reality).filter(Boolean)).size;
@@ -212,8 +217,10 @@ export function CharPanel({ id, actor, photo, headingRef = null, headingId = 'dr
   return (
     <div className="c-panel flex flex-col gap-6 px-6 pt-6 pb-8 min-[1600px]:px-7">
       <header className="flex items-center gap-5 pr-10">
-        <span className={cn('size-16 flex-none overflow-hidden rounded-full', THUMB)} style={{ background: c.color }} aria-hidden="true">
-          {photo ? <img src={photo} alt="" loading="lazy"/> : <span className="flex size-full items-center justify-center text-title font-semibold text-white">{c.initials}</span>}
+        {/* The photo fills its circle and crops like every other portrait
+            (the Character card's cb-photo, the cast rows' m-port). */}
+        <span className={cn('c-panel-photo size-16 flex-none overflow-hidden rounded-full', THUMB)} style={{ background: c.color }} aria-hidden="true">
+          {photo ? <img className="block size-full object-cover" src={photo} alt="" loading="lazy"/> : <span className="flex size-full items-center justify-center text-title font-semibold text-white">{c.initials}</span>}
         </span>
         <span className="flex min-w-0 flex-col gap-0.5">
           <span className="text-label font-semibold tracking-[.04em] text-muted-foreground uppercase">{tr('char.kicker')}</span>
@@ -234,8 +241,8 @@ export function CharPanel({ id, actor, photo, headingRef = null, headingId = 'dr
           {list.map((t, i) => (
             <li key={t.id}>
               <button type="button" data-title={t.id} onClick={() => onOpenTitle(t.id)}
-                className={cn('c-panel-title flex w-full cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-accent', FOCUS)}>
-                <span className="w-5 flex-none text-left text-label font-semibold text-muted-foreground tabular-nums">{i + 1}</span>
+                className={cn('c-panel-title flex w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-2 text-left hover:bg-accent', FOCUS)}>
+                <span className={cn('c-panel-num flex-none text-left text-label font-semibold text-muted-foreground tabular-nums', numCol)}>{i + 1}</span>
                 <span className={cn('relative h-12 w-8 flex-[0_0_32px] rounded-xs', THUMB)}><PosterArt title={t}/></span>
                 <span className="flex min-w-0 flex-col gap-0.5">
                   <span className="text-body leading-[1.3] font-semibold text-foreground">{I.titleName(t)}</span>
