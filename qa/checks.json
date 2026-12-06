@@ -1,5 +1,5 @@
 {
-  "about": "Which checks cover which app files, for qa/quick.sh (the per-ticket run). A changed file runs every check listed for it; a changed check that is part of the full run runs itself (older one-off checks run only when named). 'regress' is the full run in order; 'serial' are timing-sensitive checks that run on their own, after the others. Keep this in step with the checks: a new check is added to 'regress' and to the files it covers.",
+  "about": "Which checks cover which app files, for qa/quick.sh (the per-ticket run). A changed file runs every check listed for it; a changed check that is part of the full run runs itself (older one-off checks run only when named). 'regress' is the full run in order; 'serial' are timing-sensitive checks that run on their own, after the others (test-camera and test-inertia fail when they share the machine; test-anim and test-widetouch passed in the pool and joined it on 2026-12-06, Notion 'Faster regression'). Keep this in step with the checks: a new check is added to 'regress' and to the files it covers.",
   "regress": [
     { "check": "test-fit", "env": { "LOC": "en-US", "MODE": "all" } },
     { "check": "test-fit", "env": { "LOC": "pt-BR", "MODE": "watch" } },
@@ -15,7 +15,7 @@
     { "check": "a11y-scan", "env": { "LOC": "pt-BR" }, "exitOnly": true },
     { "check": "a11y-scan", "env": { "LOC": "en-US", "SCHEME": "dark" }, "exitOnly": true }
   ],
-  "serial": ["test-camera", "test-inertia", "test-anim", "test-widetouch"],
+  "serial": ["test-camera", "test-inertia"],
   "files": {
     "src/analytics.ts": ["test-ptpages", "test-analytics"],
     "locales/pt-BR.js": ["test-realities", "test-reality", "test-overflow", "test-ptpages", "test-i18n", "test-previews"],

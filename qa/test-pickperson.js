@@ -205,7 +205,9 @@ const subjects = []
       const close = document.querySelector('.drawer-close');
       if (close) close.click();
     }).catch(() => {});
-    await page.waitForTimeout(150);
+    // Until the details have closed, instead of a fixed 150ms (and 120ms for
+    // the banner below; Notion "Faster regression", 2026-12-06).
+    await page.waitForSelector('.drawer.open', { state: 'detached', timeout: 3000 }).catch(() => {});
 
     const subOk = !s.sub || s.sub.every(nm => (got.sub || '').indexOf(nm) !== -1);
     const stepOk = s.starts
@@ -217,8 +219,7 @@ const subjects = []
         (subOk ? '' : ' sub=' + JSON.stringify(got.sub)));
     }
     const x = await page.$('.cb-close');
-    if (x) await x.click();
-    await page.waitForTimeout(120);
+    if (x) { await x.click(); await x.waitForElementState('hidden', { timeout: 3000 }).catch(() => {}); }
   }
 
   R.noSuggestion = noSuggestion;

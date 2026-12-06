@@ -35,7 +35,7 @@ const { chromium } = require('playwright');
 const path = require('path');
 const fs = require('fs');
 const http = require('http');
-const { appReady } = require('./ready');
+const { appReady, settled } = require('./ready');
 
 const S = __dirname;
 const SITE = process.env.SITE ? path.join(S, process.env.SITE) : path.join(S, '..', 'dist');
@@ -78,7 +78,9 @@ const read = () => {
   // Every address asks for Release date: the names on lines are its own, and
   // desktop opens in the Multiverse since 2026-11-30, whose lines are unnamed.
   const release = (q) => q + (q.includes('?') ? '&' : '?') + 'sort=release';
-  const go = async (q) => { await page.goto(URL_BASE + release(q)); await appReady(page, 900); await page.mouse.move(700, 30); await page.waitForTimeout(300); };
+  // Until the canvas, its labels and the drawer stop moving, instead of a
+  // fixed 900ms + 300ms (Notion "Faster regression", 2026-12-06).
+  const go = async (q) => { await page.goto(URL_BASE + release(q)); await appReady(page, 0); await page.mouse.move(700, 30); await settled(page, ['.canvas', '.drawer.open', 'svg.connection-labels'], { quiet: 300 }); };
 
   // Hover names a card's own lines, tidily.
   const hoverCard = async (id) => {

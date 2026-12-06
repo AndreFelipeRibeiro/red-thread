@@ -14,7 +14,7 @@ const { chromium } = require('playwright');
 const path = require('path');
 const fs = require('fs');
 const http = require('http');
-const { appReady } = require('./ready');
+const { appReady, settled } = require('./ready');
 
 const S = __dirname;
 const SITE = process.env.SITE ? path.join(S, process.env.SITE) : path.join(S, '..', 'dist');
@@ -71,7 +71,10 @@ const NOWELCOME = "try { localStorage.setItem('mcu.welcome.v1', 'test'); localSt
     await page.mouse.up(); await page.waitForTimeout(150);
     await page.mouse.move(5, 500); await page.waitForTimeout(250);
   };
-  const settle = () => page.waitForTimeout(800);
+  // Until the card's glide (a transform transition) and any camera follow
+  // have finished, instead of a fixed 800ms (Notion "Faster regression",
+  // 2026-12-06). Where nothing should move, it still waits 300ms of stillness.
+  const settle = () => settled(page, ['.canvas'], { quiet: 300, timeout: 5000 });
 
   const pass = async (label, q) => {
     const res = out[label] = {};
@@ -160,8 +163,8 @@ const NOWELCOME = "try { localStorage.setItem('mcu.welcome.v1', 'test'); localSt
 
   // A new layout clears the history.
   await drag(id, 100, 60);
-  await page.keyboard.press('c'); await page.waitForTimeout(900);
-  await page.keyboard.press('r'); await page.waitForTimeout(900);
+  await page.keyboard.press('c'); await settle();
+  await page.keyboard.press('r'); await settle();
   const afterSort = await tf(id);
   await page.keyboard.press('Control+z'); await settle();
   out.sortClears = (await tf(id)) === afterSort;

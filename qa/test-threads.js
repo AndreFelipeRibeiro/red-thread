@@ -73,6 +73,9 @@ const lit = (prime, ch) => {
   await page.route('**/*', r => r.request().url().startsWith('http://127.0.0.1') ? r.continue() : r.abort());
   await ctx.addInitScript('window.__lit = ' + JSON.stringify(lit.toString()) + ';');
   const go = async (q) => { await page.goto(URL_BASE + q); await require('./ready').appReady(page, 300); };
+  // Until the camera, the drawer and the lit lines stop moving, instead of a
+  // fixed 900ms (Notion "Faster regression", 2026-12-06).
+  const still = () => require('./ready').settled(page, ['.canvas', '.drawer.open', '.char-card'], { quiet: 300 });
 
   // Titles that between them hold every character, and the variant identities.
   await go('');
@@ -119,18 +122,17 @@ const lit = (prime, ch) => {
     await go('?title=' + id);
     // The card's own button, pressed directly: zoomed out, the poster art of a
     // neighbour can sit over it, and this is about the selection, not the hit.
-    await page.locator('.card[data-id="' + id + '"] .card-open').evaluate(b => b.click()); await page.waitForTimeout(900);
+    await page.locator('.card[data-id="' + id + '"] .card-open').evaluate(b => b.click()); await still();
     await hoverAll('selected ' + id);
   }
 
   // Pinning each character that has variants.
   for (const c of plan.varied) {
     await go('?title=' + plan.home[c]);
-    await page.locator('.drawer.open .cast-row[data-char="' + c + '"]').click(); await page.waitForTimeout(300);
+    await page.locator('.drawer.open .cast-row[data-char="' + c + '"]').click(); await still();
     // (Desktop Connections: the cast already opens the character view, pinned,
     // since the character view landed; the pin is only there elsewhere.)
-    if (await page.locator('.drawer.open .trail-pin').count()) await page.locator('.drawer.open .trail-pin').click();
-    await page.waitForTimeout(900);
+    if (await page.locator('.drawer.open .trail-pin').count()) { await page.locator('.drawer.open .trail-pin').click(); await still(); }
     const r = await page.evaluate(([p, x]) => (0, eval)('(' + window.__lit + ')')(p, x), [primeOf(c), c]);
     out.pins++;
     if (!(await page.locator('.char-card').count())) errors.push('pin ' + c + ': no pinned banner');

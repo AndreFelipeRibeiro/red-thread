@@ -7,14 +7,17 @@
 # run exits non-zero when there is any. At the end: the total time and the ten
 # slowest checks.
 #
-#   bash qa/regress.sh            4 at a time (JOBS=4), about 8 minutes
+#   bash qa/regress.sh            8 at a time (JOBS=8), about 9 minutes
+#                                 (10 on a new tree, which builds first)
+#   JOBS=6 bash qa/regress.sh     on a busy machine, about 13 minutes
 #   JOBS=1 bash qa/regress.sh     one at a time, as before
 #   QA_VERBOSE=1 bash qa/regress.sh   also prints the tail of a failing check
 #
-# The app is built once first, and every check is served that built site
-# (qa/serve-site.js), which is also how it reaches a visitor. The
-# timing-sensitive checks ("serial" in checks.json: camera, inertia,
-# animation, wide touch) run afterwards, alone, so a busy machine can't make
+# The app is built once first (or not at all, when dist/ was already built
+# from this very source), and every check is served that built site
+# (qa/serve-site.js), which is also how it reaches a visitor. The longest
+# checks start first. The timing-sensitive checks ("serial" in checks.json:
+# camera and inertia) run afterwards, alone, so a busy machine can't make
 # them flaky.
 # Known noise: test-camera's desktopErrors carries one pre-existing console
 # warning ("Unable to preventDefault inside passive event listener"), allowed

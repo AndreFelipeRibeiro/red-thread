@@ -88,7 +88,22 @@ async function seed(page, set) {
   await page.goto(URL + 'qa-blank');
   await page.evaluate((s) => { localStorage.clear(); Object.entries(s).forEach(([k, v]) => localStorage.setItem(k, v)); }, set);
 }
-const settle = (page) => require('./ready').appReady(page, 2000);
+// After a load: the app's ready signal, then up to the same 2s for the
+// promotion, which opens 1.2s after the collection settles. When it shows,
+// wait for its entrance to finish instead of the rest of the 2s; when it
+// doesn't, the full 2s still pass, so "nothing was offered" means the same
+// as before (Notion "Faster regression", 2026-12-06).
+const settle = async (page) => {
+  const { appReady, settled } = require('./ready');
+  await appReady(page, 0);
+  const shown = await page.waitForSelector('.gp', { state: 'visible', timeout: 2000 }).then(() => true, () => false);
+  if (shown) await settled(page, ['.gp'], { quiet: 200, timeout: 4000 });
+};
+// "Later" closes it: wait until it is gone rather than a fixed 400ms.
+const later = async (page) => {
+  await page.locator('.gp-later').click();
+  await page.waitForSelector('.gp', { state: 'detached', timeout: 4000 });
+};
 const promoState = (page) => page.evaluate(() => {
   const d = document.querySelector('.gp');
   const box = d && d.closest('[role="dialog"]');
@@ -170,7 +185,7 @@ const labelsOverlap = (page) => page.evaluate(() => {
     expect(p && p.guide === 'Catch up before Avengers: Doomsday', `next day in the lead-up: promoted ${p && p.guide}, expected Doomsday's guide`);
     const keys = await page.evaluate(() => localStorage.getItem('mcu.promoted.v1'));
     expect(keys === '["before-doomsday@2026-11-02"]', `promoted memory after two days: ${keys}`);
-    await page.locator('.gp-later').click(); await page.waitForTimeout(400);
+    await later(page);
     // After the lead-up: the evergreen guide, then the other unfinished
     // guides, closest to finished first, each once, then nothing.
     await day('2027-02-01');
@@ -183,7 +198,7 @@ const labelsOverlap = (page) => page.evaluate(() => {
       if (visit === 1) expect(p.guide === 'The Infinity Saga essentials', `after the lead-up: promoted ${p.guide}, expected the evergreen guide`);
       expect(offered.indexOf(p.guide) === -1, `visit ${visit}: offered ${p.guide} again`);
       offered.push(p.guide);
-      await page.locator('.gp-later').click(); await page.waitForTimeout(400);
+      await later(page);
     }
     out.offeredInTurn = offered;
     expect(offered.length === total, `offered ${offered.length} of ${total} guides before stopping: ${offered.join(' | ')}`);

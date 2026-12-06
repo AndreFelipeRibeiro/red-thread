@@ -10,7 +10,7 @@ const { chromium } = require('playwright');
 const path = require('path');
 const fs = require('fs');
 const http = require('http');
-const { appReady } = require('./ready');
+const { appReady, settled } = require('./ready');
 
 const S = __dirname;
 const SITE = process.env.SITE ? path.join(S, process.env.SITE) : path.join(S, '..', 'dist');
@@ -48,7 +48,10 @@ const TOL = 4;
     await ctx.addInitScript(NOWELCOME);
     const page = await ctx.newPage();
     page.on('pageerror', e => errors.push('page error: ' + e.message));
-    const go = async (q) => { await page.goto(URL_BASE + q); await appReady(page, 900); };
+    // Until the camera and the drawer stop moving, instead of a fixed 900ms
+    // (Notion "Faster regression", 2026-12-06).
+    const still = () => settled(page, ['.canvas', '.drawer.open'], { quiet: 300 });
+    const go = async (q) => { await page.goto(URL_BASE + q); await appReady(page, 0); await still(); };
     await go('');
     const ids = await page.evaluate(() => [...document.querySelectorAll('.card[data-id]')].map(c => c.dataset.id));
     // Only the full set at the main size; the second size spot-checks.
@@ -65,7 +68,7 @@ const TOL = 4;
       await go('');
       const pt = await page.evaluate((id) => { const r = document.querySelector('.card[data-id="' + id + '"]').getBoundingClientRect(); return r.left > 10 && r.right < innerWidth - 10 && r.bottom < innerHeight - 10 ? { x: r.left + r.width / 2, y: r.top + r.height * 0.85 } : null; }, id);
       if (!pt) continue;
-      await page.mouse.click(pt.x, pt.y); await page.waitForTimeout(1300);
+      await page.mouse.click(pt.x, pt.y); await page.waitForTimeout(100); await still();
       const m = await offCenter(page, id);
       clicked.push(id);
       if (Math.abs(m.dx) > TOL || Math.abs(m.dy) > TOL) off.push('clicked ' + id + ' ' + m.dx + ',' + m.dy);
