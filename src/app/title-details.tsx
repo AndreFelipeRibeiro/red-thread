@@ -80,7 +80,10 @@ export function StoryYear({ title, detail = false, className = '' }: { title: Ti
  *  - "Set in 2018–2023 · Opens in 2018, then jumps five years": on the Sacred
  *    Timeline the note stays, and the reality isn't shown.
  *  Read aloud, and as the tooltip, the reality is always named ("Set in 2008 ·
- *  Reality: Sacred Timeline"). The hourglass sits on the first line's middle. */
+ *  Reality: Sacred Timeline"). On the Sacred Timeline the tooltip adds its
+ *  Earth number as a second line, as the lane header does ("Earth-616";
+ *  Notion "Earth-616", Andre, 2026-12-06). The hourglass sits on the first
+ *  line's middle. */
 function StoryLine({ title, className = '' }: { title: Title | null | undefined; className?: string }) {
   if (!title) return null;
   const other = isOtherReality(title);
@@ -94,6 +97,7 @@ function StoryLine({ title, className = '' }: { title: Title | null | undefined;
   const main = when || (other ? realityName : I18N().storyLabel(title.story));
   const second = when && other ? realityName : note;
   const spoken = [when || (!other && main), note, realityFull].filter(Boolean).join(' · ');
+  const tooltip = title.reality === '616' ? spoken + '\n' + tr('lanes.sub.616') : spoken;
   // The reality as the Reality tag draws it everywhere else (the Titles list,
   // the cards, search): a dot and the name in the reality's color (Notion
   // "Details: the story line names the reality in its color", Andre,
@@ -110,7 +114,7 @@ function StoryLine({ title, className = '' }: { title: Title | null | undefined;
   return (
     <span className={cn('story-year detail flex min-w-0 items-start gap-1 text-label leading-[1.3] tabular-nums', DIM,
       '[&>svg]:mt-[calc((1.3em-11px)/2)] [&>svg]:flex-none [&>svg]:opacity-75', className)}
-      data-reality={title.reality} title={spoken}>
+      data-reality={title.reality} title={tooltip}>
       <Hourglass/>
       <span className="sr-only">{spoken}</span>
       <span aria-hidden="true">
