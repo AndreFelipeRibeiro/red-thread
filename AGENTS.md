@@ -99,10 +99,11 @@ these are the rules that bite most often:
   is an unbuilt module). Use `npm run dev`, or `npm run preview` for the real
   built output.
 - QA checks (`qa/`, details in qa/README.md): once per machine
-  `bash qa/setup.sh` (needs Node 18+). The runner builds the site once and
-  serves every check that build, 4 at a time, each waiting for the app's ready
-  signal, so a full run takes minutes (user decisions, 2026-10-29 and
-  2026-10-30):
+  `bash qa/setup.sh` (needs Node 18+). The runner builds the site once (or
+  reuses a build of the same source) and serves every check that build, 8 at
+  a time, longest first, each waiting for the app's ready signal, so a full
+  run takes about 9 minutes (user decisions, 2026-10-29 and 2026-10-30;
+  Notion "Faster regression", 2026-12-06):
   - **Per ticket, before handing it over for review:** `bash qa/quick.sh
     <the ticket's own check>`. It also runs every check that `qa/checks.json`
     lists for the files changed in the working tree. A new check goes into

@@ -29,7 +29,7 @@ Published 2026-12-03 by Andre ("Published all three", with Panel rows and After 
 
 - **Changed:** Guide destination, Placement = Set apart (`550:1570`): 32 px under the last stop, with no route mark; its poster sits in the stops' poster column, and the dashed thread runs from the last stop's poster to this one. Guide route mark (`550:1546`), description only: it now marks the canvas's dashed route to the destination, which runs straight.
 - **New:** Card guide mark (`578:870`): a guide stop's mark in a Spatial card's poster corner. Kind = Stop is the number on primary; Kind = Destination is Andre's flag in the dashed primary ring, in place of the →.
-- **App Screens (after the publish):** accept the update; Event guide (Light, Dark) then shows the joined Where it leads, and its last Guide stop takes no divider (a stroke override on that instance).
+- **App Screens (after the publish):** Andre accepted the update on 2026-12-03; Event guide (Light, Dark) now shows the joined Where it leads, and its last Guide stop takes no divider (a stroke override on that instance).
 - **Ticket:** [Where it leads: join the destination to the last stop (Guide page and canvas)](https://app.notion.com/p/42c9e188029f81298b51ddfd37561f3f) (V6 Batch 4).
 
 ## DS · 2026-12-03 · Panel rows

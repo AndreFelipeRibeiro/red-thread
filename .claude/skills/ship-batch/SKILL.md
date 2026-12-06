@@ -130,11 +130,15 @@ and the recap says it was done.
 ## The full regression
 
   - **Once per batch, before pushing it to staging:** `bash qa/regress.sh`
-    (65 check scripts in 67 runs plus the accessibility scan in English,
-    Portuguese and English in the dark theme, about 9 minutes; it exits non-zero and marks failures with
-    `!!`), on the final tree with nothing edited while it runs. Read the
-    output, not just the exit code. A good run is **70 check runs clean**
-    with no known failures. Only then: never just because a ticket or an
+    (103 check scripts in 105 runs plus the accessibility scan in English,
+    Portuguese and English in the dark theme, 8 at a time, about 9 minutes,
+    10 on a new tree; it exits non-zero and marks failures with `!!`), on
+    the final tree with nothing edited while it runs. Leave JOBS at its
+    default (8); JOBS=6 only when the machine is busy (another session
+    building, Figma work). Read the output, not just the exit code. A good
+    run is **108 check runs clean** with no known failures. Watch
+    test-threads: it is the longest check, and past about 270s of its 300s
+    cap it needs splitting or sampling (Notion "Faster regression"). Only then: never just because a ticket or an
     epic is finished (Andre, 2026-11-15), so each ticket's handoff says the
     full run waits for the push.
   - **When it can be skipped** (Andre, 2026-11-21): a push whose commits
@@ -150,7 +154,9 @@ and the recap says it was done.
     which checks catch problems.
     - **Keep working while it runs** on a frozen copy, because the runner
       reads each `qa/*.js` when that check starts, and an edit mid-run gives
-      false failures. Record the tree first (`GIT_INDEX_FILE=<a copy of the
+      false failures. `bash qa/regress-frozen.sh` does all of this in one
+      command (it records the tree, copies, links and runs, and reuses a
+      matching build); the steps by hand are: record the tree first (`GIT_INDEX_FILE=<a copy of the
       index> git add -A && git write-tree`) so the handoff names what was
       tested. Then rsync the worktree to a scratch folder with anchored
       excludes (`/node_modules`, `/qa/node_modules`, `/dist`, `/.git`; an
