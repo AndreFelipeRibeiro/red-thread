@@ -225,9 +225,11 @@ work:
   Google and Supabase: `mcu-connections.vercel.app` (a redirect, so sign-in
   never runs there), `mcu-connections-git-version-40-afr-bfcd.vercel.app` (a
   frozen pre-rename V4 build) and `http://localhost:8123/` (Supabase only, the
-  old V3 port). Keep `mcu-connections-git-version-30-afr-bfcd.vercel.app`
-  while the V3 preview is kept; if `version/3.0` is ever pushed again, add
-  `red-thread-git-version-30-afr-bfcd.vercel.app` to both.
+  old V3 port). `mcu-connections-git-version-30-afr-bfcd.vercel.app` can go too:
+  Vercel deleted that build (30-day retention, the most the Hobby plan
+  allows), and V3 was rebuilt on 2026-12-05 at
+  `red-thread-git-version-30-afr-bfcd.vercel.app`. Add that address to both
+  only if sign-in should work on the V3 preview.
 - **The logo is two masks, not images** (the work-in-progress logo, Andre,
   2026-11-02). `src/assets/logo-mark.svg` (the push pin) and
   `src/assets/logo-wordmark.svg` (the lettering) carry only shapes; their own

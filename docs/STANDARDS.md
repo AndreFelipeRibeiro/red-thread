@@ -454,5 +454,24 @@ Moved verbatim from AGENTS.md ("Branches, deploys and approvals"). Each shipped 
   - `version/4.0` (tag `v4-final`), preview
     `https://red-thread-git-version-40-afr-bfcd.vercel.app/`.
   - `version/3.0` (tag `v3-final`), preview
-    `https://mcu-connections-git-version-30-afr-bfcd.vercel.app/` (its
-    address from before the rename).
+    `https://red-thread-git-version-30-afr-bfcd.vercel.app/` (rebuilt
+    2026-12-05; the pre-rename address answers 410).
+  - Keeping old versions up: Vercel deletes builds after 30 days (the most
+    the Hobby plan allows), except the latest ready build of a Git branch
+    that has a domain. So each frozen branch has one (Vercel → Domains,
+    added 2026-12-05): `red-thread-v3.vercel.app` → `version/3.0`,
+    `red-thread-v4.vercel.app` → `version/4.0`, `red-thread-v5.vercel.app` →
+    `version/5.0`; the early versions have them too: `red-thread-v2.vercel.app`
+    → `version/2.0`, `red-thread-v1b-claude.vercel.app` → `version/1b_Claude`,
+    `red-thread-v1a-codex.vercel.app` → `version/1a_Codex`. They're there to
+    protect the builds; share the
+    `git-version-…` addresses. Every address of a past version answers
+    noindex: each frozen branch carries one commit after its release
+    (`5a66f2f` on V3, `ff0d05d` on V4, `81c2b99` on V5; the early
+    branches have it in the commit that set them up: `6cfc410` on V2,
+    `50c163f` on V1b, `da2585e` on V1a) whose
+    `vercel.json` sends `X-Robots-Tag: noindex` on `/(.*)`. (`/:path*`
+    misses the home page, which is why V5's own rule didn't cover it.) A
+    future frozen version gets the same: the domain
+    (`red-thread-v6.vercel.app` → `version/6.0` once V7 starts) and the
+    noindex commit.

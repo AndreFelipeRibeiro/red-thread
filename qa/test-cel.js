@@ -32,6 +32,14 @@ const settled = (page) => page.evaluate(() => ({ layer: !!document.querySelector
   // The Lottie confetti (celebrate-lottie.ts): its player and files, which
   // must only be fetched near a milestone.
   const LOTTIE = /lottie_light|milestone-(up|down)|small-win/;
+  // Where the star pop must be fetched in advance: wait until its file and the
+  // player have arrived (and the page is still), at most the old 3.5s, instead
+  // of always 3.5s. Where nothing may be fetched, the full wait stays, so a
+  // late fetch is still caught (Notion "Faster regression", 2026-12-06).
+  const starPopFetched = async (page, most = 3500) => {
+    await page.waitForFunction(() => { const n = performance.getEntriesByType('resource').map(e => e.name); return ['small-win', 'lottie_light'].every(w => n.some(x => x.includes(w))); }, null, { timeout: most, polling: 50 }).catch(() => {});
+    await require('./ready').settled(page, [], { quiet: 200, timeout: 2000 });
+  };
   const lottieGets = (page) => { const got = []; page.on('request', r => { if (LOTTIE.test(r.url())) got.push(r.url().split('/').pop()); }); return got; };
   // A small win's toast and star pop (.mcu-starpop), with the icon it starts from.
   const halfProbe = (page) => page.evaluate(() => {
@@ -117,7 +125,7 @@ const settled = (page) => page.evaluate(() => ({ layer: !!document.querySelector
   out.freshLoadFetched = freshLottie.slice();
   if (freshLottie.length) errors.push('a fresh visit fetched Lottie files before any interaction: ' + freshLottie.join(', '));
   await page.locator('.nav-tabs button', { hasText: 'Titles' }).click(); await page.waitForTimeout(600);
-  await page.mouse.move(700, 500); await page.mouse.wheel(0, 120); await page.waitForTimeout(3500);
+  await page.mouse.move(700, 500); await page.mouse.wheel(0, 120); await starPopFetched(page);
   await page.mouse.wheel(0, -120); await page.waitForTimeout(300);
   await row('Iron Man').locator('.tsa-btn.seen').click(); await page.waitForTimeout(120);
   out.firstMark = await st(page);
@@ -166,7 +174,7 @@ const settled = (page) => page.evaluate(() => ({ layer: !!document.querySelector
   ({ ctx, page, errors } = await ctxPage(browser, { viewport: { width: 1440, height: 900 } }, NOWELCOME + ART + halfSeed()));
   const halfLottie = lottieGets(page);
   await page.goto('http://127.0.0.1:' + QA_PORT + '/'); await require('./ready').appReady(page);
-  await page.locator('.nav-tabs button', { hasText: 'Titles' }).click(); await page.waitForTimeout(3500);
+  await page.locator('.nav-tabs button', { hasText: 'Titles' }).click(); await starPopFetched(page);
   await row('Doctor Strange in the Multiverse').locator('.tsa-btn.seen').click(); await page.waitForTimeout(450);
   out.halfway = await halfProbe(page);
   await page.screenshot({ path: path.join(S, 'shots', 'cel-d-halfway.png'), clip: { x: 420, y: 640, width: 600, height: 260 } });
@@ -196,7 +204,7 @@ const settled = (page) => page.evaluate(() => ({ layer: !!document.querySelector
     + "localStorage.setItem('mcu.collection.v1', JSON.stringify({version:1, states:{'iron-man':'seen','incredible-hulk':'seen'}}));"));
   const phaseLottie = lottieGets(page);
   await page.goto('http://127.0.0.1:' + QA_PORT + '/'); await require('./ready').appReady(page);
-  await page.locator('.nav-tabs button', { hasText: 'Titles' }).click(); await page.waitForTimeout(3500);
+  await page.locator('.nav-tabs button', { hasText: 'Titles' }).click(); await starPopFetched(page);
   await row('Iron Man 2').locator('.tsa-btn.seen').click(); await page.waitForTimeout(450);
   out.phaseHalfway = await halfProbe(page);
   out.phaseHalfway.cls = await page.evaluate(() => { const t = document.querySelector('.mcu-toast'); return !!(t && t.className.includes('phase-halfway')); });
@@ -234,7 +242,7 @@ const settled = (page) => page.evaluate(() => ({ layer: !!document.querySelector
   };
   let upLottie;
   ({ ctx, page, errors, fetched: upLottie } = await upCtx('2026-10-15T15:00:00'));
-  await page.locator('.nav-tabs button', { hasText: 'Titles' }).click(); await page.waitForTimeout(3500);
+  await page.locator('.nav-tabs button', { hasText: 'Titles' }).click(); await starPopFetched(page);
   await row('VisionQuest').locator('.tsa-btn.seen').click(); await page.waitForTimeout(450);
   out.upToDate = await halfProbe(page);
   out.upToDate.cls = await page.evaluate(() => { const t = document.querySelector('.mcu-toast'); return !!(t && t.className.includes('up-to-date')); });
@@ -271,7 +279,7 @@ const settled = (page) => page.evaluate(() => ({ layer: !!document.querySelector
   // ...and on a phone.
   ({ ctx, page, errors } = await ctxPage(browser, { viewport: { width: 390, height: 760 }, hasTouch: true, isMobile: true }, NOWELCOME + ART + halfSeed()));
   await page.goto('http://127.0.0.1:' + QA_PORT + '/'); await require('./ready').appReady(page);
-  await page.waitForTimeout(3500);
+  await starPopFetched(page);
   await page.locator('.m-lrow', { hasText: 'Doctor Strange in the Multiverse' }).first().locator('.tsa-btn.seen').tap(); await page.waitForTimeout(450);
   out.mHalfway = await halfProbe(page);
   await page.screenshot({ path: path.join(S, 'shots', 'cel-m-halfway.png') });

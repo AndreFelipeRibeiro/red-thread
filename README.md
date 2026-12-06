@@ -11,9 +11,12 @@ tracking, Google sign-in and cloud sync across devices.
   `www.redthread.tv` redirect there.
 - [V6 preview](https://red-thread-git-version-60-afr-bfcd.vercel.app/) — V6
   staging, published from `version/6.0`.
-- [V5 preview](https://red-thread-git-version-50-afr-bfcd.vercel.app/) — V5 as it was left at the split (2026-12-03), published from `version/5.0` (frozen at `c40db5e`).
+- [V5 preview](https://red-thread-git-version-50-afr-bfcd.vercel.app/) — V5 as it was left at the split (2026-12-03), published from `version/5.0` (frozen at `c40db5e`, plus `81c2b99`, a noindex rule for every address).
 - [V4 preview](https://red-thread-git-version-40-afr-bfcd.vercel.app/) — V4 as released, published from `version/4.0`.
-- [V3 preview](https://mcu-connections-git-version-30-afr-bfcd.vercel.app/) — V3 as released (its address from before the Vercel project was renamed).
+- [V3 preview](https://red-thread-git-version-30-afr-bfcd.vercel.app/) — V3 as released, published from `version/3.0` (rebuilt 2026-12-05 after Vercel deleted the pre-rename build; the old `mcu-connections-git-version-30` address answers 410).
+- [V2 preview](https://red-thread-git-version-20-afr-bfcd.vercel.app/) — V2, the first Vite build, published from `version/2.0` (the `v2-import` tag plus a noindex rule; added 2026-12-05).
+- [V1b preview](https://red-thread-git-version-1bclaude-afr-bfcd.vercel.app/) — V1b, the Claude Code single-file explorer, published from `version/1b_Claude` (the archived HTML file as is; added 2026-12-05).
+- [V1a preview](https://red-thread-git-version-1acodex-afr-bfcd.vercel.app/) — V1a, the Codex build, published from `version/1a_Codex` (the archived May 2026 build output, committed as built; added 2026-12-05).
   See the changelog for approved maintenance changes and deployment checks.
 - Work continues on `version/6.0`; [catalog audit and sources](docs/CATALOG-AUDIT.md).
   The Notion master backlog (one board for every version) is the roadmap and

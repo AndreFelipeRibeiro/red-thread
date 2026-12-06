@@ -61,37 +61,52 @@ const expectFor = (sort) => (sort === 'phase' ? { phaseMeters: 6, overall: false
 const DESK_SORT = { release: 'release', chrono: 'chrono', phase: 'phase', title: 'title', imdb: 'imdb', rt: 'rt' };
 const PHONE_SORT = DESK_SORT;
 const USUAL_DIR = { release: 'asc', chrono: 'asc', phase: 'asc', title: 'asc', imdb: 'desc', rt: 'desc' };
-const pickSort = (page, key, wait) => page.evaluate(async ([k, d, w]) => {
-  const t = document.querySelector('.sort-menu-trigger');
-  if (!t) return false;
-  t.click();
-  await new Promise(r => setTimeout(r, 300));
-  const b = document.querySelector(`.sort-menu-pop [data-sort="${k}"][data-dir="${d}"]`);
-  if (b) b.click();
-  await new Promise(r => setTimeout(r, w));
-  return !!b;
-}, [key, USUAL_DIR[key], wait]);
+// Each one clicks, then waits until the page stops moving (the layout's
+// glide, the meters filling) instead of a fixed 1.8–2.2s; `wait` is now only
+// the most it waits (Notion "Faster regression", 2026-12-06).
+const { settled } = require('./ready');
+const still = (page, most) => settled(page, ['.canvas', '.sort-menu-trigger', '.m-tab.on'], { quiet: 300, timeout: Math.max(most, 4000) });
+const pickSort = async (page, key, wait) => {
+  const ok = await page.evaluate(async ([k, d]) => {
+    const t = document.querySelector('.sort-menu-trigger');
+    if (!t) return false;
+    t.click();
+    const sel = `.sort-menu-pop [data-sort="${k}"][data-dir="${d}"]`;
+    for (let i = 0; i < 40 && !document.querySelector(sel); i++) await new Promise(r => setTimeout(r, 50));
+    const b = document.querySelector(sel);
+    if (b) b.click();
+    return !!b;
+  }, [key, USUAL_DIR[key]]);
+  await still(page, wait);
+  return ok;
+};
 const deskSort = (page, key) => pickSort(page, key, 1800);
 // Spatial and List are the Explore and My list tabs (Notion "Desktop:
 // navigation for Explore, My list and Guides").
-const deskView = (page, name) => page.evaluate(async (n) => {
-  const label = n === 'Spatial' ? 'Connections' : n === 'List' ? 'Titles' : n;
-  const b = [...document.querySelectorAll('.nav-tabs button')].find(x => x.textContent.trim() === label);
-  if (b) b.click();
-  await new Promise(r => setTimeout(r, 1800));
-  return !!b;
-}, name);
+const deskView = async (page, name) => {
+  const ok = await page.evaluate((n) => {
+    const label = n === 'Spatial' ? 'Connections' : n === 'List' ? 'Titles' : n;
+    const b = [...document.querySelectorAll('.nav-tabs button')].find(x => x.textContent.trim() === label);
+    if (b) b.click();
+    return !!b;
+  }, name);
+  await still(page, 1800);
+  return ok;
+};
 const phoneSort = (page, key) => pickSort(page, key, 2200);
 // Phones: Spatial is the Explore tab, the List is My list (Notion "Phone:
 // bottom bar becomes Explore, My list and Guides"; the Grid is gone).
-const phoneView = (page, name) => page.evaluate(async (n) => {
-  const tab = (v) => document.querySelector(`.m-tab[data-section="${v}"]`);
-  if (!tab('explore')) return 'no bottom bar';
-  if (/Spatial|Espacial/.test(n)) { tab('explore').click(); await new Promise(r => setTimeout(r, 2200)); return 'ok'; }
-  if (!document.querySelector('.m-tab.on[data-section="mylist"]')) { tab('mylist').click(); await new Promise(r => setTimeout(r, 700)); }
-  await new Promise(r => setTimeout(r, 2200));
-  return 'ok';
-}, name);
+const phoneView = async (page, name) => {
+  const r = await page.evaluate((n) => {
+    const tab = (v) => document.querySelector(`.m-tab[data-section="${v}"]`);
+    if (!tab('explore')) return 'no bottom bar';
+    if (/Spatial|Espacial/.test(n)) { tab('explore').click(); return 'ok'; }
+    if (!document.querySelector('.m-tab.on[data-section="mylist"]')) tab('mylist').click();
+    return 'ok';
+  }, name);
+  if (r === 'ok') await still(page, 2200);
+  return r;
+};
 
 // What a view is showing right now: how many per-phase meters, and whether the
 // whole-catalogue meter is up.

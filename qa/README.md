@@ -24,7 +24,8 @@ Run from the repository root:
 
 | Command | What it does |
 |---|---|
-| `bash qa/regress.sh` | Full regression: 90 check scripts in 92 runs (`test-fit` runs three times: English, Portuguese, and Portuguese at the Large text size) plus the accessibility scan in English, Portuguese and English in the dark theme, 4 at a time; about 9 minutes (it was about 24 one at a time). Every errors field should read `[]` or `0`, the scans "no violations"; lines marked `!!` are failures and the run exits non-zero. Ends with the total time and the ten slowest. `JOBS=1` runs one at a time; `QA_VERBOSE=1` prints the tail of a failing check. |
+| `bash qa/regress.sh` | Full regression: 103 check scripts in 105 runs (`test-fit` runs three times: English, Portuguese, and Portuguese at the Large text size) plus the accessibility scan in English, Portuguese and English in the dark theme, 108 runs in all, 8 at a time; about 9 minutes, 10 on a new tree (it builds, and `qa/timings.json` may be missing). It was about 20 at 3 at a time; use `JOBS=6` on a busy machine (about 13). Every errors field should read `[]` or `0`, the scans "no violations"; lines marked `!!` are failures and the run exits non-zero. Ends with the total time and the ten slowest. `JOBS=1` runs one at a time; `QA_VERBOSE=1` prints the tail of a failing check. |
+| `qa/timings.json` | Each check's seconds in its last run, written by every run (`QA_TIMINGS` points it elsewhere). The runner starts the longest first. Local and gitignored; deleting it only costs one run in list order. |
 | `qa/history.log` | Written by every run (`regress.sh` and `quick.sh`, through `run.js`): one tab-separated line per run (time, kind, runs, failed, seconds, JOBS) and one per failing check (time, check, env, its first failing line). Local, gitignored as `*.log`; `QA_HISTORY` points it elsewhere. Read it to see which checks catch problems. |
 | `bash qa/quick.sh [checks…]` | The per-ticket run: the checks `qa/checks.json` lists for the files changed in the working tree, plus the checks named (the ticket's own), side by side. A typical ticket takes 1–3 minutes. |
 | `SITE_URL=<address> node qa/smoke.js` | One-minute smoke check against a deployed site, exactly as a visitor gets it: loads, titles appear, Spatial and List open, details open and close, the phone List opens a sheet, no console errors. Run it against staging after each push and production after each merge. |
@@ -47,10 +48,32 @@ relative to `qa/`, and build it yourself first:
 
 ## What makes the runs fast (2026-10-30)
 
-- **`qa/run.js`** runs the checks (`JOBS`, default 4), buffers each one's output
-  and prints them in the list's order, so the report reads the same however
-  many run at once. The timing-sensitive checks ("serial" in `checks.json`:
-  camera, inertia, animation, wide touch) run afterwards, alone.
+- **`qa/run.js`** runs the checks (`JOBS`, default 8 since 2026-12-06; it was
+  4, and 3 in practice), buffers each one's output and prints them in the
+  list's order, so the report reads the same however many run at once. The
+  pool starts the checks that took longest last time first
+  (`qa/timings.json`), so no long check starts last and runs on alone. The
+  timing-sensitive checks ("serial" in `checks.json`: camera and inertia) run
+  afterwards, alone; under load in the pool they failed about one run in two,
+  while animation and wide touch passed every time and joined the pool
+  (Notion "Faster regression", 2026-12-04).
+- **The build is reused** when `dist/` was built from this very app source:
+  `run.js` fingerprints the working tree (tracked and untracked files, `qa/`
+  left out, plus the `.env` files and any `VITE_` variable) and writes it into
+  `dist/` after a build. A run whose fingerprint matches skips `npm run build`
+  (36s), which helps most when a `quick.sh` run is repeated after a change to
+  a check. `QA_REBUILD=1` builds anyway; `node qa/run.js --build-key` prints
+  the fingerprint; `qa/regress-frozen.sh` passes it to its copy as
+  `QA_BUILD_KEY` and copies the worktree's matching `dist/` in.
+- **Waiting for the page, not the clock** (2026-12-06): `qa/ready.js`'s
+  `settled(page, selectors)` resolves once no finite animation or transition
+  is running and the given boxes haven't moved for a moment (300 ms by
+  default), with a timeout that only ever makes it later. test-promo,
+  test-ringcenter, test-labels, test-threads, test-undo, test-progress and
+  test-pickperson use it (or wait for the element they need) instead of fixed
+  waits; test-cel waits for the star pop's files to arrive where they must,
+  and keeps its full waits where nothing may be fetched. Each was re-run three
+  times at `JOBS=8` before it went in.
 - **One built site for every check:** `run.js` loads `qa/serve-site.js` into
   every check (`NODE_OPTIONS=--require`), which serves the whole site from one
   tree whatever the check's own handler would have done. 14 of the regress

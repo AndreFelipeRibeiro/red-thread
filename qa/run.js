@@ -6,10 +6,17 @@
 //                                        working tree, plus any named here
 //   node qa/run.js test-guides test-promo
 //
-// JOBS (default 4) runs that many at once; JOBS=1 runs one at a time. Each
-// check gets its own PORT, and every check is served the built site
-// (qa/serve-site.js); the build runs once, first, unless SITE says to use a
-// tree that is already built. The timing-sensitive checks ("serial" in
+//   node qa/run.js --build-key           print the app source's fingerprint
+//
+// JOBS (default 8) runs that many at once; JOBS=1 runs one at a time, and
+// JOBS=6 is the fallback on a busy machine (Notion "Faster regression",
+// 2026-12-04: the machine is mostly idle at 3, and a check takes about as long
+// at 8 as at 3). Each check gets its own PORT, and every check is served the
+// built site (qa/serve-site.js); the build runs once, first, unless SITE says
+// to use a tree that is already built, or dist/ was already built from this
+// very app source (its fingerprint, below). The pool starts the checks that
+// took longest last time first (qa/timings.json), so no long check starts
+// last and runs on alone. The timing-sensitive checks ("serial" in
 // checks.json) run afterwards, alone. Output is buffered per check and printed
 // in the list's order, so the report reads the same however many run at once.
 // A run fails (exit 1, "!!") when a check exits non-zero, prints no errors
@@ -17,11 +24,13 @@
 const { spawn, execSync } = require('child_process');
 const path = require('path');
 const fs = require('fs');
+const os = require('os');
+const crypto = require('crypto');
 
 const QA = __dirname;
 const ROOT = path.join(QA, '..');
 const CFG = JSON.parse(fs.readFileSync(path.join(QA, 'checks.json'), 'utf8'));
-const JOBS = Math.max(1, +process.env.JOBS || 4);
+const JOBS = Math.max(1, +process.env.JOBS || 8);
 const CAP_MS = 300000; // the old per-check cap
 const PORT_BASE = +process.env.QA_PORT_BASE || 9100;
 const NOISE = 'Unable to preventDefault inside passive event listener';
@@ -165,28 +174,99 @@ function recordHistory(list, failed, secs) {
   try { fs.appendFileSync(file, rows.join('\n') + '\n'); } catch (e) { console.log('=== (could not write ' + file + ': ' + e.message + ')'); }
 }
 
+// Each check's seconds in its last run (Notion "Faster regression"):
+// qa/timings.json, local and gitignored like history.log; QA_TIMINGS points it
+// elsewhere (qa/regress-frozen.sh sends a copy's to the worktree's). Every run
+// updates the checks it ran and keeps the rest. A check with no time yet counts
+// as 60s. Only the order the pool starts them in depends on it.
+const TIMINGS = process.env.QA_TIMINGS || path.join(QA, 'timings.json');
+function readTimings() {
+  try { return JSON.parse(fs.readFileSync(TIMINGS, 'utf8')); } catch (e) { return {}; }
+}
+function writeTimings(results) {
+  const t = readTimings();
+  results.forEach(r => { t[keyOf(r.c)] = r.secs; });
+  try {
+    const tmp = TIMINGS + '.' + process.pid;
+    fs.writeFileSync(tmp, JSON.stringify(t, null, 1) + '\n');
+    fs.renameSync(tmp, TIMINGS);
+  } catch (e) { console.log('=== (could not write ' + TIMINGS + ': ' + e.message + ')'); }
+}
+
+// The app source's fingerprint, for reusing a build (Notion "Faster
+// regression"). It is the Git tree of the working tree as it is now, tracked
+// and untracked files alike, without qa/ (nothing in the app loads from qa/,
+// AGENTS.md), plus the .env files (gitignored, but Vite reads them) and any
+// VITE_ or NODE_ENV variable. It is read through a copy of the index, so the
+// real one is untouched, as in qa/regress-frozen.sh. A copy with no .git (a
+// frozen copy) has none of its own: QA_BUILD_KEY carries the worktree's, which
+// regress-frozen.sh computes with `node qa/run.js --build-key`. No fingerprint
+// means always build.
+const BUILD_KEY_FILE = '.qa-build-key';
+function buildKey() {
+  if (process.env.QA_BUILD_KEY) return process.env.QA_BUILD_KEY;
+  const tmp = path.join(os.tmpdir(), 'qa-build-index-' + process.pid);
+  try {
+    const git = (cmd, env) => execSync(cmd, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], env: env || process.env }).trim();
+    if (path.resolve(git('git rev-parse --show-toplevel')) !== path.resolve(ROOT)) return null;
+    fs.copyFileSync(path.resolve(ROOT, git('git rev-parse --git-path index')), tmp);
+    const env = { ...process.env, GIT_INDEX_FILE: tmp };
+    git('git add -A', env);
+    const tree = git('git write-tree', env);
+    const h = crypto.createHash('sha256');
+    h.update(git('git ls-tree ' + tree).split('\n').filter(l => !/\tqa$/.test(l)).join('\n'));
+    fs.readdirSync(ROOT).filter(f => /^\.env/.test(f)).sort().forEach(f => {
+      try { h.update('\n' + f + '\n'); h.update(fs.readFileSync(path.join(ROOT, f))); } catch (e) { /* a folder or unreadable: its name is enough */ }
+    });
+    Object.keys(process.env).filter(k => /^VITE_|^NODE_ENV$/.test(k)).sort().forEach(k => h.update('\n' + k + '=' + process.env[k]));
+    return h.digest('hex').slice(0, 20);
+  } catch (e) {
+    return null;
+  } finally {
+    try { fs.unlinkSync(tmp); } catch (e) { /* never made */ }
+  }
+}
+
 (async () => {
   const args = process.argv.slice(2);
+  if (args.includes('--build-key')) { console.log(buildKey() || ''); return; }
   const list = pick(args);
   if (list.changedFiles) console.log('changed: ' + (list.changedFiles.join(', ') || '(nothing)'));
   if (!list.length) { console.log('=== no checks to run'); return; }
   // The app is a bundle, so the checks need a built site to point at
   // (qa/serve-site.js). SITE set by hand means "this tree is already built",
-  // so leave it alone; otherwise build dist/ now, once, for the whole run.
+  // so leave it alone; otherwise build dist/ now, once, for the whole run,
+  // unless dist/ was built from this very source. The fingerprint is written
+  // into dist/ only after a build succeeds, and Vite empties dist/ when a
+  // build starts, so a half-built or hand-built dist/ is never reused.
+  // QA_REBUILD=1 builds anyway.
   if (!process.env.SITE) {
-    const b0 = Date.now();
-    process.stdout.write('=== building dist ');
-    try {
-      execSync('npm run build', { cwd: ROOT, stdio: ['ignore', 'ignore', 'pipe'], env: process.env });
-    } catch (e) {
-      console.log('\n=== BUILD FAILED\n' + (e.stderr || '').toString().slice(-3000));
-      process.exitCode = 1;
-      return;
+    const key = buildKey();
+    const keyFile = path.join(ROOT, 'dist', BUILD_KEY_FILE);
+    let built = null;
+    try { built = fs.readFileSync(keyFile, 'utf8').trim(); } catch (e) { /* no build, or not ours */ }
+    if (key && built === key && !process.env.QA_REBUILD) {
+      console.log(`=== reusing dist (built from this source, ${key})`);
+    } else {
+      const b0 = Date.now();
+      process.stdout.write('=== building dist ');
+      try {
+        execSync('npm run build', { cwd: ROOT, stdio: ['ignore', 'ignore', 'pipe'], env: process.env });
+      } catch (e) {
+        console.log('\n=== BUILD FAILED\n' + (e.stderr || '').toString().slice(-3000));
+        process.exitCode = 1;
+        return;
+      }
+      if (key) { try { fs.writeFileSync(keyFile, key + '\n'); } catch (e) { /* reuse is only a saving */ } }
+      console.log(`(${Math.round((Date.now() - b0) / 1000)}s)`);
     }
-    console.log(`(${Math.round((Date.now() - b0) / 1000)}s)`);
   }
   const serialSet = new Set(CFG.serial);
-  const parallel = list.filter(c => !serialSet.has(c.check));
+  // Longest first, by last time's seconds; ties keep the list's order.
+  const last = readTimings();
+  const est = c => (last[keyOf(c)] != null ? last[keyOf(c)] : 60);
+  const parallel = list.filter(c => !serialSet.has(c.check))
+    .map((c, i) => ({ c, i })).sort((a, b) => est(b.c) - est(a.c) || a.i - b.i).map(x => x.c);
   const serial = list.filter(c => serialSet.has(c.check));
   const t0 = Date.now();
   const results = new Map();
@@ -209,6 +289,7 @@ function recordHistory(list, failed, secs) {
   }
   const total = Math.round((Date.now() - t0) / 1000);
   recordHistory(list, failed, total);
+  writeTimings([...results.values()]);
   console.log(`=== total ${Math.floor(total / 60)}m ${total % 60}s (JOBS=${JOBS}); slowest:`);
   [...results.values()].sort((a, b) => b.secs - a.secs).slice(0, 10)
     .forEach(r => console.log(`  ${r.secs}s ${r.c.check}${Object.keys(r.c.env).length ? ' ' + JSON.stringify(r.c.env) : ''}`));

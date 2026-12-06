@@ -9,7 +9,14 @@
 #      node_modules folders back in;
 #   3. run qa/regress.sh there on its own ports (QA_PORT_BASE, default 9300);
 #   4. print the tree id, the log's path and the result; the run is recorded in
-#      the worktree's qa/history.log, not the copy's.
+#      the worktree's qa/history.log, not the copy's, and its per-check times
+#      in the worktree's qa/timings.json (run.js starts the longest first).
+#
+# The copy has no .git, so it can't fingerprint its own source: the worktree's
+# app fingerprint (`node qa/run.js --build-key`, which leaves qa/ out) goes
+# with it as QA_BUILD_KEY. When the worktree's dist/ was built from that same
+# source (a quick.sh run, say), it is copied in and the run doesn't build
+# again (Notion "Faster regression", 2026-12-06).
 #
 #   bash qa/regress-frozen.sh [copy folder]
 #
@@ -27,15 +34,21 @@ TMP_INDEX="$(mktemp)"
 cp "$REAL_INDEX" "$TMP_INDEX"
 TREE=$(GIT_INDEX_FILE="$TMP_INDEX" git add -A && GIT_INDEX_FILE="$TMP_INDEX" git write-tree)
 rm -f "$TMP_INDEX"
+BUILD_KEY="$(node qa/run.js --build-key)"
 DEST="${1:-$(mktemp -d)}"
 mkdir -p "$DEST"
 rsync -a --delete --exclude=/node_modules --exclude=/qa/node_modules --exclude=/dist --exclude=/.git ./ "$DEST/"
 ln -sfn "$ROOT/node_modules" "$DEST/node_modules"
 ln -sfn "$ROOT/qa/node_modules" "$DEST/qa/node_modules"
+BUILT="$(cat dist/.qa-build-key 2>/dev/null)"
+if [ -n "$BUILD_KEY" ] && [ "$BUILT" = "$BUILD_KEY" ]; then
+  rsync -a --delete dist/ "$DEST/dist/"
+  echo "=== the worktree's dist/ matches this source ($BUILD_KEY): copied, no build"
+fi
 
 LOG="$DEST/regress.log"
 echo "=== frozen copy of tree $TREE (HEAD $(git rev-parse --short HEAD)) in $DEST"
-( cd "$DEST" && QA_HISTORY="$ROOT/qa/history.log" QA_PORT_BASE="${QA_PORT_BASE:-9300}" bash qa/regress.sh ) > "$LOG" 2>&1
+( cd "$DEST" && QA_HISTORY="$ROOT/qa/history.log" QA_TIMINGS="$ROOT/qa/timings.json" QA_BUILD_KEY="$BUILD_KEY" QA_PORT_BASE="${QA_PORT_BASE:-9300}" bash qa/regress.sh ) > "$LOG" 2>&1
 STATUS=$?
 tail -14 "$LOG"
 echo "=== tree $TREE · log $LOG · exit $STATUS"

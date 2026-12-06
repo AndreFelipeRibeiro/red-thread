@@ -16,4 +16,35 @@ async function appReady(page, margin = MARGIN) {
   if (margin) await page.waitForTimeout(margin);
 }
 
-module.exports = { appReady };
+// Waiting for the page to stop moving instead of a fixed time (Notion
+// "Faster regression", 2026-12-06): resolves once no finite CSS animation or
+// transition is running (an endless one, a spinner, is ignored) and the boxes
+// of `selectors` haven't changed, for `quiet` ms in a row. It counts animation
+// frames, so a busy machine makes it later, never earlier. After `timeout` it
+// gives up and resolves anyway, as a long fixed wait would have: what the
+// check measures next decides pass or fail, as before. Returns how long it
+// took and whether it timed out.
+//
+//   await settled(page, ['.card[data-id="iron-man"]', '.drawer.open']);
+async function settled(page, selectors = [], { quiet = 300, timeout = 8000 } = {}) {
+  return page.evaluate(({ selectors, quiet, timeout }) => new Promise((resolve) => {
+    const t0 = performance.now();
+    let last = null, since = t0;
+    const probe = () => selectors.map((s) => {
+      const e = document.querySelector(s);
+      if (!e) return '-';
+      const r = e.getBoundingClientRect();
+      return [r.left, r.top, r.width, r.height].map(v => Math.round(v * 2)).join(',');
+    }).join('|') + '#' + document.getAnimations().filter(a => a.playState === 'running'
+      && !(a.effect && a.effect.getComputedTiming().iterations === Infinity)).length;
+    const tick = (now) => {
+      const p = probe();
+      if (p !== last || !p.endsWith('#0')) { last = p; since = now; } else if (now - since >= quiet) return resolve({ ms: Math.round(now - t0), timedOut: false });
+      if (now - t0 > timeout) return resolve({ ms: Math.round(now - t0), timedOut: true });
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }), { selectors, quiet, timeout });
+}
+
+module.exports = { appReady, settled };
