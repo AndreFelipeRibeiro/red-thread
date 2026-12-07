@@ -25,7 +25,7 @@ history (File → Show version history) at the entry's date.
 
 ## DS · 2026-12-07 · Every official release
 
-Published 2026-12-07 by Andre ("Published"; Changelog row: Design System `656:704`). Notion "Every official release" (Catalog, V6 Batch 7, `c63cfcc`, `9f44039`). Andre, 2026-12-06: "Everything that's an official marvel release and is part of the MCU SHOULD be on our site", and the band after Secret Wars is "After Secret Wars" / "Depois de Guerras Secretas", with "After" / "Depois" on the Filters button. Drawn from the code and the app on 8126 (72 titles).
+Published 2026-12-07 by Andre ("Published"; Changelog rows: Design System `656:704`, App Screens `400:16525`). Poster, Filters panel, Filter sheet, Spatial card, Phase header, Phone phase header, Mini card, Phase line, Details panel and Details sheet read Current. Notion "Every official release" (Catalog, V6 Batch 7, `c63cfcc`, `9f44039`). Andre, 2026-12-06: "Everything that's an official marvel release and is part of the MCU SHOULD be on our site", and the band after Secret Wars is "After Secret Wars" / "Depois de Guerras Secretas", with "After" / "Depois" on the Filters button. Drawn from the code and the app on 8126 (72 titles).
 
 - **New:** Poster (`100:696`), 8 variants, one per new title: `werewolf-by-night`, `gotg-holiday`, `i-am-groot`, `i-am-groot-s2`, `punisher-one-last-kill`, `x-men`, `ghost-rider`, `black-panther-3` (`653:707`–`653:714`). Each is the TMDB w500 poster from `src/data/media-data.ts` over its own color (MEDIA.poster_color). Each new title sits at the end of its phase's row, and phase 7 starts a new row. The set has 72 variants.
 - **Changed:** Filters panel (`38:797`) and Filter sheet (`36:705`):
@@ -40,13 +40,11 @@ Published 2026-12-07 by Andre ("Published"; Changelog row: Design System `656:70
   - Size = Large: 58 × 87 with 5px corners (was 72 × 108, 6px; 1920 × 1080).
   - Phase line (`377:1093`): its cards are 5 apart at Laptop, so a line of six is 289 × 92, as in the app.
 - **Changed:** descriptions only on Details panel (`19:104`) and Details sheet (`37:801`): the kicker reads "Phase N · Film / Series / Special", for example "Phase 4 · Special". After Secret Wars reads "After Secret Wars · Film".
-- **App Screens:** after the publish (Figma upkeep, 2026-12-07):
-  - Connections overview, Light and Dark and the two hovered frames: seven phase lines, 44px Mini cards, and the new titles in Phases 4–6 and After Secret Wars.
-  - Filters open, desktop and phone: the panels are linked instances and take the change on update.
+- **App Screens:** took it 2026-12-07. Connections overview Light (`227:14074`), Dark (`227:14323`) and the two Captain America hovered frames (`320:18783`, `320:19041`) are redrawn from the app on 8126 at 1440 × 900. They show seven phase lines, 44px Mini cards 49 apart, lines 107 apart and the 72 titles' posters, with the live captions and "72 titles". The hovered frames' 21 lines follow the live curves. Filters open (desktop `19:4050`, `19:4138`; phone `259:7187`, `259:7323`) shows "After" and Specials, with no overrides.
 
 ## DS · 2026-12-07 · Guide facts beside About
 
-Published 2026-12-07 by Andre ("Published"; Changelog row: Design System `656:698`). Notion "Guide page: the facts beside About this guide" (V6 Batch 7, `e18d40f`). Andre, 2026-12-06: the facts "sometimes break into 2, which makes the page look old". He asked for them "on the right side next to About this guide". Drawn from the code and the app on 8126.
+Published 2026-12-07 by Andre ("Published"; Changelog rows: Design System `656:698`, App Screens `400:16525`). Guide about reads Current. Notion "Guide page: the facts beside About this guide" (V6 Batch 7, `e18d40f`). Andre, 2026-12-06: the facts "sometimes break into 2, which makes the page look old". He asked for them "on the right side next to About this guide". Drawn from the code and the app on 8126.
 
 - **Changed:** Guide about (`550:1600`), Device = Desktop (`550:1598`):
   - The facts (Stops, Time, For, Updated) move from a row under the text into a column on its right, one per line: the label (text-caption, muted), then the value (text-label), 24 apart, rows 6 apart.
@@ -54,11 +52,11 @@ Published 2026-12-07 by Andre ("Published"; Changelog row: Design System `656:69
   - The variant is the content width, 1128 (it was 680).
   - Time reads the live value, "about 33 h 30 min (films 23 h, series 10 h 30 min)".
   - Phone is unchanged. The description says so.
-- **App Screens:** after the publish (Figma upkeep, 2026-12-07), Event guide (Light `82:7456`, Dark `97:7866`) takes it. Their Guide about instances (`335:28278`, `335:28370`) have no overrides; they go to Fill in the 1128 column. No other Guide page frame shows About.
+- **App Screens:** took it 2026-12-07. In Event guide (Light `82:7456`, Dark `97:7866`), Guide about (`335:28278`, `335:28370`) fills the 1128 column, with the facts in a column on its right.
 
 ## DS · 2026-12-07 · Count pill follows desktop
 
-Published 2026-12-07 by Andre ("Published"; Changelog row: Design System `648:686`). Andre, 2026-12-07, on the phone pill: "Let's follow the desktop closer." Routed by the V6 orchestrator.
+Published 2026-12-07 by Andre ("Published"; Changelog rows: Design System `648:686`, App Screens `400:16525`). Count pill reads Current; all 34 phone count pills in App Screens draw radius-md, and none is Filtered. Andre, 2026-12-07, on the phone pill: "Let's follow the desktop closer." Routed by the V6 orchestrator.
 
 - **Changed:** Count pill (`405:871`), Style = Phone. Both variants take desktop's corners, `radius-md` bound (8; they were 9, unbound; the app draws the same token at 9 on phones' 18px root). State = Filtered (`538:5448`) drops `icon/chevron-down` before the ×, as desktop's Filtered has none; this reverses the chevron on Filtered from 2026-12-02. Default keeps its chevron, as desktop's does. The description says so.
 - **Ticket:** Multiverse (Mobile) build 5/5 (V6 Batch 7). Its code moves the app's pill from full corners to `radius-md` on both breakpoints and drops the Filtered chevron on phones and desktop.
