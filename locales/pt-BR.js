@@ -1020,20 +1020,15 @@ window.MCU_LOCALES['pt-BR'] = {
     'daredevil-born-again-s3': 'Demolidor: Renascido – Temporada 3',
     'secret-wars': 'Vingadores: Guerras Secretas',
     // Disney+ Brasil and TMDB's Brazilian titles, checked 2026-12-06 (Notion
-    // "Every official release"). The Marvel Zombies specials have no Brazilian
-    // titles yet: Marvel Zombies keeps its name, as the series does, and the
-    // subtitles are our translation.
+    // "Every official release").
     'werewolf-by-night': 'Lobisomem na Noite',
     'gotg-holiday': 'Guardiões da Galáxia: Especial de Festas',
     'i-am-groot': 'Eu Sou Groot',
     'i-am-groot-s2': 'Eu Sou Groot – Temporada 2',
     'punisher-one-last-kill': 'O Justiceiro: Uma Última Morte',
-    'marvel-zombies-winter-soldier': 'Marvel Zombies: O Soldado Invernal',
     'x-men': 'X-Men',
     'ghost-rider': 'Motoqueiro Fantasma',
-    'marvel-zombies-fist-of-khonshu': 'Marvel Zombies: O Punho de Khonshu',
     'black-panther-3': 'Pantera Negra 3',
-    'marvel-zombies-last-guardian': 'Marvel Zombies: O Último Guardião',
   },
 
   // Other names people may search for (pre-release or alternate translations).
@@ -1162,11 +1157,8 @@ window.MCU_LOCALES['pt-BR'] = {
     "i-am-groot": "Cinco curtas estrelados pelo Bebê Groot, dos tempos em que ele era uma muda crescendo com os Guardiões, com vários personagens novos e incomuns.",
     "i-am-groot-s2": "Mais cinco curtas do Bebê Groot. Desta vez ele explora o universo a bordo das naves dos Guardiões e fica cara a cara com criaturas novas e coloridas.",
     "punisher-one-last-kill": "Com a guerra aparentemente encerrada, Frank Castle precisa descobrir pelo que vive agora, até que uma nova ameaça em Nova York o puxa de volta para a luta.",
-    "marvel-zombies-winter-soldier": "Um especial de Marvel Zombies sobre o Soldado Invernal, na realidade zumbi de What If…?, anunciado para o Halloween de 2027. Os detalhes da trama ainda não foram divulgados.",
     "x-men": "O primeiro filme dos X-Men da Marvel Studios, com Jean Grey, Ciclope, Professor X, Emma Frost, Vampira e Tempestade, dirigido por Jake Schreier. Os detalhes da trama ainda não foram divulgados.",
     "ghost-rider": "Ryan Gosling vive o Motoqueiro Fantasma, o Espírito da Vingança, num filme dirigido por Shawn Levy. Os detalhes da trama ainda não foram divulgados.",
-    "marvel-zombies-fist-of-khonshu": "Um especial de Marvel Zombies sobre o Punho de Khonshu, na realidade zumbi de What If…?, anunciado para 2028. Os detalhes da trama ainda não foram divulgados.",
     "black-panther-3": "O terceiro filme do Pantera Negra de Ryan Coogler, com David Jonsson como o filho de T'Challa e Letitia Wright como Shuri. Os detalhes da trama ainda não foram divulgados.",
-    "marvel-zombies-last-guardian": "Um especial de Marvel Zombies sobre um dos Guardiões da Galáxia, na realidade zumbi de What If…?, anunciado para 2029. Ainda não foi revelado qual Guardião.",
   },
 };

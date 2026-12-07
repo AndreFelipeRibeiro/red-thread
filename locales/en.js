@@ -1060,11 +1060,8 @@ window.MCU_LOCALES.en = {
     "i-am-groot": "Five shorts starring Baby Groot, from the days when he was a sapling growing up with the Guardians, with several new and unusual characters.",
     "i-am-groot-s2": "Five more Baby Groot shorts. This time he explores the universe aboard the Guardians' ships, coming face to face with new and colorful creatures.",
     "punisher-one-last-kill": "With his war apparently over, Frank Castle has to work out what he lives for now, until a new threat in New York pulls him back into the fight.",
-    "marvel-zombies-winter-soldier": "A Marvel Zombies special about the Winter Soldier, in the zombie reality from What If…?, announced for Halloween 2027. Plot details have not been announced.",
     "x-men": "Marvel Studios' first X-Men film, with Jean Grey, Cyclops, Professor X, Emma Frost, Rogue and Storm, directed by Jake Schreier. Plot details have not been announced.",
     "ghost-rider": "Ryan Gosling plays Ghost Rider, the Spirit of Vengeance, in a film directed by Shawn Levy. Plot details have not been announced.",
-    "marvel-zombies-fist-of-khonshu": "A Marvel Zombies special about the Fist of Khonshu, in the zombie reality from What If…?, announced for 2028. Plot details have not been announced.",
     "black-panther-3": "Ryan Coogler's third Black Panther film, with David Jonsson as T'Challa's son and Letitia Wright as Shuri. Plot details have not been announced.",
-    "marvel-zombies-last-guardian": "A Marvel Zombies special about one of the Guardians of the Galaxy, in the zombie reality from What If…?, announced for 2029. Which Guardian has not been announced.",
   },
 };

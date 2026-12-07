@@ -75,7 +75,6 @@ const KINDS = ['branches', 'visits', 'meets'];
 const AGREED = {
   'loki-s1': 'tva', 'loki-s2': 'tva', 'fantastic-four': '828', 'deadpool-3': '10005',
   'what-if': 'whatif', 'what-if-s2': 'whatif', 'what-if-s3': 'whatif', 'marvel-zombies': 'whatif',
-  'marvel-zombies-winter-soldier': 'whatif', 'marvel-zombies-fist-of-khonshu': 'whatif', 'marvel-zombies-last-guardian': 'whatif',
   'friendly-spidey': '86445', 'friendly-spidey-s2': '86445',
 };
 const LINE = { en: /^Reality: (.+)$/, 'pt-BR': /^Realidade: (.+)$/ };

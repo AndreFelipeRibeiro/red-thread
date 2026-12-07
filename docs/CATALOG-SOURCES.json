@@ -628,14 +628,6 @@
       "castCheckedAt": "2026-12-06",
       "imdbEvidence": "IMDb rating not read (only seen in IMDb's related-title lists), so it is left out. RT 73% from 75 reviews, 2026-12-06."
     },
-    "marvel-zombies-winter-soldier": {
-      "release": {
-        "value": "2027-10",
-        "url": "https://gizmodo.com/a-trio-of-new-marvel-zombies-animated-specials-are-lurching-to-disney-2000823904",
-        "note": "Announced at NYCC 2026-10-08 for Halloween 2027; no day."
-      },
-      "castEvidence": "No voice cast announced as of 2026-12-06, so the title has no cast."
-    },
     "x-men": {
       "release": {
         "value": "2028-05-05",
@@ -658,14 +650,6 @@
       "castCheckedAt": "2026-12-06",
       "castEvidence": "Ryan Gosling as Ghost Rider; which Ghost Rider is not announced."
     },
-    "marvel-zombies-fist-of-khonshu": {
-      "release": {
-        "value": "2028-10",
-        "url": "https://gizmodo.com/a-trio-of-new-marvel-zombies-animated-specials-are-lurching-to-disney-2000823904",
-        "note": "Announced at NYCC 2026-10-08 for 2028, no month; October is Andre’s call (2026-12-06), as the specials are billed as yearly Halloween releases."
-      },
-      "castEvidence": "No voice cast announced as of 2026-12-06, so the title has no cast."
-    },
     "black-panther-3": {
       "release": {
         "value": "2028-12-15",
@@ -677,6 +661,25 @@
       ],
       "castCheckedAt": "2026-12-06",
       "castEvidence": "David Jonsson as T'Challa's son (TheWrap, AV Club); Letitia Wright returning (AV Club). Winston Duke and Denzel Washington are reported only, so left out."
+    }
+  },
+  "heldBack": {
+    "note": "Titles researched and then held back from the catalog: Andre, 2026-12-07, held the three Marvel Zombies specials until posters and more details are released. Their sources stay here so they can return; the rows, accents and en/pt-BR text are in commit c63cfcc and docs/CATALOG-AUDIT.md.",
+    "marvel-zombies-winter-soldier": {
+      "release": {
+        "value": "2027-10",
+        "url": "https://gizmodo.com/a-trio-of-new-marvel-zombies-animated-specials-are-lurching-to-disney-2000823904",
+        "note": "Announced at NYCC 2026-10-08 for Halloween 2027; no day."
+      },
+      "castEvidence": "No voice cast announced as of 2026-12-06, so the title has no cast."
+    },
+    "marvel-zombies-fist-of-khonshu": {
+      "release": {
+        "value": "2028-10",
+        "url": "https://gizmodo.com/a-trio-of-new-marvel-zombies-animated-specials-are-lurching-to-disney-2000823904",
+        "note": "Announced at NYCC 2026-10-08 for 2028, no month; October is Andre’s call (2026-12-06), as the specials are billed as yearly Halloween releases."
+      },
+      "castEvidence": "No voice cast announced as of 2026-12-06, so the title has no cast."
     },
     "marvel-zombies-last-guardian": {
       "release": {

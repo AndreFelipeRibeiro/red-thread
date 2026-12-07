@@ -167,8 +167,9 @@ export async function buildPreviews({ root, outDir }) {
   const fonts = loadFonts();
   const catalog = await loadCatalog(root);
   const { media } = catalog;
-  // An announced title that has no poster anywhere yet (the Marvel Zombies
-  // specials; Notion "Every official release") gets no picture of its
+  // An announced title that has no poster anywhere yet (none today; the
+  // Marvel Zombies specials were, until Andre held them back on 2026-12-07)
+  // gets no picture of its
   // own: its page shares the app-wide card until a poster exists. Every
   // other missing poster still fails the build, and so does a posterless
   // title turning up in another picture (no placeholder art).

@@ -1,6 +1,6 @@
 // MCU titles data — public factual info; posters are abstract original art
 // Phases 1–6, films, series and specials, including announced titles through
-// 2029; phase 7 is the band after Secret Wars, which Marvel hasn't numbered
+// 2028; phase 7 is the band after Secret Wars, which Marvel hasn't numbered
 // Title ids are permanent collection keys: never rename or reuse an id, even
 // when a display title changes. Cloud/guest collections refer to TITLES[].id.
 // release is a US first-release day (YYYY-MM-DD), or an announced month
@@ -102,18 +102,15 @@ const TITLES: Title[] = [
   { id: 'friendly-spidey-s2', title: 'Your Friendly Neighborhood Spider-Man Season 2', year: 2027, phase: 6, type: 'series', release: '2027-01-13', chronOrder: 66, reality: '86445', accent: '#a02020', cast: ['peter'] },
   { id: 'doomsday', title: 'Avengers: Doomsday', year: 2026, phase: 6, type: 'film', release: '2026-12-18', chronOrder: 67, reality: '616', accent: '#704040', cast: ['shangchi', 'mbaku', 'reed', 'sue', 'johnny', 'ben', 'doom', 'peggy', 'thor', 'loki', 'sam', 'scott', 'bucky', 'steve', 'yelena', 'alexei', 'shuri', 'walker', 'torres', 'namor', 'ghost', 'cassie', 'bob', 'xavier', 'magneto', 'beast', 'nightcrawler', 'mystique', 'cyclops', 'gambit'] },
   { id: 'daredevil-born-again-s3', title: 'Daredevil: Born Again Season 3', year: 2027, phase: 6, type: 'series', release: '2027-03', chronOrder: 68, reality: '616', accent: '#a02020', cast: ['matt', 'fisk'] },
-  { id: 'marvel-zombies-winter-soldier', title: 'Marvel Zombies: The Winter Soldier', year: 2027, phase: 6, type: 'special', release: '2027-10', chronOrder: 69, reality: 'whatif', accent: '#5a7a3a', cast: [] },
-  { id: 'secret-wars', title: 'Avengers: Secret Wars', year: 2027, phase: 6, type: 'film', release: '2027-12-17', chronOrder: 70, reality: '616', accent: '#6a3a5a', cast: ['doom', 'steve', 'shangchi', 'shuri'] },
+  { id: 'secret-wars', title: 'Avengers: Secret Wars', year: 2027, phase: 6, type: 'film', release: '2027-12-17', chronOrder: 69, reality: '616', accent: '#6a3a5a', cast: ['doom', 'steve', 'shangchi', 'shuri'] },
 
   // After Secret Wars: dated or announced, not yet numbered as a phase by
-  // Marvel (Notion "Every official release", 2026-12-06). The two later
-  // Marvel Zombies specials have only a year; Andre set them to October
-  // (the specials are announced as yearly Halloween releases).
-  { id: 'x-men', title: 'X-Men', year: 2028, phase: 7, type: 'film', release: '2028-05-05', chronOrder: 71, reality: '616', accent: '#c89a2a', cast: ['jean', 'cyclops', 'xavier', 'emma', 'rogue', 'storm', 'sinister'], credits: { cyclops: 'Kit Connor', xavier: 'Christopher Abbott' } },
-  { id: 'ghost-rider', title: 'Ghost Rider', year: 2028, phase: 7, type: 'film', release: '2028-07-28', chronOrder: 72, reality: '616', accent: '#c0401a', cast: ['ghost-rider'] },
-  { id: 'marvel-zombies-fist-of-khonshu', title: 'Marvel Zombies: The Fist of Khonshu', year: 2028, phase: 7, type: 'special', release: '2028-10', chronOrder: 73, reality: 'whatif', accent: '#5a7a3a', cast: [] },
-  { id: 'black-panther-3', title: 'Black Panther 3', year: 2028, phase: 7, type: 'film', release: '2028-12-15', chronOrder: 74, reality: '616', accent: '#4a3a6a', cast: ['toussaint', 'shuri'] },
-  { id: 'marvel-zombies-last-guardian', title: 'Marvel Zombies: The Last Guardian', year: 2029, phase: 7, type: 'special', release: '2029-10', chronOrder: 75, reality: 'whatif', accent: '#5a7a3a', cast: [] },
+  // Marvel (Notion "Every official release", 2026-12-06). The three Marvel
+  // Zombies specials (2027, 2028, 2029) are held back until their posters
+  // and details are out (Andre, 2026-12-07; docs/CATALOG-AUDIT.md).
+  { id: 'x-men', title: 'X-Men', year: 2028, phase: 7, type: 'film', release: '2028-05-05', chronOrder: 70, reality: '616', accent: '#c89a2a', cast: ['jean', 'cyclops', 'xavier', 'emma', 'rogue', 'storm', 'sinister'], credits: { cyclops: 'Kit Connor', xavier: 'Christopher Abbott' } },
+  { id: 'ghost-rider', title: 'Ghost Rider', year: 2028, phase: 7, type: 'film', release: '2028-07-28', chronOrder: 71, reality: '616', accent: '#c0401a', cast: ['ghost-rider'] },
+  { id: 'black-panther-3', title: 'Black Panther 3', year: 2028, phase: 7, type: 'film', release: '2028-12-15', chronOrder: 72, reality: '616', accent: '#4a3a6a', cast: ['toussaint', 'shuri'] },
 ];
 
 // Characters with unique connection-line colors

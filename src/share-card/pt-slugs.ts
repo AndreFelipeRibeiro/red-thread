@@ -77,13 +77,10 @@ export const PT_SLUGS: Record<ThingKind, Record<string, string>> = {
     "friendly-spidey-s2": "seu-amigao-da-vizinhanca-homem-aranha-temporada-2",
     "doomsday": "vingadores-doutor-destino",
     "daredevil-born-again-s3": "demolidor-renascido-temporada-3",
-    "marvel-zombies-winter-soldier": "marvel-zombies-o-soldado-invernal",
     "secret-wars": "vingadores-guerras-secretas",
     "x-men": "x-men",
     "ghost-rider": "motoqueiro-fantasma",
-    "marvel-zombies-fist-of-khonshu": "marvel-zombies-o-punho-de-khonshu",
-    "black-panther-3": "pantera-negra-3",
-    "marvel-zombies-last-guardian": "marvel-zombies-o-ultimo-guardiao"
+    "black-panther-3": "pantera-negra-3"
   },
   "guide": {
     "before-doomsday": "antes-de-doutor-destino",

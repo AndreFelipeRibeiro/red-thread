@@ -657,7 +657,8 @@ existing slugs are unchanged). 64 stable title ids, 106 characters (100 before).
 ## Every official release — 2026-12-06
 
 Notion "Catalog: every official MCU release on the site". Eleven titles added,
-64 → 75 (43 films, 26 series, 6 specials); sources per title in
+64 → 75, then the three Marvel Zombies specials held back (below), so the
+catalog is 72 (43 films, 26 series, 3 specials); sources per title in
 `CATALOG-SOURCES.json`. A new `type`, `special`, holds the Disney+ Special
 Presentations, and phase 7 is the band after Secret Wars, named "After Secret
 Wars" until Marvel numbers it (Marvel hasn't used "Phase 7").
@@ -711,6 +712,21 @@ Wars" until Marvel numbers it (Marvel hasn't used "Phase 7").
   "Depois"), not "Phase 7"; The Winter Soldier is month-only, "October 2027";
   I Am Groot and the two later Marvel Zombies specials are in; the Marvel
   One-Shots and the Team Thor shorts are not (a later ticket).
+- **Held back, 2026-12-07** (Andre: "suppress the 3 upcoming Marvel Zombies
+  without poster covers available yet. We can bring them back once more info
+  is released"): The Winter Soldier, The Fist of Khonshu and The Last
+  Guardian are out of the catalog, 75 → 72; Story order renumbered 1–72
+  (Secret Wars 69, X-Men 70, Ghost Rider 71, Black Panther 3 72). Their
+  sources moved to `heldBack` in `CATALOG-SOURCES.json`. To bring one back,
+  restore it from commit `c63cfcc` and run the catalog-change skill: its row
+  in `data.ts` (`release` 2027-10, 2028-10 or 2029-10, `type: 'special'`,
+  `reality: 'whatif'`, phase 6 for The Winter Soldier and 7 for the others,
+  no cast), its synopses in both locales and its pt-BR title ("Marvel Zombies:
+  O Soldado Invernal", "O Punho de Khonshu", "O Último Guardião", our own
+  translations), `CONTINUITY` 'alternate' in `guides.ts`, `pt-slugs`,
+  test-monogram's `MZ` and test-reality's `whatif`. Month-only dates and the
+  app-wide link preview for posterless titles stay in the code (Daredevil:
+  Born Again Season 3 is month-only too).
 - Cross-checks (every title added gets them): I Am Groot joins The animated
   series guide (eight series, about 25 hours) and Werewolf by Night The mystic
   arts (six stops, about 22 hours), both about texts rewritten in both
