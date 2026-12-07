@@ -39,6 +39,9 @@ rulebook is linked, and is followed just the same:
   - [figma-tokens](.claude/skills/figma-tokens/SKILL.md) and
     [figma-components](.claude/skills/figma-components/SKILL.md): the
     Figma ⇄ code check.
+  - [catalog-change](.claude/skills/catalog-change/SKILL.md): adding or
+    revising a title, and cross-checking everything that reads it (guides,
+    Story order, counts, link previews), every time the library changes.
 
 This checkout is **V6** (branch `version/6.0`, folder `red-thread-wip`)
 since the split on 2026-12-03 (Andre: "nothing should be shipped to V5 any
@@ -77,6 +80,10 @@ these are the rules that bite most often:
   surface); replacing it with imports is its own ticket, never done in
   passing. Keep `src/main.ts`'s import order.
 - **Nothing in the app loads from `qa/`**, which is development-only.
+- **A catalog change is never made in isolation** (Andre, 2026-12-06): every
+  title added, removed or revised runs the
+  [catalog-change](.claude/skills/catalog-change/SKILL.md) cross-checks, so
+  guides, Story order, counts and link previews stay in step.
 - **Styles go on the components, with the design system's tokens**: no raw
   colors or sizes, no new stylesheet, and the type roles for every font size.
 

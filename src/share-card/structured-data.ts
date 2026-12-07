@@ -29,7 +29,7 @@ const duration = (min: number) => `PT${Math.floor(min / 60) ? Math.floor(min / 6
 /** `lang` writes the Portuguese pages' data (Notion "Findability 6"): their
  *  addresses, names and Brazil's release days, `inLanguage` pt-BR, and a
  *  title's English name as `alternateName` where Brazil's differs. */
-export function structuredData(site: string, cat: Catalog, loc: LocaleTables, lang: AddressLang = 'en'): Map<string, Json> {
+export function structuredData(site: string, cat: Catalog, loc: LocaleTables, lang: AddressLang = 'en', cardless: ReadonlySet<string> = new Set()): Map<string, Json> {
   const tr = makeTr(loc);
   const pt = lang === 'pt-BR';
   const L = (o: Localized) => (pt && o['pt-BR']) || o.en;
@@ -48,14 +48,15 @@ export function structuredData(site: string, cat: Catalog, loc: LocaleTables, la
   /** A film or series, as a list item or a page of its own. Google's Movie
    *  rich result requires an image on every Movie, a list's items too
    *  (Notion "Findability 16"): the title's own link-preview card, which the
-   *  build writes for every title. No director: the catalog has none, and
-   *  Google lists it as optional. */
+   *  build writes for every title (an announced title with no poster yet,
+   *  `cardless`, shares the app-wide card, as its page does). No director:
+   *  the catalog has none, and Google lists it as optional. */
   const work = (t: Title): Json => ({
-    '@type': t.type === 'film' ? 'Movie' : 'TVSeries',
+    '@type': t.type === 'series' ? 'TVSeries' : 'Movie',
     name: `${titleName(t)}`,
     ...(pt && titleName(t) !== t.title ? { alternateName: t.title } : {}),
     url: url(path('title', t.id)),
-    image: `${site}/og/title/${t.id}.jpg`,
+    image: cardless.has(t.id) ? `${site}/og/default.jpg` : `${site}/og/title/${t.id}.jpg`,
     datePublished: (loc.releases && loc.releases[t.id]) || t.release,
   });
   const list = (name: string, items: Json[], ordered: boolean): Json => ({
@@ -102,7 +103,7 @@ export function structuredData(site: string, cat: Catalog, loc: LocaleTables, la
       {
         ...work(t),
         ...(synopsis ? { description: synopsis } : {}),
-        ...(t.type === 'film' && t.runtime ? { duration: duration(t.runtime) } : {}),
+        ...(t.type !== 'series' && t.runtime ? { duration: duration(t.runtime) } : {}),
         ...(t.type === 'series' && t.episodes ? { numberOfEpisodes: t.episodes } : {}),
         isPartOf: { '@type': 'CreativeWorkSeries', name: 'Marvel Cinematic Universe' },
         ...inLanguage,

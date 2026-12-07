@@ -88,6 +88,7 @@ const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile:
     drawer: !!document.querySelector('.drawer.open'),
     suggestions: !!document.querySelector('.ss-pop'),
     cards: document.querySelectorAll('.card').length,
+    total: window.TITLES.length,
   }));
   const esc = async () => { await page.keyboard.press('Escape'); await page.waitForTimeout(600); };
 
@@ -96,7 +97,7 @@ const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile:
   R.pinned = await st();
   await esc();
   R.afterEscape = await st();
-  R.escapeClears = R.pinned.banner && !R.afterEscape.banner && R.afterEscape.cards === 64;
+  R.escapeClears = R.pinned.banner && !R.afterEscape.banner && R.afterEscape.cards === R.afterEscape.total;
 
   // 2. Details over a pin: the first Escape takes only the details.
   await pin('Peter Parker');

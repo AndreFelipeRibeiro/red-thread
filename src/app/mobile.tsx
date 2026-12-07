@@ -18,7 +18,7 @@ const { useState: mUseState } = React;
 const MI18N = window.MCU_I18N;
 const mtr = (key: string, vars?: Record<string, unknown>) => MI18N.tr(key, vars);
 const mPhaseLabel = (n) => mtr('phase.label', { n });
-const mTypeLabel = (type) => mtr(type === 'film' ? 'type.film.one' : 'type.series.one');
+const mTypeLabel = (type) => mtr('type.' + type + '.one');
 
 // The app bar is already three rows deep on a phone, so the view switch moved
 // off m-appbar-top (where the account avatar now sits) onto its own tight row

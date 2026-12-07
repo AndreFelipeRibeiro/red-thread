@@ -209,10 +209,13 @@ window.MCU_LOCALES['pt-BR'] = {
     'type.all': 'Todos',
     'type.films': 'Filmes',
     'type.series': 'Séries',
+    'type.specials': 'Especiais',
     'type.film.one': 'Filme',
     'type.series.one': 'Série',
+    'type.special.one': 'Especial',
 
-    'phase.label': 'Fase {n}',
+    'phase.label': { '=7': 'Depois de Guerras Secretas', other: 'Fase {n}' },
+    'phase.pill': { '=7': 'Depois', other: '{n}' },
     'era.before': 'Antes de {year}',
 
     'filters.title': 'Filtros',
@@ -680,8 +683,10 @@ window.MCU_LOCALES['pt-BR'] = {
     'guide.fact.stopsValue': '{n}: {kinds}',
     'guide.fact.films': { one: '{n} filme', other: '{n} filmes' },
     'guide.fact.series': { one: '{n} série', other: '{n} séries' },
+    'guide.fact.specials': { one: '{n} especial', other: '{n} especiais' },
     'guide.fact.time': 'Duração',
     'guide.fact.timeSplit': '{t} (filmes {films}, séries {series})',
+    'guide.fact.timeSplitSpecials': '{t} (filmes {films}, séries e especiais {series})',
     'guide.fact.for': 'Para',
     'guide.fact.forFilm': '{title}, nos cinemas em {date}',
     'guide.fact.forSeries': '{title}, no streaming em {date}',
@@ -1016,6 +1021,16 @@ window.MCU_LOCALES['pt-BR'] = {
     'doomsday': 'Vingadores: Doutor Destino',
     'daredevil-born-again-s3': 'Demolidor: Renascido – Temporada 3',
     'secret-wars': 'Vingadores: Guerras Secretas',
+    // Disney+ Brasil and TMDB's Brazilian titles, checked 2026-12-06 (Notion
+    // "Every official release").
+    'werewolf-by-night': 'Lobisomem na Noite',
+    'gotg-holiday': 'Guardiões da Galáxia: Especial de Festas',
+    'i-am-groot': 'Eu Sou Groot',
+    'i-am-groot-s2': 'Eu Sou Groot – Temporada 2',
+    'punisher-one-last-kill': 'O Justiceiro: Uma Última Morte',
+    'x-men': 'X-Men',
+    'ghost-rider': 'Motoqueiro Fantasma',
+    'black-panther-3': 'Pantera Negra 3',
   },
 
   // Other names people may search for (pre-release or alternate translations).
@@ -1046,6 +1061,9 @@ window.MCU_LOCALES['pt-BR'] = {
     'nebula': 'Nebulosa',
     'watcher': 'O Vigia',
     'silver-surfer': 'Shalla-Bal / Surfista Prateada',
+    'rogue': 'Vampira',
+    'sinister': 'Senhor Sinistro',
+    'ghost-rider': 'Motoqueiro Fantasma',
   },
 
   // Words inside data.js story labels.
@@ -1061,6 +1079,7 @@ window.MCU_LOCALES['pt-BR'] = {
     'friendly-spidey': 'Terra-86445, fora da Linha do Tempo Sagrada',
     'endgame': 'Começa em 2018 e depois salta cinco anos',
     'marvel-zombies': 'Realidade alternativa de What If…?',
+    'werewolf-by-night': 'Sem data na tela; o livro da linha do tempo da Marvel o situa no fim de 2025',
     'deadpool-3': 'Principalmente na Terra-10005 e no Vazio',
     'loki-s1': 'A AVT, fora da linha do tempo',
     'loki-s2': 'A AVT, fora da linha do tempo',
@@ -1135,5 +1154,13 @@ window.MCU_LOCALES['pt-BR'] = {
     "doomsday": "Heróis de três universos diferentes são arrastados para um conflito contra uma ameaça diferente de tudo o que já enfrentaram: o Doutor Destino.",
     "daredevil-born-again-s3": "A terceira temporada de Demolidor: Renascido. Os detalhes da trama ainda não foram divulgados.",
     "secret-wars": "A conclusão da Saga do Multiverso, depois de Vingadores: Doutor Destino. Os detalhes da trama ainda não foram divulgados.",
+    "werewolf-by-night": "Depois da morte do líder, um círculo secreto de caçadores de monstros se reúne na Mansão Bloodstone para disputar uma relíquia poderosa. Entre eles estão Jack Russell, um caçador com um segredo próprio, e Elsa Bloodstone, a herdeira que deu as costas à família.",
+    "gotg-holiday": "Mantis e Drax querem dar a um Peter Quill desanimado um Natal inesquecível, então voam até a Terra para encontrar o presente perfeito para ele.",
+    "i-am-groot": "Cinco curtas estrelados pelo Bebê Groot, dos tempos em que ele era uma muda crescendo com os Guardiões, com vários personagens novos e incomuns.",
+    "i-am-groot-s2": "Mais cinco curtas do Bebê Groot. Desta vez ele explora o universo a bordo das naves dos Guardiões e fica cara a cara com criaturas novas e coloridas.",
+    "punisher-one-last-kill": "Com a guerra aparentemente encerrada, Frank Castle precisa descobrir pelo que vive agora, até que uma nova ameaça em Nova York o puxa de volta para a luta.",
+    "x-men": "O primeiro filme dos X-Men da Marvel Studios, com Jean Grey, Ciclope, Professor X, Emma Frost, Vampira e Tempestade, dirigido por Jake Schreier. Os detalhes da trama ainda não foram divulgados.",
+    "ghost-rider": "Ryan Gosling vive o Motoqueiro Fantasma, o Espírito da Vingança, num filme dirigido por Shawn Levy. Os detalhes da trama ainda não foram divulgados.",
+    "black-panther-3": "O terceiro filme do Pantera Negra de Ryan Coogler, com David Jonsson como o filho de T'Challa e Letitia Wright como Shuri. Os detalhes da trama ainda não foram divulgados.",
   },
 };

@@ -243,7 +243,7 @@ function SearchInput({ value, onChange, onPickTitle, onPickPerson, onSubmit, pla
       return item.reality ? <><span className="truncate">{who}</span><window.RealityTag reality={item.reality} always muted className="flex-none"/></> : who;
     }
     // A title from another reality names it (and nothing on the Sacred Timeline).
-    return <><span className="truncate">{`${tr(item.title.type === 'film' ? 'type.film.one' : 'type.series.one')} · ${item.year}`}</span><window.RealityTag title={item.title} className="flex-none"/></>;
+    return <><span className="truncate">{`${tr('type.' + item.title.type + '.one')} · ${item.year}`}</span><window.RealityTag title={item.title} className="flex-none"/></>;
   };
 
   let lastKind = null;

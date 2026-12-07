@@ -97,7 +97,7 @@ function helpers(cat: Catalog, loc: LocaleTables): MdHelpers {
   return {
     titleName: (t) => (loc.titles && loc.titles[t.id]) || t.title,
     charName: (id) => (loc.characters && loc.characters[id]) || (cat.characters[id] ? cat.characters[id].name : id),
-    kind: (t) => tr(t.type === 'film' ? 'type.film.one' : 'type.series.one').toLowerCase(),
+    kind: (t) => tr('type.' + t.type + '.one').toLowerCase(),
     hm: (min) => {
       const h = Math.floor(min / 60), m = min % 60;
       return h ? (m ? tr('runtime.hm', { h, m }) : tr('runtime.h', { h })) : tr('runtime.m', { m });

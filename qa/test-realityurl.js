@@ -125,7 +125,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   await toggle(['tva']);
   const g = R.release = await state();
   if (!g || g.reality !== '10005,616,828,86445,whatif' || !agrees(g)) errors.push('in Release order, unchecking Outside time writes reality=: ' + JSON.stringify(g));
-  if (g && /^64 titles/.test(g.pill)) errors.push('the count leaves the hidden reality out: ' + JSON.stringify(g));
+  if (g && new RegExp('^' + (await page.evaluate(() => window.TITLES.length)) + ' titles').test(g.pill)) errors.push('the count leaves the hidden reality out: ' + JSON.stringify(g));
   await page.keyboard.press('Escape'); await wait(200);
   await reload();
   const h = R.releaseReload = await state();

@@ -939,7 +939,7 @@ export function ContextSummary({ variant, inList = false, showing, total, filter
   const query = f.search.trim();
   if (query) chips.push(['search', `“${query}”`, () => f.setSearch('')]);
   if (f.collectionFilter !== 'all') chips.push(['collection', tr('collection.' + f.collectionFilter), () => f.setCollectionFilter('all')]);
-  if (f.typeFilter !== 'all') chips.push(['type', tr(f.typeFilter === 'film' ? 'type.films' : 'type.series'), () => f.setTypeFilter('all')]);
+  if (f.typeFilter !== 'all') chips.push(['type', tr(f.typeFilter === 'film' ? 'type.films' : f.typeFilter === 'special' ? 'type.specials' : 'type.series'), () => f.setTypeFilter('all')]);
   // One chip per chosen phase (Phase is multi-select); removing one keeps
   // the others.
   if (f.phaseFilter !== 'all') {

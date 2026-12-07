@@ -519,6 +519,175 @@
       ],
       "castCheckedAt": "2026-11-02",
       "castEvidence": "Marvel's page lists Robert Downey Jr. (Doom); Chris Evans has said he is in it, and Screen Rant (Sep 1, 2026) reports Letitia Wright (Shuri) and Simu Liu (Shang-Chi). Sam, Vision, Peter and Alexei removed 2026-11-02 with Andre's approval: leaks and fan lists only. Peggy is reported only through a relay of THR and is left out until a primary source."
+    },
+    "i-am-groot": {
+      "imdbUrl": "https://www.imdb.com/title/tt13623148/",
+      "imdbScope": "series",
+      "rtUrl": "https://www.rottentomatoes.com/tv/i_am_groot/s01",
+      "rtScope": "season",
+      "ratingStatus": "reviewed",
+      "release": {
+        "value": "2022-08-10",
+        "url": "https://en.wikipedia.org/wiki/I_Am_Groot",
+        "note": "All five shorts released the same day on Disney+."
+      },
+      "story": {
+        "value": "2014",
+        "url": "https://en.wikipedia.org/wiki/Marvel_Cinematic_Universe_timeline",
+        "note": "Marvel’s 2023 timeline book puts the first short in summer 2014, with Guardians of the Galaxy, and the other four in fall 2014, with Vol. 2."
+      },
+      "castSources": [
+        "https://www.themoviedb.org/tv/232125/season/1"
+      ],
+      "castCheckedAt": "2026-12-06",
+      "imdbEvidence": "IMDb rates the series as a whole: 6.7 from about 43K votes, search snapshot 2026-12-06; shared by both seasons, as Loki’s are. RT 87% for season 1 from 15 reviews."
+    },
+    "i-am-groot-s2": {
+      "imdbUrl": "https://www.imdb.com/title/tt13623148/",
+      "imdbScope": "series",
+      "rtUrl": "https://www.rottentomatoes.com/tv/i_am_groot/s02",
+      "rtScope": "season",
+      "ratingStatus": "reviewed",
+      "release": {
+        "value": "2023-09-06",
+        "url": "https://en.wikipedia.org/wiki/I_Am_Groot",
+        "note": "All five shorts released the same day on Disney+."
+      },
+      "story": {
+        "value": "2014",
+        "url": "https://en.wikipedia.org/wiki/Marvel_Cinematic_Universe_timeline",
+        "note": "Not in the 2023 timeline book; Brad Winderbaum sets it between the end of Vol. 2 and that film’s mid-credits scene."
+      },
+      "castSources": [
+        "https://www.themoviedb.org/tv/232125/season/2"
+      ],
+      "castCheckedAt": "2026-12-06",
+      "imdbEvidence": "IMDb rates the series as a whole: 6.7 from about 43K votes, search snapshot 2026-12-06; shared by both seasons, as Loki’s are. No RT score for season 2 read, so it is left out."
+    },
+    "werewolf-by-night": {
+      "imdbUrl": "https://www.imdb.com/title/tt15318872/",
+      "imdbScope": "movie",
+      "rtUrl": "https://www.rottentomatoes.com/m/werewolf_by_night",
+      "rtScope": "movie",
+      "ratingStatus": "reviewed",
+      "release": {
+        "value": "2022-10-07",
+        "url": "https://en.wikipedia.org/wiki/Werewolf_by_Night_(TV_special)",
+        "note": "Disney+ premiere; screened at Fantastic Fest on 2022-09-25."
+      },
+      "story": {
+        "value": "2025",
+        "url": "https://en.wikipedia.org/wiki/Marvel_Cinematic_Universe_timeline",
+        "note": "Marvel's 2023 timeline book puts it in its fall 2025 row, \"late 2025\", and calls the placement uncertain; the special itself gives no date."
+      },
+      "castSources": [
+        "https://en.wikipedia.org/wiki/Werewolf_by_Night_(TV_special)"
+      ],
+      "castCheckedAt": "2026-12-06",
+      "imdbEvidence": "7.1 from about 79K votes, IMDb search snapshot 2026-12-06; direct requests blocked. RT 90% from 113 reviews, 2026-12-06."
+    },
+    "gotg-holiday": {
+      "imdbUrl": "https://www.imdb.com/title/tt13623136/",
+      "imdbScope": "movie",
+      "rtUrl": "https://www.rottentomatoes.com/m/the_guardians_of_the_galaxy_holiday_special",
+      "rtScope": "movie",
+      "ratingStatus": "reviewed",
+      "release": {
+        "value": "2022-11-25",
+        "url": "https://en.wikipedia.org/wiki/The_Guardians_of_the_Galaxy_Holiday_Special"
+      },
+      "story": {
+        "value": "2025",
+        "url": "https://en.wikipedia.org/wiki/Marvel_Cinematic_Universe_timeline",
+        "note": "December 2025 in Marvel's 2023 timeline book: after Thor: Love and Thunder, before Vol. 3."
+      },
+      "castSources": [
+        "https://en.wikipedia.org/wiki/The_Guardians_of_the_Galaxy_Holiday_Special"
+      ],
+      "castCheckedAt": "2026-12-06",
+      "imdbEvidence": "6.9, IMDb search snapshot 2026-12-06; direct requests blocked. RT 95% from 64 reviews, 2026-12-06."
+    },
+    "punisher-one-last-kill": {
+      "imdbUrl": "https://www.imdb.com/title/tt36042156/",
+      "imdbScope": "movie",
+      "rtUrl": "https://www.rottentomatoes.com/m/the_punisher_one_last_kill",
+      "rtScope": "movie",
+      "ratingStatus": "reviewed",
+      "release": {
+        "value": "2026-05-12",
+        "url": "https://www.marvel.com/articles/tv-shows/a-marvel-television-special-presentation-the-punisher-one-last-kill-may-12-teaser-poster"
+      },
+      "story": {
+        "value": "2027",
+        "url": "https://en.wikipedia.org/wiki/Marvel_Cinematic_Universe_timeline",
+        "note": "No Marvel source gives a year. The showrunner sets it before and during Daredevil: Born Again season 2 (2027); Wikipedia's timeline puts it in 2027. Placed after season 2 and before Brand New Day, as Marvel's page does."
+      },
+      "castSources": [
+        "https://en.wikipedia.org/wiki/The_Punisher:_One_Last_Kill"
+      ],
+      "castCheckedAt": "2026-12-06",
+      "imdbEvidence": "IMDb rating not read (only seen in IMDb's related-title lists), so it is left out. RT 73% from 75 reviews, 2026-12-06."
+    },
+    "x-men": {
+      "release": {
+        "value": "2028-05-05",
+        "url": "https://abcnews.com/culture/story/men-cast-release-date-revealed-d23/?id=135657419"
+      },
+      "castSources": [
+        "https://abcnews.com/culture/story/men-cast-release-date-revealed-d23/?id=135657419"
+      ],
+      "castCheckedAt": "2026-12-06",
+      "castEvidence": "Cast Marvel announced at D23 2026-08-14; Feige said it isn't complete."
+    },
+    "ghost-rider": {
+      "release": {
+        "value": "2028-07-28",
+        "url": "https://au.variety.com/2026/film/global/ghost-rider-release-date-marvel-ryan-gosling-39479/"
+      },
+      "castSources": [
+        "https://abc7news.com/story/ryan-gosling-joins-marvel-ghost-rider-new-film/19585967/"
+      ],
+      "castCheckedAt": "2026-12-06",
+      "castEvidence": "Ryan Gosling as Ghost Rider; which Ghost Rider is not announced."
+    },
+    "black-panther-3": {
+      "release": {
+        "value": "2028-12-15",
+        "url": "https://www.thewrap.com/creative-content/movies/black-panther-3-david-jonsson/"
+      },
+      "castSources": [
+        "https://www.thewrap.com/creative-content/movies/black-panther-3-david-jonsson/",
+        "https://www.avclub.com/black-panther-3-confirmed-2028-ryan-coogler-david-jonsson-tchalla-son"
+      ],
+      "castCheckedAt": "2026-12-06",
+      "castEvidence": "David Jonsson as T'Challa's son (TheWrap, AV Club); Letitia Wright returning (AV Club). Winston Duke and Denzel Washington are reported only, so left out."
+    }
+  },
+  "heldBack": {
+    "note": "Titles researched and then held back from the catalog: Andre, 2026-12-07, held the three Marvel Zombies specials until posters and more details are released. Their sources stay here so they can return; the rows, accents and en/pt-BR text are in commit c63cfcc and docs/CATALOG-AUDIT.md.",
+    "marvel-zombies-winter-soldier": {
+      "release": {
+        "value": "2027-10",
+        "url": "https://gizmodo.com/a-trio-of-new-marvel-zombies-animated-specials-are-lurching-to-disney-2000823904",
+        "note": "Announced at NYCC 2026-10-08 for Halloween 2027; no day."
+      },
+      "castEvidence": "No voice cast announced as of 2026-12-06, so the title has no cast."
+    },
+    "marvel-zombies-fist-of-khonshu": {
+      "release": {
+        "value": "2028-10",
+        "url": "https://gizmodo.com/a-trio-of-new-marvel-zombies-animated-specials-are-lurching-to-disney-2000823904",
+        "note": "Announced at NYCC 2026-10-08 for 2028, no month; October is Andre’s call (2026-12-06), as the specials are billed as yearly Halloween releases."
+      },
+      "castEvidence": "No voice cast announced as of 2026-12-06, so the title has no cast."
+    },
+    "marvel-zombies-last-guardian": {
+      "release": {
+        "value": "2029-10",
+        "url": "https://gizmodo.com/a-trio-of-new-marvel-zombies-animated-specials-are-lurching-to-disney-2000823904",
+        "note": "Announced at NYCC 2026-10-08 for 2029, no month; October is Andre’s call (2026-12-06), as the specials are billed as yearly Halloween releases. Which Guardian is withheld."
+      },
+      "castEvidence": "No voice cast announced as of 2026-12-06, so the title has no cast."
     }
   },
   "creditSceneAudit": {

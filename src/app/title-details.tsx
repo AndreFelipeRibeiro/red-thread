@@ -461,7 +461,7 @@ export function TitleDetailsBody({ title, surface, search, headingRef, headingId
   const Highlight = window.Highlight as unknown as React.FC<{ text: string; query?: string }>;
   const c = TD_SURFACE[surface];
   const phase = tr('phase.label', { n: title.phase });
-  const type = tr(title.type === 'film' ? 'type.film.one' : 'type.series.one');
+  const type = tr('type.' + title.type + '.one');
   return (
     <>
       <div className={cn('td-head', `td-${surface}`, c.head)}>
@@ -715,7 +715,7 @@ export function threadOf(title: Title): { title: Title; via: string[] }[] {
 const BACK_BTN = 'inline-flex h-9 min-w-9 max-w-full cursor-pointer items-center gap-1 rounded-md px-1.5 text-body font-medium text-foreground outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 [&_svg]:size-4 [&_svg]:flex-none';
 const Chevron = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>;
 /** "2012 · Film · Phase 1" */
-const metaLine = (t: Title) => `${t.year} · ${tr(t.type === 'film' ? 'type.film.one' : 'type.series.one')} · ${tr('phase.label', { n: t.phase })}`;
+const metaLine = (t: Title) => `${t.year} · ${tr('type.' + t.type + '.one')} · ${tr('phase.label', { n: t.phase })}`;
 
 /** The top row both views share: ‹ (with what it goes back to, or the
  *  view's name), and room on the right for the frame's own ✕. */
@@ -871,7 +871,7 @@ export function TrailView({ char, from, current, pinned = false, surface, headin
                 <span className="min-w-0 flex-1">
                   <span className="line-clamp-2 text-body font-semibold text-foreground [overflow-wrap:anywhere]" title={I18N().titleName(t)}>{I18N().titleName(t)}</span>
                   <span className={cn('mt-0.5 block truncate text-label', here ? 'text-(--brand)' : 'text-muted-foreground')}>
-                    {tr(t.type === 'film' ? 'type.film.one' : 'type.series.one')} · {tr('phase.label', { n: t.phase })}{here && <> · {tr('trail.here')}</>}
+                    {tr('type.' + t.type + '.one')} · {tr('phase.label', { n: t.phase })}{here && <> · {tr('trail.here')}</>}
                   </span>
                 </span>
               </button>

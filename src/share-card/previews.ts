@@ -12,7 +12,8 @@ import type { CardInfo, LinkInput, PosterArt, Satellite } from './link-cards';
 import type { PreviewColors } from './tokens';
 import { fitsDescription } from './where-it-fits';
 
-type Plural = { one?: string; other: string };
+/** Plural forms, and exact forms (`=7`) that win over them. */
+type Plural = { one?: string; other: string; [exact: `=${number}`]: string };
 export interface LocaleTables {
   strings: Record<string, string | Plural>;
   titles?: Record<string, string>;
@@ -30,7 +31,7 @@ export function makeTr(loc: LocaleTables) {
   return (key: string, vars: Record<string, string | number> = {}): string => {
     let v = loc.strings[key];
     if (v === undefined) throw new Error('share-card: missing locale key ' + key);
-    if (typeof v === 'object') v = (vars.n === 1 && v.one) || v.other;
+    if (typeof v === 'object') v = (vars.n != null && v[`=${Number(vars.n)}` as const]) || (vars.n === 1 && v.one) || v.other;
     return String(v).replace(/\{(\w+)\}/g, (m, k: string) => (vars[k] != null ? String(vars[k]) : m));
   };
 }
@@ -161,14 +162,14 @@ export function previewEntries(cat: Catalog, loc: LocaleTables, colors: PreviewC
   for (const t of cat.titles) {
     const name = titleName(t);
     const n = links.get(t.id)!.size;
-    const kindWord = tr(t.type === 'film' ? 'type.film.one' : 'type.series.one');
+    const kindWord = tr('type.' + t.type + '.one');
     out.push({
       kind: 'title', id: t.id,
       title: page(tr('fits.pageName', { title: name, year: t.year })),
       description: shorten(fitsDescription(fitsTitles, t.id, fitsWords, {
         // A month-only release counts as out after that month.
         upcoming: releaseOf(t) + (releaseOf(t).length === 7 ? '-31' : '') > today,
-        series: t.type === 'series',
+        series: t.type !== 'film',
         guideStops: (cat.guides.find((g) => g.target === t.id && !g.draft) || { stops: [] }).stops.length || undefined,
       }) || tr('og.titleSub', { n }), 320),
       alt: tr('og.titleAlt', { title: name }),

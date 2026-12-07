@@ -45,7 +45,7 @@ export function pageTexts(cat: Catalog, loc: LocaleTables, lang: AddressLang = '
   const prime = (id: string) => (cat.characters[id] && cat.characters[id].prime) || id;
   const byId = new Map(cat.titles.map((t) => [t.id, t]));
   const byRelease = [...cat.titles].sort((a, b) => (a.release < b.release ? -1 : a.release > b.release ? 1 : 0));
-  const kindWord = (t: Title) => tr(t.type === 'film' ? 'type.film.one' : 'type.series.one');
+  const kindWord = (t: Title) => tr('type.' + t.type + '.one');
   const hm = (min: number) => {
     const h = Math.floor(min / 60), m = min % 60;
     return h ? (m ? tr('runtime.hm', { h, m }) : tr('runtime.h', { h })) : tr('runtime.m', { m });

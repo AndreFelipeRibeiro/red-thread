@@ -47,7 +47,8 @@ export const DEFAULT_DIR: Record<string, 'asc' | 'desc'> = { release: 'asc', chr
 /** A sort's direction in words ("Oldest first", "Phase 1 → 6", "A–Z"). */
 export function sortDirLabel(sort: string, dir: string): string {
   if (sort === 'phase') {
-    const phases = (window.TITLES as { phase: number }[]).map((t) => t.phase);
+    // Numbered phases only (the band after Secret Wars has a name instead).
+    const phases = (window.TITLES as { phase: number }[]).map((t) => t.phase).filter((n) => tr('phase.label', { n }).indexOf(String(n)) !== -1);
     const low = Math.min(...phases), high = Math.max(...phases);
     return dir === 'desc' ? tr('sortmenu.phase', { from: high, to: low }) : tr('sortmenu.phase', { from: low, to: high });
   }
@@ -264,7 +265,7 @@ export function activeFilterCount(f: Pick<FilterValues, 'collectionFilter' | 'ph
   return (f.collectionFilter && f.collectionFilter !== 'all' ? 1 : 0) + (f.phaseFilter !== 'all' ? 1 : 0) + (f.typeFilter !== 'all' ? 1 : 0) + (f.budgetFilter !== 'all' ? 1 : 0) + (f.releaseFilter !== 'all' ? 1 : 0)
     + (f.realityFilter && f.realityFilter !== 'all' ? 1 : 0);
 }
-const PHASES = ['1', '2', '3', '4', '5', '6'];
+const PHASES = ['1', '2', '3', '4', '5', '6', '7'];
 const REALITIES = ['616', 'tva', 'whatif', '828', '10005', '86445'];
 // The picked status's icon in its own color.
 const STATUS_ICON_ON: Record<string, string> = { seen: 'text-(--seen-text)', watchlist: 'text-(--status-watch)' };
@@ -381,7 +382,7 @@ export function FiltersPanel({ f, phone = false, showing, onDone, focus = null }
               <button key={p} type="button" aria-pressed={on} data-phase={p} aria-label={tr('phase.label', { n: p })}
                 className={cn('h-[max(40px,2.5rem)] flex-1 cursor-pointer rounded-lg text-label tabular-nums outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50',
                   on ? 'bg-foreground font-semibold text-background' : 'font-medium text-muted-foreground hover:text-foreground')}
-                onClick={() => togglePhase(p)}>{p}</button>
+                onClick={() => togglePhase(p)}>{tr('phase.pill', { n: p })}</button>
             );
           })}
         </div>
@@ -414,7 +415,7 @@ export function FiltersPanel({ f, phone = false, showing, onDone, focus = null }
       ), 'where')}
       {section(tr('filters.what'), tr('filters.whatHint'), <>
         <MenuSwitch label={tr('filters.type')} value={f.typeFilter} tall onChange={f.setTypeFilter}
-          options={[['all', 'type.all'], ['film', 'type.films'], ['series', 'type.series']].map(([v, k]) => ({ value: v, label: tr(k), attrs: { 'data-type': v } }))}/>
+          options={[['all', 'type.all'], ['film', 'type.films'], ['series', 'type.series'], ['special', 'type.specials']].map(([v, k]) => ({ value: v, label: tr(k), attrs: { 'data-type': v } }))}/>
         <div role="group" aria-label={tr('filters.budget')} className="flex flex-wrap gap-2">
           {BUDGETS.map((b) => {
             const on = f.budgetFilter === b;

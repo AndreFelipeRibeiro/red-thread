@@ -394,7 +394,7 @@ export function CardText({ title, skipped = false, query, mark, pop = false, tou
             "Connections cards: the Coming soon pill runs into a series
             card's right edge", Andre's choice, 2026-11-24). Rows and the
             details keep "Series". */}
-        {title.type === 'series' && !upcoming && <>{dot}<span className="card-type flex-none whitespace-nowrap">{window.typeLabel(title.type)}</span></>}
+        {title.type !== 'film' && !upcoming && <>{dot}<span className="card-type flex-none whitespace-nowrap">{window.typeLabel(title.type)}</span></>}
         {upcoming && <window.ReleaseBadge title={title} className="card-release ml-0 min-w-0 px-1.5"/>}
         {skipped && <span className="card-skiptag flex-none rounded-xs border border-dashed border-border px-[5px] text-card-micro font-semibold tracking-[.6px] uppercase">{tr('guide.skippedTag')}</span>}
       </div>}

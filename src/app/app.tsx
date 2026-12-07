@@ -30,7 +30,9 @@ const { useState, useEffect, useMemo, useRef, useLayoutEffect, useCallback } = R
 const I18N = window.MCU_I18N;
 const tr = (key: string, vars?: Record<string, unknown>) => I18N.tr(key, vars);
 const phaseLabel = (n) => I18N.upper(tr('phase.label', { n }));
-const typeLabel = (type) => tr(type === 'film' ? 'type.film.one' : 'type.series.one');
+const typeLabel = (type) => tr('type.' + type + '.one');
+// Each type's plural, for the filter chips and the empty-result line.
+const TYPE_PLURAL = { film: 'type.films', series: 'type.series', special: 'type.specials' };
 // Both are read as bare names by the other files in src/app, which found them
 // in the shared global scope while every file was its own classic script.
 // Inside a module they are no longer global, so publish them as the names
@@ -143,7 +145,9 @@ function sortDirectionLabels(sort, short = false) {
   if (sort === 'release') return [tr('order.release.asc' + sfx), tr('order.release.desc' + sfx)];
   if (sort === 'chrono') return [tr('order.chrono.asc' + sfx), tr('order.chrono.desc' + sfx)];
   if (sort === 'phase') {
-    const phases = window.TITLES.map(t => t.phase);
+    // The numbered phases only: the band after Secret Wars has a name, not a
+    // number ("Phase 1 → 6", then that band).
+    const phases = window.TITLES.map(t => t.phase).filter(n => tr('phase.label', { n }).indexOf(String(n)) !== -1);
     const low = Math.min(...phases), high = Math.max(...phases);
     const key = short ? 'order.phase.rangeShort' : 'order.phase.range';
     return [tr(key, { from: low, to: high }), tr(key, { from: high, to: low })];
@@ -271,8 +275,9 @@ function computeLayout(titles, sort, dir = DEFAULT_SORT_DIR[sort], lanes = false
 
   if (sort === 'phase') {
     // Group by phase into vertical lanes
-    const byPhase = {1:[],2:[],3:[],4:[],5:[],6:[]};
-    ordered.forEach(t => byPhase[t.phase].push(t));
+    // Every phase in the catalog, 7 (After Secret Wars) included.
+    const byPhase = {};
+    ordered.forEach(t => { (byPhase[t.phase] = byPhase[t.phase] || []).push(t); });
     let y = 60;
     Object.keys(byPhase).sort((a,b) => (dir === 'desc' ? -1 : 1) * (Number(a) - Number(b))).forEach(p => {
       const list = byPhase[p];
@@ -1348,8 +1353,8 @@ function readURLState() {
   const s = q.get('sort'); if (Object.prototype.hasOwnProperty.call(DEFAULT_SORT_DIR, s)) out.sort = s;
   const o = q.get('order'); if (o === 'asc' || o === 'desc') out.order = o;
   // One phase or several (phase=3, phase=2,3), kept in order without repeats.
-  const ph = q.get('phase'); if (/^[1-6](,[1-6])*$/.test(ph || '')) out.phase = [...new Set(ph.split(','))].sort().join(',');
-  const ty = q.get('type'); if (ty === 'film' || ty === 'series') out.type = ty;
+  const ph = q.get('phase'); if (/^[1-7](,[1-7])*$/.test(ph || '')) out.phase = [...new Set(ph.split(','))].sort().join(',');
+  const ty = q.get('type'); if (ty === 'film' || ty === 'series' || ty === 'special') out.type = ty;
   const b = q.get('budget'); if (['low', 'mid', 'high', 'mega'].indexOf(b) !== -1) out.budget = b;
   const rl = q.get('release'); if (rl === 'released' || rl === 'coming') out.release = rl;
   // One reality or several (reality=tva,828), as Filters' Where section sets.
@@ -2044,7 +2049,7 @@ function App() {
     const who = pinnedActor || (highlightedChar ? I18N.charName(highlightedChar) : null);
     const lead = watchScope ? tr('upnext.fromWatchlist') : who ? tr('upnext.forChar', { name: who }) : tr('upnext.label');
     const parts = [tr(upNextOrderKey(sort, sortDir))];
-    if (typeFilter !== 'all') parts.push(tr(typeFilter === 'film' ? 'type.films' : 'type.series'));
+    if (typeFilter !== 'all') parts.push(tr(TYPE_PLURAL[typeFilter]));
     if (phaseFilter !== 'all') parts.push(phaseFilter.split(',').map(n => tr('phase.label', { n })).join(', '));
     if (budgetFilter !== 'all') parts.push(tr('budget.' + budgetFilter));
     const scoped = watchScope || !!pinnedTitleIds || phaseFilter !== 'all' || typeFilter !== 'all' || budgetFilter !== 'all';

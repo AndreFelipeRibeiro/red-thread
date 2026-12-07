@@ -213,10 +213,17 @@ window.MCU_LOCALES.en = {
     'type.all': 'All',
     'type.films': 'Films',
     'type.series': 'Series',
+    'type.specials': 'Specials',
     'type.film.one': 'Film',
     'type.series.one': 'Series',
+    'type.special.one': 'Special',
 
-    'phase.label': 'Phase {n}',
+    // Phase 7 is the band after Avengers: Secret Wars (the 2028 films):
+    // Marvel hasn't numbered it, so it has a name until it does (Notion
+    // "Every official release"). Drop the "=7" forms when Marvel names it.
+    'phase.label': { '=7': 'After Secret Wars', other: 'Phase {n}' },
+    // The Filters panel's phase buttons: the number, or a short word.
+    'phase.pill': { '=7': 'After', other: '{n}' },
     'era.before': 'Before {year}',
 
     'filters.title': 'Filters',
@@ -711,8 +718,10 @@ window.MCU_LOCALES.en = {
     'guide.fact.stopsValue': '{n}: {kinds}',
     'guide.fact.films': { one: '{n} film', other: '{n} films' },
     'guide.fact.series': { one: '{n} series', other: '{n} series' },
+    'guide.fact.specials': { one: '{n} special', other: '{n} specials' },
     'guide.fact.time': 'Time',
     'guide.fact.timeSplit': '{t} (films {films}, series {series})',
+    'guide.fact.timeSplitSpecials': '{t} (films {films}, series and specials {series})',
     'guide.fact.for': 'For',
     'guide.fact.forFilm': '{title}, in theaters {date}',
     'guide.fact.forSeries': '{title}, streaming {date}',
@@ -1049,5 +1058,13 @@ window.MCU_LOCALES.en = {
     "doomsday": "Heroes from three separate universes are pulled into a conflict against a threat unlike any they have faced: Doctor Doom.",
     "daredevil-born-again-s3": "The third season of Daredevil: Born Again. Plot details have not been announced.",
     "secret-wars": "The conclusion of the Multiverse Saga, following Avengers: Doomsday. Plot details have not been announced.",
+    "werewolf-by-night": "After the death of their leader, a secret circle of monster hunters gathers at Bloodstone Manor to compete for a powerful relic. Among them are Jack Russell, a hunter with a secret of his own, and Elsa Bloodstone, the estranged heir who left the family behind.",
+    "gotg-holiday": "Mantis and Drax want to give a gloomy Peter Quill a Christmas to remember, so they fly to Earth to find him the perfect present.",
+    "i-am-groot": "Five shorts starring Baby Groot, from the days when he was a sapling growing up with the Guardians, with several new and unusual characters.",
+    "i-am-groot-s2": "Five more Baby Groot shorts. This time he explores the universe aboard the Guardians' ships, coming face to face with new and colorful creatures.",
+    "punisher-one-last-kill": "With his war apparently over, Frank Castle has to work out what he lives for now, until a new threat in New York pulls him back into the fight.",
+    "x-men": "Marvel Studios' first X-Men film, with Jean Grey, Cyclops, Professor X, Emma Frost, Rogue and Storm, directed by Jake Schreier. Plot details have not been announced.",
+    "ghost-rider": "Ryan Gosling plays Ghost Rider, the Spirit of Vengeance, in a film directed by Shawn Levy. Plot details have not been announced.",
+    "black-panther-3": "Ryan Coogler's third Black Panther film, with David Jonsson as T'Challa's son and Letitia Wright as Shuri. Plot details have not been announced.",
   },
 };
