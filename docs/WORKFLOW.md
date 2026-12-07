@@ -153,18 +153,39 @@ created"). It applies to every Figma file with rounds, Explorations first:
    and App Screens. A design that changes after approval (a review note,
    a rule decided in chat, a fix found in Build) gets one line on a text
    card beside the board, `Changed in build`, on white just right of the
-   board and outside Iterations:
+   board and outside Iterations. Its lines are numbered, and each says:
    - what changed, in a few words;
    - who decided it and when, with their words where there are any
      (Andre, 2026-12-07: "Let's follow the desktop closer");
    - the ticket, and the App Screens frame or library component that now
-     shows it.
+     shows it, or "in code only, not in App Screens yet".
 
-   Text only, never frames, and no ✅. Whoever updates the library and App
+   Three more pieces make a change visible where people look (Andre,
+   2026-12-07, after the pilot on ✅ 19 · Multiverse (Mobile): "Keep this
+   format"):
+   - **A tag on each outdated frame.** Above the heading of every board
+     frame the change makes out of date: `Changed in build · N — <what>`,
+     amber text, no ✅. The frame itself is not touched.
+   - **A Read me line.** The board's Read me opens with "Approved <date>.
+     This board is the record of that approval, not the app today: what
+     ships is App Screens and the Design System. Changes since: the
+     Changed in build card."
+   - **"Today, from the library."** Beside the card, in the same white
+     `Changed in build` section, a few numbered visuals of the changes
+     you can see (about 4 to 6; behavior and timings stay text). Andre,
+     2026-12-07: a quick visual cue, "not meant to be a exhaustive and
+     full representation of the up-to-date state". Use library instances
+     where the library has the change, App Screens frames where only App
+     Screens draws it, and a dated screenshot of the app, captioned "not
+     in the library yet", where it is in code only.
+
+   The card and the tags are text. Neither the section nor the tags carry
+   ✅, and nothing goes inside the board. Whoever updates the library and App
    Screens for the change writes the line in the same step, at the latest
    at the Figma gate before the push. The ticket's Trail keeps the long
    version. When the page is archived, the card goes with it, and the
-   archive note says whether anything changed in build.
+   archive note says whether anything changed in build. The first one:
+   ✅ 19 · Multiverse (Mobile), section `649:3105`.
 
 **Link to the picked option, not just the canvas.** A Claude Design canvas
 opens on one artboard when its link ends in `#artboard-<file name without

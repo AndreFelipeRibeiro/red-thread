@@ -36,7 +36,8 @@ order:
      skill);
    - **changed in build:** where the build changed the design after
      Andre approved it, the approved board's `Changed in build` card has
-     a line for each change ([docs/WORKFLOW.md](../../../docs/WORKFLOW.md),
+     a numbered line for each change, each outdated frame its tag, and
+     the visible changes a picture beside the card ([docs/WORKFLOW.md](../../../docs/WORKFLOW.md),
      "One approved board per page", rule 6);
    - **release logged:** its Design System release has a row on the
      Changelog page and an entry in `docs/design-system-changelog.md`
