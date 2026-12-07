@@ -31,6 +31,16 @@ Not published yet: waiting for Andre's publish (Changelog row: Design System `64
 - **Ticket:** Multiverse (Mobile) build 5/5 (V6 Batch 7). Its code moves the app's pill from full corners to `radius-md` on both breakpoints and drops the Filtered chevron on phones and desktop.
 - **App Screens:** its 34 phone count pills are linked Style = Phone, State = Default instances (none Filtered, none overridden), so they take the new corners when the library update is accepted after the publish; no frame needs redrawing.
 
+## DS · 2026-12-06 · Where it leads on Watchlist
+
+Published 2026-12-06 by Andre ("Published the Design System update"; Changelog row: Design System `638:849`); Guide destination reads Current. Andre, 2026-12-06, via the V6 orchestrator ("Yes, take all ten"): the Set apart variant should draw the button on. Found while bringing Explorations 16 · Where it leads up to the board rules; checked against the app at /guides/before-doomsday with Doomsday on the Watchlist.
+
+- **New:** Guide destination › State = On Watchlist, Placement = Set apart (`637:849`): the status button filled (status-watch, "On Watchlist").
+- **Changed:** Guide destination › the old Set apart variant (`550:1570`), named On Watchlist but drawing the button off, is now State = Watchlist off. Both Set apart buttons are 40 tall and centered, as the app draws them (they filled the card at 96). The set's description says so, with 32 px under the last stop.
+- **Changed:** descriptions only, repaired where Figma had stored quotes and apostrophes as HTML codes (&#39;, &quot;): Guide dock (`490:888`), Sort sheet (`622:3984`), Phone app bar (`473:961`), Phone title row · swiped (`484:805`), Account sheet (`486:3797`).
+- **App Screens:** no change. Event guide Light `335:28294` and Dark `335:28386` were already on the latest version (Watchlist off, Set apart).
+- **Explorations:** 16's On Watchlist card (`620:5198`) swapped to the new variant.
+
 ## DS · 2026-12-06 · Connections lens
 
 Published 2026-12-06 by Andre ("Published"; Changelog row: Design System `628:917`); Context chip and Multiverse line read Current. Andre, 2026-12-06: "The design exploration look got to me … We can go ahead and prepare to build it", then "Yes, promote it". The approved board is Explorations 20 · Connections lens, "✅ Connections lens · approved" ([576:3233](https://www.figma.com/design/v2yL8aeK8uyRfgUfhVm74z?node-id=576-3233)).
@@ -52,7 +62,7 @@ Published 2026-12-06 by Andre ("Published"; Changelog row: Design System `628:91
 
 ## DS · 2026-12-06 · The Multiverse on phone Connections
 
-Not published yet: Andre publishes it, then saves the named version (Changelog rows: Design System `622:3985`, App Screens `372:30833`). Andre, 2026-12-06: "shouldn't the drop-down story order say the Multiverse instead? … The sort by drop down/panel should probably match across both break points", then "Yes, use M".
+Published 2026-12-06 by Andre ("Published the Design System update"; Changelog rows: Design System `622:3985`, App Screens `372:30833`); Sort sheet and Sort menu read Current. Andre, 2026-12-06: "shouldn't the drop-down story order say the Multiverse instead? … The sort by drop down/panel should probably match across both break points", then "Yes, use M".
 
 - **Changed:** Sort sheet (Dialogs & sheets) becomes a set, `622:3984`. View = Default (`470:3696`, same key) is the sheet as before, for Titles. View = Connections (`622:3925`) is new: The Multiverse first ("Every Earth and timeline, in story order"), then Release date, Phase, IMDb rating, Tomatometer, Title; Order reads Start to end · End to start. It matches Sort menu view for view.
 - **Changed:** Sort menu's description: the Connections view covers phones once the lanes reach them, and the sort's key is M (C before, still working but no longer listed).
