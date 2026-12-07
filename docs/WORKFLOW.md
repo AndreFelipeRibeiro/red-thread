@@ -185,7 +185,8 @@ created"). It applies to every Figma file with rounds, Explorations first:
    at the Figma gate before the push. The ticket's Trail keeps the long
    version. When the page is archived, the card goes with it, and the
    archive note says whether anything changed in build. The first one:
-   ✅ 19 · Multiverse (Mobile), section `649:3105`.
+   `Archive · Multiverse (Mobile) · approved 2026-12-06` (✅ 19 until it
+   shipped), section `649:3105`.
 
 **Link to the picked option, not just the canvas.** A Claude Design canvas
 opens on one artboard when its link ends in `#artboard-<file name without
