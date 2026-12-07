@@ -153,7 +153,7 @@ It is switched on in the Vercel project's Analytics tab.
   and search matches titles and characters in either language, with or without
   accents ("Capitao" finds "Capitão").
 - Share: a title (details), a character's timeline (the ⋯ menu on their
-  card), a guide (its card, or once it is finished), your progress
+  card on desktop; their sheet on phones), a guide (its card, or once it is finished), your progress
   (account), the app (About, Settings) and a finished phase (the celebration
   toast). Phones open the system share sheet with a short message; desktop
   copies the link and says "Link copied". Links always point at
@@ -255,8 +255,9 @@ It is switched on in the Vercel project's Analytics tab.
   visitors' settings sync to their account; signed out, they stay on the device.
   With a keyboard, D and L switch to the dark and light themes (not while
   typing or in a menu; the phone layout too, for a tablet or phone with a
-  keyboard). The other single keys (V5 Batch 17): 1 2 3 the sections; R C P A
-  I T the sorts (again flips the order; the Sort menu shows each key); U S W 0
+  keyboard). The other single keys (V5 Batch 17): 1 2 3 the sections; R M P A
+  I T the sorts (again flips the order; the Sort menu shows each key; M,
+  for the Multiverse, is Story order, and C still works unlisted); U S W 0
   what's shown (again shows all); F Filters; / search; ? the list of keys.
   Settings → Keyboard shortcuts turns every single key off (WCAG 2.1.4). and opening a title closes Settings so its details show (Settings
   slides out, then the details slide in).
@@ -464,14 +465,20 @@ It is switched on in the Vercel project's Analytics tab.
 - Picking a character in the details highlights them: their titles are laid out
   in the current order (the rings belong to a selected title), with a Their
   titles / All titles switch (only their titles, or everything with the rest
-  dimmed) and a stepper (‹ ›, or the arrow keys) that starts on the title you
+  dimmed; in the Multiverse's lanes "their titles" keeps the lanes, a lane
+  without them folds away, and the time bar counts only theirs; phones always
+  show only their titles) and a stepper (‹ ›, or the arrow keys) that starts on the title you
   came from and visits each of their titles. The pinned character gets the
   same floating card as All titles and a guide (top right on desktop, left of
   the details panel; docked above the bottom bar on phones): the current
   title's poster with the character's photo on its corner, "Thor · 2 of 11"
-  over its name, the progress through their titles with ‹ › at its end, and a
-  ⋯ menu with who plays them, See the curated path, Show all titles (desktop)
-  and Share. Hovering a character in a cast only lights their thread; the
+  over its name, the progress through their titles with ‹ › at its end, and,
+  on desktop, a ⋯ menu with who plays them, See the curated path, Show all
+  titles and Share. On phones Up next, the pinned character and an open
+  guide share one dock card (122 tall: a grabber that opens the sheet, the
+  title on one line over its meta line, × at the top right, the progress
+  with the seen count or ‹ ›) and have no ⋯: Share and the character's
+  guides are in their sheet. Hovering a character in a cast only lights their thread; the
   card comes with the pin. Phones always show only that character's titles;
   stepping in List or Grid scrolls the current title fully into view, clear
   of the card and the top edge. Recast characters (Bruce Banner, James
@@ -518,6 +525,41 @@ It is switched on in the Vercel project's Analytics tab.
 - On phones, Spatial's grid layouts (Phase, A–Z, IMDb, RT) open with three
   whole columns and the next column and row peeking past the right and bottom
   edges, so it's clear the canvas pans; the first row sits below the count pill.
+- Story order on Connections is the Multiverse on phones too (Multiverse
+  (Mobile) build 4/5): one lane per reality, named with its count ("Sacred
+  Timeline 54 titles · Earth-616"), the name staying at the left edge as the
+  canvas pans both ways. A lane's track runs from its first title to its last
+  (a lane of one title has none), the Sacred Timeline at 30% and the others at
+  55%; desktop's bridges and notes stay on desktop. Connection lines are 1.25
+  on screen, and a pan never snaps. The Sort button and sheet call it "The
+  Multiverse" (Portuguese "Multiverso") there, first in the list; Titles keeps
+  "Story order". Phones still open in Release date. The lanes draw the
+  Multiverse's quiet gray lines, as desktop does.
+- Under them, the phone's time bar (Multiverse (Mobile) build 5/5): 96 tall
+  above the tab bar, with a dot per title on its reality's lane, the window
+  on the part of the story on screen with its year, Doomsday and the eras;
+  the docked card sits on it. A tap moves the canvas there, onto the lane
+  tapped; a tap on a dot lands that title. A drag carries the window along
+  the small bar, sideways or up and down, the canvas following. A pause
+  (1 s into the press, the finger still for 0.6 s) grows the bar to 236 over the canvas around the
+  window, which stays put, as does the canvas: one bar that grows (the dots
+  spread ×3, the lanes part, the names slide in, the eras turn into years)
+  and shrinks back the same way. Held, sideways and up and down both move
+  the canvas freely (a lane every 26), and the edges scroll the track.
+  While dragging, the dot nearest the window on any lane (within 12, or 18
+  held) grows: letting go there lands that title in the middle of the
+  screen. Otherwise letting go leaves the canvas where it is, unless the
+  window is between two lanes (it settles on the nearer) or off that lane's
+  titles (the nearest title on any lane lands). Phones under 740 tall keep
+  the canvas clear while the bar shows: no Up next card, a bar with no eras
+  row (its lanes and the year, 60 tall with three lanes), and a pinned
+  character's card in one row (poster, name and position over the title,
+  ‹ ›, ×). A lane of one or two titles
+  (Earth-828, Outside time, Earth-10005, Earth-86445) lands its title in the
+  middle of the screen instead, its name centered over it, as in the
+  promo's reality views. Phones have no tip over the window: the cards are
+  right there. Screen readers get two sliders, Year (by title) and
+  Reality (by lane); Reduce Motion makes every move a jump.
 - Marking a title seen or adding it to the watchlist pops the button and shows a
   toast with Undo; completing every released title in a phase (or the whole MCU)
   adds confetti. The confetti is a Lottie animation ("A · Flutter", made in

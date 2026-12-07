@@ -23,6 +23,73 @@ Those entries are rebuilt from CHANGELOG.md, the git history of
 Notion tickets. To see one of those states in Figma, open the file's version
 history (File → Show version history) at the entry's date.
 
+## DS · 2026-12-07 · Count pill follows desktop
+
+Not published yet: waiting for Andre's publish (Changelog row: Design System `648:686`). Andre, 2026-12-07, on the phone pill: "Let's follow the desktop closer." Routed by the V6 orchestrator.
+
+- **Changed:** Count pill (`405:871`), Style = Phone. Both variants take desktop's corners, `radius-md` bound (8; they were 9, unbound; the app draws the same token at 9 on phones' 18px root). State = Filtered (`538:5448`) drops `icon/chevron-down` before the ×, as desktop's Filtered has none; this reverses the chevron on Filtered from 2026-12-02. Default keeps its chevron, as desktop's does. The description says so.
+- **Ticket:** Multiverse (Mobile) build 5/5 (V6 Batch 7). Its code moves the app's pill from full corners to `radius-md` on both breakpoints and drops the Filtered chevron on phones and desktop.
+- **App Screens:** its 34 phone count pills are linked Style = Phone, State = Default instances (none Filtered, none overridden), so they take the new corners when the library update is accepted after the publish; no frame needs redrawing.
+
+## DS · 2026-12-06 · Connections lens
+
+Published 2026-12-06 by Andre ("Published"; Changelog row: Design System `628:917`); Context chip and Multiverse line read Current. Andre, 2026-12-06: "The design exploration look got to me … We can go ahead and prepare to build it", then "Yes, promote it". The approved board is Explorations 20 · Connections lens, "✅ Connections lens · approved" ([576:3233](https://www.figma.com/design/v2yL8aeK8uyRfgUfhVm74z?node-id=576-3233)).
+
+- **New:** Context chip (`628:912`, App bar & navigation › Context chip): the removable chip beside the count pill (`.ctx-chip`), an outline button 28 tall with full corners. Kind = Filter (`628:898`) is the search and filter chip as built. Kind = Connections (`628:901`) is the lens: "Connected to" and the title, then ×, which closes the lens. Kind = Connections (short) (`628:904`) is the 320 form, with icon/connections in place of "Connected to". Label is a text property. `tools/figma/components.json` checks Kind = Filter (`?view=spatial&type=film`).
+- **Changed:** Multiverse line (`430:3859`), its description only. With the lens, a selected title's lines take Hover's look, and they run only from the selection to connected cards on screen. A click selects the far title.
+- **Not promoted:**
+  - The half-height Details sheet: Andre checks it in the built app and fills it out then.
+  - The Time bar's window, year and selected dot, and its width: the instance can't move or resize them on any frame, not only the lens's.
+  - The Phone app bar at 320: its description already gives Sort's fit steps.
+- **App Screens:** "Screens · 2026-12-06 · Connections lens" (Changelog row `382:13326`), built from the published library on 2026-12-06.
+  - Desktop › Connections: "Connections · The Avengers, the lens", Light `379:18094` and Dark `379:18592`.
+  - Phone › Connections: "Connections · Story order, the lens", Light `382:12822` and Dark `382:13078`, at 390 × 844 with the half-height Details sheet.
+  - Phone › Connections: "Connections · Lanes, the lens", Light `383:13285` and Dark `383:13720`. With the Multiverse on phones, the lens filters the phone lanes as it does on desktop (Andre, 2026-12-06: "Yes, draw it"; on the ✅ board as "A · v1 · Phone lanes: The Avengers, the lens", `611:16612`, added at consolidation).
+  - The time bar's window, year and selected dot are drawn on top of the instance, which can't move them.
+  - The character portraits the cards and the cast list use were uploaded to App Screens (the same images as in Explorations).
+- **Code:** not built yet. Build follows the publish ([Connections lens: build the lens and remove the ring](https://app.notion.com/p/42f9e188029f816f9ffacfb039411442)).
+- **Ticket:** [Connections: a selected title filters the lanes to its connections (replaces the ring)](https://app.notion.com/p/42e9e188029f81618a34d3eca7486ff5) (V6).
+
+## DS · 2026-12-06 · The Multiverse on phone Connections
+
+Not published yet: Andre publishes it, then saves the named version (Changelog rows: Design System `622:3985`, App Screens `372:30833`). Andre, 2026-12-06: "shouldn't the drop-down story order say the Multiverse instead? … The sort by drop down/panel should probably match across both break points", then "Yes, use M".
+
+- **Changed:** Sort sheet (Dialogs & sheets) becomes a set, `622:3984`. View = Default (`470:3696`, same key) is the sheet as before, for Titles. View = Connections (`622:3925`) is new: The Multiverse first ("Every Earth and timeline, in story order"), then Release date, Phase, IMDb rating, Tomatometer, Title; Order reads Start to end · End to start. It matches Sort menu view for view.
+- **Changed:** Sort menu's description: the Connections view covers phones once the lanes reach them, and the sort's key is M (C before, still working but no longer listed).
+- **App Screens:** the Sort button in the 14 "Connections · Lanes" frames (Light and Dark) reads "The Multiverse". The two "Connections · Story order, V6 (direction A)" frames keep "Story order": they draw today's phone, without lanes.
+- **Explorations:** on the approved board ([538:10374](https://www.figma.com/design/v2yL8aeK8uyRfgUfhVm74z?node-id=538-10374)), the sort buttons read "The Multiverse" / "Multiverso". At 375 in Portuguese, the count icons are off so "Multiverso" fits. The read me line on sort labels says why.
+- **Ticket:** [Multiverse (Mobile)](https://app.notion.com/p/42e9e188029f8108bd1bf1d90e706bd3). The code (`MCU_lanesView` on phones, the M key) goes in build 4/5.
+
+## DS · 2026-12-06 · Multiverse on phones
+
+Published 2026-12-06 by Andre ("Published"; Changelog rows: Design System `617:686`, App Screens `370:14778`); all eight changed assets read Current. Andre, 2026-12-06: "Multiverse on Mobile is approved", then, on the approved board's last tweaks: "Once all these tweaks are in place, please go ahead and start building it." The approved board is Explorations 19 · Multiverse (Mobile), "✅ Multiverse (Mobile) · approved" (`538:10374`).
+
+- **New:** Dock card (`611:937`, Guides & Up next › Dock card): the phone dock above the time bar on Connections, Kind = Up next, Character or Guide, all 366 × 122 (grabber, head row with poster, kicker, title, detail and ×, foot row with progress and ‹ › or the seen count). Time bar · Phone (`612:1198`, App bar & navigation › Time bar): State = Rest or Pinned × Width = 390 or 375, 96 tall, one dot per title on its reality's lane, rails at 30% (Sacred Timeline) and 55% (others) as on desktop; Pinned lights the pinned character's titles in brand at 5 px. Time bar · Phone · Stretch (`613:1039`): State = Hold, Edge scroll or Drag up, 236 tall, with a Finger property for the gesture marks; its in-view window uses `foreground` at 7% and 55% rather than black, so it holds in Dark.
+- **Changed:** Phone app bar (`473:961`): every button 45 × 45, 6.75 apart; Mark what you've seen leaves the bar; the Seen and Watchlist counts carry their icons again, behind a new Count icons property (on while the full sort label fits; off for Story order and Tomatometer). Account sheet (`486:3797`): a Mark what you've seen row above Share my progress; the three actions are all 46 tall. Account menu (`38:729`, desktop): the same row, 36 like the others. Guide panel (`616:918`) and Character panel (`616:919`) are now sets: Platform = Desktop is the Details drawer, unchanged; Platform = Phone is the bottom sheet (390), with the actions under About at size lg, Share added, and the Guide panel's primary button reading "Start guide".
+- **Not retired yet:** Phone Up next (`63:705`) and the phone use of Character card (`81:729`) and Guide dock (`490:888`) stay live until the build ships; they retire at Reconcile.
+- **App Screens:** accepted 2026-12-06. All 32 Phone app bar instances are on the new version (no Mark seen; Count icons off beside "Story order"). Phone page, Connections section: 14 new frames off the approved board, from library instances, Light (`368:9294`, `368:9944`, `368:10207`, `368:10475`, `368:10896`, `368:11009`, `368:11210`) and Dark (`370:12907`, `370:13153`, `370:13408`, `370:13668`, `370:13876`, `370:14168`, `370:14470`): "Connections · Lanes", with Up next, Character pinned, Guide, Time bar held, and the Account, Character and Guide sheets. The Story order V6 canvas and four First visit tour cards moved up 4.5 to meet the shorter app bar. The older Connections frames keep Phone Up next and Character card until the code ships.
+- **Code:** not built yet; Build follows the publish.
+- **Ticket:** [Multiverse (Mobile): what the 9:16 promo's phone design could bring to the real app](https://app.notion.com/p/42e9e188029f8108bd1bf1d90e706bd3) (V6).
+
+## DS · 2026-12-06 · Phone fits
+
+Published 2026-12-06 by Andre ("DS Pushed"; Changelog row `604:686`; App Screens row `360:2`). Andre, 2026-12-06, on the App Screens phone frames: "some dates are going beyond their box edge, etc."
+
+- **Changed:** three fixed widths now hug their text, so longer labels stay inside their box. Band label (`20:38`): was 80 wide, and "2021–2024" ran 25 past its edge. Phone app bar (`473:961`), Default and Filter on: the sort button (was 129, its ↑ ran 9 past) and both count pills (min width 23). Details sheet's Tomatometer chip `rt` (`37:711`): was 71, and "90%" and "94%" ran past. Nothing else looks different.
+- **App Screens:** accepted 2026-12-06. Connections · Story order, V6; Details sheet, Light and Dark; First visit · 3 Follow a character, Light and Dark now fit, and the Phone page's overflow scan finds nothing.
+- **Code:** not affected; the code's elements already size to their text.
+- **Ticket:** [Multiverse (Mobile): what the 9:16 promo's phone design could bring to the real app](https://app.notion.com/p/42e9e188029f8108bd1bf1d90e706bd3) (V6).
+
+## DS · 2026-12-06 · Corners and the phone count pill
+
+Published 2026-12-06 by Andre ("Published, check it went through"; Changelog row `600:720`; App Screens row `356:9375`). Andre, 2026-12-06: "the count pill shape — approved" and, on the corner system from Explorations 19 · Multiverse (Mobile), Round 3: "If not please go ahead and incorporate those rule onto the design system."
+
+- **New:** Corners (`600:686`, Foundations › Layout): three steps by role, Detail (`radius-xs`, 4 / 4.5), Object (`radius-md`, 8 / 9) and Surface (`radius-xl`, 14 / 15.75), plus full for round things, and the nesting rule. Also in docs/design-tokens.md, "Which corner".
+- **Changed:** to the Object step, `radius-md` on desktop and 9 on phones: Up next (`20:51`, was `lg`), Phone Up next (`63:705`, was 11.3), Character card (`81:729`: Desktop was `lg`, Phone 11.3), Guide dock (`490:888`, the same), Minimap tip (`405:842`, was `xl`, 14). Count pill, Style = Phone: Default (`538:5445`) from full corners to 9, Filtered (`538:5448`) from 8 to 9. Their descriptions say so.
+- **App Screens:** on the Phone page, the 14 count pills that used Style = Desktop (Connections, Follow the thread, Character pinned, First visit 2–5, Light and Dark) now use Style = Phone, keeping their counts. After the publish the update was accepted on 2026-12-06: 20 instances on the Phone page and 16 on Desktop swapped to the published versions, keeping their text.
+- **Code:** not changed; the corners and the phone count pill need a build ticket.
+- **Ticket:** [Multiverse (Mobile): what the 9:16 promo's phone design could bring to the real app](https://app.notion.com/p/42e9e188029f8108bd1bf1d90e706bd3) (V6).
+
 ## DS · 2026-12-03 · Where it leads joined
 
 Published 2026-12-03 by Andre ("Published all three", with Panel rows and After the split; Changelog row `579:686`). Andre, 2026-12-03: "Where it leads: A · v1 · poster to poster, no arrow" and "A · v1 · straight, a flag in the corner", "I changed the flag icon just a bit".
