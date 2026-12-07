@@ -220,10 +220,14 @@ const RELEASE_DOT: Record<string, string> = {
   upcoming: 'bg-primary',
   expected: 'bg-transparent shadow-[inset_0_0_0_1.5px_var(--muted-foreground)]',
 };
-export function ReleaseLine({ title, className = '' }: { title: Title | null | undefined; className?: string }) {
+// `now`: its guide is in its dated 'now' state (Explorations 18, A v1), so a
+// released title reads "In theaters now · since December 18, 2026".
+export function ReleaseLine({ title, now = false, className = '' }: { title: Title | null | undefined; now?: boolean; className?: string }) {
   if (!title) return null;
   const r = I18N().release(title);
-  const text = r.date ? tr('release.' + r.status, { date: r.date }) : tr('release.tba');
+  const text = !r.date ? tr('release.tba')
+    : now && r.status === 'released' ? tr('release.now.' + (title.type === 'series' ? 'series' : 'film'), { date: r.date })
+    : tr('release.' + r.status, { date: r.date });
   return (
     <span className={cn('release-line inline-flex items-center gap-[7px] text-label', DIM, r.status, className)}>
       <span className={cn('release-dot size-[7px] flex-[0_0_7px] rounded-full', RELEASE_DOT[r.status] || 'bg-muted-foreground')} aria-hidden="true"/>

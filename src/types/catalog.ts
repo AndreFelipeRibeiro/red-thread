@@ -149,6 +149,18 @@ export interface Guide {
   character?: string;
   /** A title id this guide prepares for. */
   preparesFor?: string;
+  /** Dated states of an event guide (src/data/guides.ts): `now` from the
+   *  target's release day, `after` from its `from` day; each replaces the
+   *  fields it names. */
+  phases?: { now?: GuidePhase; after?: GuidePhase & { from: string } };
+}
+export interface GuidePhase {
+  group?: string;
+  name?: Localized;
+  short?: Localized;
+  blurb?: Localized;
+  done?: Localized;
+  about?: Localized;
 }
 
 /** Where a title sits relative to the main continuity. guides.ts marks every

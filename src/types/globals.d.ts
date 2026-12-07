@@ -114,6 +114,9 @@ declare global {
     RT_SCORES: Record<string, number>;
     IMDB_RATINGS: Record<string, number>;
     GUIDES: Guide[];
+    /** A guide's dated state: 'now' from its target's release day, 'after'
+     *  from `phases.after.from`, else null (src/data/guides.ts). */
+    MCU_guidePhase(g: Pick<Guide, 'target' | 'phases'>, now?: number): 'now' | 'after' | null;
     CONTINUITY: Record<string, ContinuityMark>;
     MEDIA: Media;
     mediaURL(kind: string, key: string, fallback?: string): string | undefined;

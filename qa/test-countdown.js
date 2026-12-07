@@ -6,8 +6,10 @@
 //   kickers no longer say "29 days to go";
 // - the seconds are brand-text while the guide is in progress, seen-text once
 //   it is complete (the eyebrow reads "Guide complete" and the ticker stays);
-// - the last day drops the days, release day reads "In theaters today", and
-//   the day after the ticker is gone;
+// - the last day drops the days, release day reads "In theaters today", the
+//   day after "In theaters now" while the Doomsday guide is in its dated
+//   'now' state (src/data/guides.ts `phases`), and from the end of the
+//   spoiler window (2027-01-15) the ticker is gone;
 // - screen readers get one line that changes by the day, never the digits;
 // - Portuguese: "min", the phone label "Até Vingadores: Doutor Destino · 17 de dez.",
 //   counting to Brazil's release day, a day earlier (Notion "Findability 6")
@@ -95,7 +97,7 @@ const TICKER = (sel) => {
   const parts = [...t.querySelectorAll('.g-ticker-part')];
   const clean = (e) => { const c = e.cloneNode(true); c.querySelectorAll('.g-ticker-old').forEach(o => o.remove()); return c.textContent; };
   const face = parts.length ? parts.map(clean).join(' ') : clean(t.querySelector('.g-ticker-face'));
-  const last = parts.length ? parts[parts.length - 1].firstElementChild : t.querySelector('.g-ticker-today');
+  const last = parts.length ? parts[parts.length - 1].firstElementChild : (t.querySelector('.g-ticker-today') || t.querySelector('.g-ticker-now'));
   const probe = (v) => { const s = document.createElement('span'); s.style.color = `var(${v})`; document.body.appendChild(s); const c = getComputedStyle(s).color; s.remove(); return c; };
   const r = t.getBoundingClientRect();
   return {
@@ -164,7 +166,8 @@ const TICKER = (sel) => {
   for (const [name, time, want] of [
     ['last day', '2026-12-17T20:00:00', { face: '04h 00m 00s', sr: 'Avengers: Doomsday comes out tomorrow', moment: 'count' }],
     ['release day', '2026-12-18T10:00:00', { face: 'In theaters today', sr: 'Avengers: Doomsday is in theaters today', moment: 'today' }],
-    ['the day after', '2026-12-19T10:00:00', null],
+    ['the day after', '2026-12-19T10:00:00', { face: 'In theaters now', sr: 'Avengers: Doomsday is in theaters now', moment: 'now' }],
+    ['the spoiler window ends', '2027-01-15T10:00:00', null],
   ]) {
     const { ctx, page } = await open(browser, DESK, storage(), time, GUIDE);
     const t = await page.evaluate(TICKER, '.g-actions .g-ticker');
