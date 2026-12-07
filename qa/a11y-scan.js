@@ -57,7 +57,8 @@ const scan = async (page, name, out) => {
   await scan(x.page, 'desktop picker', out);
   await x.ctx.close();
   x = await open(M, {version:1, viewMode:'list', desktopView:'list', sort:'release'});
-  await x.page.locator('.m-pick').click(); await x.page.waitForTimeout(700);
+  // Phones open the picker from the Account sheet (Multiverse (Mobile) build 1/5).
+  await x.page.locator('.m-acct').click(); await x.page.waitForTimeout(500); await x.page.locator('.m-sheet .acct-pick').click(); await x.page.waitForTimeout(700);
   await scan(x.page, 'phone picker', out);
   await x.ctx.close();
   x = await open(M, {version:1, viewMode:'list', desktopView:'list', sort:'release'}, '?guide=before-doomsday');

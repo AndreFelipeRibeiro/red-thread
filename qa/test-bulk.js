@@ -113,11 +113,13 @@ const SPY = `(() => {
     R.phoneList = await m.evaluate(() => ({
       heads: document.querySelectorAll('.m-scrollarea .m-ghead').length,
       headerActions: document.querySelectorAll('.m-scrollarea .pgh-action').length,
-      picker: !!document.querySelector('.m-toolrow .m-pick'),
+      toolbarPicker: !!document.querySelector('.m-toolrow .m-pick'),
     }));
     if (!R.phoneList.heads) errors.push('the phone List has no group headings in Phase order');
     if (R.phoneList.headerActions) errors.push(`the phone List still has ${R.phoneList.headerActions} "Mark … seen" header buttons`);
-    if (!R.phoneList.picker) errors.push('the phone toolbar has no "Mark what you\'ve seen"');
+    // "Mark what you've seen" moved to the Account sheet on phones (Andre,
+    // 2026-12-06, Multiverse (Mobile)); test-picker.js opens it there.
+    if (R.phoneList.toolbarPicker) errors.push('the phone toolbar still has "Mark what you\'ve seen" (it moved to the Account sheet)');
     await m.context().close();
   }
 

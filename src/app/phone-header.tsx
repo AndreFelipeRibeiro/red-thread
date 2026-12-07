@@ -20,7 +20,7 @@ import { flushSync } from 'react-dom';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { SortMenu, FiltersPanel, StatusCounts, PickerButton } from './header-controls';
+import { SortMenu, FiltersPanel, StatusCounts } from './header-controls';
 
 const tr = (key: string, vars?: Record<string, unknown>) => window.MCU_I18N.tr(key, vars);
 
@@ -54,9 +54,12 @@ export interface MobileTopBarProps {
 // The phone header (Notion "Phone: bottom bar becomes Explore, My list and
 // Guides"): the wordmark, then search, Settings and Account as icon buttons;
 // under it one toolbar row for Explore and My list: Sort and Filters, plus
-// the Seen and Watchlist pills and "Mark what you've seen". Search opens in place of the toolbar row (the suggestions list
+// the Seen and Watchlist pills. "Mark what you've seen" lives in the
+// Account sheet on phones (Notion "Multiverse (Mobile) build 1/5", Andre,
+// 2026-12-06). Search opens in place of the toolbar row (the suggestions list
 // spans it) and a ✕ closes it; it stays open while there is text. Guides has
-// no toolbar row.
+// no toolbar row. Every button is 45 × 45 (2.5rem at the phone's 18px root),
+// 6.75 apart (gap-1.5), as the library's Phone app bar.
 // An open guide on the canvas dims Filters (GuideOff); Sort still arranges it.
 export function MobileTopBar({ onHome, section, search, setSearch, onPickTitle, onPickPerson, onSubmitSearch, onOpenFilters, filterCount, sort, sortDir, setSort, setSortDir, onOpenAccount, onOpenSettings, guideActive, collection, setCollection }: MobileTopBarProps) {
   const { lang } = window.useI18n();
@@ -66,16 +69,15 @@ export function MobileTopBar({ onHome, section, search, setSearch, onPickTitle, 
   const open = searching || !!search;
   const Off = window.GuideOff;
   const tools = section !== 'guides';
-  // "Mark what you've seen" ends the toolbar row in Titles, where the count
-  // used to be (Andre, 2026-11-15; the compact card shows the count). Where
-  // its label doesn't fit (Portuguese, small phones, large text) it becomes
-  // an icon button, its label kept for screen readers (step 1); at 320px the
-  // row's gaps tighten too (step 2), and at a large text size Filters becomes
-  // an icon button as well (step 3; its name and count stay in aria-label);
-  // Sort's name gives way to a shorter word ("Story", "RT", "Estreia":
-  // step 4, a 375px phone; Andre, 2026-12-02), then Sort keeps its icon
-  // (step 5), and the count pills narrow (step 6: Portuguese at Large text,
-  // 320px).
+  // Fitting steps, as the row runs out of room (Filters is an icon button
+  // from the start, 45 × 45): the Seen and Watchlist pills drop their check
+  // and bookmark first, so a long sort label ("Story order", "Tomatometer")
+  // stays whole (step 1; Andre, 2026-12-06, on the approved Multiverse
+  // (Mobile) board); the row's gaps tighten (step 2) and the count pills'
+  // padding (step 3); Sort's name gives way to a shorter word ("Story",
+  // "RT", "Estreia": step 4, a 375px phone; Andre, 2026-12-02), then Sort
+  // keeps its icon (step 5), and the count pills narrow again (step 6:
+  // Portuguese at Large text, 320px).
   const toolRow = React.useRef<HTMLDivElement | null>(null);
   // The pills' counts widen the row once the collection loads, so the row
   // fits again when they change.
@@ -88,12 +90,12 @@ export function MobileTopBar({ onHome, section, search, setSearch, onPickTitle, 
     const el = document.querySelector<HTMLInputElement>('.m-searchrow input');
     if (el) el.focus();
   };
-  const ICON_BTN = 'size-[max(38px,2.375rem)] flex-[0_0_38px] p-0 transition-[scale,background-color,color,border-color,box-shadow] duration-150 active:not-disabled:scale-92 motion-reduce:active:scale-100 [:root.reduce-motion_&]:active:scale-100';
+  const ICON_BTN = 'size-[max(40px,2.5rem)] flex-none p-0 transition-[scale,background-color,color,border-color,box-shadow] duration-150 active:not-disabled:scale-92 motion-reduce:active:scale-100 [:root.reduce-motion_&]:active:scale-100';
   return (
     <div role="banner" className={cn('m-appbar z-50 flex flex-[0_0_auto] flex-col gap-2.5 border-b border-border bg-background px-3.5 pt-2.5 pb-[11px] min-[600px]:px-5 min-[600px]:pt-3 min-[600px]:pb-[13px]',
       guideActive && 'guide')}>
       {guideActive && section === 'explore' && <window.GuideOffHint/>}
-      <div className="m-appbar-top flex items-center justify-between gap-2">
+      <div className="m-appbar-top flex items-center justify-between gap-1.5">
         <a className="m-brandrow flex min-w-0 flex-[1_1_auto] items-center gap-2.5 rounded-lg text-inherit no-underline outline-none [-webkit-tap-highlight-color:transparent] focus-visible:ring-3 focus-visible:ring-ring/50"
           href="/" onClick={onHome} aria-label={tr('home.link')}>
           <span className="m-mark logo-mark h-[28px] w-[15px] flex-[0_0_15px]" aria-hidden="true"/>
@@ -107,7 +109,7 @@ export function MobileTopBar({ onHome, section, search, setSearch, onPickTitle, 
           <svg className="size-[17px]" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3-3"/></svg>
         </Button>
         {/* The language menu moved into Settings; the gear takes its place. */}
-        {onOpenSettings && <window.SettingsButton onOpen={onOpenSettings} className={cn('m-settings-btn', 'size-[max(38px,2.375rem)] flex-[0_0_38px]')}/>}
+        {onOpenSettings && <window.SettingsButton onOpen={onOpenSettings} className={cn('m-settings-btn', 'size-[max(40px,2.5rem)] flex-none')}/>}
         <window.AccountAvatarButton onOpen={onOpenAccount}/>
       </div>
       {open ? (
@@ -125,20 +127,20 @@ export function MobileTopBar({ onHome, section, search, setSearch, onPickTitle, 
           <Button variant="ghost" className="m-clear h-11 shrink-0 px-2.5 text-body" onClick={() => { setSearch(''); setSearching(false); }}>{tr('search.done')}</Button>
         </div>
       ) : tools && (
-        <div ref={toolRow} className="m-toolrow group/toolrow flex min-w-0 items-center gap-2 data-[fit=2]:gap-1 data-[fit=3]:gap-1 data-[fit=4]:gap-1 data-[fit=5]:gap-1 data-[fit=6]:gap-1 data-[fit=5]:[&_.sort-menu-trigger]:gap-1.5 data-[fit=6]:[&_.sort-menu-trigger]:gap-1.5 data-[fit=5]:[&_.sort-menu-trigger]:px-2.5 data-[fit=6]:[&_.sort-menu-trigger]:px-2.5 data-[fit=5]:[&_.sort-menu-trigger>svg:last-child]:hidden data-[fit=6]:[&_.sort-menu-trigger>svg:last-child]:hidden data-[fit=5]:[&_.sort-menu-label]:hidden data-[fit=6]:[&_.sort-menu-label]:hidden">
+        <div ref={toolRow} className="m-toolrow group/toolrow flex min-w-0 items-center gap-1.5 data-[fit=2]:gap-1 data-[fit=3]:gap-1 data-[fit=4]:gap-1 data-[fit=5]:gap-1 data-[fit=6]:gap-1 data-[fit=5]:[&_.sort-menu-trigger]:gap-1.5 data-[fit=6]:[&_.sort-menu-trigger]:gap-1.5 data-[fit=5]:[&_.sort-menu-trigger]:px-2.5 data-[fit=6]:[&_.sort-menu-trigger]:px-2.5 data-[fit=5]:[&_.sort-menu-trigger>svg:last-child]:hidden data-[fit=6]:[&_.sort-menu-trigger>svg:last-child]:hidden data-[fit=5]:[&_.sort-menu-label]:hidden data-[fit=6]:[&_.sort-menu-label]:hidden">
           <SortMenu sort={sort} sortDir={sortDir} onChange={(k, d) => { setSort(k); setSortDir(d); }} mobile/>
           <Off off={guideActive && section === 'explore'}>
-            <Button variant="outline" className={cn('m-fpill relative h-11 gap-2 px-3 text-label text-foreground group-data-[fit=3]/toolrow:w-11 group-data-[fit=3]/toolrow:px-0 group-data-[fit=4]/toolrow:w-11 group-data-[fit=5]/toolrow:w-11 group-data-[fit=6]/toolrow:w-11 group-data-[fit=4]/toolrow:px-0 group-data-[fit=5]/toolrow:px-0 group-data-[fit=6]/toolrow:px-0', filterCount && 'act bg-(--field-hover)')}
+            <Button variant="outline" className={cn('m-fpill relative size-10 flex-none p-0 text-foreground', filterCount && 'act bg-(--field-hover)')}
               onClick={onOpenFilters} aria-label={filterCount ? tr('filters.aria', { n: filterCount }) : tr('filters.title')} title={tr('filters.title')}>
+              {/* An icon button, 45 × 45 like the others (the library's Phone
+                  app bar); its name and count stay in aria-label. */}
               <svg className="size-[14px]" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M3 6h18M6 12h12M10 18h4"/></svg>
-              <span className="group-data-[fit=3]/toolrow:sr-only group-data-[fit=4]/toolrow:sr-only group-data-[fit=5]/toolrow:sr-only group-data-[fit=6]/toolrow:sr-only">{tr('filters.title')}</span>
               {filterCount ? <span className="m-fcount absolute tabular-nums -top-1 -right-1 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-primary px-1 text-label font-bold text-primary-foreground">{filterCount}</span> : null}
             </Button>
           </Off>
-          {/* The Seen and Watchlist pills and "Mark what you've seen", in
-              every section (Notion "Universal status pills"). */}
+          {/* The Seen and Watchlist pills, in every section (Notion
+              "Universal status pills"). */}
           <StatusCounts phone value={collection} onChange={setCollection}/>
-          <PickerButton phone/>
         </div>
       )}
     </div>

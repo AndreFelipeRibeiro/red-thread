@@ -243,7 +243,7 @@ const grid = page => page.evaluate(() => ({
   // Back with nothing picked closes it.
   await page.goBack(); await page.waitForTimeout(500);
   if (await page.locator('.pk').count()) err('phone: Back with nothing picked did not close');
-  await page.locator('.m-pick').click(); await page.waitForTimeout(600);
+  await page.locator('.m-acct').click(); await page.waitForTimeout(500); await page.locator('.m-sheet .acct-pick').click(); await page.waitForTimeout(600);
   await page.locator(`[data-pick="${p1[0]}"]`).click();
   // Back with a pick asks, and the sheet stays (and keeps a Back entry).
   await page.goBack(); await page.waitForTimeout(500);
@@ -256,7 +256,7 @@ const grid = page => page.evaluate(() => ({
   st = await saved(page);
   if (st[p1[0]] !== 'seen' || await page.locator('.pk').count()) err('phone: saving from the prompt did not save and close');
   // The footer stays in reach while scrolling.
-  await page.locator('.m-pick').click(); await page.waitForTimeout(600);
+  await page.locator('.m-acct').click(); await page.waitForTimeout(500); await page.locator('.m-sheet .acct-pick').click(); await page.waitForTimeout(600);
   await page.evaluate(() => { const b = document.querySelector('.pk-sheet .m-sheet-body'); b.scrollTop = b.scrollHeight / 2; });
   await page.waitForTimeout(200);
   const foot = await page.evaluate(() => { const f = document.querySelector('.pk-foot').getBoundingClientRect(); return f.bottom <= innerHeight + 1 && f.top < innerHeight; });
