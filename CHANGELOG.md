@@ -13,6 +13,23 @@ landed related files separately; each is listed rather than implying those were
 separate product releases. The merge checkpoint is included explicitly.
 
 
+## V6 Batch 8 — No Up next on phone Connections, and a time bar that follows the finger
+
+Recorded: 2026-12-07 12:34 EST (-0500). Pushed to `version/6.0` (V6 staging) at 12:28 on 2026-12-07, up to [fd6a212](https://github.com/AndreFelipeRibeiro/red-thread/commit/fd6a212), with Andre's approval in chat ("Yes, push it"). Figma gate: App Screens hides the Up next dock card in the phone Lanes frames (`368:9294`, `370:12907` and the six Lanes sheet frames); no Design System change, so nothing to publish. Explorations ✅ 19's Changed in build card has lines 14 and 15. Full regression on the frozen tree e9efaf0 (HEAD c3421a0 plus this batch's eight files, without another session's uncommitted work; it is the pushed tree): 104 of 106 check runs clean in 14m 37s (JOBS=6). test-firstvisit (a tour step's cutout timing) failed under load and passed alone on the same tree; test-threads hit its 300 s cap under load and passed when run alone. A first run on tree b9d4665 failed in test-progress, test-nextup and test-phonetimebar (pt-BR at 375 × 667); those were fixed before this run. Smoke test on the deploy clean (72 cards, 72 list rows, 72 phone rows).
+
+- **Phone Connections: no Up next card, at every phone height** ([fd6a212](https://github.com/AndreFelipeRibeiro/red-thread/commit/fd6a212), 12:28 on 2026-12-07):
+  - Up next on phones docks only on Titles. Connections never shows it, with or without the time bar. A pinned character's and a guide's dock card are unchanged; desktop is untouched.
+  - Up next still rings its card on the canvas. With the card gone, phone Connections no longer shows the All titles meter; Titles keeps it.
+  - A lane of one or two titles lands centered in the taller canvas.
+- **The time bar follows the finger** ([fd6a212](https://github.com/AndreFelipeRibeiro/red-thread/commit/fd6a212)):
+  - Small bar: live moves end any running glide, so nothing eases behind the finger. Up and down steps a lane every 7 pt after 6 (was 26 after 10). The nearest dot only lights while dragging and lands on release.
+  - Held bar: vertical moves are measured from the bar's fixed bottom while it grows, so moving up no longer reads as down, and the window follows at once.
+- **QA** ([fd6a212](https://github.com/AndreFelipeRibeiro/red-thread/commit/fd6a212)): test-phonetimebar measures the window against the finger on the small and held bars, at 390 × 844 and 375 × 667, in English and Portuguese. test-firstvisit, test-refocus, test-progress and test-nextup expect no Up next on phone Connections.
+- **Rules** ([b37b9fb](https://github.com/AndreFelipeRibeiro/red-thread/commit/b37b9fb), [69c68cb](https://github.com/AndreFelipeRibeiro/red-thread/commit/69c68cb), [c3421a0](https://github.com/AndreFelipeRibeiro/red-thread/commit/c3421a0), 10:53 to 11:08 on 2026-12-07):
+  - A built Design ticket closes in the push that ships its last build ticket, with its explorations archived first.
+  - A shipped Explorations page keeps its number and ✅ in the list. Its earlier rounds go into its gray Iterations section, and the ARCHIVE divider holds only pages with no approved direction.
+- Not checked: real iPhone Safari, and the time bar drag on a real phone (Andre is trying it on staging).
+
 ## V6 Batch 7 — Every official release, the Multiverse on phones, the guide page's facts and Earth-616
 
 Recorded: 2026-12-07 10:43 EST (-0500). Pushed to `version/6.0` (V6 staging) at 10:41 on 2026-12-07, up to [23c0c92](https://github.com/AndreFelipeRibeiro/red-thread/commit/23c0c92), with Andre's approval in chat ("Yes, ship to staging"; the merges: "Commit Builds 1–5 now and merge both"; the Figma gate: "Figma first"). Figma gate: "DS · 2026-12-07 · Every official release", "Guide facts beside About" and "Count pill follows desktop" published by Andre ("Published"), with every changed asset reading Current. App Screens took them, along with the guide line, the pin rule and the 72-title counts (Changelog rows 400:16525, 405:2, 407:33219). Full regression on the frozen tree a48f99f6 (HEAD 0f1829e; the pushed tree differs only in docs and one `tools/figma/components.json` row): 104 of 106 check runs clean in 10m 32s (JOBS=8). test-undo (a card's release glide) and test-nudgeundo (no result) failed under load and passed when re-run alone on the same tree. `qa/smoke.js` clean on the version-60 preview (72 cards, 72 list rows, 72 phone rows, no errors).
