@@ -316,6 +316,13 @@ regression runs once.
   these rules. Since the split (2026-12-03, Andre: "V6 orchestrator"), the V6
   orchestrator does all of it: pushes, merges to `main`, tags and these
   rules. V6 Batch 1 was the V5 orchestrator's last push.
+- **One session per feature, idea to build** (Andre, 2026-12-07: "each
+  sub thread handles it's design explorations, DS/library/App screen/build"):
+  the session that explores a feature also does its library and App Screens
+  step and its build. The orchestrator files the tickets, sets the file
+  hand-offs, and runs the push. When two features share code, the second one
+  builds on the first one's pieces (Character lens on the Connections lens's
+  shared filter) and doesn't write its own.
 - **One owner per set of files:** sessions share the `red-thread-wip`
   worktree, so a session says which files it holds, and no other session
   edits them until that session commits.
