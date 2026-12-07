@@ -34,6 +34,10 @@ order:
    - **tokens:** "check tokens against Figma" comes back with no
      differences, or only the known, documented ones (the `figma-tokens`
      skill);
+   - **changed in build:** where the build changed the design after
+     Andre approved it, the approved board's `Changed in build` card has
+     a line for each change ([docs/WORKFLOW.md](../../../docs/WORKFLOW.md),
+     "One approved board per page", rule 6);
    - **release logged:** its Design System release has a row on the
      Changelog page and an entry in `docs/design-system-changelog.md`
      ([docs/WORKFLOW.md](../../../docs/WORKFLOW.md), "Design system releases").

@@ -145,6 +145,26 @@ created"). It applies to every Figma file with rounds, Explorations first:
    list. A page header frame and loose components stay outside. A later
    round on an approved page is drawn inside Iterations, on top of it.
    Pages still marked 🚧 keep their rounds loose until the board exists.
+6. **Changed in build** (Andre, 2026-12-07, approving the orchestrator's
+   proposal: how to tell what was approved in concepting from what was
+   refined during the build). The board is never redrawn to match the
+   build: it stays the record of what Andre approved, with the Figma
+   version saved at Design approved. What shipped lives in the library
+   and App Screens. A design that changes after approval (a review note,
+   a rule decided in chat, a fix found in Build) gets one line on a text
+   card beside the board, `Changed in build`, on white just right of the
+   board and outside Iterations:
+   - what changed, in a few words;
+   - who decided it and when, with their words where there are any
+     (Andre, 2026-12-07: "Let's follow the desktop closer");
+   - the ticket, and the App Screens frame or library component that now
+     shows it.
+
+   Text only, never frames, and no ✅. Whoever updates the library and App
+   Screens for the change writes the line in the same step, at the latest
+   at the Figma gate before the push. The ticket's Trail keeps the long
+   version. When the page is archived, the card goes with it, and the
+   archive note says whether anything changed in build.
 
 **Link to the picked option, not just the canvas.** A Claude Design canvas
 opens on one artboard when its link ends in `#artboard-<file name without
