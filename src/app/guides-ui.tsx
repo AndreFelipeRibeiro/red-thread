@@ -142,9 +142,9 @@ const MCU_GUIDE = {
     }
     return about && word ? gtr('runtime.about', { t: text }) : text;
   },
-  // The facts row under About this guide (Findability 18): the stops by
-  // kind, the watching time, who it's for (event guides) and when it was
-  // last reviewed.
+  // The facts beside About this guide (Findability 18; a column since
+  // 2026-12-06): the stops by kind, the watching time, who it's for (event
+  // guides) and when it was last reviewed.
   facts(g) {
     const ess = MCU_GUIDE.stops(g, false);
     const films = ess.filter(s => s.title.type === 'film'), series = ess.filter(s => s.title.type !== 'film');
@@ -1674,8 +1674,8 @@ function GuideHeader({ guide, includeOptional, setIncludeOptional, phone, onBack
 }
 
 // About this guide (Notion "Findability 18"; the library's Guide about): the
-// guide's own words, who it's for and how long it takes, and on desktop a
-// facts row. The same words are the page text crawlers read
+// guide's own words, who it's for and how long it takes, and on desktop the
+// facts in a column beside it. The same words are the page text crawlers read
 // (src/share-card/page-text.ts), so they are text people can see. Phones fold
 // it to three lines with Read more. Nothing when the guide has no About yet.
 /** A guide's About as paragraphs: they are split by a blank line. */
@@ -1693,28 +1693,45 @@ function GuideAbout({ guide, phone }) {
   const paras = aboutParas(text);
   const shown = phone && !open ? paras.slice(0, 1) : paras;
   const facts = MCU_GUIDE.facts(guide);
-  return (
-    <section className={cn('g-about flex min-w-0 flex-col gap-2', !phone && 'max-w-[680px]')} aria-labelledby={id + '-h'}>
-      <h3 id={id + '-h'} className="m-0 text-body font-semibold text-foreground">{gtr('guide.about')}</h3>
-      <div id={id} className="g-about-text flex flex-col gap-3">
-        {shown.map((t, i) => <p key={i} className={cn('m-0 text-body leading-[1.5] text-foreground', phone && !open && 'line-clamp-3')}>{t}</p>)}
-      </div>
-      {phone && (
+  const head = <h3 id={id + '-h'} className="m-0 text-body font-semibold text-foreground">{gtr('guide.about')}</h3>;
+  const body = (
+    <div id={id} className="g-about-text flex flex-col gap-3">
+      {shown.map((t, i) => <p key={i} className={cn('m-0 text-body leading-[1.5] text-foreground', phone && !open && 'line-clamp-3')}>{t}</p>)}
+    </div>
+  );
+  if (phone) {
+    // Phones keep About folded and leave the facts to the drawer and the
+    // stops below (Findability 18, Guide B v3 phone).
+    return (
+      <section className="g-about flex min-w-0 flex-col gap-2" aria-labelledby={id + '-h'}>
+        {head}
+        {body}
         <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}
           className={cn('g-about-more -ml-1 self-start rounded-md px-1 text-body font-semibold text-foreground underline-offset-2 hover:underline', FOCUS)}>
           {gtr(open ? 'guide.readLess' : 'guide.readMore')}
         </button>
-      )}
-      {!phone && (
-        <dl className="g-facts m-0 mt-2 flex flex-wrap gap-x-8 gap-y-2">
+      </section>
+    );
+  }
+  // Desktop (Explorations 18, A v1; Andre, December 6, 2026): the facts sit
+  // in a column on the right of About this guide, one per line, so they no
+  // longer wrap into a second row under the text. The text keeps at least
+  // 440px; the column takes what it needs up to 440px and gives way first
+  // on a narrow window, where a long value wraps inside its own line.
+  return (
+    <section className="g-about flex min-w-0 flex-col gap-2" aria-labelledby={id + '-h'}>
+      {head}
+      <div className="g-about-row flex min-w-0 items-start justify-between gap-16">
+        <div className="min-w-0 max-w-[680px] flex-[1_0_440px]">{body}</div>
+        <dl className="g-facts m-0 grid w-fit max-w-[440px] min-w-[240px] shrink grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-6 gap-y-1.5 pt-0.5">
           {facts.map(f => (
-            <div key={f.key} className="flex min-w-0 flex-col gap-0.5">
+            <React.Fragment key={f.key}>
               <dt className="text-caption text-muted-foreground">{f.label}</dt>
               <dd className="m-0 text-label text-foreground">{f.value}</dd>
-            </div>
+            </React.Fragment>
           ))}
         </dl>
-      )}
+      </div>
     </section>
   );
 }
