@@ -133,6 +133,18 @@ created"). It applies to every Figma file with rounds, Explorations first:
    implementation. Same thing for the ones with multiple 'approved'"). A
    page with no findable ticket, or with more than one round that reads
    approved, gets a board that matches what the app does today.
+5. **The board, then the history** (Andre, 2026-12-06: "I do like having
+   access in one place to both the final designs and the past iterations
+   … perhaps we find a way of better delineating within that page what
+   was approved, versus the iteration 'playground'"). Once a page has its
+   ✅ board, everything else on the page goes into one gray section below
+   it, `Iterations · history, not for build` (fill `#E4E4E7`, 240 px
+   padding, about 1,000 px under the board): every round, its Today and
+   as-built frames, notes, `Parts · …` and the page's `Archive · …`
+   options. The board stays on white, on top, and on top of the layer
+   list. A page header frame and loose components stay outside. A later
+   round on an approved page is drawn inside Iterations, on top of it.
+   Pages still marked 🚧 keep their rounds loose until the board exists.
 
 **Link to the picked option, not just the canvas.** A Claude Design canvas
 opens on one artboard when its link ends in `#artboard-<file name without
