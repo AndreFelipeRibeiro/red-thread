@@ -316,10 +316,14 @@ The rules are the `promote-design` skill (`.claude/skills/promote-design/SKILL.m
   row). After accepting an update, scan for instances whose root fill differs
   from their component's; the Dark-mode translucent tokens differ on purpose,
   since their opacity comes from the token.
-- **Archiving explorations:** in the Explorations file, save a named version
-  ("Countdown approved 2026-11-19"), rename the pages "Archive · <topic> ·
-  approved <date>" and move them below an Archive divider page, with a note
-  naming the chosen frames, the ticket and the library component. Node ids
+- **Archiving explorations** (since 2026-12-07): the approved page stays
+  where it is, with its number and ✅. Its earlier rounds go inside the gray
+  Iterations section, Andre saves a named version ("Multiverse (Mobile)
+  shipped 2026-12-07"; the plugin API can't), and a `Shipped` note names the
+  chosen frames, the ticket and the library component. Only pages with no
+  approved direction move below the Archive divider. Before 2026-12-07,
+  approved pages were renamed "Archive · <topic> · approved <date>" and moved
+  there. Node ids
   don't change, so ticket links keep working.
 
 ## Not in the library yet

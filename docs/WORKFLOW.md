@@ -47,7 +47,7 @@ Reconcile catches whatever slipped through.
 | Library | The design as a component, variant or property in the Design System, then in the App Screens frames that show it; Andre publishes; each changed asset reads Current | Figma Design System, App Screens | Publish checked; the ticket's "Figma: library + App Screens updated" item is ticked | Design approved |
 | Build | Code that follows the library and tokens (when the design changed a variable, the Figma ⇄ code check brings it into the code first); the ticket's QA check; Awaiting review with what was verified | `red-thread-wip`, uncommitted | Andre approves that revision | Awaiting review, then **Ship approved** |
 | Ship | A commit, the batch pushed to V5 staging after the Figma gate (library and App Screens updated and published, each changed asset Current, tokens in sync), regression and smoke test, Andre's review on staging, the merge to `main` with his approval | GitHub, Vercel | Pushed (staging) or merged (production) | Ship approved |
-| Reconcile | The Figma ⇄ code check's report (tokens, components and App Screens), each difference fixed or ticketed; explorations archived (a named version, pages under the Archive divider, a note naming the choice) | Figma, Notion | Nothing drifts that isn't ticketed | — |
+| Reconcile | The Figma ⇄ code check's report (tokens, components and App Screens), each difference fixed or ticketed; explorations archived on their own page (every earlier round inside Iterations, a named version, a `Shipped` note naming the choice; the page keeps its number and ✅) | Figma, Notion | Nothing drifts that isn't ticketed | — |
 | Log | The CHANGELOG entry, the ticket closed (Completed, ✅, Completed on, Completion order, commits), the calendar event, the recap in chat | Repo, Notion, Google Calendar | Done | Completed |
 
 Explore and Design are skipped when there's nothing to design: a bug fix
@@ -89,7 +89,8 @@ ticket's Idea line names a longer one ("Library states").
 | State frames | A ticket that draws several states, each with no alternatives | `<component> · <state> · v1` (`Guide card · not followed · v1`) |
 | The approved board | On that page, on top: one section holding every approved state, from every round and direction | `✅ <short name> · approved` (`✅ Fewer labels · approved`); the frames inside keep their round names (`B · v2`) |
 | Approved version | Figma's version history of the Explorations file | `<short name> · approved YYYY-MM-DD` |
-| Archived page | Below the Archive divider, once it ships | `Archive · <short name> · approved YYYY-MM-DD` |
+| Shipped page | Where it was in the page list, once its design ships: an approved page is never moved under the Archive divider | Unchanged (`✅ NN · <short name>`), with a `Shipped` note on the page |
+| Archived page | Below the Archive divider: only a page with no approved direction (dropped explorations, a page before a reboot) | `Archive · <short name> · <date>` |
 
 **One approved board per page** (Andre, 2026-11-30: "Only one section per
 page should be marked as approved, with only the exception in cases
@@ -183,10 +184,9 @@ created"). It applies to every Figma file with rounds, Explorations first:
    ✅, and nothing goes inside the board. Whoever updates the library and App
    Screens for the change writes the line in the same step, at the latest
    at the Figma gate before the push. The ticket's Trail keeps the long
-   version. When the page is archived, the card goes with it, and the
-   archive note says whether anything changed in build. The first one:
-   `Archive · Multiverse (Mobile) · approved 2026-12-06` (✅ 19 until it
-   shipped), section `649:3105`.
+   version. When the design ships, the card stays beside the board, and
+   the page's `Shipped` note says whether anything changed in build. The
+   first one: ✅ 19 · Multiverse (Mobile), section `649:3105`.
 
 **Link to the picked option, not just the canvas.** A Claude Design canvas
 opens on one artboard when its link ends in `#artboard-<file name without
@@ -220,7 +220,9 @@ name starts with its state:
 - `✅ ` once the page holds its `✅ <short name> · approved` board. Whoever
   builds that board renames the page in the same step.
 - A later round on an approved page (a follow-up, a tweak) leaves the `✅`.
-- Archived pages drop the mark: their `Archive · …` name already says it.
+- The `✅` stays after the design ships: the page stays in the list with its
+  number. Only pages under the Archive divider, which were never approved,
+  drop the mark; their `Archive · …` name already says it.
 
 **Previews of the design system** (Andre, 2026-11-30). Explorations holds
 UI and interaction work only. A board that shows the system itself, such as
@@ -449,9 +451,15 @@ the same session as the change.
    override their component's (a token at a hand-set opacity renders solid
    outside the library), and save a named version there too.
 
-Archived pages (explorations, drafts, a page before a reboot) go below the
-"--- Archive ---" divider of their file, named `Archive · <short name> ·
-<date>`, with a note saying what they are and which ticket moved them. Nothing
+Archiving a shipped direction happens on its own page (Andre, 2026-12-07: "These should've stayed on that list of pages above, with their numbers and green check mark and all"): the approved
+board stays on white on top, with Changed in build beside it; every earlier
+round goes inside the gray Iterations section (rule 5); a named version is
+saved; a `Shipped` note names the choice, the ticket, the commit and the
+library components. The page keeps its number and ✅ in the page list. Only
+pages with no approved direction (dropped explorations, drafts, a page
+before a reboot) go below the "--- Archive ---" divider of their file,
+named `Archive · <short name> · <date>`, with a note saying what they are
+and which ticket moved them. Nothing
 is deleted that a named version or an archive page doesn't keep.
 
 The Figma gate in the `ship-batch` skill checks that every ticket that

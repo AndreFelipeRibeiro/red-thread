@@ -266,7 +266,9 @@ once (`/mcp`, then figma, then Authenticate). Codex adds it with
     (`07 · Fewer labels`), numbered in the order the pages were made, two
     digits, and a new one takes the next number and goes to the top of the
     page list. Archived pages stay below the `--- Archive ---` divider,
-    newest first, with their `Archive · …` names. The library's own
+    newest first, with their `Archive · …` names: only pages with no
+    approved direction. An approved Explorations page keeps its number
+    and ✅ after it ships (Andre, 2026-12-07). The library's own
     structure keeps its order and its names: the Design System's
     Foundations and component pages, App Screens' Desktop and Phone, and
     each file's Changelog. A file that groups its pages into sections
