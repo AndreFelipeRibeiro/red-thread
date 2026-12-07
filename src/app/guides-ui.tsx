@@ -95,6 +95,18 @@ const MCU_GUIDE = {
   forTitle: (id) => (window.GUIDES || []).filter(g => g.stops.some(s => s.id === id)),
   forChar: (ch) => (window.GUIDES || []).find(g => g.kind === 'character' && g.character === ch) || null,
   kind: (g) => gtr('guide.kind.' + (g.group || 'stories')),
+  // The guide's dated state (src/data/guides.ts `phases`): 'now', 'after' or null.
+  phase: (g) => window.MCU_guidePhase(g),
+  // The kicker's second half: the release day ("Dec 18"); "In theaters now"
+  // once it is out (Explorations 18, A v1); nothing once the guide is a story
+  // guide, as the other story guides read.
+  kickerDate(g) {
+    const ph = MCU_GUIDE.phase(g);
+    if (ph === 'after') return '';
+    const t = g.target && MCU_GUIDE.title(g.target);
+    if (ph === 'now' && t) return gtr('guide.kicker.now.' + (t.type === 'series' ? 'series' : 'film'));
+    return MCU_GUIDE.targetDate(g);
+  },
   // compact: just the day and the month, for the chip on a guide's last
   // poster, which is 40px wide on a phone ("17 dez" rather than "17 de dez.";
   // Notion "Portuguese copy pass"). English reads "Dec 18" either way.
@@ -143,9 +155,9 @@ const MCU_GUIDE = {
     }
     return about && word ? gtr('runtime.about', { t: text }) : text;
   },
-  // The facts row under About this guide (Findability 18): the stops by
-  // kind, the watching time, who it's for (event guides) and when it was
-  // last reviewed.
+  // The facts beside About this guide (Findability 18; a column since
+  // 2026-12-06): the stops by kind, the watching time, who it's for (event
+  // guides) and when it was last reviewed.
   facts(g) {
     const ess = MCU_GUIDE.stops(g, false);
     // Specials are their own kind in the count; for the time split they
@@ -164,12 +176,22 @@ const MCU_GUIDE = {
     }
     const target = g.target && MCU_GUIDE.title(g.target);
     const date = MCU_GUIDE.targetDate(g);
+    // Out, a dated guide still says what it is for (Explorations 18): "…, in
+    // theaters since Dec 18" while it is in theaters, then "Avengers:
+    // Doomsday (2026)". Its Updated day is the day its words changed.
+    const phase = MCU_GUIDE.phase(g);
+    const isSeries = target && target.type !== 'film';
     if (target && date && !window.MCU_isReleased(target)) {
-      out.push({ key: 'for', label: gtr('guide.fact.for'), value: gtr(target.type === 'film' ? 'guide.fact.forFilm' : 'guide.fact.forSeries', { title: MCU_GUIDE.coverName(target, true), date }) });
+      out.push({ key: 'for', label: gtr('guide.fact.for'), value: gtr(isSeries ? 'guide.fact.forSeries' : 'guide.fact.forFilm', { title: MCU_GUIDE.coverName(target, true), date }) });
+    } else if (target && date && phase === 'now') {
+      out.push({ key: 'for', label: gtr('guide.fact.for'), value: gtr(isSeries ? 'guide.fact.forNowSeries' : 'guide.fact.forNowFilm', { title: MCU_GUIDE.coverName(target, true), date }) });
+    } else if (target && phase === 'after') {
+      out.push({ key: 'for', label: gtr('guide.fact.for'), value: gtr('guide.fact.forAfter', { title: GI18N.titleName(target), year: target.year }) });
     }
-    if (/^\d{4}-\d{2}-\d{2}$/.test(g.reviewed || '')) {
-      let day = g.reviewed;
-      try { day = new Intl.DateTimeFormat(document.documentElement.lang || 'en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }).format(new Date(g.reviewed + 'T00:00:00Z')); } catch (e) { /* keep the ISO day */ }
+    const reviewed = phase === 'after' ? g.phases.after.from : phase === 'now' ? relDay(target) : g.reviewed;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(reviewed || '')) {
+      let day = reviewed;
+      try { day = new Intl.DateTimeFormat(document.documentElement.lang || 'en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }).format(new Date(reviewed + 'T00:00:00Z')); } catch (e) { /* keep the ISO day */ }
       out.push({ key: 'updated', label: gtr('guide.fact.updated'), value: day });
     }
     return out;
@@ -756,7 +778,7 @@ function GuidesHero({ guide, followed, onPick, phone = false }) {
             desktop A). */}
         <div ref={actsRef} className="g-hero-act group/acts flex w-full flex-nowrap items-center gap-x-4 gap-y-3 data-[fit=1]:flex-wrap in-[.app.touch]:hidden">
           <Button variant="outline" className="g-hero-about h-[38px] px-3.5 text-label" onClick={() => onPick(guide.id)}>{gtr('guide.about')}</Button>
-          <GuideTicker title={upcoming} complete={p.complete} divider/>
+          <GuideTicker title={upcoming} now={MCU_GUIDE.phase(guide) === 'now'} complete={p.complete} divider/>
         </div>
       </div>
       <ol ref={stripRef} className="g-strip group/strip relative m-0 flex list-none items-center gap-3 p-0 in-[.app.touch]:gap-1.5" aria-label={gtr('guide.promoStops')}>
@@ -829,7 +851,7 @@ function GuidesHero({ guide, followed, onPick, phone = false }) {
       </ol>
       {prog('hidden in-[.app.touch]:flex')}
       {/* Phones: the countdown under the progress (phone A). */}
-      <GuideTicker title={upcoming} complete={p.complete} className="hidden in-[.app.touch]:flex"/>
+      <GuideTicker title={upcoming} now={MCU_GUIDE.phase(guide) === 'now'} complete={p.complete} className="hidden in-[.app.touch]:flex"/>
       <span className="story-sr" aria-live="polite">{said}</span>
     </section>
   );
@@ -1602,7 +1624,7 @@ function GuideHeader({ guide, includeOptional, setIncludeOptional, phone, onBack
   const followed = MCU_GUIDE.isFollowed(guide.id);
   // No "29 days to go" in the eyebrow: the countdown carries it (Andre,
   // 2026-11-19, Notion countdown ticket).
-  const kicker = p.complete ? gtr('guide.complete') : [MCU_GUIDE.kind(guide), date].filter(Boolean).join(' · ');
+  const kicker = p.complete ? gtr('guide.complete') : [MCU_GUIDE.kind(guide), MCU_GUIDE.kickerDate(guide)].filter(Boolean).join(' · ');
   const upcoming = MCU_GUIDE.upcomingTitle(guide);
   // Desktop: the countdown sits beside the buttons while the row fits it, and
   // goes under them (no divider) when it doesn't: language, Text size, an
@@ -1646,7 +1668,7 @@ function GuideHeader({ guide, includeOptional, setIncludeOptional, phone, onBack
       </div>
       {/* Phones: the countdown right after the progress, under "Until … ·
           Dec 18". */}
-      {phone && <GuideTicker title={upcoming} complete={p.complete} label/>}
+      {phone && <GuideTicker title={upcoming} now={MCU_GUIDE.phase(guide) === 'now'} complete={p.complete} label/>}
       <div ref={actsRef} className={cn('g-actions group/acts flex w-full items-center gap-2.5', phone ? 'flex-wrap' : 'flex-nowrap data-[fit=1]:flex-wrap')}>
         <Button variant="outline" className={cn('g-following h-10 gap-1.5 px-3.5 text-body [&_svg]:size-3.5 in-[.g-desk]:h-(--step-control-h)', followed && 'on')} aria-pressed={followed}
           aria-label={followed ? gtr('guide.unfollowAria', { name }) : gtr('guide.followAria', { name })} onClick={toggleFollow}>
@@ -1677,7 +1699,7 @@ function GuideHeader({ guide, includeOptional, setIncludeOptional, phone, onBack
             it no longer wraps under the progress on its own line (Andre,
             2026-11-19, Fix 1). Desktop keeps it in the meter row. */}
         {phone && <window.BulkHeaderAction ids={ids} group={name} className="ml-0 h-10 px-3.5 text-body"/>}
-        {!phone && <GuideTicker title={upcoming} complete={p.complete} divider/>}
+        {!phone && <GuideTicker title={upcoming} now={MCU_GUIDE.phase(guide) === 'now'} complete={p.complete} divider/>}
       </div>
       <span className="story-sr" aria-live="polite">{said}</span>
     </section>
@@ -1685,8 +1707,8 @@ function GuideHeader({ guide, includeOptional, setIncludeOptional, phone, onBack
 }
 
 // About this guide (Notion "Findability 18"; the library's Guide about): the
-// guide's own words, who it's for and how long it takes, and on desktop a
-// facts row. The same words are the page text crawlers read
+// guide's own words, who it's for and how long it takes, and on desktop the
+// facts in a column beside it. The same words are the page text crawlers read
 // (src/share-card/page-text.ts), so they are text people can see. Phones fold
 // it to three lines with Read more. Nothing when the guide has no About yet.
 /** A guide's About as paragraphs: they are split by a blank line. */
@@ -1704,28 +1726,45 @@ function GuideAbout({ guide, phone }) {
   const paras = aboutParas(text);
   const shown = phone && !open ? paras.slice(0, 1) : paras;
   const facts = MCU_GUIDE.facts(guide);
-  return (
-    <section className={cn('g-about flex min-w-0 flex-col gap-2', !phone && 'max-w-[680px]')} aria-labelledby={id + '-h'}>
-      <h3 id={id + '-h'} className="m-0 text-body font-semibold text-foreground">{gtr('guide.about')}</h3>
-      <div id={id} className="g-about-text flex flex-col gap-3">
-        {shown.map((t, i) => <p key={i} className={cn('m-0 text-body leading-[1.5] text-foreground', phone && !open && 'line-clamp-3')}>{t}</p>)}
-      </div>
-      {phone && (
+  const head = <h3 id={id + '-h'} className="m-0 text-body font-semibold text-foreground">{gtr('guide.about')}</h3>;
+  const body = (
+    <div id={id} className="g-about-text flex flex-col gap-3">
+      {shown.map((t, i) => <p key={i} className={cn('m-0 text-body leading-[1.5] text-foreground', phone && !open && 'line-clamp-3')}>{t}</p>)}
+    </div>
+  );
+  if (phone) {
+    // Phones keep About folded and leave the facts to the drawer and the
+    // stops below (Findability 18, Guide B v3 phone).
+    return (
+      <section className="g-about flex min-w-0 flex-col gap-2" aria-labelledby={id + '-h'}>
+        {head}
+        {body}
         <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}
           className={cn('g-about-more -ml-1 self-start rounded-md px-1 text-body font-semibold text-foreground underline-offset-2 hover:underline', FOCUS)}>
           {gtr(open ? 'guide.readLess' : 'guide.readMore')}
         </button>
-      )}
-      {!phone && (
-        <dl className="g-facts m-0 mt-2 flex flex-wrap gap-x-8 gap-y-2">
+      </section>
+    );
+  }
+  // Desktop (Explorations 18, A v1; Andre, December 6, 2026): the facts sit
+  // in a column on the right of About this guide, one per line, so they no
+  // longer wrap into a second row under the text. The text keeps at least
+  // 440px; the column takes what it needs up to 440px and gives way first
+  // on a narrow window, where a long value wraps inside its own line.
+  return (
+    <section className="g-about flex min-w-0 flex-col gap-2" aria-labelledby={id + '-h'}>
+      {head}
+      <div className="g-about-row flex min-w-0 items-start justify-between gap-16">
+        <div className="min-w-0 max-w-[680px] flex-[1_0_440px]">{body}</div>
+        <dl className="g-facts m-0 grid w-fit max-w-[440px] min-w-[240px] shrink grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-6 gap-y-1.5 pt-0.5">
           {facts.map(f => (
-            <div key={f.key} className="flex min-w-0 flex-col gap-0.5">
+            <React.Fragment key={f.key}>
               <dt className="text-caption text-muted-foreground">{f.label}</dt>
               <dd className="m-0 text-label text-foreground">{f.value}</dd>
-            </div>
+            </React.Fragment>
           ))}
         </dl>
-      )}
+      </div>
     </section>
   );
 }
@@ -1754,7 +1793,7 @@ function GuideDestApart({ guide, current, onOpen }) {
           <span className="flex min-w-0 flex-col gap-1">
             <span className="text-label font-semibold tracking-[.04em] text-muted-foreground uppercase">{gtr('guide.destPos')}</span>
             <span className="g-title text-body leading-[1.3] font-semibold text-foreground">{GI18N.titleName(target)}</span>
-            <window.ReleaseLine title={target} className="g-release text-label"/>
+            <window.ReleaseLine title={target} now={MCU_GUIDE.phase(guide) === 'now'} className="g-release text-label"/>
           </span>
         </button>
         <window.TitleStatusActions title={target} variant="inline" className="g-dest-tsa mt-0 flex-none"/>
@@ -1778,7 +1817,7 @@ function GuideDest({ guide, phone, current, onOpen }) {
         <span className={cn(POSTER, 'h-[69px] w-[46px] flex-none rounded-md border border-dashed border-muted-foreground/60')}><window.PosterArt title={target}/></span>
         <span className="flex min-w-0 flex-col gap-1">
           <span className="g-title text-body leading-[1.3] font-semibold text-foreground">{phone ? gtr('guide.then', { title: GI18N.titleName(target) }) : GI18N.titleName(target)}</span>
-          <window.ReleaseLine title={target} className="g-release text-label"/>
+          <window.ReleaseLine title={target} now={MCU_GUIDE.phase(guide) === 'now'} className="g-release text-label"/>
         </span>
       </button>
       <window.TitleStatusActions title={target} variant="inline" className="g-dest-tsa mt-0 w-full [&_.tsa-btn]:flex-1 [&_.tsa-btn]:justify-center"/>
@@ -1953,7 +1992,7 @@ function GuidePanel({ guide, includeOptional = false, headingRef = null, heading
   const p = MCU_GUIDE.progress(guide, statusOf);
   const name = MCU_GUIDE.name(guide);
   const date = MCU_GUIDE.targetDate(guide);
-  const kicker = p.complete ? gtr('guide.complete') : [MCU_GUIDE.kind(guide), date].filter(Boolean).join(' · ');
+  const kicker = p.complete ? gtr('guide.complete') : [MCU_GUIDE.kind(guide), MCU_GUIDE.kickerDate(guide)].filter(Boolean).join(' · ');
   const stops = MCU_GUIDE.stops(guide, includeOptional);
   const next = p.complete ? null : MCU_GUIDE.next(guide, includeOptional, statusOf);
   // The number column is as wide as the list's longest number (1ch a
