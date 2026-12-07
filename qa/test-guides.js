@@ -465,17 +465,20 @@ const DATA = () => {
   if (nextExpected && !(chip.next && !chip.seen)) err('phone Spatial: the dock should offer the next stop, with no ✓ (it is marked in its details)');
   await finish('phone-grid', ctx, errors);
 
-  // A character with a guide: an item in the card's ⋯ menu.
+  // A character with a guide: phones have no ⋯ on the dock card
+  // (Multiverse (Mobile) build 3/5); the guide is under "In these guides" in
+  // the character's sheet, which the grabber opens.
   if (plan.charGuide) {
     ({ ctx, page, errors } = await ctxPage(browser, MOBILE, seedJs({})));
     await page.goto(URL + `?view=list&char=${plan.charGuide.character}`); await settle(page);
-    await page.locator('.char-card .cb-more').tap(); await page.waitForTimeout(300);
-    const b = page.locator('.cc-menu .cb-guide');
-    if ((await b.count()) !== 1) err('phone: the character card menu has no curated path item');
+    if (await page.locator('.char-card .cb-more').count()) err('phone: the character dock card still has a ⋯ menu');
+    await page.locator('.char-card .m-grabber').tap(); await page.waitForTimeout(700);
+    const b = page.locator('[aria-labelledby="c-sheet-title"] .c-panel-guide');
+    if (!(await b.count())) err('phone: the character sheet lists no guide');
     else {
-      if (!(await b.innerText()).trim()) err('phone: the curated path item has no name');
-      await b.click(); await page.waitForTimeout(600);
-      if (!(await page.locator('.guide-pill, .g-head').count())) err('phone: the menu item did not open the guide');
+      if (!(await b.first().innerText()).trim()) err('phone: the sheet\'s guide has no name');
+      await b.first().click(); await page.waitForTimeout(600);
+      if (!(await page.locator('.guide-pill, .g-head').count())) err('phone: the sheet\'s guide did not open the guide');
     }
     await finish('phone-char', ctx, errors);
   }

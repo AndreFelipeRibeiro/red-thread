@@ -6,6 +6,7 @@
 // is already typed in src/types/globals.d.ts, so the errors it reports are the
 // real ones.
 import React from 'react';
+import { XIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -1160,7 +1161,9 @@ function GuideSegments({ guide, statusOf, done = false, currentId = null, onJump
 // dash, the card and the details name the same title; at rest it shows the
 // next stop not yet seen ("Before Doomsday · Next"). The seen count is the
 // bar's (its label says it for screen readers).
-function GuideWidget({ guide, p, next, current = null, stepIndex = -1, currentId = null, pos, stepCount, onOpenPage = null, onOpenNext, onPrev, onNext, onJump = null, onClose }) {
+// `dock`: the phone dock card (Multiverse (Mobile); banners.tsx DOCK): the
+// title on one line over its meta line, × and ‹ › at the dock's sizes.
+function GuideWidget({ guide, p, next, current = null, stepIndex = -1, currentId = null, pos, stepCount, onOpenPage = null, onOpenNext, onPrev, onNext, onJump = null, onClose, dock = false }) {
   const { statusOf } = window.useCollection();
   const complete = p.complete;
   const date = MCU_GUIDE.targetDate(guide);
@@ -1175,11 +1178,11 @@ function GuideWidget({ guide, p, next, current = null, stepIndex = -1, currentId
   const open = () => shown && onOpenNext && onOpenNext(shown.id);
   return (
     <>
-      <div className={cn(B.W_ROW, 'gm-next')}>
+      <div className={cn(dock ? B.DOCK_HEAD : B.W_ROW, 'gm-next')}>
         {shown
-          ? <button type="button" tabIndex={-1} aria-hidden="true" className={cn('gm-nthumb g-dock-poster cursor-pointer', B.W_POSTER, THUMB)} onClick={open}><window.PosterArt title={shown}/></button>
+          ? <button type="button" tabIndex={-1} aria-hidden="true" className={cn('gm-nthumb g-dock-poster cursor-pointer', dock ? B.DOCK_POSTER : B.W_POSTER, THUMB)} onClick={open}><window.PosterArt title={shown}/></button>
           : <GuideArt guide={guide} size={36} round/>}
-        <div className={B.W_TEXT}>
+        <div className={dock ? B.DOCK_TEXT : B.W_TEXT}>
           <span className={cn(B.W_KICKER, 'flex min-w-0 items-baseline gap-1')}>
             {onOpenPage
               ? <button type="button" className={cn('gm-page g-dock-name min-w-0 cursor-pointer truncate rounded-sm text-left hover:text-foreground', FOCUS)}
@@ -1190,22 +1193,25 @@ function GuideWidget({ guide, p, next, current = null, stepIndex = -1, currentId
           </span>
           {shown
             ? <button type="button" className={cn('gm-nextopen g-dock-next max-w-full cursor-pointer self-start rounded-sm text-left', FOCUS)} onClick={open}
-                aria-label={gtr('guide.openNextAria', { title: GI18N.titleName(shown) })} title={GI18N.titleName(shown)}><span className={cn('gm-ntitle', B.W_TITLE_2)}>{GI18N.titleName(shown)}</span></button>
+                aria-label={gtr('guide.openNextAria', { title: GI18N.titleName(shown) })} title={GI18N.titleName(shown)}><span className={cn('gm-ntitle', dock ? B.DOCK_TITLE : B.W_TITLE_2)}>{GI18N.titleName(shown)}</span></button>
             : <span className={cn(B.W_TITLE, 'gm-doneline g-dock-sub', complete ? 'text-(--seen-text)' : 'text-muted-foreground')}>{complete ? doneLine : MCU_GUIDE.size(guide)}</span>}
+          {dock && shown && <window.TitleMetaLine title={shown} className={cn('gm-nmeta', B.DOCK_SUB)}/>}
         </div>
-        <button type="button" className={B.W_CLOSE} aria-label={gtr('guide.close')} title={gtr('guide.close')} onClick={onClose}>×</button>
+        {dock
+          ? <button type="button" className={B.DOCK_CLOSE} aria-label={gtr('guide.close')} title={gtr('guide.close')} onClick={onClose}><XIcon aria-hidden="true"/></button>
+          : <button type="button" className={B.W_CLOSE} aria-label={gtr('guide.close')} title={gtr('guide.close')} onClick={onClose}>×</button>}
       </div>
-      <div className={B.W_FOOT}>
+      <div className={dock ? B.DOCK_FOOT : B.W_FOOT}>
         {/* One spoken line; the dashes are press targets, so the meter
             can't be one image (nested controls). */}
         <span className="gm-meter g-dock-meter min-w-0 flex-1">
           <span className="story-sr">{gtr('guide.partSeen', { seen: p.ess.seen, n: p.ess.released })}</span>
           <GuideSegments guide={guide} statusOf={statusOf} done={complete} currentId={currentId} onJump={onJump}/>
         </span>
-        <div className={B.W_STEP}>
-          <button type="button" className={B.W_STEP_BTN} onClick={onPrev} aria-label={gtr('guide.prev')} disabled={!stepCount}>‹</button>
+        <div className={dock ? B.DOCK_STEP : B.W_STEP}>
+          <button type="button" className={dock ? B.DOCK_STEP_BTN : B.W_STEP_BTN} onClick={onPrev} aria-label={gtr('guide.prev')} disabled={!stepCount}>‹</button>
           <span className="cb-pos story-sr" aria-live="polite">{pos}</span>
-          <button type="button" className={B.W_STEP_BTN} onClick={onNext} aria-label={gtr('guide.next')} disabled={!stepCount}>›</button>
+          <button type="button" className={dock ? B.DOCK_STEP_BTN : B.W_STEP_BTN} onClick={onNext} aria-label={gtr('guide.next')} disabled={!stepCount}>›</button>
         </div>
       </div>
     </>
@@ -1395,10 +1401,12 @@ function GuidePill({ guide, stepIndex, stepCount, current, next, onOpenNext, onS
       {/* Outside the canvas, so the blur is allowed. */}
       {/* Findability 18: the dock is the guide's sheet folded down, with a
           grabber on top (app.tsx's UnfoldSheet). */}
-      <div className={cn('g-dock-card', B.WIDGET, 'in-[.g-dock.done]:border-(--seen-border)', grabber && 'relative pt-5')}>
+      {/* Multiverse (Mobile): the dock card Up next and a pinned character
+          share (banners.tsx DOCK_CARD). */}
+      <div className={cn('g-dock-card relative', B.DOCK_CARD, 'in-[.g-dock.done]:border-(--seen-border)')}>
         {grabber}
         <GuideWidget guide={guide} p={p} next={showNext} currentId={current ? current.id : null} pos={pos} stepCount={stepCount}
-          stepIndex={stepIndex} current={current}
+          stepIndex={stepIndex} current={current} dock
           onOpenNext={onOpenNext} onPrev={onPrev} onNext={onNext} onJump={onJump} onClose={onClose}/>
       </div>
     </div>
@@ -1932,7 +1940,7 @@ function GuideView({ guide, includeOptional, setIncludeOptional, surface, curren
 // drawer on the guide itself, not on stop 1. Its kind and date, the facts,
 // Start with the next stop and Follow, About this guide, then every stop with
 // its sentence. A stop opens that title in the drawer.
-function GuidePanel({ guide, includeOptional = false, headingRef = null, headingId = 'drawer-title', onOpen }) {
+function GuidePanel({ guide, includeOptional = false, headingRef = null, headingId = 'drawer-title', onOpen, phone = false }) {
   const { statusOf } = window.useCollection();
   window.useI18n();
   useGuideSkips();
@@ -1961,30 +1969,55 @@ function GuidePanel({ guide, includeOptional = false, headingRef = null, heading
     else { MCU_GUIDE.follow(guide.id); setSaid(gtr('guide.followedSaid', { name })); }
   };
   const h3 = 'm-0 text-body font-semibold text-foreground';
+  const followBtn = (size: string) => (
+    <Button variant="outline" className={cn('g-following gap-1.5 text-body [&_svg]:size-3.5', size, followed && 'on')} aria-pressed={followed}
+      aria-label={followed ? gtr('guide.unfollowAria', { name }) : gtr('guide.followAria', { name })} onClick={toggleFollow}>
+      {followed && <window.CheckIcon/>}
+      {followed ? gtr('guide.following') : gtr('guide.follow')}
+    </Button>
+  );
   return (
     <div className="g-panel flex flex-col gap-6 px-6 pt-6 pb-8 min-[1600px]:px-7">
       <header className="flex flex-col gap-2 pr-10">
         <p className={cn('g-kind m-0 text-label font-semibold tracking-[.04em] uppercase', p.complete ? 'text-(--seen-text)' : BRAND_TEXT)}>{kicker}</p>
         <h2 id={headingId} ref={headingRef} tabIndex={-1} className="m-0 text-title leading-[1.25] font-semibold tracking-tight text-foreground outline-none">{name}</h2>
         <p className="m-0 text-label text-muted-foreground tabular-nums">{line}</p>
-        <div className="mt-2 flex flex-wrap items-center gap-2">
-          {next && (
-            <Button className="g-panel-start h-10 px-3.5 text-body" onClick={() => onOpen(next.id)}>
-              {gtr(p.ess.seen ? 'guide.continueWith' : 'guide.startWith', { i: next.n })}
-            </Button>
-          )}
-          <Button variant="outline" className={cn('g-following h-10 gap-1.5 px-3.5 text-body [&_svg]:size-3.5', followed && 'on')} aria-pressed={followed}
-            aria-label={followed ? gtr('guide.unfollowAria', { name }) : gtr('guide.followAria', { name })} onClick={toggleFollow}>
-            {followed && <window.CheckIcon/>}
-            {followed ? gtr('guide.following') : gtr('guide.follow')}
-          </Button>
-        </div>
+        {!phone && (
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            {next && (
+              <Button className="g-panel-start h-10 px-3.5 text-body" onClick={() => onOpen(next.id)}>
+                {gtr(p.ess.seen ? 'guide.continueWith' : 'guide.startWith', { i: next.n })}
+              </Button>
+            )}
+            {followBtn('h-10 px-3.5')}
+          </div>
+        )}
       </header>
       {guide.about && (
         <section className="flex flex-col gap-3" aria-labelledby="g-panel-about">
           <h3 id="g-panel-about" className={h3}>{gtr('guide.about')}</h3>
           {aboutParas(gloc(guide.about)).map((t, i) => <p key={i} className="m-0 text-body leading-[1.5] text-foreground">{t}</p>)}
         </section>
+      )}
+      {/* The phone sheet (Multiverse (Mobile), approved 2026-12-06; library:
+          Guide panel, Platform = Phone): the actions under About, 45 tall.
+          Start guide fills the row; Follow and Share hug their words. When
+          the three don't fit (Portuguese), Start takes its own row and the
+          other two follow on the next. The dock has no ⋯ menu, so Share is
+          here. */}
+      {phone && (
+        <div className="g-panel-actions flex flex-wrap items-center gap-2">
+          {next && (
+            <Button className="g-panel-start h-10 flex-[1_0_auto] px-2.5 text-body" onClick={() => onOpen(next.id)}>
+              {p.ess.seen ? gtr('guide.continueWith', { i: next.n }) : gtr('guide.start')}
+            </Button>
+          )}
+          {/* Follow and Share wrap as one, so Start keeps a row to itself. */}
+          <div className="flex flex-none gap-2">
+            {followBtn('h-10 flex-none px-[1.125rem]')}
+            <GuideShare guide={guide} className="g-panel-share h-10 flex-none px-[1.125rem]"/>
+          </div>
+        </div>
       )}
       <section className="flex flex-col gap-1" aria-labelledby="g-panel-stops">
         <h3 id="g-panel-stops" className={cn(h3, 'mb-2')}>{gtr('guide.theStops')}</h3>

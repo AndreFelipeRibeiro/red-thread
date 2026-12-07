@@ -226,8 +226,10 @@ const PHONE = { viewport: { width: 375, height: 812 }, isMobile: true, hasTouch:
     const fit = await page.evaluate(() => { const e = document.querySelector('.cc-name'); return { sw: e.scrollWidth, cw: e.clientWidth }; });
     out.pillName = fit;
     expect(fit.sw <= fit.cw, 'phone pill: "Peggy Carter" is cut short at 375px ' + JSON.stringify(fit));
-    await page.locator('.char-card .cb-more').tap(); await page.waitForTimeout(300);
-    await page.locator('.cc-menu .cb-share').click(); await page.waitForTimeout(200);
+    // Phones: no ⋯ on the dock card (Multiverse (Mobile) build 3/5); Share
+    // is in the character's sheet, which the grabber opens.
+    await page.locator('.char-card .m-grabber').tap(); await page.waitForTimeout(700);
+    await page.locator('[aria-labelledby="c-sheet-title"] .c-share').click(); await page.waitForTimeout(200);
     d = await last();
     goodLink(d && d.url, 'characters/peggy', 'phone character');
     expect(d && /^Follow Peggy Carter across \d+ titles$/.test(d.text), 'phone character: message ' + JSON.stringify(d && d.text));

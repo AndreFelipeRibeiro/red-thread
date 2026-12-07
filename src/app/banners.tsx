@@ -69,8 +69,30 @@ export const W_SEGS = 'flex h-1 items-center gap-[3px]';
 export const W_SEG = 'w-seg group/seg flex h-4 min-w-0 flex-1 cursor-pointer items-center outline-none';
 export const W_SEG_BAR = 'block h-1 w-full rounded-[2px] transition-[background-color] duration-[260ms] motion-reduce:transition-none group-hover/seg:outline-1 group-hover/seg:outline-offset-2 group-hover/seg:outline-muted-foreground/40';
 
+// The phone dock card (Multiverse (Mobile), approved 2026-12-06; library
+// "Dock card", Kind = Up next, Character, Guide): Up next, the pinned
+// character and an open guide share one 122 card docked above the bottom
+// bar. Grabber (16), head (58: poster, kicker, title, detail line, × at the
+// top right), foot (36: progress, then the seen count or ‹ ›). No ⋯: Share
+// and the character's guides are in the sheets. Radius md, padding 0 6 6 12.
+/** The card's look; DOCK also places it (the guide's dock is placed by PILL). */
+export const DOCK_CARD = 'dock-card flex flex-col gap-0.5 rounded-md border border-border bg-background pt-[1.125rem] pr-1.5 pb-1.5 pl-3 text-foreground shadow-sm';
+export const DOCK = cn('docked absolute bottom-[calc(var(--time-bar-h,0px)+0.75rem)] left-1/2 z-40 w-[min(420px,calc(100%-24px))] -translate-x-1/2', DOCK_CARD);
+export const DOCK_HEAD = 'dock-head flex h-[3.625rem] min-w-0 items-start gap-2.5';
+export const DOCK_POSTER = 'h-[3.375rem] w-9 flex-[0_0_2.25rem] rounded-xs';
+export const DOCK_TEXT = 'flex min-w-0 flex-1 flex-col gap-px pt-0.5 text-left';
+/** One line in the dock (the card keeps its height); the full name is the tooltip. */
+export const DOCK_TITLE = 'block truncate text-body font-semibold text-foreground';
+export const DOCK_SUB = 'truncate text-label font-medium text-muted-foreground';
+export const DOCK_CLOSE = cn('cb-close', ROUND, 'size-8 rounded-md [&_svg]:size-4');
+export const DOCK_FOOT = 'dock-foot w-foot flex h-9 min-w-0 items-center gap-3';
+export const DOCK_STEP = 'cb-step inline-flex flex-none items-center';
+export const DOCK_STEP_BTN = cn(ROUND, 'size-9 rounded-md text-title font-normal');
+/** Up next's seen count, at the end of its bar (6 in from the card's edge). */
+export const DOCK_COUNT = 'flex-none pr-1.5 text-label font-medium whitespace-nowrap text-muted-foreground tabular-nums';
+
 /** The character's face, ringed in the character's colour. */
 export const PHOTO = 'cb-photo inline-flex flex-none items-center justify-center overflow-hidden rounded-full text-label font-bold text-(--on-image-base) shadow-[0_0_0_2px_var(--char-color,var(--brand))] [&_img]:block [&_img]:size-full [&_img]:object-cover';
 
 // The guide's dock on phones (GuidePill): it floats above the bottom bar.
-export const PILL = 'char-pill absolute bottom-3 left-1/2 z-45 flex w-[min(420px,calc(100%-24px))] -translate-x-1/2 animate-[mrise_220ms_cubic-bezier(.2,.8,.2,1)] flex-col gap-2 motion-reduce:animate-none has-[.cb-share]:w-[min(420px,calc(100%-16px))]';
+export const PILL = 'char-pill absolute bottom-[calc(var(--time-bar-h,0px)+0.75rem)] left-1/2 z-45 flex w-[min(420px,calc(100%-24px))] -translate-x-1/2 animate-[mrise_220ms_cubic-bezier(.2,.8,.2,1)] flex-col gap-2 motion-reduce:animate-none has-[.cb-share]:w-[min(420px,calc(100%-16px))]';
