@@ -10,7 +10,8 @@
 // one, then the bar closes. 390 × 844 and 375 × 667, English and Portuguese.
 // Short phones (under 740 tall) drop the eras row: the bar is its lanes and
 // the year, and a pinned character's card folds to one row, with no dashes
-// (Andre, 2026-12-07).
+// (Andre, 2026-12-07). A drag keeps the window under the finger, 1:1, with
+// no glide trailing it.
 const QA_PORT = +process.env.PORT || 8205; // regress/quick give each check its own port
 const base = require('fs').readFileSync(__dirname + '/test-jit2.js', 'utf8');
 const head = base.slice(0, base.indexOf('(async () => {'));
@@ -60,6 +61,12 @@ eval(head + `
   for (const lang of ['en', 'pt-BR']) {
     for (const [w, h] of SIZES) {
       const key = lang + ' ' + w + 'x' + h + ': ';
+      // A card at a lane's landing place: its top just under the count pill
+      // (82 for most lanes), or, for a lane of one or two titles, centered
+      // across and down in the room left to the canvas (lower now that phone
+      // Connections has no Up next card, Andre, 2026-12-07).
+      const atLanding = (c) => c.left > -4 && c.right < w + 4 && c.top > 78
+        && (c.top < 82 + 60 || (Math.abs((c.left + c.right) / 2 - w / 2) < 3 && c.top < c.vh / 2));
       const { ctx, page, errors } = await ctxPage(browser, { viewport: { width: w, height: h }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
         SEED + "localStorage.setItem('mcu.lang.v1','" + lang + "');");
       await page.goto(URL0 + '?view=spatial&sort=chrono'); await require('./ready').appReady(page); await page.waitForTimeout(1200);
@@ -170,11 +177,11 @@ eval(head + `
         await finger(page, [{ t: 'pointerup', x: vx, y: 40 - 36 * k }]);
         await page.waitForTimeout(800);
         const su2 = await state(page);
-        const vtops = await page.evaluate(() => { const vp = document.querySelector('.viewport').getBoundingClientRect(); return [...document.querySelectorAll('.canvas [data-id]')].map(e => { const b = e.getBoundingClientRect(); return { top: b.top - vp.top, left: b.left - vp.left, right: b.right - vp.left }; }).filter(c => c.right > 0 && c.left < vp.width); });
+        const vtops = await page.evaluate(() => { const vp = document.querySelector('.viewport').getBoundingClientRect(); return [...document.querySelectorAll('.canvas [data-id]')].map(e => { const b = e.getBoundingClientRect(); return { top: b.top - vp.top, left: b.left - vp.left, right: b.right - vp.left, vh: vp.height }; }).filter(c => c.right > 0 && c.left < vp.width); });
         out[key + 'restUp'] = { vu0, vu1, held: su.held, after: su2.held };
         if (su.held) fails.push(key + 'moving up on the small bar should not open it');
         if (Math.abs(vu1.y - vu0.y) < 20) fails.push(key + 'moving up on the small bar should glide the canvas toward the lane above: ' + JSON.stringify({ vu0, vu1 }));
-        if (!vtops.some(c => c.top > 78 && c.top < 82 + 60 && c.left > -4 && c.right < w + 4)) fails.push(key + 'let go on the small bar, the canvas should settle on a lane: ' + JSON.stringify(vtops.slice(0, 6)));
+        if (!vtops.some(atLanding)) fails.push(key + 'let go on the small bar, the canvas should settle on a lane: ' + JSON.stringify(vtops.slice(0, 6)));
       }
       // Drag the window on the small bar: the canvas follows sideways and
       // nothing opens while the finger keeps moving.
@@ -226,12 +233,12 @@ eval(head + `
       await page.waitForTimeout(800);
       const sEnd = await state(page);
       const vEnd = await viewOf(page);
-      const tops = await page.evaluate(() => { const vp = document.querySelector('.viewport').getBoundingClientRect(); return [...document.querySelectorAll('.canvas [data-id]')].map(e => { const b = e.getBoundingClientRect(); return { top: b.top - vp.top, left: b.left - vp.left, right: b.right - vp.left }; }).filter(c => c.right > 0 && c.left < vp.width); });
+      const tops = await page.evaluate(() => { const vp = document.querySelector('.viewport').getBoundingClientRect(); return [...document.querySelectorAll('.canvas [data-id]')].map(e => { const b = e.getBoundingClientRect(); return { top: b.top - vp.top, left: b.left - vp.left, right: b.right - vp.left, vh: vp.height }; }).filter(c => c.right > 0 && c.left < vp.width); });
       out[key + 'release'] = { end: { held: sEnd.held, h: sEnd.bar.h }, vMid, vEnd, tops: tops.slice(0, 6) };
       if (sEnd.held || Math.abs(sEnd.bar.h - restPt * k) > 1.5) fails.push(key + 'the bar should close after letting go: ' + JSON.stringify({ held: sEnd.held, h: sEnd.bar.h }));
       if (Math.abs(vEnd.y - vMid.y) < 5) fails.push(key + 'let go between lanes, the canvas should settle on one: ' + JSON.stringify({ vMid, vEnd }));
       // (82 for most lanes; a lane of one or two titles centers lower.)
-      if (!tops.some(c => c.top > 78 && c.top < 82 + 60 && c.left > -4 && c.right < w + 4)) fails.push(key + 'a lane should land at its place after letting go: ' + JSON.stringify(tops.slice(0, 6)));
+      if (!tops.some(atLanding)) fails.push(key + 'a lane should land at its place after letting go: ' + JSON.stringify(tops.slice(0, 6)));
       // The edge zones: held at the right edge, the track scrolls on and the
       // canvas with it; back out of the zone, it stops. (From early in the
       // story, so there is track left to scroll.)
@@ -252,6 +259,135 @@ eval(head + `
       out[key + 'edge'] = { e0, e1, e2, e3 };
       if (e1.x > e0.x - 30) fails.push(key + 'held in the right edge zone, the track should scroll on: ' + JSON.stringify({ e0, e1 }));
       if (Math.abs(e3.x - e2.x) > 2) fails.push(key + 'out of the edge zone, the scrolling should stop: ' + JSON.stringify({ e2, e3 }));
+      // A drag on the small bar moves the window 1:1 under the finger, with
+      // no glide trailing it, even right after a press off the window
+      // started one (Andre, 2026-12-07: "as if there's some sort of elastic
+      // resistance pushing him backwards"). Measured a frame after each move.
+      {
+        await page.waitForTimeout(400);
+        const sv = await state(page);
+        const mid0 = sv.win.left + sv.win.w / 2 - sv.bar.left;
+        const toRight = mid0 < sv.bar.w / 2;
+        const px = mid0 + (toRight ? 60 : -60) * k, py = 40;
+        const track = await page.evaluate(async ({ px, py, dir, k }) => {
+          const bar = document.querySelector('.p-timebar'), r = bar.getBoundingClientRect();
+          const fire = (type, x, y) => bar.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 12, pointerType: 'touch', isPrimary: true, clientX: r.left + x, clientY: r.top + y, button: 0 }));
+          const frame = () => new Promise(q => requestAnimationFrame(() => requestAnimationFrame(q)));
+          const read = (x) => {
+            const w = bar.querySelector('.p-tb-window').getBoundingClientRect(), cv = getComputedStyle(document.querySelector('.canvas'));
+            const m = cv.transform.match(/matrix[(]([^)]+)[)]/);
+            return { off: w.left + w.width / 2 - r.left - x, dur: cv.transitionDuration, tx: m ? +m[1].split(',')[4] : 0 };
+          };
+          fire('pointerdown', px, py);
+          await new Promise(q => setTimeout(q, 30));
+          const s = [];
+          for (let i = 1; i <= 10; i++) { const x = px + dir * i * 6 * k; fire('pointermove', x, py); await frame(); s.push(read(x)); }
+          fire('pointerup', px + dir * 60 * k, py);
+          return s;
+        }, { px, py, dir: toRight ? 1 : -1, k });
+        const offs = track.map(t => t.off), spread = Math.max(...offs) - Math.min(...offs);
+        out[key + 'oneToOne'] = { offs: offs.map(o => Math.round(o * 10) / 10), durs: [...new Set(track.map(t => t.dur))], tx: [track[0].tx, track[track.length - 1].tx] };
+        if (spread > 2 || Math.abs(offs[0]) > 2) fails.push(key + 'the window should stay under the finger on a drag (offset within 2 px): ' + JSON.stringify(out[key + 'oneToOne']));
+        if (track.some(t => parseFloat(t.dur) > 0)) fails.push(key + 'the canvas should not glide during a drag: ' + JSON.stringify(out[key + 'oneToOne']));
+        if (Math.abs(track[track.length - 1].tx - track[0].tx) < 20) fails.push(key + 'the canvas should follow the drag live: ' + JSON.stringify(out[key + 'oneToOne']));
+        await page.waitForTimeout(800);
+      }
+      // Up and down too: on the small bar a lane is the bar's own 7, so the
+      // window's box moves with the finger (Andre, 2026-12-07: "specially
+      // noticeable while trying to move up and down across reality lanes").
+      {
+        const sv = await state(page);
+        const wx = sv.win.left + sv.win.w / 2 - sv.bar.left, wy = sv.win.top + sv.win.h / 2 - sv.bar.top;
+        const nLanes = await page.evaluate(() => document.querySelectorAll('.p-timebar .p-tb-name').length);
+        const row = (sv.win.top - sv.bar.top + 4 * k - 30 * k) / (7 * k);
+        const dir = row < (nLanes - 1) / 2 ? 1 : -1;
+        const vt = await page.evaluate(async ({ wx, wy, dir, k }) => {
+          const bar = document.querySelector('.p-timebar'), r = bar.getBoundingClientRect();
+          const fire = (type, x, y) => bar.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 13, pointerType: 'touch', isPrimary: true, clientX: r.left + x, clientY: r.top + y, button: 0 }));
+          const frame = () => new Promise(q => requestAnimationFrame(() => requestAnimationFrame(q)));
+          const read = (y) => { const w = bar.querySelector('.p-tb-window').getBoundingClientRect(); return { off: w.top + w.height / 2 - r.top - y, cv: getComputedStyle(document.querySelector('.canvas')).transitionDuration }; };
+          fire('pointerdown', wx, wy);
+          await new Promise(q => setTimeout(q, 30));
+          let y = wy + dir * 7 * k; fire('pointermove', wx, y); await frame();
+          const s = [];
+          for (let i = 1; i <= 8; i++) { y += dir * 2 * k; fire('pointermove', wx, y); await frame(); s.push(read(y)); }
+          fire('pointerup', wx, y);
+          return s;
+        }, { wx, wy, dir, k });
+        const offs = vt.map(t => t.off), spread = Math.max(...offs) - Math.min(...offs);
+        out[key + 'oneToOneUpDown'] = { dir, offs: offs.map(o => Math.round(o * 10) / 10), durs: [...new Set(vt.map(t => t.cv))] };
+        if (spread > 3.5 * k) fails.push(key + 'up and down on the small bar, the window should move with the finger: ' + JSON.stringify(out[key + 'oneToOneUpDown']));
+        if (vt.some(t => parseFloat(t.cv) > 0)) fails.push(key + 'the canvas should not glide during an up and down drag: ' + JSON.stringify(out[key + 'oneToOneUpDown']));
+        await page.waitForTimeout(800);
+      }
+      // Stretched, too (Andre, 2026-12-07: "the expanded one still feels
+      // stuck or if its been held back"): up and down right as the bar grows
+      // moves the window by the finger's own amount, its way, with no glide;
+      // once open, sideways and up and down keep it under the finger.
+      {
+        const sv = await state(page);
+        const wx = sv.win.left + sv.win.w / 2 - sv.bar.left, wy = sv.win.top + sv.win.h / 2 - sv.bar.top;
+        const st = await page.evaluate(async ({ wx, wy, k }) => {
+          const bar = document.querySelector('.p-timebar');
+          const r0 = bar.getBoundingClientRect();
+          const X = r0.left + wx; let Y = r0.top + wy;
+          const fire = (type, x, y) => bar.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 14, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, button: 0 }));
+          const frame = () => new Promise(q => requestAnimationFrame(() => requestAnimationFrame(q)));
+          const win = () => bar.querySelector('.p-tb-window');
+          const cvDur = () => getComputedStyle(document.querySelector('.canvas')).transitionDuration;
+          fire('pointerdown', X, Y);
+          const t0 = performance.now();
+          while (!bar.classList.contains('held') && performance.now() - t0 < 3000) await new Promise(q => setTimeout(q, 20));
+          if (!bar.classList.contains('held')) { fire('pointerup', X, Y); return { error: 'the bar did not grow' }; }
+          // Right as it grows: the window's place on the bar (from its top),
+          // a step at a time, against the finger's.
+          const lanesN = bar.querySelectorAll('.p-tb-name').length;
+          const rel = () => { const w = win().getBoundingClientRect(), b = bar.getBoundingClientRect(); return w.top + w.height / 2 - b.top; };
+          const dir = rel() > (44 + 26 * (lanesN - 1) / 2) * k ? -1 : 1;
+          const during = [], raw = [];
+          let prev = null;
+          for (let i = 0; i < 6; i++) {
+            Y += dir * 5 * k; fire('pointermove', X, Y); await frame();
+            const now = rel(); raw.push(Math.round(now * 10) / 10); if (prev !== null) during.push(Math.round((now - prev) * 10) / 10);
+            prev = now;
+          }
+          const growing = bar.getBoundingClientRect().height < 236 * k - 1;
+          const winDur = getComputedStyle(win()).transitionDuration;
+          await new Promise(q => setTimeout(q, 520));
+          // Open: sideways toward the middle, then up and down, the window
+          // read on screen against the finger.
+          const read = (x, y) => { const w = win().getBoundingClientRect(); return { dx: w.left + w.width / 2 - x, dy: w.top + w.height / 2 - y, cv: cvDur(), wd: getComputedStyle(win()).transitionDuration }; };
+          const b = bar.getBoundingClientRect();
+          const sdir = X < b.left + b.width / 2 ? 1 : -1;
+          let x = X;
+          x += sdir * 6 * k; fire('pointermove', x, Y); await frame();
+          const side = [];
+          for (let i = 0; i < 8; i++) { x += sdir * 6 * k; fire('pointermove', x, Y); await frame(); side.push(read(x, Y)); }
+          const vdir = rel() > (44 + 26 * (lanesN - 1) / 2) * k ? -1 : 1;
+          Y += vdir * 5 * k; fire('pointermove', x, Y); await frame();
+          const vert = [];
+          for (let i = 0; i < 8; i++) { Y += vdir * 4 * k; fire('pointermove', x, Y); await frame(); vert.push(read(x, Y)); }
+          fire('pointerup', x, Y);
+          return { dir, during, raw, growing, winDur, side, vert };
+        }, { wx, wy, k });
+        if (st.error) fails.push(key + st.error);
+        else {
+          const spread = (a) => Math.max(...a) - Math.min(...a);
+          const sdx = st.side.map(t => t.dx), vdy = st.vert.map(t => t.dy);
+          out[key + 'stretched'] = { dir: st.dir, during: st.during, raw: st.raw, growing: st.growing, winDur: st.winDur,
+            side: sdx.map(o => Math.round(o * 10) / 10), vert: vdy.map(o => Math.round(o * 10) / 10),
+            durs: [...new Set([...st.side, ...st.vert].map(t => t.cv + '/' + t.wd))] };
+          const want = st.dir * 5 * k;
+          // (The first step may still carry the window's own move into the
+          // grown bar; from then on, the finger's amount.)
+          if (st.during.slice(1).some(d => Math.abs(d - want) > 1.5)) fails.push(key + 'as the bar grows, up and down should move the window by the finger’s amount, its way: ' + JSON.stringify(out[key + 'stretched']));
+          if (parseFloat(st.winDur) > 0) fails.push(key + 'as the bar grows, the window should not glide once the finger moves: ' + JSON.stringify(out[key + 'stretched']));
+          if (spread(sdx) > 2) fails.push(key + 'stretched, sideways, the window should stay under the finger: ' + JSON.stringify(out[key + 'stretched']));
+          if (spread(vdy) > 2) fails.push(key + 'stretched, up and down, the window should stay under the finger: ' + JSON.stringify(out[key + 'stretched']));
+          if ([...st.side, ...st.vert].some(t => parseFloat(t.cv) > 0 || parseFloat(t.wd) > 0)) fails.push(key + 'stretched, nothing should glide behind the finger: ' + JSON.stringify(out[key + 'stretched']));
+        }
+        await page.waitForTimeout(800);
+      }
       fails.push(...errors.map(e => key + e));
       await ctx.close();
     }

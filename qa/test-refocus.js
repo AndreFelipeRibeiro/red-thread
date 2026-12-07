@@ -128,7 +128,8 @@ const CAMERA = (id) => {
   // ---- Phone Spatial: the first view -----------------------------------------
   // Once something is Seen, each order opens on its Up next title (V3 Tasks,
   // "Phone Spatial: open on Up next once you've started"): centred across, wholly
-  // on screen above the compact card docked at the bottom, at 60% or more and
+  // on screen above whatever is at the bottom (no Up next card on phone
+  // Connections since 2026-12-07), at 60% or more and
   // at one card size in all six orders (the phone's reading zoom; Andre kept
   // it over E 5/5's zoomed-out overview, 2026-11-16). Switching order lands on
   // that order's Up next too. A first visit (nothing seen) keeps the bird's-eye
@@ -142,8 +143,12 @@ const CAMERA = (id) => {
       // the ringed card says which title it is.
       const id = document.querySelector('.card.up-next').dataset.id;
       const r = document.querySelector(`.card[data-id="${id}"]`).getBoundingClientRect();
-      const chip = document.querySelector('.spatial-overall.docked').getBoundingClientRect();
+      // Phone Connections has no Up next card (Andre, 2026-12-07): the
+      // title sits clear of whatever is at the bottom (a dock, the time bar,
+      // or the viewport's edge).
       const vp = document.querySelector('.viewport').getBoundingClientRect();
+      const low = document.querySelector('.spatial-overall.docked') || document.querySelector('.p-timebar');
+      const chip = low ? low.getBoundingClientRect() : { top: vp.bottom };
       return { id, ...eval('(' + cam + ')')(id), w: Math.round(r.width), top: Math.round(r.top - vp.top), clear: Math.round(chip.top - r.bottom) };
     }, CAMERA.toString());
     out['phoneLand_' + sort] = land;
@@ -185,7 +190,8 @@ const CAMERA = (id) => {
     after.selected = await page.evaluate(() => document.querySelectorAll('.card.selected').length);
     after.chip = await page.evaluate(() => !!document.querySelector('.spatial-overall.docked'));
     out['phoneSpatial_' + sort] = after;
-    expect(after.selected === 0 && after.chip, `phone ${sort}: closing the details left ${JSON.stringify(after)}`);
+    // (No Up next card comes back: phone Connections has none, 2026-12-07.)
+    expect(after.selected === 0 && !after.chip, `phone ${sort}: closing the details left ${JSON.stringify(after)}`);
     expect(Math.abs(after.dx - before.dx) <= 4 && Math.abs(after.dy - before.dy) <= 4, `phone ${sort}: closing should leave ${id} where it was: ${JSON.stringify({ before, after })}`);
     expect(after.scale >= 0.6, `phone ${sort}: zoom ${after.scale} below 0.6`);
     errors.push(...e);

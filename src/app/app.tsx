@@ -5864,8 +5864,18 @@ function App() {
     const year = mi >= 0 ? (order[mi].story || '') : '';
     const reduced = window.MCU_MOTION.reduced();
     // Each move changes only its own axis, on the camera as it is now: a
-    // seek right after a lane change keeps the lane's glide going.
-    const go = (patch, ms) => { if (reduced || !ms) setView(v => ({ ...v, ...patch })); else glideTo({ ...viewRef.current, ...patch }, ms); };
+    // seek right after a lane change keeps the lane's glide going. A live
+    // move (no ms: a drag) ends any glide first, so the canvas never eases
+    // after the finger (Andre, 2026-12-07: "as if there's some sort of
+    // elastic resistance pushing him backwards").
+    const go = (patch, ms) => {
+      if (reduced || !ms) {
+        if (cameraGlide) stopGlide();
+        setView(v => ({ ...v, ...patch }));
+        return;
+      }
+      glideTo({ ...viewRef.current, ...patch }, ms);
+    };
     // A lane lands with its name just under the count pill (the Up next
     // framing's place, above).
     const landY = (b, sc) => landTop - b.y * sc;
@@ -5910,11 +5920,13 @@ function App() {
   // within thumb reach). A pinned character's or guide's pill takes that
   // place, and the card stands down while a title is selected on Connections.
   // The first visit's tour card docks in its place until the tour ends.
-  // Short phones (under 740 tall, the iPhone SE's 667 among them): while the
-  // time bar shows, the canvas is too short for the card too, so Up next
-  // stands down there (Andre, 2026-12-07); Titles keeps it.
+  // Phone Connections has no Up next card, at any height (Andre, 2026-12-07:
+  // "I am thinking about hiding the up next on mobile completely, regardless
+  // of how tall or short the device is. Right now when you land on the
+  // timeline it feels very crowded."); it was short phones only that
+  // morning. Titles keeps it; a pinned character's and a guide's dock stay.
   const phoneCard = isTouch && !guide && !charPill && !guidesPage && !tour && compactCard
-    && (viewMode === 'list' || (viewMode === 'spatial' && !selectedId && filtered.length > 0 && !(phoneBarOn && shortPhone))) ? compactCard(false) : null;
+    && viewMode === 'list' ? compactCard(false) : null;
 
   if (isTouch) {
     return (

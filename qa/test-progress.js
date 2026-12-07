@@ -373,7 +373,11 @@ const hit = (a, b) => !!(a && b && !(a.right < b.left || a.left > b.right || a.b
       await phoneSort(m, PHONE_SORT[sort]);
       const got = view === 'Spatial' ? await readCanvas(m) : await readPhoneList(m);
       R.rule['phone ' + view.toLowerCase() + ' ' + sort] = got;
-      if (view === 'Spatial') checkRule('phone ' + view, sort, got, errors);
+      // Phone Connections has no Up next card, and so no All titles meter in
+      // it (Andre, 2026-12-07); the phase counts on the canvas are as before.
+      if (view === 'Spatial') {
+        if (got.phaseMeters !== expectFor(sort).phaseMeters || got.overall) errors.push(`phone Spatial in ${sort} order shows ${got.phaseMeters} phase counts and ${got.overall ? 'an' : 'no'} All titles meter; expected ${expectFor(sort).phaseMeters} and none`);
+      }
       else {
         checkDeskList(sort, got, errors);
         if (got.overall !== expectFor(sort).overall) errors.push(`phone List in ${sort} order ${got.overall ? 'shows' : 'has no'} All titles in the docked card`);

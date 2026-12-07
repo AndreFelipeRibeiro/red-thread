@@ -11,7 +11,8 @@
 //
 // The whole bar is the handle. A tap moves there (a dot lands its title).
 // A drag carries the window along the small bar, the canvas following,
-// sideways and between the lanes (a lane every 26 pt). A pause (1 s into the
+// sideways and between the lanes (a lane every 7 pt, the bar's own, so the
+// window stays under the finger). A pause (1 s into the
 // press, the finger still for 600 ms) grows the bar up over the canvas (236
 // tall, 420 ms) around the window, which stays put, as does the canvas: the
 // lane names in a column, lanes 26 apart, the track ×3. Held, it moves as
@@ -88,7 +89,7 @@ export function PhoneTimeBar({ titles, places, lanes, window: win, rows, lane, y
   const restX = (f: number) => L + f * (R - L);
 
   // ---- The gesture ----
-  type Press = { done: boolean; id: number; x0: number; y0: number; t0: number; x: number; y: number; held: boolean; dragged: boolean; grab: number; f: number; A: number; ox: number; j: number; jt: number; jf: number; j0: number; yOpen: number; vert: boolean; stillX: number; stillY: number; stillSince: number; snap: number };
+  type Press = { done: boolean; id: number; x0: number; y0: number; t0: number; x: number; y: number; held: boolean; dragged: boolean; grab: number; f: number; A: number; ox: number; j: number; jt: number; jf: number; j0: number; yOpen: number; yb: number; moved: boolean; vert: boolean; stillX: number; stillY: number; stillSince: number; snap: number };
   const press = React.useRef<Press | null>(null);
   const [held, setHeld] = React.useState(false);
   const yearRef = React.useRef<HTMLSpanElement | null>(null);
@@ -176,7 +177,7 @@ export function PhoneTimeBar({ titles, places, lanes, window: win, rows, lane, y
     p.A = wx - p.f * S;
     p.ox = wx - p.x;
     // Up and down carries on from wherever a drag on the small bar left it.
-    p.j0 = p.jf; p.yOpen = p.y; p.vert = false;
+    p.j0 = p.jf; p.yOpen = p.yb; p.vert = false; p.moved = false;
     clearTimeout(closeTimer.current); setClosing(false);
     startMorph('open'); setHeld(true); tick();
   };
@@ -220,7 +221,7 @@ export function PhoneTimeBar({ titles, places, lanes, window: win, rows, lane, y
     // window first moves under the finger.
     const fw = win ? (win[0] + win[1]) / 2 : f;
     const onWin = !!win && x >= restX(win[0]) - 12 * k && x <= restX(win[1]) + 12 * k;
-    const p: Press = { done: false, id: e.pointerId, x0: x, y0: y, t0: now, x, y, held: false, dragged: false, grab: onWin ? fw - f : 0, f: onWin ? fw : f, A: 0, ox: 0, j: lane, jt: lane, jf: lane, j0: lane, yOpen: y, vert: false, stillX: x, stillY: y, stillSince: now, snap: -1 };
+    const p: Press = { done: false, id: e.pointerId, x0: x, y0: y, t0: now, x, y, held: false, dragged: false, grab: onWin ? fw - f : 0, f: onWin ? fw : f, A: 0, ox: 0, j: lane, jt: lane, jf: lane, j0: lane, yOpen: y - r.height, yb: y - r.height, moved: false, vert: false, stillX: x, stillY: y, stillSince: now, snap: -1 };
     press.current = p;
     // A tap goes to the row under the finger (lanes 7 apart at rest), when
     // it has a title near this time; otherwise the one the canvas is on.
@@ -234,7 +235,13 @@ export function PhoneTimeBar({ titles, places, lanes, window: win, rows, lane, y
     const p = press.current; if (!p || p.id !== e.pointerId || p.done) return;
     const r = ref.current!.getBoundingClientRect();
     const x = e.clientX - r.left, y = e.clientY - r.top, now = performance.now();
-    p.x = x; p.y = y;
+    // Up and down is measured from the bar's bottom, which stays put: its top
+    // climbs 140 pt while it grows, which read as the finger going down and
+    // pulled the window back (Andre, 2026-12-07: "the expanded one still
+    // feels stuck or if its been held back").
+    const yb = e.clientY - r.bottom;
+    if (p.held && Math.hypot(x - p.x, yb - p.yb) > 0) p.moved = true;
+    p.x = x; p.y = y; p.yb = yb;
     if (Math.hypot(x - p.stillX, y - p.stillY) >= STILL_PT * k) { p.stillX = x; p.stillY = y; p.stillSince = now; }
     if (!p.held) {
       // The small bar: the window and the canvas with it, sideways and up and
@@ -242,12 +249,15 @@ export function PhoneTimeBar({ titles, places, lanes, window: win, rows, lane, y
       if (!p.dragged && Math.hypot(x - p.x0, y - p.y0) < TAP_PT * k) return;
       p.dragged = true;
     }
-    // Up and down glides the canvas between the lanes, as freely as sideways
-    // (a lane every 26 pt), once the finger has gone 10 pt up or down (4 held);
-    // it settles on one when let go.
-    if (!p.vert && Math.abs(y - p.yOpen) >= (p.held ? 4 : 10) * k) { p.vert = true; p.yOpen = y; }
+    // Up and down glides the canvas between the lanes, as freely as sideways,
+    // once the finger has gone 6 pt up or down (4 held); it settles on one
+    // when let go. On the small bar a lane is the bar's own 7 pt, so the
+    // window stays under the finger (Andre, 2026-12-07: "specially noticeable
+    // while trying to move up and down across reality lanes"; it was a lane
+    // every 26 pt after 10, a quarter of the finger's speed); held, 26.
+    if (!p.vert && Math.abs(yb - p.yOpen) >= (p.held ? 4 : 6) * k) { p.vert = true; p.yOpen = yb; }
     if (p.vert) {
-      const jf = Math.max(0, Math.min(lanes.length - 1, p.j0 + (y - p.yOpen) / (LANE_PT * k)));
+      const jf = Math.max(0, Math.min(lanes.length - 1, p.j0 + (yb - p.yOpen) / ((p.held ? LANE_PT : 7) * k)));
       const j = Math.round(jf);
       if (j !== p.j) { p.j = j; tick(); }
       p.jf = jf;
@@ -313,7 +323,13 @@ export function PhoneTimeBar({ titles, places, lanes, window: win, rows, lane, y
   const laneY = (j: number) => (held ? 44 + LANE_PT * j : 30 + 7 * j) * k;
   const doomI = titles.findIndex((t) => t.id === 'doomsday');
   const tipI = held && p ? nearestIn(p.j, p.f) : -1;
-  const winF: [number, number] | null = held && p ? [p.f, p.f] : win;
+  // Dragged on the small bar, the window is drawn under the finger at once
+  // (the camera's width, centered on the finger's place), not where the
+  // camera last rendered, so it never trails (Andre, 2026-12-07).
+  const dragging = !!p && p.dragged && !held;
+  const winF: [number, number] | null = held && p ? [p.f, p.f]
+    : dragging && win ? (() => { const half = (win[1] - win[0]) / 2; return [Math.max(0, p.f - half), Math.min(1, p.f + half)] as [number, number]; })()
+    : win;
   // Rest: the window's box spans the time and the lanes on screen; held: a
   // 40 × 15 box on the finger's lane.
   const winBox = (() => {
@@ -390,7 +406,10 @@ export function PhoneTimeBar({ titles, places, lanes, window: win, rows, lane, y
   const EASE = morph === 'open' ? `${OPEN_MS}ms cubic-bezier(.25,.8,.25,1)` : `${CLOSE_MS}ms cubic-bezier(.2,.8,.2,1)`;
   const glideAll = (...props: string[]) => (morph && !reduce ? props.map((q) => `${q} ${EASE}`).join(', ') : undefined);
   const fade = reduce ? undefined : `opacity ${EASE}`;
-  const winGlide = !held && glide && !reduce ? ['left', 'top', 'width', 'height'].map((q) => `${q} ${glide}ms cubic-bezier(.2,.8,.2,1)`).join(', ') : undefined;
+  // Held, once the finger moves, the window and its year follow it at once,
+  // even while the rest of the bar is still growing.
+  const follow = held && !!p && p.moved;
+  const winGlide = !held && !dragging && glide && !reduce ? ['left', 'top', 'width', 'height'].map((q) => `${q} ${glide}ms cubic-bezier(.2,.8,.2,1)`).join(', ') : undefined;
 
   // Screen readers: two sliders, the year (by title) and the reality (by lane).
   const curI = (() => { const fm = winF ? (winF[0] + winF[1]) / 2 : 0; let b = 0, bd = Infinity; titles.forEach((_, i) => { const d = Math.abs(fOf(i) - fm); if (d < bd) { bd = d; b = i; } }); return b; })();
@@ -409,7 +428,7 @@ export function PhoneTimeBar({ titles, places, lanes, window: win, rows, lane, y
       role="group" aria-label={tr('timebar.label')}>
       {/* The window's year above it, and Doomsday at the right. */}
       {winBox && <span ref={yearRef} className="p-tb-year absolute z-1 -translate-x-1/2 text-label font-semibold whitespace-nowrap text-foreground tabular-nums"
-        style={{ left: yearX, top: (held ? 9 : 7) * k, transition: glideAll('left', 'top') || (winGlide ? `left ${glide}ms cubic-bezier(.2,.8,.2,1)` : undefined) }}>{yearText}</span>}
+        style={{ left: yearX, top: (held ? 9 : 7) * k, transition: follow ? undefined : glideAll('left', 'top') || (winGlide ? `left ${glide}ms cubic-bezier(.2,.8,.2,1)` : undefined) }}>{yearText}</span>}
       {doomI >= 0 && <span ref={doomRef} className={cn('p-tb-doom absolute z-1 text-caption font-medium whitespace-nowrap text-muted-foreground', doomHidden && 'invisible')}
         style={{ right: 16 * k, top: (held ? 10 : 8) * k, transition: glideAll('top') }}>{tr('timebar.doomsday')}</span>}
       {/* The track: rails, dots and the window. */}
@@ -433,7 +452,7 @@ export function PhoneTimeBar({ titles, places, lanes, window: win, rows, lane, y
               opacity: lit && !pin ? 0.2 : dimLane ? 0.25 : 1, transition: glideAll('left', 'top', 'width', 'height', 'opacity') }}/>;
         })}
         {winBox && <span className={cn('p-tb-window absolute block border-[1.25px]', held ? 'rounded-[0.28125rem] border-foreground' : 'rounded-xs border-foreground/55 bg-foreground/5')}
-          style={{ ...winBox, transition: glideAll('left', 'top', 'width', 'height', 'border-radius') || winGlide }}/>}
+          style={{ ...winBox, transition: follow ? undefined : glideAll('left', 'top', 'width', 'height', 'border-radius') || winGlide }}/>}
       </div>
       {/* Held: the names column, the track sliding under it behind a fade,
           and a fade where the track runs on past the right edge. */}

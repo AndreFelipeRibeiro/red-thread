@@ -344,8 +344,8 @@ It is switched on in the Vercel project's Analytics tab.
   guides"); event guides other than the hero sit with the stories until
   there are 4.
 - Phone Spatial opens on your Up next title once you've marked anything
-  seen: each order (and Recenter) centres it at a readable zoom above the
-  docked card, at one card size in every order. A first visit, or one with everything
+  seen: each order (and Recenter) centres it at a readable zoom, at one card
+  size in every order. A first visit, or one with everything
   seen, opens on the start of the order instead; a Seen, Unseen or Watchlist
   filter frames its matches.
 - Where to watch: a section of the details, closed until you open it (the
@@ -474,8 +474,8 @@ It is switched on in the Vercel project's Analytics tab.
   title's poster with the character's photo on its corner, "Thor · 2 of 11"
   over its name, the progress through their titles with ‹ › at its end, and,
   on desktop, a ⋯ menu with who plays them, See the curated path, Show all
-  titles and Share. On phones Up next, the pinned character and an open
-  guide share one dock card (122 tall: a grabber that opens the sheet, the
+  titles and Share. On phones Up next (on Titles), the pinned character and
+  an open guide share one dock card (122 tall: a grabber that opens the sheet, the
   title on one line over its meta line, × at the top right, the progress
   with the seen count or ‹ ›) and have no ⋯: Share and the character's
   guides are in their sheet. Hovering a character in a cast only lights their thread; the
@@ -538,20 +538,28 @@ It is switched on in the Vercel project's Analytics tab.
 - Under them, the phone's time bar (Multiverse (Mobile) build 5/5): 96 tall
   above the tab bar, with a dot per title on its reality's lane, the window
   on the part of the story on screen with its year, Doomsday and the eras;
-  the docked card sits on it. A tap moves the canvas there, onto the lane
-  tapped; a tap on a dot lands that title. A drag carries the window along
-  the small bar, sideways or up and down, the canvas following. A pause
+  a pinned character's or a guide's card docks on it. A tap moves the canvas
+  there, onto the lane tapped; a tap on a dot lands that title. A drag
+  carries the window along the small bar, sideways or up and down (a lane
+  every 7, the bar's own, once the finger has gone 6 up or down), the
+  window under the finger and the canvas following at once, with no glide
+  behind it (Andre, 2026-12-07); the nearest dot only lights while dragging
+  and lands on letting go. A pause
   (1 s into the press, the finger still for 0.6 s) grows the bar to 236 over the canvas around the
   window, which stays put, as does the canvas: one bar that grows (the dots
   spread ×3, the lanes part, the names slide in, the eras turn into years)
   and shrinks back the same way. Held, sideways and up and down both move
-  the canvas freely (a lane every 26), and the edges scroll the track.
+  the canvas freely (a lane every 26), and the edges scroll the track; the
+  window follows the finger at once, even while the bar is still growing
+  (up and down is measured from the bar's bottom, which stays put).
   While dragging, the dot nearest the window on any lane (within 12, or 18
   held) grows: letting go there lands that title in the middle of the
   screen. Otherwise letting go leaves the canvas where it is, unless the
   window is between two lanes (it settles on the nearer) or off that lane's
-  titles (the nearest title on any lane lands). Phones under 740 tall keep
-  the canvas clear while the bar shows: no Up next card, a bar with no eras
+  titles (the nearest title on any lane lands). Phone Connections has no Up
+  next card at any height (Andre, 2026-12-07: it felt crowded on landing);
+  Titles keeps it. Phones under 740 tall keep the canvas clear while the bar
+  shows: a bar with no eras
   row (its lanes and the year, 60 tall with three lanes), and a pinned
   character's card in one row (poster, name and position over the title,
   ‹ ›, ×). A lane of one or two titles

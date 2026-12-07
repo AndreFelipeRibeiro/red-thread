@@ -367,7 +367,9 @@ const T = () => {
     expect(s.sheet && s.choices.length === 3 && s.title === 'Por onde você quer começar?', `phone finish: a sheet with three choices: ${JSON.stringify(s)}`);
     await page.locator('.tour-choice[data-choice="explore"]').tap(); await page.waitForTimeout(700);
     const after = out.mAfter = await st(page);
-    expect(!after.finish && !after.step && after.upnext, `phone: Explore closes the finish and Up next returns: ${JSON.stringify(after)}`);
+    // Phone Connections has no Up next card at any height (Andre,
+    // 2026-12-07), so nothing docks in the tour card's place.
+    expect(!after.finish && !after.step && !after.upnext, `phone: Explore closes the finish, with no Up next on Connections: ${JSON.stringify(after)}`);
     errors.push(...e.map(x => 'phone: ' + x));
     await ctx.close();
   }

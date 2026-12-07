@@ -205,14 +205,14 @@ const PHONE320 = { viewport: { width: 320, height: 640 }, hasTouch: true, isMobi
   r = await page.evaluate(() => ({ cards: document.querySelectorAll('.m-card').length, rows: document.querySelectorAll('.m-lrow').length }));
   if (r.cards || !r.rows) err(`?view=grid on a phone: ${JSON.stringify(r)}, expected the List`);
 
-  // 10. Phone Spatial: the same card, docked in the same place, Up next in
-  //     it (always, Andre 2026-11-16) and on the ringed card; its Up next
-  //     opens the details.
+  // 10. Phone Spatial (Connections): no Up next card, at any height (Andre,
+  //     2026-12-07: "hiding the up next on mobile completely"), but Up next
+  //     still rings its card on the canvas, and that card opens the details.
   await page.goto(withRel(URL + '?view=spatial')); await settle(page);
-  const chip = await page.evaluate(() => ({ title: (document.querySelector('.spatial-overall.docked .un-slide > :not(.un-leave) .un-title') || {}).textContent || null,
+  const chip = await page.evaluate(() => ({ card: !!document.querySelector('.spatial-overall.docked'),
     up: (document.querySelector('.card.up-next') || { dataset: {} }).dataset.id || null }));
-  if (chip.title !== name(out.expect.release) || chip.up !== out.expect.release) err(`phone Spatial: Up next in the card and on the canvas (${out.expect.release}): ${JSON.stringify(chip)}`);
-  await page.locator('.spatial-overall .un-open').click(); await page.waitForTimeout(1200);
+  if (chip.card || chip.up !== out.expect.release) err(`phone Spatial: no Up next card, Up next ringed on the canvas (${out.expect.release}): ${JSON.stringify(chip)}`);
+  await page.locator('.card.up-next').click({ force: true }); await page.waitForTimeout(1200);
   const sheet = await page.evaluate(() => (document.querySelector('.m-sheet .td-title') || {}).textContent);
   if (sheet !== name(out.expect.release)) err(`the card should open ${name(out.expect.release)}'s details, opened ${sheet}`);
   errors.forEach(e => err('phone views console: ' + e));
