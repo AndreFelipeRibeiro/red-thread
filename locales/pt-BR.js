@@ -444,6 +444,8 @@ window.MCU_LOCALES['pt-BR'] = {
     'timebar.laneGo': 'Clique para ir à sua faixa',
     'timebar.onScreen': '{year} na tela',
     'timebar.windowHint': { one: '{n} título · arraste para mover', other: '{n} títulos · arraste para mover' },
+    'timebar.yearSlider': 'Ano',
+    'timebar.realitySlider': 'Realidade',
 
     'status.loadingSeen': 'Carregando status de visto de {title}',
     'status.markSeenAria': 'Marcar {title} como visto',

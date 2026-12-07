@@ -25,6 +25,7 @@ type PhoneHeader = typeof import('../app/phone-header');
 type SpatialCardModule = typeof import('../app/spatial-card');
 type StatusActions = typeof import('../app/status-actions');
 type SpatialChrome = typeof import('../app/spatial-chrome');
+type PhoneTimeBarModule = typeof import('../app/phone-timebar');
 type TitleDetails = typeof import('../app/title-details');
 type Tracking = typeof import('../app/tracking');
 type Celebrate = typeof import('../app/celebrate');
@@ -181,6 +182,7 @@ declare global {
     EdgeCues: SpatialChrome['EdgeCues'];
     VisitMark: SpatialChrome['VisitMark'];
     TimeBar: SpatialChrome['TimeBar'];
+    PhoneTimeBar: PhoneTimeBarModule['PhoneTimeBar'];
     realityColor: SpatialChrome['realityColor'];
     MCU_LANES: string[];
     /** Story order's eras (app.tsx): the canvas's era rows and the minimap's labels. */

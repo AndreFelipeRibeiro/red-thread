@@ -462,6 +462,9 @@ window.MCU_LOCALES.en = {
     'timebar.laneGo': 'Click to go to its lane',
     'timebar.onScreen': '{year} on screen',
     'timebar.windowHint': { one: '{n} title · drag to move', other: '{n} titles · drag to move' },
+    // The phone's time bar (held, and its two sliders for screen readers).
+    'timebar.yearSlider': 'Year',
+    'timebar.realitySlider': 'Reality',
 
     'status.loadingSeen': 'Loading watch status for {title}',
     'status.markSeenAria': 'Mark {title} as seen',

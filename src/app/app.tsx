@@ -9,7 +9,7 @@ import { FirstHint, MCU_HINTS, useHintsVersion } from './hints'
 import { TOUR_TITLE, TOUR_CHANGE_MS } from './first-visit';
 import { CharCard, CharPanel } from './char-card';
 import { Grabber, UnfoldSheet } from './unfold-sheet';
-import { MCU_KEYS, ShortcutsDialog, SORT_BY_KEY, SECTION_BY_KEY, STATUS_BY_KEY, keyIsTaken } from './shortcuts';
+import { MCU_KEYS, ShortcutsDialog, SORT_BY_KEY, SORT_KEY_ALIASES, SECTION_BY_KEY, STATUS_BY_KEY, keyIsTaken } from './shortcuts';
 import React from 'react';
 import * as B from './banners';
 import * as S from './shell';
@@ -243,15 +243,19 @@ function chronoEras(titles) {
 // "Titles 1/5"), so its headers match the canvas's band labels.
 window.MCU_storyEras = { eraOf: chronoEras, storyYear, starts: ERA_STARTS };
 
-// Story order on desktop is one open lane per reality (Notion "Realities",
-// Round 6, Andre approved 2026-11-29): each title keeps its own slot along
-// the story, left to right, and sits on its reality's lane, top to bottom in
+// Story order on Connections is one open lane per reality (Notion
+// "Realities", Round 6, Andre approved 2026-11-29; on phones since
+// "Multiverse (Mobile) build 4/5"): each title keeps its own slot along the
+// story, left to right, and sits on its reality's lane, top to bottom in
 // this order. Only realities with titles of their own get a lane; a visited
-// Earth is a mark on the titles that visit it. Phones keep the era rows.
+// Earth is a mark on the titles that visit it.
 const LANES = ['tva', 'whatif', '616', '828', '10005', '86445'];
 const LANE_H = CARD_H + 280;
+// Phones stack the lanes closer (library "Connections · Lanes" frames: a
+// lane's name 28 above its cards, the next lane's 70 below them, on screen).
+const LANE_H_PHONE = CARD_H + 85;
 window.MCU_LANES = LANES;
-function computeLayout(titles, sort, dir = DEFAULT_SORT_DIR[sort], lanes = false) {
+function computeLayout(titles, sort, dir = DEFAULT_SORT_DIR[sort], lanes = false, phone = false) {
   const ordered = sortTitles(titles, sort, dir);
   const positions = {};
   let layoutBands = [];
@@ -307,7 +311,7 @@ function computeLayout(titles, sort, dir = DEFAULT_SORT_DIR[sort], lanes = false
     const present = LANES.filter(k => ordered.some(t => (t.reality || '616') === k));
     const laneY = {};
     let yy = 120;
-    present.forEach(k => { laneY[k] = yy; yy += LANE_H; });
+    present.forEach(k => { laneY[k] = yy; yy += phone ? LANE_H_PHONE : LANE_H; });
     const laneBand = {};
     // Even steps, with room where the story jumps far (Notion "The Multiverse:
     // wayfinding across lanes", Andre, 2026-11-30: Eyes of Wakanda, 1260 BC,
@@ -320,7 +324,11 @@ function computeLayout(titles, sort, dir = DEFAULT_SORT_DIR[sort], lanes = false
       const k = t.reality || '616';
       const yr = storyYear(t);
       const jump = yr !== null && lastYear !== null ? Math.abs(yr - lastYear) : 0;
-      const extra = jump >= 1000 ? 1.5 : jump >= 100 ? 1 : jump >= 30 ? 0.5 : 0;
+      // Phones keep at most half a step: a step and a half was more than a
+      // screen of empty canvas after Eyes of Wakanda, with Captain America,
+      // the first title with connections, off screen (the gap's note is
+      // desktop's; Multiverse (Mobile) build 4/5).
+      const extra = Math.min(phone ? 0.5 : 1.5, jump >= 1000 ? 1.5 : jump >= 100 ? 1 : jump >= 30 ? 0.5 : 0);
       if (extra && jump >= 100) layoutGaps.push({ x0: x + CARD_W, x1: x + STEP * (1 + extra), years: jump });
       x += STEP * (1 + extra);
       if (yr !== null) lastYear = yr;
@@ -605,7 +613,7 @@ const glideEase = (() => {
 const lerpGeom = (f, g, e) => ({ x1: f.x1 + (g.x1 - f.x1) * e, y1: f.y1 + (g.y1 - f.y1) * e, cx: f.cx + (g.cx - f.cx) * e, cy: f.cy + (g.cy - f.cy) * e, x2: f.x2 + (g.x2 - f.x2) * e, y2: f.y2 + (g.y2 - f.y2) * e });
 const geomPath = (c) => `M ${c.x1} ${c.y1} Q ${c.cx} ${c.cy} ${c.x2} ${c.y2}`;
 
-function FloatingConnections({ visibleTitles, positions, hoveredTitle, activeChar, activeChars, litIds, onHoverConnection, hoveredConnection, selectedId, focusId, pair, onPickConnection, shownIds, route, drawChar, spokes = null, dragId = null, glide = true, onRingAll = null, restBox = null, drawAll = null, merged = null, lineOrder = null, capBundles = false, hubBox = null, noNames = false, zoomedOut = null }) {
+function FloatingConnections({ visibleTitles, positions, hoveredTitle, activeChar, activeChars, litIds, onHoverConnection, hoveredConnection, selectedId, focusId, pair, onPickConnection, shownIds, route, drawChar, spokes = null, dragId = null, glide = true, onRingAll = null, restBox = null, drawAll = null, merged = null, lineOrder = null, capBundles = false, hubBox = null, noNames = false, zoomedOut = null, screenW = null }) {
   // `merged` (The Multiverse, Realities Round 8, Andre, 2026-11-30): one gray
   // line per pair of titles, only between cards on screen (merged is that
   // part of the canvas), named by the cards' faces rather than on the line; a
@@ -1044,7 +1052,10 @@ function FloatingConnections({ visibleTitles, positions, hoveredTitle, activeCha
       // canvas units): at 15% the canvas's own width drew a third of a pixel
       // (Andre, 2026-12-02: "the lines on that zoom level feel very thin";
       // then, at 1.5px, "feels a bit heavy, let's bring that down a bit").
-      const strokeW = zoomedOut || LINE_W;
+      // The lanes on a phone draw every line 1.25 on screen, at any zoom
+      // (Notion "Multiverse (Mobile) build 4/5"; screenW is that width in
+      // canvas units).
+      const strokeW = screenW || zoomedOut || LINE_W;
       // Zoom levels: back from the clusters, once the cards land, every line
       // draws itself in, left to right across the screen (drawAll is the
       // part of the canvas on screen), as a pinned thread does.
@@ -1286,7 +1297,8 @@ const DESKTOP_VIEW_VALUES = ['spatial', 'list'];
 
 // The order the app opens in: on desktop the Multiverse, Story order's lanes
 // (Realities Round 8, Andre, 2026-11-30: "Make it what Connections opens on");
-// phones, which have no lanes, keep Release date. A saved choice, or an
+// phones keep Release date (their lanes, since Multiverse (Mobile) build 4/5,
+// are one tap away in Sort). A saved choice, or an
 // address with a sort, still wins.
 const defaultSort = () => (window.innerWidth < 900 ? 'release' : 'chrono');
 
@@ -1740,11 +1752,13 @@ function App() {
   // cancels them, so the canvas is never moving when you reach for it.
   const [cameraGlide, setCameraGlide] = useState(false);
   const glideTimer = useRef(null);
-  const glideTo = useCallback((next) => {
+  // ms: the glide's length (600 by default; the phone's time bar glides
+  // between lanes in 220 and snaps in 240, Multiverse (Mobile) build 5/5).
+  const glideTo = useCallback((next, ms = 600) => {
     clearTimeout(glideTimer.current);
-    setCameraGlide(true);
+    setCameraGlide(ms);
     setView(next);
-    glideTimer.current = setTimeout(() => { glideTimer.current = null; setCameraGlide(false); }, 650);
+    glideTimer.current = setTimeout(() => { glideTimer.current = null; setCameraGlide(false); }, ms + 50);
   }, []);
   const lensFlightRef = useRef(null);
   const stopGlide = useCallback(() => {
@@ -1882,7 +1896,8 @@ function App() {
   // title seen would make the card vanish and yank the viewport out from under the
   // cursor mid-click. Collection is a dimming treatment on the canvas, and a
   // separate `visible` memo downstream of `ordered` for the flat mobile lists.
-  // Story order on desktop Connections: the reality lanes (computeLayout).
+  // Story order on Connections: the reality lanes (computeLayout), on
+  // desktop and phones (Multiverse (Mobile) build 4/5).
   // The count pill's menu is Filters' Where seen from the canvas (Notion "The
   // count pill's reality menu doesn't update the address (?reality=)", Andre,
   // 2026-12-02: "I'd like for the count pill's reality menu to work exactly
@@ -1891,9 +1906,11 @@ function App() {
   // control writes. A reality left out leaves the layout, its lane and its
   // cards, and the camera frames what is left. The menu's own fold and dim
   // (R6-6, R6-7) are gone.
-  const lanesOn = !isTouch && sort === 'chrono' && desktopView === 'spatial';
-  // The sort menu calls Story order "The Multiverse" where its lanes are.
-  window.MCU_lanesView = !isTouch && desktopView === 'spatial';
+  const onCanvas = isTouch ? viewMode === 'spatial' : desktopView === 'spatial';
+  const lanesOn = sort === 'chrono' && onCanvas;
+  // The sort menu calls Story order "The Multiverse" where its lanes are:
+  // named for the view, not the device (Andre, 2026-12-06).
+  window.MCU_lanesView = onCanvas;
   // The lane hovered on the time bar: the canvas bolds its track (LaneLayer).
   const [hotLane, setHotLane] = useState(null);
   // The title hovered on the time bar (its card outlines), and a lane's name
@@ -1925,10 +1942,13 @@ function App() {
     if (useFilters && realityFilter !== 'all') list = list.filter(t => t.id === keepSelected || realityMatches(t, realityFilter));
     if (searchCharMatches) list = list.filter(t => searchCharMatches[t.id] !== undefined);
     // "Their titles": a pin narrows the layout like search does. Deliberate
-    // (the visitor pins or toggles it), so re-laying out is expected.
-    // In the lanes nothing moves for a pin: the character's thread runs
-    // across them, and the other titles dim (Realities, Round 6).
-    if (pinnedTitleIds && (charOnly || isTouch) && !lanesOn) {
+    // (the visitor pins or toggles it), so re-laying out is expected. In the
+    // lanes too (the orchestrator's rule, 2026-12-07, from the Connections
+    // lens and Andre's "narrows the lanes, as search does"): the lanes stay,
+    // every title the character isn't in leaves, a lane left empty folds
+    // away, and the time bar and lane counts count only what shows. A pin
+    // never dims; dimming is for hover and "Show all titles" (desktop).
+    if (pinnedTitleIds && (charOnly || isTouch)) {
       list = list.filter(t => pinnedTitleIds.has(t.id));
     }
     return list;
@@ -2031,7 +2051,7 @@ function App() {
     return { result, lead, detail: parts.join(' · '), scoped, watchScope };
   }, [collectionReady, search, collectionFilter, phaseFilter, typeFilter, budgetFilter, pinnedTitleIds, pinnedActor, highlightedChar, sort, sortDir, collectionStates, lang, guide, guideStepTitles, followedV, skipsVersion]);
 
-  const sortLayout = useMemo(() => computeLayout(filtered, sort, sortDir, lanesOn), [filtered, sort, sortDir, lanesOn, sort === 'title' ? lang : '']);
+  const sortLayout = useMemo(() => computeLayout(filtered, sort, sortDir, lanesOn, isTouch), [filtered, sort, sortDir, lanesOn, isTouch, sort === 'title' ? lang : '']);
   // The guide line (Notion "Guide line: an open guide lays its stops out in a
   // line on Connections"): an open guide shows only its own titles, in its
   // order, one row, the destination last, as Follow the thread does; the rest
@@ -2105,8 +2125,11 @@ function App() {
     const extra = guideLineIds.some(apart) ? DEST_GAP : 0;
     return { ...sortLayout, positions, bands: [], width: Math.max(sortLayout.width, x0 * 2 + guideLineIds.length * step + extra), height: Math.max(sortLayout.height, y0 * 2 + CARD_H) };
   }, [sortLayout, guideLineIds, lensLayout, charLineIds, guide, guideOptional]);
-  // Story order's time bar shows only over the lanes themselves.
-  const timeBarOn = lanesOn && layout.bands.length > 0 && !!layout.bands[0].lane;
+  // Story order's time bar shows only over the lanes themselves, on
+  // desktop for now (the phone's comes with Multiverse (Mobile) build 5/5).
+  // The lanes on the canvas, phone or desktop: their quiet lines (below).
+  const lanesCanvas = lanesOn && layout.bands.length > 0 && !!layout.bands[0].lane;
+  const timeBarOn = !isTouch && lanesOn && layout.bands.length > 0 && !!layout.bands[0].lane;
   const basePositions = layout.positions;
   // A new layout (sort, order, filters, a pinned character) makes the cards
   // glide for 600ms while the lines would be drawn at their final places at
@@ -2185,6 +2208,9 @@ function App() {
   // the other views' rules (Andre, 2026-11-30: "the ring view showing a
   // timeline-like interface and allowing for lateral scrolling").
   const lanesShown = timeBarOn && !pair && !threadLine && !ringIds && !(selectedId && !highlightedChar);
+  // The phone's own time bar (Notion "Multiverse (Mobile) build 5/5"), under
+  // phone Connections in the lanes on the same terms.
+  const phoneBarOn = isTouch && lanesOn && layout.bands.length > 0 && !!layout.bands[0].lane && !pair && !ringIds && !(selectedId && !highlightedChar);
   // The line rule (Notion "Connections: one line rule for every order",
   // 2026-12-01): the orders laid out in time draw their characters' threads,
   // capped; the others (Title, IMDb, Rotten Tomatoes) draw one quiet gray line
@@ -3011,9 +3037,13 @@ function App() {
     const charStop = !selectedIdRef.current && !opts.fit ? charFrameRef.current : null;
     const cp = charStop && basePositions[charStop];
     if (cp) {
+      // Phones in the lanes: as Up next (below), the card under its lane's
+      // name, clear of the count pill, centered only where there is room.
+      const lanesP = isTouch && !!(layout.bands.length && layout.bands[0].lane);
+      const topP = chromeTop + 30 + 8;
       return frame({
         x: (rect.width - side) / 2 - (cp.x + CARD_W / 2) * land,
-        y: bottom / 2 - (cp.y + CARD_H / 2) * land,
+        y: lanesP ? topP + Math.max(0, (bottom - topP - CARD_H * land) / 2) - cp.y * land : bottom / 2 - (cp.y + CARD_H / 2) * land,
         scale: land,
       });
     }
@@ -3033,10 +3063,15 @@ function App() {
       const card = dock && dock.querySelector('.spatial-overall.docked');
       const cr = card && card.getBoundingClientRect();
       const bottom = cr && cr.height ? cr.top - rect.top - 8 : rect.height - 14;
-      const top = chromeTop;
+      // In the lanes the card's lane name sits above it (30 on screen,
+      // LaneLayer): it stays clear of the count pill, and on a short phone
+      // (375 × 667) the card sits under it rather than centered.
+      const lanes = !!(layout.bands.length && layout.bands[0].lane);
+      const top = lanes ? chromeTop + 30 + 8 : chromeTop;
       return frame({
         x: rect.width / 2 - (up.x + CARD_W / 2) * scale,
-        y: top + (bottom - top) / 2 - (up.y + CARD_H / 2) * scale,
+        y: lanes ? top + Math.max(0, (bottom - top - CARD_H * scale) / 2) - up.y * scale
+          : top + (bottom - top) / 2 - (up.y + CARD_H / 2) * scale,
         scale,
       });
     }
@@ -3177,6 +3212,19 @@ function App() {
         const h = CARD_H * scale + labelH;
         const yLabel = h <= bottomY - top ? top + (bottomY - top - h) / 2 : top;
         return frame({ x: 14 - minX * scale, y: yLabel + labelH - main.y * scale, scale });
+      }
+      // Phones in the lanes (Multiverse (Mobile) build 5/5): the Sacred
+      // Timeline's name just under the count pill and its cards centered
+      // above the docked card, which sits on the time bar (App Screens
+      // "Connections · Lanes, Up next").
+      const phoneMain = isTouch && layout.bands.length && layout.bands[0].lane ? layout.bands.find(b => b.lane === '616') : null;
+      if (phoneMain) {
+        const dock = viewportRef.current.closest('.m-main');
+        const card = dock && dock.querySelector('.spatial-overall.docked');
+        const cr = card && card.getBoundingClientRect();
+        const bottom = cr && cr.height ? cr.top - rect.top - 8 : rect.height - 14;
+        const top = chromeTop + 30 + 8;
+        return frame({ x: 14 - minX * scale, y: top + Math.max(0, (bottom - top - CARD_H * scale) / 2) - phoneMain.y * scale, scale });
       }
       const left = minX - 14 / scale, right = left + rect.width / scale;
       let y0 = Infinity, y1 = -Infinity, leading = null;
@@ -3965,7 +4013,9 @@ function App() {
     <window.SpatialOverall touch={isTouch} floating={!inList}>
       <window.AllTitlesWidget info={upNextInMeter ? upNext : null} all={allHeader ? viewProgress.all : null}
         offScreen={!inList && upNextAt && !upNextAt.on ? upNextAt.arrow : null}
-        label={tr('progress.all')} onClose={() => setCardHidden(true)}/>
+        label={tr('progress.all')} onClose={() => setCardHidden(true)}
+        dock={isTouch}
+        grabber={isTouch && upNextInMeter ? <Grabber label={tr('details.openTitle', { title: I18N.titleName(upNext.result.title) })} onOpen={() => upNext.onOpen(upNext.result.title.id)}/> : null}/>
     </window.SpatialOverall>
   ) : null;
 
@@ -5130,9 +5180,9 @@ function App() {
       if (e.shiftKey && k !== '?') return;
       if (k === '?') { e.preventDefault(); setKeysOpen(true); return; }
       if (SECTION_BY_KEY[k]) { e.preventDefault(); K.goSection(SECTION_BY_KEY[k]); say(tr(SECTION_BY_KEY[k] === 'explore' ? 'nav.explore' : SECTION_BY_KEY[k] === 'mylist' ? 'nav.mylist' : 'nav.guides')); return; }
-      if (SORT_BY_KEY[k]) {
+      if (SORT_BY_KEY[k] || SORT_KEY_ALIASES[k]) {
         e.preventDefault();
-        const v = SORT_BY_KEY[k];
+        const v = SORT_BY_KEY[k] || SORT_KEY_ALIASES[k];
         let dir = K.sortDir;
         if (v === K.sort) { dir = K.sortDir === 'asc' ? 'desc' : 'asc'; K.setSortDir(dir); }
         else { K.changeSort(v); dir = DEFAULT_SORT_DIR[v] || 'asc'; }
@@ -5283,6 +5333,16 @@ function App() {
   // where it takes the All titles card's place; docked above the bottom bar
   // on phones. Hovering a character in a cast only lights their thread: the
   // card comes with the pin.
+  // Short phones (under 740 tall) with the time bar on Connections: the
+  // pinned character's card folds to one row and the bar drops its eras, so
+  // the canvas keeps about half the screen (Andre, 2026-12-07, on 375 × 667:
+  // "a combination of a smaller character stepper on that view, and a
+  // shorter time bar"; to try in code before the DS and App Screens).
+  const shortPhone = isTouch && window.innerHeight < 740;
+  const barShort = shortPhone && phoneBarOn && viewMode === 'spatial';
+  // The bar's height at rest, in pt: 96, or on short phones its lanes and the
+  // window's year with no eras row (60 for three lanes).
+  const barRestPt = barShort ? Math.max(56, 30 + 7 * (layout.bands.length - 1) + 16) : 96;
   const charCard = highlightedChar ? (inList) => {
     const ch = highlightedChar;
     const c = window.CHARACTERS[ch];
@@ -5325,6 +5385,7 @@ function App() {
         charOnly={isTouch ? null : charOnly} setCharOnly={isTouch ? null : setCharOnly}
         sharePayload={() => charSharePayload(ch)} shareLabel={tr('share.charLabel', { name: who })}
         onPrev={() => stepBy(-1)} onNext={() => stepBy(1)} onJump={(id) => stepTo(id)} onOpen={openTitle} onTrail={openTrail}
+        compact={isTouch && !inList && barShort}
         grabber={isTouch && !inList ? <Grabber label={tr('charcard.sheetOpen', { name: who })} onOpen={() => setPhoneFold('char')}/> : null}
         onClose={() => { setExplore(null); unpinCharacter(); }}/>
     );
@@ -5445,23 +5506,23 @@ function App() {
             ? `translate3d(${view.x}px, ${view.y}px, 0) scale(${view.scale})`
             : `translate(${view.x}px, ${view.y}px) scale(${view.scale})`,
           transformOrigin: '0 0',
-          transition: cameraGlide ? 'transform 600ms cubic-bezier(.2,.8,.2,1)' : undefined,
+          transition: cameraGlide ? `transform ${cameraGlide}ms cubic-bezier(.2,.8,.2,1)` : undefined,
         }}
       >
         {/* Row labels for the Release (phase) and Chrono (era) timelines. Hidden
             while a title is selected: its connection rings move the cards. */}
         {/* Story order's lanes (Realities, Round 6): tracks, names, bridges. */}
         {!selectedId && layout.bands.length > 0 && layout.bands[0].lane && (
-          <window.LaneLayer bands={layout.bands} positions={positions} card={{ w: CARD_W, h: CARD_H }}
-            view={view} width={canvasW} height={canvasH} hot={hotLane} gaps={layout.gaps || []} onLaneName={setNameLane}
-            onLaneGo={(k) => {
+          <window.LaneLayer bands={layout.bands} positions={positions} card={{ w: CARD_W, h: CARD_H }} phone={isTouch}
+            view={view} width={canvasW} height={canvasH} hot={hotLane} gaps={layout.gaps || []} onLaneName={isTouch ? null : setNameLane}
+            onLaneGo={isTouch ? null : (k) => {
               // A lane's start on the Sacred Timeline ("Earth-828 begins")
               // goes to that lane, as its edge cue does.
               const vp = viewportRef.current, b = layout.bands.find(x => x.lane === k); if (!vp || !b) return;
               const v = viewRef.current;
               glideTo({ ...v, y: laneLandY(b, v.scale, vp.clientHeight) });
             }}
-            onBridgeGo={(ends) => {
+            onBridgeGo={isTouch ? null : (ends) => {
               // A bridge leads to whichever end is off screen (its far end), or
               // to where it goes when both are.
               const vp = viewportRef.current; if (!vp) return;
@@ -5506,6 +5567,7 @@ function App() {
           // In the overview the Mini cards are too small to carry names.
           noNames={!!overviewLinePos}
           zoomedOut={overviewLinePos || ((lanesOn || !timeSort) && view.scale < CARDS_ABOVE) ? 1 / view.scale : null}
+          screenW={isTouch && lanesOn ? 1.25 / view.scale : null}
           glide={!linesSettling && !overviewLinePos}
           hoveredTitle={hoveredTitle}
           activeChar={activeChar}
@@ -5540,9 +5602,11 @@ function App() {
             const vp = viewportRef.current;
             return { x0: -view.x / view.scale, y0: -view.y / view.scale, x1: (vp.clientWidth - view.x) / view.scale, y1: (vp.clientHeight - view.y) / view.scale };
           })() : null}
-          merged={(timeBarOn || quietLines) && !highlightedChar && !pair && !guide && !ringIds && viewportRef.current ? (() => {
-            // The part of the canvas on screen.
-            const vp = viewportRef.current, m = 0;
+          merged={(lanesCanvas || quietLines) && !highlightedChar && !pair && !guide && !ringIds && viewportRef.current ? (() => {
+            // The part of the canvas on screen; in the phone's lanes, half a
+            // screen more each side, so the lines run on off the edges to the next cards
+            // as in the frames (two or three cards fit across).
+            const vp = viewportRef.current, m = isTouch && lanesCanvas ? vp.clientWidth / 2 : 0;
             return { x0: (-m - view.x) / view.scale, y0: (-m - view.y) / view.scale, x1: (vp.clientWidth + m - view.x) / view.scale, y1: (vp.clientHeight + m - view.y) / view.scale };
           })() : null}
           // A hovered title draws one line to each connected title whose card's
@@ -5557,7 +5621,7 @@ function App() {
           // LINE_CAP lines plus one gray "+N more"; the orders without time
           // (Title, IMDb, Rotten Tomatoes) draw one gray line between
           // neighboring titles, in their grid's reading order.
-          capBundles={timeSort && !timeBarOn}
+          capBundles={timeSort && !lanesCanvas}
           lineOrder={quietLines ? lineOrder : null}
         />
         {filtered.map(t => {
@@ -5709,7 +5773,7 @@ function App() {
         return (
           <>
           <window.EdgeCues cues={cues} top={cueTop} bottom={cueBottom} width={vw} onGo={goLane}/>
-          <window.TimeBar titles={order} places={at} rows={rows} glide={cameraGlide} counts={connCounts} canvasHot={hoveredTitle || null} canvasLane={nameLane} inView={inView} onTitleHover={setBarHot} lanes={layout.bands.map(b => b.lane)} window={win} year={year} lit={highlightedChar ? highlightedIds : null} current={stepCurrent || selectedId || null}
+          <window.TimeBar titles={order} places={at} rows={rows} glide={!!cameraGlide} counts={connCounts} canvasHot={hoveredTitle || null} canvasLane={nameLane} inView={inView} onTitleHover={setBarHot} lanes={layout.bands.map(b => b.lane)} window={win} year={year} lit={highlightedChar ? highlightedIds : null} current={stepCurrent || selectedId || null}
             onSeek={(f, grab) => center(first + f * span, !grab)} onPanRows={panRows}
             onGo={(id) => { const p = positions[id]; if (!p) return; const sc = Math.max(viewRef.current.scale, CARDS_ABOVE); glideTo({ x: vw / 2 - (p.x + CARD_W / 2) * sc, y: vh / 2 - (p.y + CARD_H / 2) * sc, scale: sc }); }}
             onLane={goLane}
@@ -5750,13 +5814,102 @@ function App() {
     </div>
   );
 
+  // Phones: the time bar under Connections in the lanes (Notion "Multiverse
+  // (Mobile) build 5/5"; App Screens "Connections · Lanes" and "Time bar
+  // held"). It takes 96 below the canvas, above the tab bar, and the docked
+  // card rises with it (--time-bar-h); held, it stretches up over the canvas.
+  // The window is the part of the story on screen; the bar moves the camera
+  // along the story (sideways) and, held, between the lanes (up and down);
+  // letting go settles it on a lane, or lands a title when none of that
+  // lane's is on screen.
+  const phoneTimeBar = () => {
+    const vp = viewportRef.current;
+    const vw = vp ? vp.clientWidth : 390, vh = vp ? vp.clientHeight : 560;
+    const k = (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16;
+    const top = 44, landTop = top + 30 + 8;
+    const order = sortTitles(filtered, sort, sortDir);
+    const xs = order.map(t => (basePositions[t.id] ? basePositions[t.id].x + CARD_W / 2 : null));
+    const known = xs.filter(x => x !== null);
+    const first = known.length ? Math.min(...known) : 80 + CARD_W / 2, span = Math.max(1, (known.length ? Math.max(...known) : first) - first);
+    const at = xs.map((x, i) => (x === null ? (order.length > 1 ? i / (order.length - 1) : 0.5) : (x - first) / span));
+    const cx0 = -view.x / view.scale, cx1 = (vw - view.x) / view.scale;
+    const fa = Math.max(0, Math.min(1, (cx0 - first) / span)), fb = Math.max(0, Math.min(1, (cx1 - first) / span));
+    const win = fa <= 0 && fb >= 1 ? null : [fa, Math.max(fa + 0.004, fb)];
+    // The lanes on screen, in the bar's rows (as desktop's, above).
+    const ub = layout.bands;
+    const rowTop = ub.map(b => b.y - 30), rowBot = ub.map(b => b.y + CARD_H);
+    const edge = ub.map((b, j) => (j < ub.length - 1 ? (rowBot[j] + rowTop[j + 1]) / 2 : rowBot[j] + 40));
+    const rowOf = (cy) => {
+      let lo = rowTop[0] - 40;
+      if (cy <= lo) return -0.5;
+      for (let j = 0; j < ub.length; j++) {
+        if (cy <= edge[j]) return j - 0.5 + (cy - lo) / Math.max(1, edge[j] - lo);
+        lo = edge[j];
+      }
+      return ub.length - 0.5;
+    };
+    const ra = rowOf((top - view.y) / view.scale), rb = rowOf((vh - view.y) / view.scale);
+    const rows = ub.length && (ra > -0.5 || rb < ub.length - 0.5) ? [ra, rb] : null;
+    // The lane the camera is on: the one whose name and cards are nearest
+    // the top of the canvas, where a lane lands.
+    const laneNow = ub.reduce((best, b, j) => (Math.abs(view.y + b.y * view.scale - landTop) < Math.abs(view.y + ub[best].y * view.scale - landTop) ? j : best), 0);
+    const fm = (fa + fb) / 2;
+    let mi = -1;
+    order.forEach((t, i) => { if (mi < 0 || Math.abs(at[i] - fm) < Math.abs(at[mi] - fm)) mi = i; });
+    const year = mi >= 0 ? (order[mi].story || '') : '';
+    const reduced = window.MCU_MOTION.reduced();
+    // Each move changes only its own axis, on the camera as it is now: a
+    // seek right after a lane change keeps the lane's glide going.
+    const go = (patch, ms) => { if (reduced || !ms) setView(v => ({ ...v, ...patch })); else glideTo({ ...viewRef.current, ...patch }, ms); };
+    // A lane lands with its name just under the count pill (the Up next
+    // framing's place, above).
+    const landY = (b, sc) => landTop - b.y * sc;
+    return (
+      <div className="relative shrink-0" style={{ height: barRestPt / 16 + 'rem' }}>
+        <window.PhoneTimeBar rest={barRestPt} titles={order} places={at} lanes={ub.map(b => b.lane)} window={win} rows={rows} lane={laneNow} year={year}
+          counts={connCounts} lit={highlightedChar ? highlightedIds : null} glide={cameraGlide}
+          onSeek={(f, glide) => go({ x: vw / 2 - (first + f * span) * viewRef.current.scale }, glide ? 240 : 0)}
+          onLane={(j) => { const b = ub[j]; if (b) go({ y: landY(b, viewRef.current.scale) }, 220); }}
+          onLaneAt={(jf) => {
+            // Held: between two lanes, the camera sits that far between their
+            // landing places, live.
+            const a = Math.max(0, Math.min(ub.length - 1, Math.floor(jf))), b = Math.min(ub.length - 1, a + 1), t = jf - a, sc = viewRef.current.scale;
+            if (ub[a]) go({ y: landY(ub[a], sc) + (landY(ub[b], sc) - landY(ub[a], sc)) * t }, 0);
+          }}
+          onSnap={(id, center) => {
+            const p = basePositions[id], t = order.find(x => x.id === id);
+            if (!p || !t) return;
+            const v = viewRef.current, b = ub.find(x => x.lane === (t.reality || '616'));
+            // A lane of one or two titles lands its title in the middle of
+            // the screen, its name centered over it, as in the promo's reality
+            // views (Promo Videos S13–S19; Andre, 2026-12-06): across, and
+            // down in the room between the count pill and the docked card.
+            if (b && b.count <= 2 && vp) {
+              const sc = v.scale, nameH = 30 * k * sc, cardH = CARD_H * sc;
+              const bottom = dockTop(vp, vp.getBoundingClientRect()) - 4 * k;
+              const freeTop = landTop - nameH;
+              const cardTop = freeTop + Math.max(0, (bottom - freeTop - nameH - cardH) / 2) + nameH;
+              go({ x: vw / 2 - (p.x + CARD_W / 2) * sc, y: cardTop - b.y * sc }, 240);
+              return;
+            }
+            // A drag let go on a dot: its card in the middle across, so the
+            // bar's window stays on the dot.
+            go({ x: center ? vw / 2 - (p.x + CARD_W / 2) * v.scale : 16 * k - p.x * v.scale, y: b ? landY(b, v.scale) : v.y }, 240);
+          }}/>
+      </div>
+    );
+  };
+
   // Phones: the compact card docked above the bottom bar, on Connections and
   // in Titles (Notion "Titles 4/5"; Andre chose the dock over the top so it is
   // within thumb reach). A pinned character's or guide's pill takes that
   // place, and the card stands down while a title is selected on Connections.
   // The first visit's tour card docks in its place until the tour ends.
+  // Short phones (under 740 tall, the iPhone SE's 667 among them): while the
+  // time bar shows, the canvas is too short for the card too, so Up next
+  // stands down there (Andre, 2026-12-07); Titles keeps it.
   const phoneCard = isTouch && !guide && !charPill && !guidesPage && !tour && compactCard
-    && (viewMode === 'list' || (viewMode === 'spatial' && !selectedId && filtered.length > 0)) ? compactCard(false) : null;
+    && (viewMode === 'list' || (viewMode === 'spatial' && !selectedId && filtered.length > 0 && !(phoneBarOn && shortPhone))) ? compactCard(false) : null;
 
   if (isTouch) {
     return (
@@ -5777,7 +5930,7 @@ function App() {
           collection={collectionFilter} setCollection={pickCollection}
         />
         <div role="main" className={`${S.M_MAIN}${charPill || (guide && viewMode === 'spatial') || phoneCard ? ' has-pill' : ''}`}
-          style={highlightedChar ? { '--cur-color': window.CHARACTERS[highlightedChar].color } : undefined}>
+          style={highlightedChar || (phoneBarOn && viewMode === 'spatial') ? { ...(highlightedChar ? { '--cur-color': window.CHARACTERS[highlightedChar].color } : null), ...(phoneBarOn && viewMode === 'spatial' ? { '--time-bar-h': barRestPt / 16 + 'rem' } : null) } : undefined}>
           {guide && viewMode !== 'spatial' && (
             <window.GuideView guide={guide} surface="phone" includeOptional={guideOptional} setIncludeOptional={setGuideOptional}
               currentId={stepCurrent} onOpen={(id) => { setStepId(id); setDrawerId(id); }}
@@ -5788,6 +5941,7 @@ function App() {
           {viewMode === 'spatial' && (
             <div className={S.M_SPATIAL_WRAP}>
               {canvasEl}
+              {phoneBarOn && phoneTimeBar()}
             </div>
           )}
           {phoneCard}
@@ -5808,7 +5962,7 @@ function App() {
             folds the sheet back into the stepper. */}
         {guide && viewMode === 'spatial' && (
           <UnfoldSheet dock=".g-dock" open={phoneFold === 'guide'} onOpen={() => setPhoneFold('guide')} onClose={() => setPhoneFold(null)} labelledBy="g-sheet-title">
-            <window.GuidePanel guide={guide} includeOptional={guideOptional} headingId="g-sheet-title"
+            <window.GuidePanel guide={guide} includeOptional={guideOptional} headingId="g-sheet-title" phone
               onOpen={(id) => { setPhoneFold(null); setStepId(id); setDrawerId(id); }}/>
           </UnfoldSheet>
         )}
@@ -5818,7 +5972,8 @@ function App() {
               photo={window.performerPortrait(window.CHARACTERS[highlightedChar].actor, highlightedChar)}
               onOpenTitle={(id) => { setPhoneFold(null); setStepId(id); setDrawerId(id); }}
               onPin={(id) => pinCharacter(id)}
-              onOpenGuide={(id) => { setPhoneFold(null); openGuide(id); }}/>
+              onOpenGuide={(id) => { setPhoneFold(null); openGuide(id); }}
+              phone sharePayload={() => charSharePayload(highlightedChar)} shareLabel={tr('share.charLabel', { name: I18N.charName(highlightedChar) })}/>
           </UnfoldSheet>
         )}
         <window.MobileNavBar section={section} onSection={(v) => goSection(v)} onReselect={(v) => { if (v !== 'guides') return false; goSection(v); return true; }}/>

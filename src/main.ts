@@ -76,6 +76,7 @@ import './app/phone-header';    // the phone header, sort bar and Filters sheet 
 import './app/status-actions'; // Seen / Watchlist, on the design system (shadcn pass 2/5)
 import './app/spatial-card';
 import './app/spatial-chrome';
+import './app/phone-timebar';
 import './app/title-details'; // the details drawer and phone sheet, on the design system (shadcn pass 3/5) // zoom, band labels, meter, empty note, thread tooltip (shadcn pass 2/5) // the Spatial card, on the design system (shadcn pass 2/5)
 import './app/toolbar';  // the desktop toolbar, on the design system (shadcn pass 1/5)
 // Last, and it must stay last: this one mounts the app, so everything it
