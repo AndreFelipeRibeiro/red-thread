@@ -100,7 +100,11 @@ created"). It applies to every Figma file with rounds, Explorations first:
 1. **✅ marks approval: the section, and the page's name.** The section that holds the
    approved design starts its name with `✅ `, and it is the only ✅
    section on the page. A second one needs Andre's explicit OK, recorded on
-   the ticket's Trail. Frames no longer get ` · ✓ Selected` (the suffix
+   the ticket's Trail. ✅ appears in two places only: that board's name and
+   the page's name (Andre, 2026-12-06: "we should avoid using that
+   prominent green check anywhere else beyond the final selection /
+   Section"). Rounds, notes and captions say it in words: a round whose
+   states went to the board reads `approved, moved to the approved board`. Frames no longer get ` · ✓ Selected` (the suffix
    used before 2026-11-30); where an older page still has it, the frame
    moves to the board and loses the suffix.
 2. **Consolidate before Build.** Before a design goes to Build, every state
