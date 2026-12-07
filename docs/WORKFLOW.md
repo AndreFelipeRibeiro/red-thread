@@ -84,7 +84,7 @@ ticket's Idea line names a longer one ("Library states").
 | What | Where | Name |
 | --- | --- | --- |
 | Claude Design prototype | claude.ai | `<short name> · explore v1`, then `v2`… for each round |
-| Explorations page | Figma Explorations (HI-FI), one page per ticket, the newest at the top of the page list | `NN · <short name>`: the next two-digit number (`07 · Fewer labels`; [STANDARDS.md](STANDARDS.md), "Figma") |
+| Explorations page | Figma Explorations (HI-FI), one page per ticket, the newest at the top of the page list | `🚧 NN · <short name>` while its rounds are open, `✅ NN · <short name>` once the page has its approved board: the next two-digit number (`✅ 07 · Fewer labels`; [STANDARDS.md](STANDARDS.md), "Figma"; see "The page's mark" below) |
 | Exploration frames | On that page | `A · v1`, `B · v1`…; a new round of the same option is `A · v2` |
 | State frames | A ticket that draws several states, each with no alternatives | `<component> · <state> · v1` (`Guide card · not followed · v1`) |
 | The approved board | On that page, on top: one section holding every approved state, from every round and direction | `✅ <short name> · approved` (`✅ Fewer labels · approved`); the frames inside keep their round names (`B · v2`) |
@@ -97,7 +97,7 @@ explicitly discussed … Before moving anything into build a consolidated
 board with all states approved across multiple directions need to be
 created"). It applies to every Figma file with rounds, Explorations first:
 
-1. **✅ marks approval, on the section only.** The section that holds the
+1. **✅ marks approval: the section, and the page's name.** The section that holds the
    approved design starts its name with `✅ `, and it is the only ✅
    section on the page. A second one needs Andre's explicit OK, recorded on
    the ticket's Trail. Frames no longer get ` · ✓ Selected` (the suffix
@@ -139,6 +139,18 @@ app is caught at Design, not after. At the Library stage each draft becomes
 a variant (a new node) and the draft page is removed, so the Trail's Design
 line keeps the drafts' names and says they were promoted, and the Library
 line links the variants.
+
+**The page's mark** (Andre, 2026-12-06: "For the design explorations
+approved, can we please add a check mark in the front on the page name?
+That way it's easier to see which ones I've already looked/approved";
+"For the ones still in progress let's add 🚧"). Every Explorations page
+name starts with its state:
+
+- `🚧 ` from the page's first round until Andre approves a direction.
+- `✅ ` once the page holds its `✅ <short name> · approved` board. Whoever
+  builds that board renames the page in the same step.
+- A later round on an approved page (a follow-up, a tweak) leaves the `✅`.
+- Archived pages drop the mark: their `Archive · …` name already says it.
 
 **Previews of the design system** (Andre, 2026-11-30). Explorations holds
 UI and interaction work only. A board that shows the system itself, such as
