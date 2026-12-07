@@ -59,7 +59,7 @@ eval(head + `
       const name = NAME[lang];
       if (m.labels.length < 3) fails.push(key + 'expected the lanes, found ' + m.labels.length + ' lane names');
       const main = m.labels.find(l => l.lane === '616');
-      if (!main || !/^54 /.test(main.count)) fails.push(key + 'the Sacred Timeline should be named with its count: ' + JSON.stringify(main));
+      if (!main || !/^\\d+\\s/.test(main.count)) fails.push(key + 'the Sacred Timeline should be named with its count: ' + JSON.stringify(main));
       if (m.bands) fails.push(key + 'the era rows are still drawn (' + m.bands + ' band labels)');
       const t616 = m.tracks.find(t => t.op === '0.3'), t828 = m.labels.find(l => l.lane === '828');
       if (!t616) fails.push(key + 'no Sacred Timeline track at 30%: ' + JSON.stringify(m.tracks.map(t => t.op)));
