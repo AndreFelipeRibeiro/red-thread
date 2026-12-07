@@ -57,8 +57,10 @@ order:
    **Completion order** numbers, **Latest commit** and every commit in the
    body. A parent closes when its last sub-item does. A ticket whose design
    shipped also has its explorations archived (Reconcile: "Explorations are
-   archived once a direction ships", the `promote-design` skill) and its Trail's Reconcile line
-   filled in.
+   archived once a direction ships", the `promote-design` skill) and its
+   Trail's Reconcile line filled in. A Design ticket whose last build
+   ticket ships in this push closes in it, archive first (the
+   `close-ticket` skill, "A Design ticket whose design is built").
 5. **Calendar**: one purple event per session of work in the batch, created
    with the Google Calendar connector (the `log-session` skill). Check the calendar
    first so a batch never gets two events, and never misses one.

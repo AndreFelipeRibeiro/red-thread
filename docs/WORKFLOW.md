@@ -271,7 +271,11 @@ A Development ticket that needs design keeps that design on the same ticket. It
 goes through Design approved and then on to Build (decision, 2026-11-20). A
 Design ticket is for design that isn't built on that ticket. When its
 outcome needs code, the build is written as Development tickets under it, as
-the Phone Explore direction was.
+the Phone Explore direction was. Such a ticket closes in the push that ships its last build
+ticket (staging or production, whichever comes first), once its
+explorations are archived; Ship approved counts as Andre's approval of a
+Design ticket as well as Design approved (Andre, 2026-12-07; the
+`close-ticket` skill).
 
 ### Batches
 
