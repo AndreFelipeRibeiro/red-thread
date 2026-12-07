@@ -201,7 +201,9 @@ Batch, and neither do Notion-only Ops tickets. They have their own
 definitions of done, so design work is never held to a release's timing.
 
 The rest of the batch rule stands (AGENTS.md, "Backlog workflow"). The
-current batch is the one after the highest Batch on a Completed ticket.
+current batch is the one after the highest Batch on a Completed ticket of
+this version, counting only that version's own batches (the `close-ticket`
+skill, "Choosing the Batch").
 Every ticket that ships in the next push joins it, however late, and a new
 batch starts only after the current one ships. Every ticket, whatever its
 track, takes a **Version** once it is scheduled.

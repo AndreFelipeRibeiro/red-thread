@@ -87,7 +87,7 @@ Published 2026-12-02 by Andre (Changelog row `538:5457`; App Screens row `333:93
 - **Changed:** Count pill (`405:871`) gets a Style property. The four existing variants become Style = Desktop and are otherwise unchanged. New: Style = Phone, State = Default (`538:5445`): 28 tall, full corners, background and border, no shadow, the count and `icon/chevron-down`. Style = Phone, State = Filtered (`538:5448`): the Filtered look (dots, "2 of 64", the names), then the chevron, then ×. The description and the page header are updated, and a "Phone" label sits over the new row. Title count (`20:35`): the description now says it is the switch-off look, with no chevron.
 - **App Screens:** the two V6 phone Connections frames (`305:9041`, `305:9214`) swapped Title count for Count pill Style = Phone, State = Default after the publish ("64 titles" and the chevron).
 - **Code:** `ContextSummary` in `src/app/spatial-chrome.tsx`; `FiltersPanel` (`focus`) in `src/app/header-controls.tsx`; `FilterSheet` in `src/app/phone-header.tsx`; `filtersAt` in `src/app/app.tsx`; `@keyframes f-flash` in `src/index.css`.
-- **Ticket:** "Phone: the count pill gets a chevron and opens Filters at Where" (V6), Batch 39.
+- **Ticket:** "Phone: the count pill gets a chevron and opens Filters at Where" (V6), Batch 1.
 
 ## DS · 2026-12-02 · Descriptions: escaped characters
 
@@ -103,7 +103,7 @@ Published 2026-12-02 by Andre (Changelog row `530:679`); Count menu, Count pill 
 - **Changed:** Count menu (`405:879`): an unchecked row keeps its count (no "Hidden"); the description says the menu is Where (`reality=` in the address), and that unchecking a reality takes its lane and cards out while the camera frames the rest. Count pill (`405:871`): State = Hidden removed, since it is Filtered now; the description gives "Every reality hidden" for `reality=none`. Lane label (`404:850`): the Folded property and its six Folded = true variants removed, and the page note updated. No file used any of the removed variants.
 - **App Screens:** no change. No frame showed the folded lane, the Hidden row or the Hidden pill.
 - **Code:** `ContextSummary` and `LaneLayer` in `src/app/spatial-chrome.tsx`; `realityFilter` and `computeLayout` in `src/app/app.tsx`.
-- **Ticket:** "The count pill's reality menu doesn't update the address (?reality=)" (V6), Batch 39.
+- **Ticket:** "The count pill's reality menu doesn't update the address (?reality=)" (V6), Batch 1.
 
 ## DS · 2026-12-02 · Phone sort label, short form
 

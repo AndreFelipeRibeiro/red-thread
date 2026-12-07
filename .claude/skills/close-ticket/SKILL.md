@@ -51,7 +51,12 @@ Moved verbatim from AGENTS.md ("Backlog workflow"), 2026-11-21. AGENTS.md keeps 
 Moved verbatim from AGENTS.md ("Backlog workflow", Version and Batch). Only a ticket that ships as a commit takes a Batch; a batch is a release chunk (AGENTS.md keeps both rules).
 
   - **The current batch** is the one after the highest Batch on a Completed
-    ticket of this version. If its option is missing from the Batch property,
+    ticket of this version, counting only batches on that version's own line.
+    V6's line started again at Batch 1 at the split (2026-12-03): V6 tickets
+    that carry Batch 36, 37 or 38 were numbered on V5's line before the split
+    and don't count, so never take 39 for V6 work. Check against the newest
+    "V6 Batch" entry at the top of CHANGELOG.md: the current batch is the one
+    after it. If its option is missing from the Batch property,
     add it first (the schema change lists every existing option, so none is
     lost; the colors cycle brown, orange, yellow, green, blue, purple, pink,
     red, gray), then claim. A missing option is never a reason to leave Batch
