@@ -147,15 +147,18 @@ const MCU_GUIDE = {
   // last reviewed.
   facts(g) {
     const ess = MCU_GUIDE.stops(g, false);
+    // Specials are their own kind in the count; for the time split they
+    // stream, so they go with the series.
     const films = ess.filter(s => s.title.type === 'film'), series = ess.filter(s => s.title.type !== 'film');
-    const kinds = [films.length && gtr('guide.fact.films', { n: films.length }), series.length && gtr('guide.fact.series', { n: series.length })].filter(Boolean).join(', ');
+    const nSpecials = ess.filter(s => s.title.type === 'special').length, nSeries = series.length - nSpecials;
+    const kinds = [films.length && gtr('guide.fact.films', { n: films.length }), nSeries && gtr('guide.fact.series', { n: nSeries }), nSpecials && gtr('guide.fact.specials', { n: nSpecials })].filter(Boolean).join(', ');
     const out = [{ key: 'stops', label: gtr('guide.fact.stops'), value: gtr('guide.fact.stopsValue', { n: ess.length, kinds }) }];
     const mins = (list) => list.filter(s => window.MCU_isReleased(s.title)).reduce((a, s) => a + (s.title.runtime || 0), 0);
     const total = mins(ess);
     if (total) {
       const t = MCU_GUIDE.duration(total, true);
       out.push({ key: 'time', label: gtr('guide.fact.time'), value: films.length && series.length && mins(films) && mins(series)
-        ? gtr('guide.fact.timeSplit', { t, films: MCU_GUIDE.duration(mins(films), true, false), series: MCU_GUIDE.duration(mins(series), true, false) })
+        ? gtr(nSpecials ? 'guide.fact.timeSplitSpecials' : 'guide.fact.timeSplit', { t, films: MCU_GUIDE.duration(mins(films), true, false), series: MCU_GUIDE.duration(mins(series), true, false) })
         : t });
     }
     const target = g.target && MCU_GUIDE.title(g.target);
@@ -1317,7 +1320,7 @@ function GuideModule({ guide, layout = 'list', includeOptional, setIncludeOption
               <span className="gm-ntext flex min-w-0 flex-1 flex-col">
                 <span className={ntag(false)}>{nextTag}</span>
                 <span className="gm-ntitle mt-0.5 truncate text-heading font-bold">{GI18N.titleName(next.title)}</span>
-                <span className={cn('gm-nmeta mt-0.5 tabular-nums text-muted-foreground', XS)}>{gtr(next.title.type === 'film' ? 'type.film.one' : 'type.series.one')} · {next.title.year}</span>
+                <span className={cn('gm-nmeta mt-0.5 tabular-nums text-muted-foreground', XS)}>{gtr('type.' + next.title.type + '.one')} · {next.title.year}</span>
               </span>
               <window.TitleStatusActions title={next.title} variant="inline" className={tsaCls(false)}/>
               <button type="button" className={cn(buttonVariants(), 'gm-open h-[max(36px,2.25rem)] flex-none px-3 text-label font-bold whitespace-nowrap')} onClick={() => onOpenNext && onOpenNext(next.id)}

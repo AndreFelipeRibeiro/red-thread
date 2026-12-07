@@ -606,8 +606,9 @@ It is switched on in the Vercel project's Analytics tab.
 
 ## The data
 
-- **64 titles** spanning Phases 1–6, 2008–2027 (40 films, 24 series)
-- **102 characters**, connecting titles through shared character identities
+- **75 titles** spanning Phases 1–6 and the titles after Secret Wars, 2008–2029
+  (43 films, 26 series, 6 specials)
+- **117 characters**, connecting titles through shared character identities
 - Posters and actor portraits sourced from TMDB (credited in About with TMDB's
   notice; TMDB also asks for its logo there, not added yet)
 - A poster that is missing or fails to load falls back to a monogram: a

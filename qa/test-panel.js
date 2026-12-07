@@ -21,6 +21,9 @@ const ART = "Object.defineProperty(window, 'MEDIA', { configurable: true, set(v)
   out.slideOut = s2;
   // search Sam: badge under titles, highlight in drawer
   await page.fill('.search-wrap input', 'Sam'); await page.waitForTimeout(500);
+  // Close the suggestions: Samara Weaving (Emma Frost, X-Men) makes them tall
+  // enough to cover the rows ("Every official release", 2026-12-06).
+  await page.locator('.search-wrap input').evaluate(el => el.blur()); await page.waitForTimeout(300);
   out.badges = await page.evaluate(() => [...document.querySelectorAll('.dl-row')].filter(r => /Winter Soldier|Falcon/.test(r.textContent)).map(r => r.querySelector('.dl-open').textContent + ' -> ' + r.querySelector('.char-mark').textContent));
   await page.locator('.dl-row:not(.dl-head)').nth(1).click(); await page.waitForTimeout(700);
   out.drawerMarks = await page.evaluate(() => [...document.querySelectorAll('.drawer .cast-row mark.hl')].map(m => m.textContent + ':' + getComputedStyle(m).textDecorationLine));

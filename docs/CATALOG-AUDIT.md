@@ -653,3 +653,71 @@ current TMDB profile image (`src/data/media-data.ts`), checked to load at w92
 and w185 on image.tmdb.org, which the link previews require. Portuguese
 addresses come from `tools/pt-slugs.mjs` (`o-vigia`, `kate-bishop`, …; the
 existing slugs are unchanged). 64 stable title ids, 106 characters (100 before).
+
+## Every official release — 2026-12-06
+
+Notion "Catalog: every official MCU release on the site". Eleven titles added,
+64 → 75 (43 films, 26 series, 6 specials); sources per title in
+`CATALOG-SOURCES.json`. A new `type`, `special`, holds the Disney+ Special
+Presentations, and phase 7 is the band after Secret Wars, named "After Secret
+Wars" until Marvel numbers it (Marvel hasn't used "Phase 7").
+
+- **Werewolf by Night** (special, Disney+ 2022-10-07, Phase 4). Story 2025:
+  Marvel's timeline book puts it in its fall 2025 row ("late 2025") and calls
+  the placement uncertain; the special gives no date, so the title carries a
+  story note saying so. Story order: after Thor: Love and Thunder.
+- **The Guardians of the Galaxy Holiday Special** (special, 2022-11-25,
+  Phase 4). December 2025 in the book: after Werewolf by Night, before
+  Ironheart and Vol. 3.
+- **The Punisher: One Last Kill** (Marvel Television Special Presentation,
+  2026-05-12, Phase 6 per Wikipedia). Story 2027, inferred (no Marvel source
+  gives a year): the showrunner sets it before and during Daredevil: Born
+  Again season 2; placed after that season and before Brand New Day, as
+  Marvel's page does. Karen Page (Deborah Ann Woll) appears but isn't a
+  catalog character yet.
+- **Marvel Zombies: The Winter Soldier** (special, announced 2026-10-08 for
+  Halloween 2027, no day): `release: '2027-10'`, the What If…? reality, no
+  cast (none announced), no poster (none published; its link preview is the
+  app-wide card until one exists).
+- **I Am Groot** (series, 2022-08-10, Phase 4) and **I Am Groot Season 2**
+  (2023-09-06, Phase 5): five shorts each, released the same day. Story 2014:
+  the timeline book puts the first short with Guardians of the Galaxy and the
+  rest with Vol. 2; Brad Winderbaum sets season 2 between Vol. 2 and its
+  mid-credits scene. Story order: right after Vol. 2. Cast from TMDB's season
+  credits: Groot and Rocket, and the Watcher in season 2 (the additional
+  voices and James Gunn's wrist watch are not catalog characters). IMDb rates
+  the series as a whole (6.7), shared by both seasons as Loki's are; RT 87 for
+  season 1 (season 2 has no score read).
+- **Marvel Zombies: The Fist of Khonshu** (2028-10) and **The Last Guardian**
+  (2029-10): announced with The Winter Soldier, each for a year with no month.
+  October is Andre's call (2026-12-06), as the specials are billed as yearly
+  Halloween releases. After Secret Wars band, the What If…? reality, no cast,
+  no poster (the app-wide card is their link preview).
+- **X-Men** (2028-05-05), **Ghost Rider** (2028-07-28), **Black Panther 3**
+  (2028-12-15): dated by Disney, unreleased. Casts as Marvel announced them
+  (D23 and Hall H 2026); X-Men's Cyclops and Professor X are the existing
+  characters credited to Kit Connor and Christopher Abbott. Ghost Rider's
+  version isn't announced, so the character is "Ghost Rider". Black Panther
+  3: David Jonsson as T'Challa's son (Toussaint) and Letitia Wright (AV
+  Club); Winston Duke and Denzel Washington are reported only and left out.
+  Their posters are TMDB's Marvel Studios logo cards, as Secret Wars' is.
+- Ratings: Werewolf by Night RT 90 / IMDb 7.1, Holiday Special RT 95 / IMDb
+  6.9, One Last Kill RT 73 (its IMDb rating couldn't be read). Runtimes from
+  TMDB (tools/refresh-runtimes.cjs). Where to watch from TMDB's providers,
+  written the way tools/refresh-watch.js does (that tool still reads the old
+  `data.js` and doesn't run).
+- Decisions (Andre, 2026-12-06, through the V6 orchestrator): the band is
+  "After Secret Wars" / "Depois de Guerras Secretas" (Filters button "After" /
+  "Depois"), not "Phase 7"; The Winter Soldier is month-only, "October 2027";
+  I Am Groot and the two later Marvel Zombies specials are in; the Marvel
+  One-Shots and the Team Thor shorts are not (a later ticket).
+- Cross-checks (every title added gets them): I Am Groot joins The animated
+  series guide (eight series, about 25 hours) and Werewolf by Night The mystic
+  arts (six stops, about 22 hours), both about texts rewritten in both
+  languages; the Holiday Special joins Guardians and One Last Kill Street level;
+  Black Panther prepares for Black Panther 3. One Last Kill gets no Spider-Man
+  stop (that guide is Peter's own titles, and One Last Kill has no Peter); its
+  about text sends readers to Street level for Frank Castle, who comes into
+  Brand New Day from there. The link previews are built from
+  the data, so the guide, title and character cards (Groot, Rocket, the
+  Watcher, Frank Castle, …) pick the new titles up on the next build.

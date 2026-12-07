@@ -128,7 +128,8 @@ export function GuideTicker({ title, complete, label = false, divider = false, c
   const name = window.MCU_I18N.titleName(title);
   const date = shortDate(title);
   const accent = complete ? 'text-(--seen-text)' : 'text-(--brand-text)';
-  const kind = title.type === 'series' ? 'series' : 'film';
+  // Films open in theaters; series and specials stream.
+  const kind = title.type === 'film' ? 'film' : 'series';
   let face: React.ReactNode;
   let said: string;
   if (moment.kind === 'today') {

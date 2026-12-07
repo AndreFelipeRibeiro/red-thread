@@ -12,14 +12,18 @@ export type Lang = string;
 /** Text held per language in the catalog (guides carry their own copies). */
 export type Localized = Record<Lang, string>;
 
-export type TitleType = 'film' | 'series';
+/** `special`: a one-off Disney+ Special Presentation (Werewolf by Night,
+ *  the Guardians Holiday Special), beside films and series (Notion "Every
+ *  official release", 2026-12-06). */
+export type TitleType = 'film' | 'series' | 'special';
 
-/** A film or series. `id` is a permanent collection key: never renamed. */
+/** A film, series or special. `id` is a permanent collection key: never renamed. */
 export interface Title {
   id: string;
   title: string;
   year: number;
-  /** 1–6. */
+  /** 1–6, and 7 for the band after Secret Wars, which Marvel hasn't
+   *  numbered yet: the locales name it (`phase.label`'s `=7` form). */
   phase: number;
   type: TitleType;
   /** A US first-release day `YYYY-MM-DD`, or `YYYY-MM` when the day is not confirmed. */

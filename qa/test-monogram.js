@@ -60,7 +60,7 @@ async function ctxPage(browser, opts, init) {
 const settle = (page) => require('./ready').appReady(page, 1000);
 const seed = (states) => `localStorage.setItem('mcu.collection.v1', JSON.stringify({ version: 1, states: ${JSON.stringify(states)} }));`;
 
-const WANT = {"iron-man":"IM","incredible-hulk":"IH","iron-man-2":"IM2","thor":"T","cap-first-avenger":"CA","avengers":"A","iron-man-3":"IM3","thor-dark-world":"TD","cap-winter-soldier":"CA","gotg":"GG","aou":"AA","ant-man":"AM","civil-war":"CA","doctor-strange":"DS","gotg-2":"GG2","homecoming":"SM","thor-ragnarok":"TR","black-panther":"BP","infinity-war":"AI","ant-man-wasp":"AMW","captain-marvel":"CM","endgame":"AE","far-from-home":"SM","wandavision":"WV","falcon-winter":"FWS","loki-s1":"L","black-widow":"BW","what-if":"WI","shang-chi":"SCL","eternals":"E","hawkeye":"H","no-way-home":"SM","ms-marvel":"MM","multiverse-madness":"DSI","thor-love":"TL","moon-knight":"MK","she-hulk":"SH","wakanda-forever":"BP","quantumania":"AMW","gotg-3":"GG3","secret-invasion":"SI","loki-s2":"L2","marvels":"M","what-if-s2":"WI2","echo":"E","deadpool-3":"DW","agatha":"AAA","what-if-s3":"WI3","friendly-spidey":"YFN","cap-brave":"CA","daredevil-born-again":"DB","thunderbolts":"T","ironheart":"I","fantastic-four":"FF","eyes-of-wakanda":"EW","marvel-zombies":"MZ","wonder-man":"WM","daredevil-born-again-s2":"DB2","brand-new-day":"SM","visionquest":"VQ","friendly-spidey-s2":"YF2","doomsday":"AD","daredevil-born-again-s3":"DB3","secret-wars":"AS"};
+const WANT = {"iron-man":"IM","incredible-hulk":"IH","iron-man-2":"IM2","thor":"T","cap-first-avenger":"CA","avengers":"A","iron-man-3":"IM3","thor-dark-world":"TD","cap-winter-soldier":"CA","gotg":"GG","aou":"AA","ant-man":"AM","civil-war":"CA","doctor-strange":"DS","gotg-2":"GG2","homecoming":"SM","thor-ragnarok":"TR","black-panther":"BP","infinity-war":"AI","ant-man-wasp":"AMW","captain-marvel":"CM","endgame":"AE","far-from-home":"SM","wandavision":"WV","falcon-winter":"FWS","loki-s1":"L","black-widow":"BW","what-if":"WI","shang-chi":"SCL","eternals":"E","hawkeye":"H","no-way-home":"SM","ms-marvel":"MM","multiverse-madness":"DSI","thor-love":"TL","moon-knight":"MK","she-hulk":"SH","wakanda-forever":"BP","quantumania":"AMW","gotg-3":"GG3","secret-invasion":"SI","loki-s2":"L2","marvels":"M","what-if-s2":"WI2","echo":"E","deadpool-3":"DW","agatha":"AAA","what-if-s3":"WI3","friendly-spidey":"YFN","cap-brave":"CA","daredevil-born-again":"DB","thunderbolts":"T","ironheart":"I","fantastic-four":"FF","eyes-of-wakanda":"EW","marvel-zombies":"MZ","wonder-man":"WM","daredevil-born-again-s2":"DB2","brand-new-day":"SM","visionquest":"VQ","friendly-spidey-s2":"YF2","doomsday":"AD","daredevil-born-again-s3":"DB3","secret-wars":"AS","werewolf-by-night":"WN","gotg-holiday":"GGH","punisher-one-last-kill":"PO","marvel-zombies-winter-soldier":"MZ","x-men":"XM","ghost-rider":"GR","black-panther-3":"BP3","i-am-groot":"IAG","i-am-groot-s2":"IA2","marvel-zombies-fist-of-khonshu":"MZ","marvel-zombies-last-guardian":"MZ"};
 
 (async () => {
   await new Promise(r => server.listen(PORT, r));
@@ -90,8 +90,10 @@ const WANT = {"iron-man":"IM","incredible-hulk":"IH","iron-man-2":"IM2","thor":"
       let disagree = 0;
       monos.forEach(m => { const h = m.style.getPropertyValue('--mh'); const k = m.getAttribute('aria-label');
         if (hueOf.has(k) && hueOf.get(k) !== h) disagree++; hueOf.set(k, h); });
-      const order = window.TITLES.map(t => hueOf.get(window.MCU_I18N.titleName(t))).filter(Boolean);
-      const sameNext = order.filter((h, i) => i && h === order[i - 1]).length;
+      // Only titles really next to each other: a list renders a window of its
+      // rows, and two drawn titles with undrawn ones between are not neighbours.
+      const order = window.TITLES.map(t => hueOf.get(window.MCU_I18N.titleName(t)));
+      const sameNext = order.filter((h, i) => i && h && h === order[i - 1]).length;
       const bg = monos[0] ? getComputedStyle(monos[0]).backgroundColor : '';
       return { rule, missing, monos: monos.length, svgs, named, hiddenText, small,
         colourOk: hueOf.size > 0 && [...hueOf.values()].every(h => /^\d+$/.test(h.trim())) && !disagree && !sameNext && new Set(hueOf.values()).size >= 8 && !/rgba?\(0, 0, 0, 0\)/.test(bg),

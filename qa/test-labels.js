@@ -188,13 +188,15 @@ const read = () => {
   if (markDots) errors.push('Iron Man 2 ring: ' + markDots + ' Char mark lines still carry a phase dot');
   if (!ring.marks.includes('iron-man-3')) errors.push('Iron Man 2 ring: its first circle has no names on the cards: ' + JSON.stringify(ring.marks));
   // A capped ring (Notion "Connections: a capped ring", Andre, 2026-11-29):
-  // What If…? draws its 6 closest lines and "+45 more"; the button draws all
-  // 51 and reads "Show fewer", which caps it again; the selection stays.
+  // What If…? draws its 6 closest lines and "+49 more"; the button draws all
+  // 55 and reads "Show fewer", which caps it again; the selection stays.
+  // (55 since "Every official release", 2026-12-06: I Am Groot, the Holiday
+  // Special and Black Panther 3 share its characters.)
   await go('titles/what-if');
   const capRead = () => page.evaluate(() => ({ lines: document.querySelectorAll('.connection-layer path[data-ch]').length, btn: (document.querySelector('.ring-more button') || {}).textContent || null, path: location.pathname }));
   const cap = out.cappedRing = { capped: await capRead() };
   if (cap.capped.btn) { await page.click('.ring-more button'); await page.waitForTimeout(500); cap.all = await capRead(); await page.click('.ring-more button'); await page.waitForTimeout(500); cap.back = await capRead(); }
-  if (cap.capped.lines !== 6 || cap.capped.btn !== '+45 more' || !cap.all || cap.all.lines !== 51 || cap.all.btn !== 'Show fewer' || cap.all.path !== '/titles/what-if' || !cap.back || cap.back.lines !== 6) errors.push('What If…? ring: expected 6 lines and "+45 more", 51 and "Show fewer" after a click, then 6 again: ' + JSON.stringify(cap));
+  if (cap.capped.lines !== 6 || cap.capped.btn !== '+49 more' || !cap.all || cap.all.lines !== 55 || cap.all.btn !== 'Show fewer' || cap.all.path !== '/titles/what-if' || !cap.back || cap.back.lines !== 6) errors.push('What If…? ring: expected 6 lines and "+49 more", 55 and "Show fewer" after a click, then 6 again: ' + JSON.stringify(cap));
   await go('titles/thor');
   const rh = out.ringHover = await hoverCard('thor-ragnarok');
   rh.lines = await page.evaluate(() => [...document.querySelectorAll('path[data-em="1"][data-ch]')].map(p => p.getAttribute('data-ch')));

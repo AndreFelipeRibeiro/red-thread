@@ -249,6 +249,26 @@ window.WATCH = {
   "visionquest": {
    "type": "tv",
    "id": 213375
+  },
+  "werewolf-by-night": {
+   "type": "movie",
+   "id": 894205
+  },
+  "gotg-holiday": {
+   "type": "movie",
+   "id": 774752
+  },
+  "punisher-one-last-kill": {
+   "type": "movie",
+   "id": 1439930
+  },
+  "i-am-groot": {
+   "type": "tv",
+   "id": 232125
+  },
+  "i-am-groot-s2": {
+   "type": "tv",
+   "id": 232125
   }
  },
  "titles": {
@@ -4189,6 +4209,146 @@ window.WATCH = {
    },
    "BR": {
     "link": "https://www.themoviedb.org/tv/213375-visionquest/watch?locale=BR",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/5eZ872CghnHFLB1j8grszbrx0dx.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": []
+   }
+  },
+  "werewolf-by-night": {
+   "US": {
+    "link": "https://www.themoviedb.org/movie/894205-werewolf-by-night/watch?locale=US",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/5eZ872CghnHFLB1j8grszbrx0dx.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": []
+   },
+   "BR": {
+    "link": "https://www.themoviedb.org/movie/894205-werewolf-by-night/watch?locale=BR",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/5eZ872CghnHFLB1j8grszbrx0dx.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": []
+   }
+  },
+  "gotg-holiday": {
+   "US": {
+    "link": "https://www.themoviedb.org/movie/774752-the-guardians-of-the-galaxy-holiday-special/watch?locale=US",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/5eZ872CghnHFLB1j8grszbrx0dx.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": []
+   },
+   "BR": {
+    "link": "https://www.themoviedb.org/movie/774752-the-guardians-of-the-galaxy-holiday-special/watch?locale=BR",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/5eZ872CghnHFLB1j8grszbrx0dx.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": []
+   }
+  },
+  "punisher-one-last-kill": {
+   "US": {
+    "link": "https://www.themoviedb.org/movie/1439930-the-punisher-one-last-kill/watch?locale=US",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/5eZ872CghnHFLB1j8grszbrx0dx.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": []
+   },
+   "BR": {
+    "link": "https://www.themoviedb.org/movie/1439930-the-punisher-one-last-kill/watch?locale=BR",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/5eZ872CghnHFLB1j8grszbrx0dx.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": []
+   }
+  },
+  "i-am-groot": {
+   "US": {
+    "link": "https://www.themoviedb.org/tv/232125-i-am-groot/watch?locale=US",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/5eZ872CghnHFLB1j8grszbrx0dx.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": []
+   },
+   "BR": {
+    "link": "https://www.themoviedb.org/tv/232125-i-am-groot/watch?locale=BR",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/5eZ872CghnHFLB1j8grszbrx0dx.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": []
+   }
+  },
+  "i-am-groot-s2": {
+   "US": {
+    "link": "https://www.themoviedb.org/tv/232125-i-am-groot/watch?locale=US",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/5eZ872CghnHFLB1j8grszbrx0dx.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": []
+   },
+   "BR": {
+    "link": "https://www.themoviedb.org/tv/232125-i-am-groot/watch?locale=BR",
     "stream": [
      {
       "id": 337,
