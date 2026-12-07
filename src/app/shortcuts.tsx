@@ -30,7 +30,10 @@ export function useKeysEnabled() {
 }
 
 /** The single keys and what they do (app.tsx reads the same map). */
-export const SORT_BY_KEY: Record<string, string> = { r: 'release', c: 'chrono', p: 'phase', a: 'title', i: 'imdb', t: 'rt' };
+export const SORT_BY_KEY: Record<string, string> = { r: 'release', m: 'chrono', p: 'phase', a: 'title', i: 'imdb', t: 'rt' };
+/** Keys that still work but aren't listed: C, Story order's key until it
+ *  became M for the Multiverse (Notion "Multiverse (Mobile) build 4/5"). */
+export const SORT_KEY_ALIASES: Record<string, string> = { c: 'chrono' };
 export const SECTION_BY_KEY: Record<string, string> = { '1': 'explore', '2': 'mylist', '3': 'guides' };
 export const STATUS_BY_KEY: Record<string, string> = { u: 'unseen', s: 'seen', w: 'watchlist', '0': 'all' };
 
