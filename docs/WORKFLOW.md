@@ -104,11 +104,23 @@ created"). It applies to every Figma file with rounds, Explorations first:
    used before 2026-11-30); where an older page still has it, the frame
    moves to the board and loses the suffix.
 2. **Consolidate before Build.** Before a design goes to Build, every state
-   approved so far, from every round and direction, is copied into that one
+   approved so far, from every round and direction, goes into that one
    board on top of the page: the full approved set in one place. Earlier
    rounds keep their frames and lose their ✅. The ticket's **Figma** field
    and the Trail's Design line link the board, and Design approved names
-   the Figma version saved with it.
+   the Figma version saved with it. Two more rules for the board (Andre,
+   2026-12-06: "we should always create a new board with all the screens
+   that were approved that may be spread out throughout different rounds
+   of iteration, and any other screens that may be needed for the full
+   implementation of a given feature. On that board we should also only
+   have the layouts of the desired implementation, nothing showing the
+   as-is/Today state"):
+   - **Complete for Build.** Besides the approved frames, the board draws
+     every other screen the build needs: the states, sizes and orders the
+     rounds only described in notes. A screen added this way is labeled
+     as added at consolidation, so Andre sees what he hasn't reviewed.
+   - **Only the design to build.** No Today, as-is or as-built frames on
+     the board. They stay in the rounds below.
 3. **Keep it whole.** A later round that approves more states adds them to
    the board, replacing what they supersede, so the board is always the
    whole approved design and the only place Build reads from.
