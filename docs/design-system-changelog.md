@@ -23,6 +23,86 @@ Those entries are rebuilt from CHANGELOG.md, the git history of
 Notion tickets. To see one of those states in Figma, open the file's version
 history (File → Show version history) at the entry's date.
 
+## DS · 2026-12-07 · Parents carry the 72-title Poster
+
+Published 2026-12-07 by Andre ("Done, check it"); all 10 read Current (Changelog row: Design System `707:1019`). App Screens took it in three updates the same day; the last covered Phase line, Guide promo, Guide continue card, Guide stop, Guide destination and Search suggestions. All 10 are on the new copies, and all 1,050 nested Posters are on the 72-title copy, with none left on the 64-title one (was 108). Andre, 2026-12-07: "Yes, refresh them", on getting App Screens' 108 old Posters onto the current copy.
+
+- **Changed:** the descriptions of 10 components, with no visual change: Spatial card, Phase line, Thread view, Guide promo, Guide stop, Character card, Guide continue card, Guide destination, Search suggestions and Details sheet.
+  - **Why:** in the Design System these components already nest the current Poster (`100:696`, 72 titles). App Screens' copies of them still held the older 64-title Poster: 108 nested Posters (Spatial card 32, Phase line 36, Thread view 12, Guide promo 10, Guide stop 6, Character card 4, and 2 each in the other four).
+  - **How:** Figma's Publish dialog lists only changed components, and Figma didn't count these as changed. Each one gets a dated line in its description, so it can be republished and App Screens picks up the current Poster.
+- **App Screens:** accept the update with "Show updates for all pages" turned on.
+
+## DS · 2026-12-07 · Search inside a guide
+
+Published 2026-12-07 by Claude (the Connections Lens session) from the Figma app, under the agent-publishing rule, which Andre ended later that day (Changelog rows: Design System `698:3973`, App Screens `442:44234`). Andre, 2026-12-07: "Toast C approved", then to that session: "Yes, publish all". Picker sheet and Shelf header may have gone out in the same publish or in Andre's own republish earlier that day; his version history shows which. App Screens took it with Update all, which also accepted Phone Up next, Poster and Dock card from Andre's earlier publish; those copies already matched the library (App Screens row `439:36758`). All 8 Toast instances are on the published set, with no fill or text overrides.
+
+- **New:** Toast (`676:739`): Kind = Mark, Left a guide, Left a character; Device = Desktop, Phone. Option C: a `brand-border` border and a filled primary action on its own row on phones. The Drafts · Toast page is no longer a draft.
+  - **Known difference:** the components check lists "only in code: seen-foreground" on both Left a guide rows. It reads the white dots of the guide's art as a token; the Toast's description notes it.
+- **App Screens:** new frames. Desktop › Connections: `441:36810` / `441:37269` (left Before Doomsday, Light / Dark) and `441:37728` / `441:38186` (left Thor's titles). Phone › Connections: `442:13408` / `442:13469` (left a guide) and `442:13439` / `442:13500` (left Thor's titles).
+- **Ticket:** Search inside a guide or the ring (Batch 9).
+
+## DS · 2026-12-07 · Tour card: a note on Next’s arrow
+
+Published 2026-12-07 by Claude, from the Figma app, under the agent-publishing rule (Changelog row: Design System `695:694`). Andre, 2026-12-07: "publish the Tour card description note now". Only the Tour card was ticked: Picker sheet, Toast and Shelf header, changed by other work, stayed unpublished. App Screens took the Tour card update only. Its 12 Tour cards point at the new copy with the note, and their corners are still `radius-md` (8).
+
+- **Changed:** the description of the Tour card (`300:2756`). There is no visual change.
+  - **Known difference:** a new note says Next's arrow is 12 in Figma and 14 in the code (`size-3.5`). Button's xs size sets the glyph slot, and Figma doesn't keep a resize of that glyph in an instance. The line weight matches the code at 1.17. The same gap is listed in [figma-library.md](figma-library.md), Known gaps.
+  - **Fix:** two apostrophes in the description were showing as HTML codes. They now read as apostrophes.
+
+## DS · 2026-12-07 · Even strokes on button arrows
+
+Published 2026-12-07 by Andre ("Done, check it"; Changelog row: Design System `691:6402`). Found on 2026-12-07 while checking App Screens after Andre published "Even strokes on swapped button icons".
+
+- **Fixed:** the same fault, in Button's trailing slot.
+  - `icon/arrow-right` has two strokes. It drew its shaft thin and its head at 2: 1.33 / 2 at 16 px, and 1 / 2 at 12 px.
+  - 51 instances: in Button itself (22 variants), and in everything built on it: Cover, List row, Empty state, the Guide and Character panels, Guide card, First visit (Next and Finish) and the Picker sheet.
+  - Every stroke now draws 2 × size / 24.
+  - A full walk of the Design System finds no icon with mixed strokes. The first scan missed these, because it didn't reach icons nested two instances deep.
+  - **The Tour card's Next** (the 8 variants with an arrow): both strokes draw at 1.17, the code's line weight (lucide's 2 at 14 px). They were at 2, which read heavy (Andre, 2026-12-07: "the arrow on the next cta … looks thicker"). The arrow's box stays 12 px: the code draws it at 14 (`size-3.5`), but resizing the nested icon didn't hold in Figma.
+- **Code:** no change. The app's lucide arrows draw even strokes.
+- **App Screens:** took it 2026-12-07 with Update all. No visible icon has mixed strokes; 2 hidden desktop arrows still do. Its 10 Tour card Next arrows draw 1.17 / 1.17.
+
+## DS · 2026-12-07 · Even strokes on swapped button icons
+
+Published 2026-12-07 by Andre ("Done, check it"; Changelog row: Design System `689:694`). App Screens took it: the Tour card's × draws 1 / 1, and none of its close or share icons has mixed strokes. Andre, 2026-12-07, on the Tour card in App Screens: "x button still messed up here", then "its the shape itself".
+
+- **Fixed:** 22 icons inside Icon buttons drew their strokes at different weights.
+  - **Why:** Icon button's default icon is `icon/plus`, which has one stroke, scaled to the button: 1 at 12 px, 1.33 at 16 px. Swapping in an icon with several strokes carried that weight onto its first stroke only, so the others stayed at 2.
+  - **Now:** every stroke draws 2 × size / 24, as the code's icons do.
+  - **Where:**
+    - the Tour card's × (10 variants, 12 px; was 1 / 2);
+    - First visit welcome's × (2) and First visit finish's × (1);
+    - the About dialog's × (2);
+    - the Guide panel's × (2) and share (1);
+    - the Character panel's × (2) and share (2).
+
+    The 16 px ones were 1.33 / 2.
+  - A rescan of the Design System finds no icon with mixed stroke weights.
+- **Code:** no change. The app's lucide icons already draw even strokes.
+- **App Screens:** took it 2026-12-07 with Update all.
+
+## DS · 2026-12-07 · Tour card: object corners, the × on the grid
+
+Published 2026-12-07 by Andre ("Done, check it"; Changelog rows: Design System `682:1409`, App Screens `430:34117`). The Tour card reads 8 bound in every variant, and so do App Screens' 12 instances. Andre, 2026-12-07: "the guides steps box looks really rounded … Don't love how bubbly that one feel", then "Yes, all of it" on moving it to `radius-md`, and "even the close button of that element looks off".
+
+- **Changed:** Tour card (`300:2756`), all 10 variants.
+  - **Corners:** the card takes the Object step, `radius-md` (8, bound on desktop and phone, as the count pill does). It was `radius-xl`, 14. It floats over the canvas like the Character card, so the 2026-12-06 corner rule puts it at Object, not Surface.
+  - **Drawing frame:** the desktop drawing's frame goes from `radius-lg` (10) to `radius-xs` (4), because an inner corner never exceeds the outer one.
+  - **The ×:** it moves in from the corner. The button sits 10 from the right edge, so its icon's edge is on the 16 padding line, and its center lines up with the kicker. It was 6 from the top and 6 from the right.
+  - **Unchanged:** Next, Back and × keep `radius-md`. First visit welcome and First visit finish keep `radius-xl`.
+- **Code:** in the same batch (Notion "Tour card: object corners and the × on the grid (build)"). In `src/app/first-visit.tsx`, the card is `rounded-md` and the drawing frame `rounded-xs`. The × moved into the text column, on the kicker's line, so it stays there when the desktop column is centered.
+- **App Screens:** took it 2026-12-07 with Update all. Its 12 Tour cards (10 phone, 2 desktop, in the First visit frames) read `radius-md` (8, bound), with the × 10 from the edge and the desktop drawing at `radius-xs`. None overrides its corners.
+
+## DS · 2026-12-07 · Character lens
+
+Published 2026-12-07 by Andre ("both done"; Changelog rows: Design System `668:694`, App Screens `413:19241`). Character card and Character panel read Current. Notion "Character lens on desktop: the panel holds the character, the canvas only their titles" (Design approved 2026-12-07) and its build ticket, "Character lens on desktop (build)". Approved board: Explorations, ✅ 22 · Character lens (`668:7029`). Andre, 2026-12-07: "Once those are address we can consider them as approved and move onto the build stage".
+
+- **Changed:** Character card (`81:729`), Device = Desktop (`81:689`): the ⋯ button (`cb-more`) is gone and the text takes its room. There's no All titles control: Show all titles goes on desktop, so only hover dims. Phone variants unchanged.
+- **Changed:** Character panel (`616:919`), Platform = Desktop (`551:3882`): Share under About, the Phone variant's actions row (Button, outline, lg).
+- **Unchanged:** the Watchlist lens frames use Band label, Lane label, Mini card and Spatial card as they are.
+- **App Screens** (`Screens · 2026-12-07 · Character lens`): Desktop › Titles, "Character pinned" Light and Dark, takes the Desktop card with no ⋯ (`32:6761`, `32:6799`).
+- **App Screens** (`Screens · 2026-12-07 · Character lens desktop frames`, row `419:23154`): Desktop › Connections, a new row drawn from the built app on 8126, Light and Dark: "Character lens · Thor, panel on arrival" (`419:19133`, `419:19874`), "Character lens · Watchlist lens, the Multiverse" (`419:20686`, `419:21304`, at 66% so both lanes show) and "Character lens · Watchlist lens, Release date" (`419:21922`, `419:22538`). Library instances only (Character card, Character panel, Spatial card, Lane label, Band label, Context chip, Up next); no Connections lens chip or camera.
+
 ## DS · 2026-12-07 · Every official release
 
 Published 2026-12-07 by Andre ("Published"; Changelog rows: Design System `656:704`, App Screens `400:16525`). Poster, Filters panel, Filter sheet, Spatial card, Phase header, Phone phase header, Mini card, Phase line, Details panel and Details sheet read Current. Notion "Every official release" (Catalog, V6 Batch 7, `c63cfcc`, `9f44039`). Andre, 2026-12-06: "Everything that's an official marvel release and is part of the MCU SHOULD be on our site", and the band after Secret Wars is "After Secret Wars" / "Depois de Guerras Secretas", with "After" / "Depois" on the Filters button. Drawn from the code and the app on 8126 (72 titles).
@@ -54,6 +134,17 @@ Published 2026-12-07 by Andre ("Published"; Changelog rows: Design System `656:6
   - Phone is unchanged. The description says so.
 - **App Screens:** took it 2026-12-07. In Event guide (Light `82:7456`, Dark `97:7866`), Guide about (`335:28278`, `335:28370`) fills the 1128 column, with the facts in a column on its right.
 
+## DS · 2026-12-07 · Room after the × on the phone count pill
+
+Published 2026-12-07 by Andre, in the same publish as "Character lens" (Changelog row: Design System `664:694`). Andre, 2026-12-07: "we need to add a bit more right padding on the count pill on mobile, the X is too close to the right edge".
+
+- **Changed:** Count pill (`405:871`), Style = Phone, State = Filtered.
+  - The right padding is now `spacing-2_5`, 10 px. It was 4 px and unbound.
+  - The × now sits 11 px from the edge instead of 5, and the variant is 190 px wide instead of 184.
+  - This matches the app. There, the × is a 24 px button with `mr-1`: about 10.5 px at a 16 px root, or 13 px on phones' 18 px root (measured on 8126 at 390 × 844).
+  - Desktop's Filtered is unchanged: 8 px, `spacing-2`.
+- **App Screens:** the phone Filtered count pills take it on update.
+
 ## DS · 2026-12-07 · Count pill follows desktop
 
 Published 2026-12-07 by Andre ("Published"; Changelog rows: Design System `648:686`, App Screens `400:16525`). Count pill reads Current; all 34 phone count pills in App Screens draw radius-md, and none is Filtered. Andre, 2026-12-07, on the phone pill: "Let's follow the desktop closer." Routed by the V6 orchestrator.
@@ -61,6 +152,10 @@ Published 2026-12-07 by Andre ("Published"; Changelog rows: Design System `648:6
 - **Changed:** Count pill (`405:871`), Style = Phone. Both variants take desktop's corners, `radius-md` bound (8; they were 9, unbound; the app draws the same token at 9 on phones' 18px root). State = Filtered (`538:5448`) drops `icon/chevron-down` before the ×, as desktop's Filtered has none; this reverses the chevron on Filtered from 2026-12-02. Default keeps its chevron, as desktop's does. The description says so.
 - **Ticket:** Multiverse (Mobile) build 5/5 (V6 Batch 7). Its code moves the app's pill from full corners to `radius-md` on both breakpoints and drops the Filtered chevron on phones and desktop.
 - **App Screens:** its 34 phone count pills are linked Style = Phone, State = Default instances (none Filtered, none overridden), so they take the new corners when the library update is accepted after the publish; no frame needs redrawing.
+- **Correction, 2026-12-07:** the phone pills hadn't taken `radius-md`. Andre found them still at 9 in App Screens. App Screens held a stale copy of the phone variant (`422:14927`, 9, unbound) beside the current one (`426:13362`). On top of that, 18 of the 32 phone pills carried a hand-set 9 override, so neither Update all nor a swap that kept overrides could fix them. The fix is recorded in App Screens Changelog row `415:32558`, "Screens · 2026-12-07 · Count pills take the published library", in its dated correction:
+  - All 32 phone and 20 desktop pills on stale copies moved to the current variants, with the 18 corner overrides cleared and their text kept.
+  - The 18 "72 titles" pills that were drawn with Title count (About, First visit, and the Avengers: Endgame hovered frames) became Count pill.
+  - Measured on each node: all 70 Count pills (40 phone, 30 desktop) read 8 on every corner, bound to `radius-md`, and every count is unchanged. App Screens had 32 phone count pills before the Title count swap, not the 34 this entry gives.
 
 ## DS · 2026-12-06 · Where it leads on Watchlist
 

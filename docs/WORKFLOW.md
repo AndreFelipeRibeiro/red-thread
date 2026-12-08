@@ -223,6 +223,12 @@ name starts with its state:
 - The `✅` stays after the design ships: the page stays in the list with its
   number. Only pages under the Archive divider, which were never approved,
   drop the mark; their `Archive · …` name already says it.
+- `🗃️ ` when Andre parks the work after approval: the design isn't built, or
+  its build is taken out before it ships (Andre, 2026-12-07: "Let's use this
+  icon 🗃️ in Figma for a page that was parked"; `🗃️ 20 · Connections lens`).
+  The page keeps its place, its number and its approved board; a "Changed in
+  build" card beside the board says what was parked, with Andre's words, and
+  the ticket goes to Deferred.
 
 **Previews of the design system** (Andre, 2026-11-30). Explorations holds
 UI and interaction work only. A board that shows the system itself, such as
@@ -457,6 +463,15 @@ the same session as the change.
 4. **App Screens:** accept the update, then scan for instances whose fills
    override their component's (a token at a hand-set opacity renders solid
    outside the library), and save a named version there too.
+
+Agents don't publish or accept updates in the Figma app. It was tried on
+2026-12-07 and ended the same day (Andre: "Let's go back to our previous
+workflow, this one in which Claude tries to take over and publish in Figma
+directly doesn't seem to be working"): Figma reported updates as accepted
+that never applied, and the Publish dialog and the Updates list mix in other
+sessions' pending changes. When an agent checks what waits in App Screens,
+it turns on "Show updates for all pages"; the default view lists only the
+current page.
 
 Archiving a shipped direction happens on its own page (Andre, 2026-12-07: "These should've stayed on that list of pages above, with their numbers and green check mark and all"): the approved
 board stays on white on top, with Changed in build beside it; every earlier

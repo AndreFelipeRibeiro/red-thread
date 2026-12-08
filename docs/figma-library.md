@@ -141,7 +141,7 @@ surface uses them, so they have no Figma counterpart until one does.
 | Picker sheet: the Seen picker on phones, no phase dot (Neutral phases) (phone design pass, 2026-12-01) | `489:3660` | `src/app/picker.tsx` `SeenPicker` (`touch`) |
 | Search suggestion (Kind × State); a Reality switch, the reality mark after the sub line (2026-11-29) | `41:759` | `src/app/search-suggest.tsx` (one row) |
 | Search suggestions | `41:773` | `search-suggest.tsx` (the list) |
-| Character card (Device = Desktop, Phone); a Realities switch, "in 3 realities" and the title's reality under it (2026-11-29) | `81:729` | `src/app/char-card.tsx` `CharCard` (the pinned character's floating card; B.WIDGET, B.W_* in `banners.tsx`) |
+| Character card (Device = Desktop, Phone); a Realities switch, "in 3 realities" and the title's reality under it (2026-11-29); Desktop has no ⋯ since Character lens (2026-12-07) | `81:729` | `src/app/char-card.tsx` `CharCard` (the pinned character's floating card; B.WIDGET, B.W_* in `banners.tsx`) |
 | Retired / Character banner, Retired / Character pill | `42:655`, `43:656` | Replaced by the Character card (2026-11-18); kept until the Screens file no longer uses them |
 | Thread stop | `44:632` | `title-details.tsx` `ThreadView` row (also the rows of `TrailView`) |
 | Thread view (the drawer's close × at the top right, since 2026-11-29) | `44:650` | `title-details.tsx` `ThreadView` |
@@ -153,7 +153,7 @@ surface uses them, so they have no Figma counterpart until one does.
 | Card guide mark (Kind: Stop, Destination): a guide stop's mark in a Spatial card's poster corner; the destination's is a flag in a dashed ring (2026-12-03) | `578:870` | `spatial-card.tsx` `gnumClass`, `CardMark`, `DestFlag`; the badges in `app.tsx` |
 | Phone guide destination (State: Watchlist off, On Watchlist; "Then: …" after the stops) | `192:1629` | `guides-ui.tsx` `GuideDest` (phones) |
 | Phone guide stop (Up next, Default, Seen) | `64:704` | `guides-ui.tsx` (g-stop, phones) |
-| Guide panel and Character panel: a guide or a character in the Details panel's drawer, with × (Findability 18; their lists are Panel rows since 2026-12-03) | `551:3881`, `551:3882` | `guides-ui.tsx` `GuidePanel`, `char-card.tsx` `CharPanel` |
+| Guide panel and Character panel: a guide or a character in the Details panel's drawer, with × (Findability 18; their lists are Panel rows since 2026-12-03; the desktop Character panel has Share under About since Character lens, 2026-12-07) | `551:3881`, `551:3882` | `guides-ui.tsx` `GuidePanel`, `char-card.tsx` `CharPanel` |
 | Panel row (Kind: Stop, Appearance × Digits: 1, 2 × State: Default, Up next): the panels' list row, the number column as wide as the longest number, then 8 px to the poster (Notion "Guide panel and sheet: bring the poster closer to the stop number", 2026-12-03) | `577:890` | `guides-ui.tsx` (`g-panel-stop`), `char-card.tsx` (`c-panel-title`) |
 | Phone guide promo (State: Not started, Complete: every stop a small seen poster) | `167:815` | `guides-ui.tsx` `GuidesHero` (phones) |
 | Guide dock (Device: Desktop, Phone): the followed guide's bar while you step through it, its name or step, count and meter, back and next (phone design pass, 2026-12-01) | `490:888` | `guides-ui.tsx` `GuideWidget` (`g-dock`) |
@@ -363,3 +363,16 @@ counterpart (same tools, `tools/figma/README.md`):
   a poster's own color (`docs/design-tokens.md`, "Not variables, on purpose").
 - **Sizes** are the desktop Default text size (phone components: the phone's
   Default, 112.5%).
+- **Icon sizes fixed by a button's size** (2026-12-07). A button's glyph
+  slot takes its size from the Button variant (Size = xs draws 12px), and
+  Figma doesn't hold a resize of that glyph in an instance. So the Tour
+  card's Next arrow (`300:2756`, the 8 variants with one) is 12px in Figma,
+  while `src/app/first-visit.tsx` draws it at 14 (`size-3.5`). Its line
+  weight does match: 1.17, lucide's 2 at 14px (DS · 2026-12-07 · Even
+  strokes on button arrows). Tried at the source on 2026-12-07: resizing the
+  glyph in the Tour card's variants, with fixed sizing, didn't hold.
+- **Two hidden arrows with uneven strokes.** In App Screens' desktop Titles
+  frames, two Button (Size = sm) instances keep a hidden trailing arrow at
+  1.33 / 2 (`I16:4843;141:894;318:4364`, `I16:5017;141:894;318:4364`).
+  They don't show, so they stay. Every visible icon draws even strokes
+  (checked 2026-12-07 with a walk of every node).
