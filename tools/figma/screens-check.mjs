@@ -28,6 +28,7 @@ const listed = new Set();
 for (const s of reg.frames) {
   for (const mode of ['light', 'dark']) {
     const id = s[mode];
+    if (!id) continue; // a frame drawn in one mode only
     listed.add(id);
     const f = byId.get(id);
     const where = `${s.name} · ${mode} (${id})`;
@@ -45,7 +46,7 @@ for (const f of frames) if (!listed.has(f.id)) problems.push(`${f.name} (${f.id}
 
 if (process.argv.includes('--json')) console.log(JSON.stringify({ problems }, null, 2));
 else {
-  console.log([`Figma ⇄ code check, App Screens: ${reg.frames.length * 2} frames listed, ${frames.length} on the pages read.`,
+  console.log([`Figma ⇄ code check, App Screens: ${listed.size} frames listed, ${frames.length} on the pages read.`,
     ...(problems.length ? ['', ...problems.map((p) => `  - ${p}`)] : []),
     '', problems.length ? `${problems.length} problem(s).` : 'Every screen is built from current library instances.'].join('\n'));
 }

@@ -23,6 +23,47 @@ Those entries are rebuilt from CHANGELOG.md, the git history of
 Notion tickets. To see one of those states in Figma, open the file's version
 history (File → Show version history) at the entry's date.
 
+## DS · 2026-12-08 · Toast photo slot
+
+Not published yet: waiting for Andre (Changelog row: Design System `768:3981`). Ships with V6 Batch 11. Found by the Batch 11 Figma gate: the app's toast slot went square with the round photo, and the library still drew the oval.
+
+- **Toast** (`676:739`), **Kind = Left a character, Device = Phone** (`694:1225`): the photo (`694:1234`) was 32 × 36 at radius 16, an oval. It is now 36 × 36 at radius 18, round, as the app draws it: a square `size-8` slot (36 at the phone's 112.5%, `rounded-md`, clipped) with the round photo filling it (`src/app/celebrate.tsx`, `mt-ic`).
+- **Kind = Left a guide, Device = Phone** (`676:738`): the same slot holds the 32px guide art, centered. The guide art (`676:730`, 32 × 36 at radius 9) is now 32 × 32 at radius 11.25 inside a new 36 × 36 `slot` frame (`768:3744`, radius 9, clipped), so the name starts where the app's does.
+- **Desktop** variants already match: a 32 slot, the photo 32 round and the guide art 32. **Mark** keeps its 32 × 2rem icon in both, as the app does. Measured on the dev server at 8126, 390 wide (an 18px root).
+- **App Screens:** the four phone Toast instances (Connections · Lanes, left Before Doomsday / Thor's titles, the toast, Light and Dark: `442:13430`, `442:13461`, `442:13491`, `442:13522`) take it when the update is accepted. They carry no overrides, so nothing is lost. No frame to redraw.
+- **Ticket:** Notion "Toasts: the X stays beside a long name on phones, and every toast has a less rounded corner" (Batch 11).
+
+## DS · 2026-12-08 · Toast corners
+
+Published 2026-12-08 by Andre (Changelog row: Design System `755:4172`); App Screens took it once he accepted the update: all eight Toast instances read the lg corner (10 desktop, 11.25 phone), with no fill overrides. Ships with V6 Batch 11.
+
+- **Toast** (`676:739`, all six variants): corner `radius-xl` (14; 15.8 on phones) to `radius-lg` (10; 11.25 on phones), the docked card's corner. The desktop variants bind `radius-lg`; the phone variants keep the scaled number, as before.
+- **Description:** a long name takes the room beside the icon and the ×, and runs to two lines on phones rather than pushing the × to a row of its own. The library already drew it that way; the app had drifted (`celebrate.tsx`).
+- **App Screens:** eight Toast instances take the new corner when the update is accepted after the publish: Desktop "Search · left Before Doomsday, the toast" and "Search · left Thor's titles, the toast" (Light and Dark, `441:37260`, `441:37719`, `441:38178`, `441:38636`) and Phone "Connections · Lanes, left Before Doomsday, the toast" and "… left Thor's titles, the toast" (Light and Dark, `442:13430`, `442:13461`, `442:13491`, `442:13522`). No frame to redraw.
+- **Ticket:** Notion "Toasts: the X stays beside a long name on phones, and every toast has a less rounded corner" (Batch 11). Andre, 2026-12-08, in chat: "Also they should all have a less bubbly rounded corner".
+
+## DS · 2026-12-08 · Character panel catches up
+
+Published 2026-12-08 by Andre ("Done, check it"); Character panel read Current, and App Screens took it (Changelog row: Design System `751:755`). The figma-components check then found one difference of this release's own: the guide row's › was 20 semibold, and the app draws it 20 regular. It is fixed in both variants. Andre published that fix in a second pass the same day, and App Screens took it: all four instances draw › at 20 regular. Ticket: Notion "Library: the desktop Character panel catches up with the app (kicker, count line, Shares the most titles with)" (Design, V6). It comes from the Figma ⇄ code check at the Character lens Reconcile, 2026-12-07. Measured against the app at 8126, 1440 × 900 and 375 × 812, in English and Portuguese.
+
+- **Character panel** (`616:919`, both Platform variants, `551:3882` and `616:778`), changed in place so instance overrides keep their layers:
+  - **Header:** the kicker "Character" (text-label semibold, uppercase, tracking 4%, muted) over the name, then the count line "11 titles · 2 realities" under "Played by …" (text-label, muted; the realities part shows only past one). The name takes 125% leading and -2.5% tracking, and "Played by" moves from text-caption to text-label. The photo sits 20 from the text, and 40 stays clear on the right for the ×, which now sits over the header's right end.
+  - **Shares the most titles with:** up to six chips with counts instead of one line (32 tall, full corners, border, 12 sides, 6 gap; the name in text-label, the count muted; they wrap 8 apart).
+  - **In these guides:** the app's bordered row (guide art 30, the name in body medium, ›) instead of a line of text.
+  - **Layout:** sections sit 24 apart (padding 24, and 32 at the bottom), with text-body semibold headings 8 above their content (12 above the appearances).
+  - **Example:** Thor, as the app shows him. The description gives the Portuguese strings.
+- **App Screens:** the four instances took the update: "Character lens · Thor, panel on arrival" (Light `419:19792`, Dark `419:20522`) and the two phone Connections sheets (`368:11128`, `370:14192`). Their earlier text overrides match the new text, so the styles came through, and Thor's photo is kept.
+- **figma-components check** (run on a scratch copy of `tools/figma/components.json` with two entries for the panel, `characters/thor`, `.c-panel`; the repo's list has none):
+  - Desktop differs only where expected. The component draws the drawer's card fill, its border and its ×, which the app puts on `.drawer`. The capture also seeds Thor as seen, so `phase` and `seen-foreground` show only in the app.
+  - Phone needs `keepDialog`, and it matches at the phone's 112.5% (27 / 36 padding, 14.6 / 15.8 / 22.5 type).
+
+## DS · 2026-12-08 · Retire the phone Character card
+
+Published 2026-12-08 by Andre, after one fix: the grabber variant, once out of the set, kept a Realities property no layer used ("Invalid asset: Unused properties"), and its reality row now uses it. Character card and both retired components read Current; the published Character card offers only Device = Desktop. Ticket: Notion "Condensed guide stepper: the title is cut off" (Batch 10). Andre, 2026-12-07, in chat: "I am still seeing ... in some places" (App Screens' Character pinned frames still showed the phone card's ⋯ and a cut title; they moved to the Dock card under Dock titles), then "Yes, retire them".
+
+- **Character card** (`81:729`): the two Phone variants (Device = Phone, Grabber Off `81:728` and On `550:1431`) leave the set for the Lists & rows page's Retired section, as "Retired / Character card · Phone" and "… · Phone, grabber". Their keys are unchanged, so a file that still uses them keeps working. Phones draw the Dock card (Kind = Character, and Character condensed on short phones). The set keeps Device = Desktop, and its description no longer describes a phone card. Desktop doesn't change.
+- **App Screens:** no change; no frame uses the Phone variants since Dock titles.
+
 ## DS · 2026-12-07 · Phone time bar and lanes
 
 Published 2026-12-07 by Andre; all five read Current, and App Screens took the update (Changelog row: Design System `724:900`). Batch 10's phone tickets, built in V6 - Multiverse (Mobile), all approved by Andre.

@@ -23,7 +23,10 @@ Moved verbatim from AGENTS.md ("Backlog workflow"), 2026-11-21. AGENTS.md keeps 
   content edit can be dropped while the content saves, so the board keeps
   showing In progress (Andre, 2026-11-28, on the catalog ticket). The page
   body keeps the request, the changes, the verification actually done and
-  the remaining limits. A
+  the remaining limits. A ticket whose change shows in the app also has its
+  `## Before and after` section: one pair from `node qa/before-after.js`
+  (staging before, 8126 after), a one-line caption under each image
+  ([docs/WORKFLOW.md](../../../docs/WORKFLOW.md), "Before and after"). A
   ticket that changes how something looks has its "Figma: library + App
   Screens updated" item ticked first (the Figma gate in the `ship-batch` skill
   checks it again before the push).
@@ -38,7 +41,8 @@ Moved verbatim from AGENTS.md ("Backlog workflow"), 2026-11-21. AGENTS.md keeps 
   their shipping order. Leave older date-only records as they are.
   Set the page icon to ✅ in the same update (the Epics view uses it to show
   what is done at a glance); a parent Task or Epic gets ✅ when it closes too.
-  If a Completed ticket is reopened, remove the icon.
+  If a Completed ticket is reopened, put its Type icon back (AGENTS.md,
+  "The page icon says the Type").
 - Tickets that don't ship as a commit (Design, Marketing, Notion-only Ops)
   still need the user's review. They close on his approval: Completed, ✅,
   Completed on = the approval time, the next Completion order, no Batch and
