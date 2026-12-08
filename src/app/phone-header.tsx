@@ -60,7 +60,9 @@ export interface MobileTopBarProps {
 // spans it) and a ✕ closes it; it stays open while there is text. Guides has
 // no toolbar row. Every button is 45 × 45 (2.5rem at the phone's 18px root),
 // 6.75 apart (gap-1.5), as the library's Phone app bar.
-// An open guide on the canvas dims Filters (GuideOff); Sort still arranges it.
+// An open guide on the canvas dims Sort (its order arrow too) and Filters
+// (GuideOff): the guide keeps its own order, and both settings come back
+// when it closes (Andre, 2026-12-08).
 export function MobileTopBar({ onHome, section, search, setSearch, onPickTitle, onPickPerson, onSubmitSearch, onOpenFilters, filterCount, sort, sortDir, setSort, setSortDir, onOpenAccount, onOpenSettings, guideActive, collection, setCollection }: MobileTopBarProps) {
   const { lang } = window.useI18n();
   // The suggestions list spans the whole search row (see SearchInput).
@@ -128,7 +130,9 @@ export function MobileTopBar({ onHome, section, search, setSearch, onPickTitle, 
         </div>
       ) : tools && (
         <div ref={toolRow} className="m-toolrow group/toolrow flex min-w-0 items-center gap-1.5 data-[fit=2]:gap-1 data-[fit=3]:gap-1 data-[fit=4]:gap-1 data-[fit=5]:gap-1 data-[fit=6]:gap-1 data-[fit=5]:[&_.sort-menu-trigger]:gap-1.5 data-[fit=6]:[&_.sort-menu-trigger]:gap-1.5 data-[fit=5]:[&_.sort-menu-trigger]:px-2.5 data-[fit=6]:[&_.sort-menu-trigger]:px-2.5 data-[fit=5]:[&_.sort-menu-trigger>svg:last-child]:hidden data-[fit=6]:[&_.sort-menu-trigger>svg:last-child]:hidden data-[fit=5]:[&_.sort-menu-label]:hidden data-[fit=6]:[&_.sort-menu-label]:hidden">
-          <SortMenu sort={sort} sortDir={sortDir} onChange={(k, d) => { setSort(k); setSortDir(d); }} mobile/>
+          <Off off={guideActive && section === 'explore'}>
+            <SortMenu sort={sort} sortDir={sortDir} onChange={(k, d) => { setSort(k); setSortDir(d); }} mobile/>
+          </Off>
           <Off off={guideActive && section === 'explore'}>
             <Button variant="outline" className={cn('m-fpill relative size-10 flex-none p-0 text-foreground', filterCount && 'act bg-(--field-hover)')}
               onClick={onOpenFilters} aria-label={filterCount ? tr('filters.aria', { n: filterCount }) : tr('filters.title')} title={tr('filters.title')}>

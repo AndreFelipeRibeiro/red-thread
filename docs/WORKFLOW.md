@@ -45,7 +45,7 @@ Reconcile catches whatever slipped through.
 | Design | Hi-fi frames built from library instances, each exploration a named Figma version, the selected one marked; behavior as Dev Mode annotations. Light first (Dark too when it's cheap); Portuguese only once a direction is close or approved, not in the first rounds (Andre, 2026-11-27) | Figma Explorations file | Andre reviews it | In progress, then Awaiting review |
 | Design approved | Andre's sign-off; the ticket's **Figma** field holds the exact frame (`node-id` link) and the body names the approved version | Notion ticket | Andre sets it | **Design approved** |
 | Library | The design as a component, variant or property in the Design System, then in the App Screens frames that show it; Andre publishes; each changed asset reads Current | Figma Design System, App Screens | Publish checked; the ticket's "Figma: library + App Screens updated" item is ticked | Design approved |
-| Build | Code that follows the library and tokens (when the design changed a variable, the Figma ⇄ code check brings it into the code first); the ticket's QA check; Awaiting review with what was verified | `red-thread-wip`, uncommitted | Andre approves that revision | Awaiting review, then **Ship approved** |
+| Build | Code that follows the library and tokens (when the design changed a variable, the Figma ⇄ code check brings it into the code first); the ticket's QA check; Awaiting review with what was verified, and a before and after when the change shows in the app (see "Before and after") | `red-thread-wip`, uncommitted | Andre approves that revision | Awaiting review, then **Ship approved** |
 | Ship | A commit, the batch pushed to V5 staging after the Figma gate (library and App Screens updated and published, each changed asset Current, tokens in sync), regression and smoke test, Andre's review on staging, the merge to `main` with his approval | GitHub, Vercel | Pushed (staging) or merged (production) | Ship approved |
 | Reconcile | The Figma ⇄ code check's report (tokens, components and App Screens), each difference fixed or ticketed; explorations archived on their own page (every earlier round inside Iterations, a named version, a `Shipped` note naming the choice; the page keeps its number and ✅) | Figma, Notion | Nothing drifts that isn't ticketed | — |
 | Log | The CHANGELOG entry, the ticket closed (Completed, ✅, Completed on, Completion order, commits), the calendar event, the recap in chat | Repo, Notion, Google Calendar | Done | Completed |
@@ -53,6 +53,37 @@ Reconcile catches whatever slipped through.
 Explore and Design are skipped when there's nothing to design: a bug fix
 that doesn't change the look, a data change, a workflow change. Library and
 Build are never skipped for work that changes how the app looks.
+
+### Before and after
+
+A ticket whose change shows in the app (a Bug, Visual or Improvement you can
+see) goes to Awaiting review with a **before and after** (Andre, 2026-12-08:
+"how we can incorporate having before and after as part of our tickets more
+often, without over burden our process or creating a lot of duplication with
+what's already in Figma"; "Let's also add a short caption under before and
+after").
+
+- **From the app, not Figma.** Figma holds the design; the pair shows what
+  the app actually changed, so nothing is copied between them. Figma-only,
+  QA, data and process tickets skip it.
+- **One pair**, same address, size, language, theme and crop. "Before" is
+  staging (the last push), so nobody has to capture it before editing;
+  "after" is the dev server on 8126. Add a second pair only when phone and
+  desktop, or English and Portuguese, really differ; a short video only when
+  the ticket is about motion.
+- **One command:** `node qa/before-after.js --path "/?order=desc" --size
+  desktop` (options at the top of the file: `--size phone`, `--lang pt-BR`,
+  `--selector`, `--clip`, `--do`, `--motion reduce`). It prints the two
+  file paths; upload both to the ticket.
+- **Where:** a `## Before and after` section near the top of the ticket,
+  above the Trail, in place of prose describing the look (not in addition to
+  it). Under each image, a **one-line caption** saying what to look at, for
+  example "Before: Earth-828's line drops straight into Doomsday" and
+  "After: the line leaves the lane's last title, the mirror of Start to
+  end". Behavior and timings stay text, as before.
+- **Reused, not redrawn:** where a design board's "Today, from the library"
+  needs a dated app screenshot ("not in the library yet"), use the ticket's
+  "after" image.
 
 ### The paper trail
 
@@ -455,7 +486,16 @@ the same session as the change.
    - a row on the **Changelog** page of the Design System, and of App Screens
      when its frames changed;
    - an entry at the top of [design-system-changelog.md](design-system-changelog.md),
-     with the components, variables and frames touched, and the ticket.
+     with the components, variables and frames touched, and the ticket;
+   - **links for Andre in chat**, with the request to publish: the Changelog
+     row's own node link (`…/design/<file>?node-id=<row id>`, which opens the
+     long Changelog page zoomed on that row), and a node link to each page,
+     component set or frame that changed, so he can check everything before
+     he publishes (Andre, 2026-12-08: "whenever we do update the DS, as part
+     of the process can you please post a link to the change log page
+     (ideally zoomed in at the top, on the update row for reading …), as well
+     as a link to the page/artboard with the components that were updated").
+     The same for App Screens' Changelog row and frames when they changed.
 3. **Andre publishes** with the release name as the publish description (App
    Screens shows it when updates are accepted), then saves a named version with
    the same name (File → Save to version history). The agent checks each

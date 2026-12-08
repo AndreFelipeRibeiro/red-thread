@@ -77,9 +77,13 @@ function SelectContent({
         align={align}
         alignOffset={alignOffset}
         alignItemWithTrigger={alignItemWithTrigger}
-        // z-70, not shadcn's z-50: it opens from the Settings panel, which sits
-        // with the details drawer at z-index 60 (styles.css).
-        className="isolate z-70"
+        // z-120, not shadcn's z-50: it opens from Settings, which on desktop
+        // sits with the details drawer at z-index 60 and on phones is a sheet
+        // (.m-sheet, z-100), and it is portaled to the body, so at z-70 the
+        // phone sheet covered the Country list (Notion "Phone Settings: the
+        // Country list opens behind the sheet"). Above sheets and the About
+        // dialog (z-111), under the confetti and toasts (z-125 and up).
+        className="isolate z-120"
       >
         <SelectPrimitive.Popup
           data-slot="select-content"

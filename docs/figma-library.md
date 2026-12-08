@@ -141,8 +141,9 @@ surface uses them, so they have no Figma counterpart until one does.
 | Picker sheet: the Seen picker on phones, no phase dot (Neutral phases) (phone design pass, 2026-12-01) | `489:3660` | `src/app/picker.tsx` `SeenPicker` (`touch`) |
 | Search suggestion (Kind × State); a Reality switch, the reality mark after the sub line (2026-11-29) | `41:759` | `src/app/search-suggest.tsx` (one row) |
 | Search suggestions | `41:773` | `search-suggest.tsx` (the list) |
-| Character card (Device = Desktop, Phone); a Realities switch, "in 3 realities" and the title's reality under it (2026-11-29); Desktop has no ⋯ since Character lens (2026-12-07) | `81:729` | `src/app/char-card.tsx` `CharCard` (the pinned character's floating card; B.WIDGET, B.W_* in `banners.tsx`) |
+| Character card (Device = Desktop; phones draw the Dock card, and the Phone variants were retired 2026-12-08 to Lists & rows' Retired section); a Realities switch, "in 3 realities" and the title's reality under it (2026-11-29); no ⋯ since Character lens (2026-12-07) | `81:729` | `src/app/char-card.tsx` `CharCard` (the pinned character's floating card; B.WIDGET, B.W_* in `banners.tsx`) |
 | Retired / Character banner, Retired / Character pill | `42:655`, `43:656` | Replaced by the Character card (2026-11-18); kept until the Screens file no longer uses them |
+| Retired / Character card · Phone, Retired / Character card · Phone, grabber | `81:728`, `550:1431` | Replaced by the Dock card (Kind = Character, Character condensed) on 2026-12-08; App Screens no longer uses them |
 | Thread stop | `44:632` | `title-details.tsx` `ThreadView` row (also the rows of `TrailView`) |
 | Thread view (the drawer's close × at the top right, since 2026-11-29) | `44:650` | `title-details.tsx` `ThreadView` |
 | Guide header (State: In progress, Complete) | `172:774` | `guides-ui.tsx` (g-head) |
@@ -153,7 +154,7 @@ surface uses them, so they have no Figma counterpart until one does.
 | Card guide mark (Kind: Stop, Destination): a guide stop's mark in a Spatial card's poster corner; the destination's is a flag in a dashed ring (2026-12-03) | `578:870` | `spatial-card.tsx` `gnumClass`, `CardMark`, `DestFlag`; the badges in `app.tsx` |
 | Phone guide destination (State: Watchlist off, On Watchlist; "Then: …" after the stops) | `192:1629` | `guides-ui.tsx` `GuideDest` (phones) |
 | Phone guide stop (Up next, Default, Seen) | `64:704` | `guides-ui.tsx` (g-stop, phones) |
-| Guide panel and Character panel: a guide or a character in the Details panel's drawer, with × (Findability 18; their lists are Panel rows since 2026-12-03; the desktop Character panel has Share under About since Character lens, 2026-12-07) | `551:3881`, `551:3882` | `guides-ui.tsx` `GuidePanel`, `char-card.tsx` `CharPanel` |
+| Guide panel and Character panel: a guide or a character in the Details panel's drawer, with × (Findability 18; their lists are Panel rows since 2026-12-03; the desktop Character panel has Share under About since Character lens, 2026-12-07, and the kicker, count line, share chips and guide row since 2026-12-08) | `551:3881`, `551:3882` | `guides-ui.tsx` `GuidePanel`, `char-card.tsx` `CharPanel` |
 | Panel row (Kind: Stop, Appearance × Digits: 1, 2 × State: Default, Up next): the panels' list row, the number column as wide as the longest number, then 8 px to the poster (Notion "Guide panel and sheet: bring the poster closer to the stop number", 2026-12-03) | `577:890` | `guides-ui.tsx` (`g-panel-stop`), `char-card.tsx` (`c-panel-title`) |
 | Phone guide promo (State: Not started, Complete: every stop a small seen poster) | `167:815` | `guides-ui.tsx` `GuidesHero` (phones) |
 | Guide dock (Device: Desktop, Phone): the followed guide's bar while you step through it, its name or step, count and meter, back and next (phone design pass, 2026-12-01) | `490:888` | `guides-ui.tsx` `GuideWidget` (`g-dock`) |
@@ -189,7 +190,8 @@ Grid: the **Grid** collection and the grid styles Grid/Columns, Grid/Reading 112
 [**Red Thread – App Screens**](https://www.figma.com/design/FBDC4AxFAi5gyABtpdJM8Z)
 (same Figma folder) holds the key screens, built only from instances of the
 published library, so they follow every library update. Each screen has a
-Light and a Dark frame (the Dark one sets the Color collection to Dark).
+Light and a Dark frame (the Dark one sets the Color collection to Dark),
+except the short-phone frame, drawn in Light only.
 
 | Screen | Light | Dark |
 | --- | --- | --- |
@@ -208,18 +210,47 @@ Light and a Dark frame (the Dark one sets the Color collection to Dark).
 | What have you seen? (desktop) | `19:4155` | `19:4252` |
 | Character pinned, Titles (desktop): the Character card top right | `19:4270` | `19:4565` |
 | Startup screen (desktop): the Startup loader (Bounce, drawn at rest) and "Loading…" | `114:9580` | `114:9595` |
+| The Multiverse (desktop; the Realities view: the Sacred Timeline, Earth-828 and What If…? lanes, the Time bar) | `238:14712` | `238:15085` |
+| The Multiverse · wayfinding (desktop) | `269:15707` | `269:15926` |
+| Connections · Title (A–Z), Avengers: Endgame hovered (desktop) | `309:16500` | `309:17116` |
+| Connections overview, Captain America: The First Avenger hovered (desktop) | `320:18783` | `320:19041` |
+| Character lens · Thor, the panel on arrival (desktop) | `419:19133` | `419:19874` |
+| Character lens · the Watchlist lens on The Multiverse (desktop) | `419:20686` | `419:21304` |
+| Character lens · the Watchlist lens on Release date (desktop) | `419:21922` | `419:22538` |
+| Search · left Before Doomsday, the toast (desktop) | `441:36810` | `441:37269` |
+| Search · left Thor's titles, the toast (desktop) | `441:37728` | `441:38186` |
 | Titles (phone) | `17:4759` | `17:4964` |
 | Connections, the lens (phone; Story order's strip filtered to The Avengers' connections, the half-height Details sheet; not built yet) | `382:12822` | `382:13078` |
 | Connections, the lens on the phone lanes (phone; The Multiverse's lanes filtered to The Avengers' connections, the half-height Details sheet; not built yet) | `383:13285` | `383:13720` |
+| Connections with a title open (phone) | `258:5765` | `258:5950` |
+| Follow the thread (phone) | `259:6147` | `259:6529` |
+| Character pinned, Connections (phone) | `259:6332` | `259:6683` |
+| Connections · Story order, V6 direction A (phone) | `305:9041` | `305:9214` |
+| Connections · Lanes, no Up next (phone) | `368:9294` | `370:12907` |
+| Connections · Lanes, Character pinned (phone) | `368:9944` | `370:13153` |
+| Connections · Lanes, Character pinned on a short phone, 375 × 667 (phone; drawn in Light only) | `465:37633` | — (Light only) |
+| Connections · Lanes, a guide (phone) | `368:10207` | `370:13408` |
+| Connections · Lanes, the Time bar held (phone) | `368:10475` | `370:13668` |
+| Connections · Lanes, the Account sheet (phone) | `368:10896` | `370:13876` |
+| Connections · Lanes, the Character sheet (phone) | `368:11009` | `370:14168` |
+| Connections · Lanes, the Guide sheet (phone) | `368:11210` | `370:14470` |
+| Connections · Lanes, left Before Doomsday, the toast (phone) | `442:13408` | `442:13469` |
+| Connections · Lanes, left Thor's titles, the toast (phone) | `442:13439` | `442:13500` |
 | Details sheet over Titles (phone) | `17:4952` | `17:5267` |
 | Character pinned, Titles (phone): their titles, the card docked | `33:7655` | `33:7876` |
 | Startup screen (phone) | `114:9605` | `114:9615` |
-| First visit · 0 Welcome (desktop; the welcome dialog over Connections) | `151:13290` | `151:21539` |
-| First visit · 4 Watch your way (desktop; Tour card step 4, the Sort menu open under a Spotlight) | `151:13913` | `151:21574` |
+| Startup failed (phone) | `259:9923` | `259:9958` |
+| Filters open (phone) | `259:7187` | `259:7323` |
+| First visit · 0 Welcome (desktop; the welcome dialog over The Multiverse as a first visit sees it, Up next on Eyes of Wakanda; redrawn 2026-12-08) | `151:13290` | `151:21539` |
+| First visit · 4 Watch your way (desktop; Tour card step 4 over The Multiverse, the Sort menu's Connections view open under a Spotlight) | `151:13913` | `151:21574` |
 | About (desktop; the About dialog over the Connections canvas) | `160:12806` | `160:13861` |
-| First visit · 6 Finish (desktop) | `151:14570` | `151:21610` |
+| First visit · 6 Finish (desktop; over The Multiverse) | `151:14570` | `151:21610` |
 | First visit · 0 Welcome (phone; the welcome sheet) | `151:17149` | `151:19804` |
 | First visit · 1 Look around (phone; Tour card step 1 docked above the nav bar) | `151:17853` | `151:19838` |
+| First visit · 2 Pick a title (phone) | `259:7456` | `259:8512` |
+| First visit · 3 Follow a character (phone; Tour card step 3 over the Details sheet's cast) | `259:7686` | `259:8731` |
+| First visit · 4 Watch your way (phone) | `259:8056` | `259:9073` |
+| First visit · 5 Keep track (phone) | `259:8286` | `259:9292` |
 | About (phone; the About sheet) | `160:20065` | `160:21118` |
 | First visit · 6 Finish (phone; the finish sheet) | `151:18407` | `151:19871` |
 

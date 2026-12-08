@@ -1,13 +1,16 @@
 // Phone Connections in Story order lays the titles out in the lanes (Notion
 // "Multiverse (Mobile) build 4/5"; App Screens "Connections · Lanes"): one
 // lane per reality, named with its count; a lane's track runs from its first
-// title to its last (Earth-828, one title, has none), the Sacred Timeline at
+// title to its last (a lane of one title has none; Earth-828 and Earth-10005
+// run on and bend up into Doomsday, "into Doomsday"), the Sacred Timeline at
 // 30% and the others at 55%; connection lines 1.25 on screen (the quiet gray
 // ones, build 5/5); a direct pan
 // moves both ways and never snaps; the count pill and visit marks stay, and
 // a visit mark fades while a lane's name sits over it, zoomed out; zoomed
 // out, a tap on a card zooms in part way toward it, and the lanes spread apart
-// so no lane's name touches a card.
+// so no lane's name touches a card. Far out, a pinch, the lanes parting
+// and a double-tap's flight in make no big GPU layer (iOS Safari reloaded the
+// tab: Notion "Phone, the Multiverse crashes zoomed far out").
 // The sort is named for the view: "The Multiverse" (pt-BR "Multiverso") on
 // Connections, listed first in the Sort sheet with Start to end · End to
 // start, and "Story order" in Titles. 390 × 844 and 375 × 667, English and
@@ -53,6 +56,9 @@ eval(head + `
         const sc = parseFloat((getComputedStyle(document.querySelector('.canvas')).transform.match(/matrix\\(([^,]+)/) || [0, 1])[1]);
         const labels = [...document.querySelectorAll('.lane-label')].map(e => ({ lane: e.dataset.lane, text: e.textContent, count: e.lastElementChild.textContent }));
         const tracks = [...document.querySelectorAll('.lane-tracks path')].filter(p => p.getAttribute('stroke') !== 'transparent').map(p => ({ d: p.getAttribute('d'), op: p.style.strokeOpacity }));
+        // Earth-828 and Earth-10005 bend up into Doomsday, named on the way.
+        const doom = document.querySelector('.card[data-id="doomsday"]'), into = [...document.querySelectorAll('.lane-note')].filter(e => !e.dataset.hidden).map(e => e.textContent);
+        const cv = document.querySelector('.canvas'), doomBottom = doom ? (doom.getBoundingClientRect().bottom - cv.getBoundingClientRect().top) / new DOMMatrix(getComputedStyle(cv).transform).a : null;
         const sortBtn = document.querySelector('.m-toolrow .sort-menu-trigger');
         const shown = sortBtn ? [...sortBtn.querySelectorAll('.sort-menu-label')].filter(e => e.getClientRects().length).map(e => ({ t: e.textContent, cut: e.scrollWidth > e.clientWidth + 1 })) : [];
         const pill = [...document.querySelectorAll('.ctx-open')].find(b => /\\d+ (titles|títulos)/.test(b.textContent));
@@ -62,7 +68,7 @@ eval(head + `
         let pad = null;
         if (pill) { const box = pill.closest('.ctx').getBoundingClientRect(), rg = document.createRange(); rg.selectNodeContents(pill.querySelector('.ctx-seg b'));
           const ink = pill.querySelector('.ctx-chevron path'); if (ink) pad = { left: Math.round(rg.getBoundingClientRect().left - box.left), right: Math.round(box.right - ink.getBoundingClientRect().right) }; }
-        return { labels, tracks, shown, pill: !!pill, pad, marks: document.querySelectorAll('.visit-mark').length, bands: document.querySelectorAll('.band-label').length };
+        return { labels, tracks, into, doomBottom, shown, pill: !!pill, pad, marks: document.querySelectorAll('.visit-mark').length, bands: document.querySelectorAll('.band-label').length };
       });
       out[key] = m;
       const name = NAME[lang];
@@ -74,9 +80,18 @@ eval(head + `
       const t616 = m.tracks.find(t => t.op === '0.3'), t828 = m.labels.find(l => l.lane === '828');
       if (!t616) fails.push(key + 'no Sacred Timeline track at 30%: ' + JSON.stringify(m.tracks.map(t => t.op)));
       if (m.tracks.some(t => t.op !== '0.3' && t.op !== '0.55')) fails.push(key + 'a track at another opacity: ' + JSON.stringify(m.tracks.map(t => t.op)));
-      if (m.tracks.length !== m.labels.length - m.labels.filter(l => /^1 (title|título) /.test(l.count)).length) fails.push(key + 'a lane of one title should have no track, every other lane one: ' + m.tracks.length + ' tracks, ' + JSON.stringify(m.labels.map(l => l.text)));
+      // Earth-828 and Earth-10005 run on and bend up into Doomsday, as on
+      // desktop (Andre, 2026-12-08: "these lines are not showing on mobile,
+      // they are important to explain the worlds meeting and colliding on
+      // Doomsday"); every other lane of two or more titles has a straight track.
+      const bent = m.tracks.filter(t => /Q/.test(t.d)), straight = m.tracks.filter(t => !/[QC]/.test(t.d));
+      const others = m.labels.filter(l => l.lane !== '828' && l.lane !== '10005');
+      if (bent.length !== 2) fails.push(key + 'Earth-828 and Earth-10005 should each bend into Doomsday: ' + JSON.stringify(m.tracks));
+      if (bent.some(t => Math.abs(Number(t.d.trim().split(/\\s+/).pop()) - m.doomBottom) > 1)) fails.push(key + 'a bend should end at the foot of Doomsday (' + m.doomBottom + '): ' + JSON.stringify(bent.map(t => t.d)));
+      if (straight.length !== others.length - others.filter(l => /^1 (title|título) /.test(l.count)).length) fails.push(key + 'a lane of one title should have no track, every other lane one: ' + straight.length + ' straight tracks, ' + JSON.stringify(m.labels.map(l => l.text)));
+      const intoText = lang === 'en' ? 'into Doomsday' : 'rumo a Doutor Destino';
+      if (m.into.filter(t => t === intoText).length < 1) fails.push(key + 'no "' + intoText + '" note on the bends: ' + JSON.stringify(m.into));
       if (!t828) fails.push(key + 'no Earth-828 lane');
-      if (m.tracks.some(t => /[QC]/.test(t.d))) fails.push(key + 'a track bends or curves (desktop\\'s into-Doomsday): ' + JSON.stringify(m.tracks));
       if (!m.shown.length || m.shown[0].t !== name[0] || m.shown[0].cut) fails.push(key + 'the Sort button should read ' + name[0] + ' whole: ' + JSON.stringify(m.shown));
       if (!m.marks) fails.push(key + 'no visit marks');
       if (!m.pill) fails.push(key + 'no count pill');
@@ -191,9 +206,47 @@ eval(head + `
   });
   const offMiddle = (page, id) => page.evaluate((id) => { const vp = document.querySelector('.viewport').getBoundingClientRect(), r = document.querySelector('.canvas .card[data-id="' + id + '"]').getBoundingClientRect();
     return Math.round(Math.hypot((r.left + r.right) / 2 - (vp.left + vp.right) / 2, (r.top + r.bottom) / 2 - (vp.top + vp.bottom) / 2)); }, id);
+  // The GPU layers' area (CSS px), the most since the last reset. Far out on
+  // a phone the canvas is all on screen, and a layer of it (or of a lane's
+  // track, or of the lines) is drawn at full resolution on iOS: 132 Mpx when
+  // the lanes part after a pinch, which made iOS Safari reload the tab
+  // (Notion "Phone, the Multiverse crashes zoomed far out", Andre,
+  // 2026-12-08). At rest far out it is about 0.3 Mpx.
+  const FAR_PX = 5e6;
+  const layerWatch = async (page) => {
+    const c = await page.context().newCDPSession(page);
+    let px = 0, worst = 0;
+    c.on('LayerTree.layerTreeDidChange', (e) => { if (!e.layers) return; px = e.layers.filter(l => l.drawsContent).reduce((a, l) => a + l.width * l.height, 0); worst = Math.max(worst, px); });
+    await c.send('LayerTree.enable');
+    return { reset: () => { worst = px; }, worst: () => worst, close: () => c.detach() };
+  };
   const pinchOut = async (page, w, h, n) => { const cdp = await page.context().newCDPSession(page);
     for (let i = 0; i < n; i++) { await cdp.send('Input.synthesizePinchGesture', { x: w / 2, y: h * 0.4, scaleFactor: 0.8, relativeSpeed: 600, gestureSourceType: 'touch' }); await page.waitForTimeout(400); }
     await cdp.detach(); await page.waitForTimeout(300); };
+  // After the tap: every frame until the sheet is open, the lines aren't
+  // settling, and the canvas and the tapped card have held still for 450ms
+  // (capped at 5s), with the scales it passed through on the way. The lanes'
+  // gap settles 220ms after the zoom rests and moves the camera and the
+  // cards with the lanes, so fixed waits read an unsettled view under load:
+  // the Batch 10 regression at JOBS=8 failed Reduce Motion with off 86 at
+  // pt-BR 390 (Notion "test-phonelanes: the Reduce Motion tap-zoom step
+  // waits for the settled view under load").
+  const settledTap = (page, id) => page.evaluate((id) => new Promise((done) => {
+    const t0 = performance.now(), scales = [];
+    let last = '', since = t0;
+    const step = () => {
+      const cv = document.querySelector('.canvas'), card = document.querySelector('.canvas .card[data-id="' + id + '"]');
+      const tf = getComputedStyle(cv).transform, m = tf.match(/matrix[(]([^)]+)[)]/), sc = m ? Math.round(+m[1].split(',')[0] * 1000) / 1000 : 1;
+      if (scales[scales.length - 1] !== sc) scales.push(sc);
+      const r = card ? card.getBoundingClientRect() : null, settling = cv.classList.contains('lines-settling'), sheet = !!document.querySelector('.m-sheet');
+      const sig = tf + '|' + (r ? Math.round(r.left) + ',' + Math.round(r.top) : '-') + '|' + settling + '|' + sheet, now = performance.now();
+      if (sig !== last) { last = sig; since = now; }
+      const still = sheet && !settling && now - since >= 450;
+      if (still || now - t0 > 5000) { done({ ms: Math.round(now - t0), still, scales }); return; }
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }), id);
   const closeSheet = async (page) => { await page.locator('.m-sheet .m-sheet-x').first().click(); await page.waitForTimeout(700); };
   for (const lang of ['en', 'pt-BR']) for (const [w, h] of SIZES) {
     const key = 'tap zoom ' + lang + ' ' + w + 'x' + h + ': ';
@@ -210,27 +263,28 @@ eval(head + `
       if (!c) { fails.push(k2 + 'no card on screen to tap: ' + JSON.stringify(v0)); await ctx.close(); continue; }
       const cap = (0.6 + Math.min(1, w / (170 * 1.15 * 2.5))) / 2, want = v0.scale >= 0.6 ? v0.scale : Math.min(cap, v0.scale * 2);
       await page.touchscreen.tap(c.x, c.y);
-      await page.waitForTimeout(run === 'reduce' ? 60 : 900);
-      const v1 = await camOf(page), sheet = await page.evaluate(() => !!document.querySelector('.m-sheet'));
-      const off = await offMiddle(page, c.id);
-      await page.waitForTimeout(run === 'reduce' ? 900 : 0);
-      if (!sheet) { await page.waitForTimeout(600); }
-      const open = sheet || await page.evaluate(() => !!document.querySelector('.m-sheet'));
       // The lanes' gap settles after the zoom (a tap from far out closes it
-      // up), moving the camera with the lanes, so the view to keep is the one
-      // just before closing, and the card should still be in the middle.
-      let v2 = null, vS = null, offS = null;
-      if (open) { vS = await camOf(page); offS = await offMiddle(page, c.id); await closeSheet(page); v2 = await camOf(page); }
-      const r = { id: c.id, v0, want: Math.round(want * 1000) / 1000, v1, off, open, vS, offS, v2 };
+      // up), moving the camera with the lanes: read the view once it all
+      // rests (settledTap); the card should be in the middle, and closing
+      // should keep that view. Reduce Motion: no scale on the way between
+      // the start and the end.
+      const st = await settledTap(page, c.id);
+      const v1 = await camOf(page), open = await page.evaluate(() => !!document.querySelector('.m-sheet'));
+      const off = await offMiddle(page, c.id);
+      const lo = Math.min(v0.scale, want) + 0.005, hi = Math.max(v0.scale, want) - 0.005, between = st.scales.filter(sc => sc > lo && sc < hi);
+      let v2 = null, vS = null;
+      if (open) { vS = v1; await closeSheet(page); v2 = await camOf(page); }
+      const r = { id: c.id, v0, want: Math.round(want * 1000) / 1000, v1, off, open, v2, settle: { ms: st.ms, still: st.still, scales: st.scales.slice(0, 12) } };
+      if (open && !st.still) fails.push(k2 + 'the view should come to rest within 5s of the tap: ' + JSON.stringify(r));
+      if (run === 'reduce' && between.length) fails.push(k2 + 'with Reduce Motion the tap should zoom in at once, not through ' + JSON.stringify(between.slice(0, 6)) + ': ' + JSON.stringify(r));
       out[k2.slice(0, -2)] = r;
       if (!open) fails.push(k2 + 'the tap should open the details sheet: ' + JSON.stringify(r));
       if (run === 'in') {
         if (v1.scale !== v0.scale || Math.abs(v1.x - v0.x) > 1 || Math.abs(v1.y - v0.y) > 1) fails.push(k2 + 'at the reading zoom a tap should leave the canvas where it is: ' + JSON.stringify(r));
       } else {
         if (!(v0.scale < 0.6)) fails.push(k2 + 'the pinch should have zoomed out under 60%: ' + JSON.stringify(r));
-        if (Math.abs(v1.scale - want) > 0.01) fails.push(k2 + 'zoomed out, a tap should zoom in to twice, at most halfway to the reading zoom' + (run === 'reduce' ? ', at once with Reduce Motion' : '') + ': ' + JSON.stringify(r));
-        if (off > 4) fails.push(k2 + 'the tapped card should land in the middle of the canvas: ' + JSON.stringify(r));
-        if (offS != null && offS > 4) fails.push(k2 + 'once the lanes settle, the tapped card should still be in the middle: ' + JSON.stringify(r));
+        if (Math.abs(v1.scale - want) > 0.01) fails.push(k2 + 'zoomed out, a tap should zoom in to twice, at most halfway to the reading zoom: ' + JSON.stringify(r));
+        if (off > 4) fails.push(k2 + 'once the zoom and the lanes settle, the tapped card should be in the middle of the canvas: ' + JSON.stringify(r));
       }
       if (v2 && (Math.abs(v2.scale - vS.scale) > 0.002 || Math.abs(v2.x - vS.x) > 1 || Math.abs(v2.y - vS.y) > 1)) fails.push(k2 + 'closing the sheet should keep the view: ' + JSON.stringify(r));
       fails.push(...errors.map(e => k2 + e));
@@ -277,10 +331,19 @@ eval(head + `
     const cdp = await page.context().newCDPSession(page);
     const steps = [];
     let mid = null;
+    // Far out (a pinch from under 30% to under 30%), the pinch and the lanes
+    // parting after it make no big GPU layer (layerWatch).
+    const lw = await layerWatch(page), far = [];
+    let prev = null;
     for (let step = 0; step < 9; step++) {
       // Each zoom, once it has settled and the lanes have parted.
       await page.waitForTimeout(1500);
       const r = await laneShot(page);
+      if (prev !== null && prev < 0.3 && +r.scale < 0.3) {
+        far.push(r.scale + ':' + (lw.worst() / 1e6).toFixed(1) + 'Mpx');
+        if (lw.worst() > FAR_PX) fails.push(key + 'a pinch far out (to ' + r.scale + ') made ' + (lw.worst() / 1e6).toFixed(1) + ' Mpx of GPU layers; iOS Safari runs out of memory (Notion "Phone, the Multiverse crashes zoomed far out")');
+      }
+      prev = +r.scale; lw.reset();
       steps.push(r.scale + ':' + (r.hits.join('|') || '-'));
       if (!r.settling && r.hits.length) fails.push(key + 'at ' + r.scale + ' a lane name touches a card or a name: ' + JSON.stringify(r.hits));
       if (!r.settling && r.crowded.length) fails.push(key + 'at ' + r.scale + ' a lane name should sit closer to its own cards than to the cards above (Andre, 2026-12-07: "Earth-828 label is closer to the sacred timeline than Fantastic Four"): ' + JSON.stringify(r.crowded));
@@ -289,8 +352,10 @@ eval(head + `
     }
     await page.waitForTimeout(1500);
     const floor = await laneShot(page);
-    await cdp.detach();
+    await cdp.detach(); await lw.close();
     out[key + 'zoom'] = steps;
+    out[key + 'far layers'] = far;
+    if (far.length < 3) fails.push(key + 'expected three pinches or more far out: ' + JSON.stringify(far));
     if (!(floor.scale <= 0.06)) fails.push(key + 'the pinch should reach the zoom floor: ' + floor.scale);
     // Spread: at the floor the lanes sit further apart, in canvas px, than at the default zoom.
     const pitch = (t) => { const ys = Object.values(t).sort((a, b) => a - b); return ys.length > 1 ? Math.round((ys[ys.length - 1] - ys[0]) / (ys.length - 1)) : 0; };
@@ -330,6 +395,45 @@ eval(head + `
     if (held && held.was && Math.abs(pitch(during.tops) - pitch(before.tops)) > 2) fails.push(key + "held, the bar's zoom should leave the gap between lanes as it was: " + JSON.stringify(out[key + 'held']));
     out[key + 'held near'] = during.near;
     if (held && held.was && during.crowded.length) fails.push(key + 'held, a lane name should still sit closer to its own cards than to the cards above: ' + JSON.stringify(during.crowded));
+    fails.push(...errors.map(e => key + e));
+    await ctx.close();
+  }
+
+  // A double-tap at the zoom floor flies in to the reading zoom frame by
+  // frame on a 2D transform (glideTo), so the flight makes no layer of the
+  // canvas either; it lands at about 80% with the canvas on its own layer.
+  {
+    const key = 'far flight en 390x844: ';
+    const { ctx, page, errors } = await ctxPage(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, SEED + "localStorage.setItem('mcu.lang.v1','en');");
+    await page.goto(URL0 + '?view=spatial&sort=chrono'); await require('./ready').appReady(page); await page.waitForTimeout(1200);
+    const cdp = await page.context().newCDPSession(page);
+    for (let i = 0; i < 8 && +(await laneShot(page)).scale > 0.06; i++) { await cdp.send('Input.synthesizePinchGesture', { x: 195, y: 340, scaleFactor: 0.6, relativeSpeed: 800, gestureSourceType: 'touch' }); await page.waitForTimeout(300); }
+    await page.waitForTimeout(1500);
+    const s0 = +(await laneShot(page)).scale;
+    const anims = await page.evaluate(() => { const c = document.querySelector('.canvas'); return { far: c.classList.contains('cam-far'), n: document.getAnimations().filter(a => a.effect && a.effect.target && c.contains(a.effect.target)).length }; });
+    const lw = await layerWatch(page);
+    // On empty canvas: a tap on a card zooms in part way toward it instead.
+    const pt = await page.evaluate(() => { const vp = document.querySelector('.viewport').getBoundingClientRect(); for (let y = vp.top + 120; y < vp.bottom - 160; y += 14) for (let x = 40; x < vp.right - 40; x += 14) { const e = document.elementFromPoint(x, y); if (e && e.closest('.viewport') && !e.closest('.card')) return [x, y]; } return [200, 400]; });
+    const tap = async () => { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: pt[0], y: pt[1], id: 0 }] }); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); };
+    await page.evaluate(() => { window.__fl = []; const c = document.querySelector('.canvas'), t0 = performance.now(); const f = () => { window.__fl.push(new DOMMatrix(getComputedStyle(c).transform).a); if (performance.now() - t0 < 1200) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+    await tap(); await page.waitForTimeout(80); await tap();
+    // The flight's first 450ms, still far out (it lands, with the canvas on
+    // its layer, after about 700ms).
+    await page.waitForTimeout(450);
+    const flight = lw.worst();
+    const mid = await page.evaluate(() => { const c = document.querySelector('.canvas'); return { a: new DOMMatrix(getComputedStyle(c).transform).a, layer: /translate3d/.test(c.style.transform) }; });
+    await page.waitForTimeout(1000);
+    const fl = await page.evaluate(() => window.__fl);
+    const s1 = +(await laneShot(page)).scale;
+    const between = fl.filter(x => x > s0 * 1.05 && x < s1 * 0.95).length;
+    await lw.close(); await cdp.detach();
+    out[key] = { from: s0, to: s1, mid, anims, flightMpx: +(flight / 1e6).toFixed(1), framesBetween: between };
+    if (mid.layer && mid.a < 0.3) fails.push(key + 'mid-flight, under 30%, the canvas should move on a 2D transform: ' + JSON.stringify(mid));
+    if (!(s0 <= 0.06)) fails.push(key + 'the pinches should reach the zoom floor: ' + s0);
+    if (!anims.far || anims.n) fails.push(key + 'at rest far out the canvas should be cam-far with nothing in it animating: ' + JSON.stringify(anims));
+    if (!(s1 > 0.6)) fails.push(key + 'the double-tap should fly in to the reading zoom: ' + s1);
+    if (flight > FAR_PX) fails.push(key + 'the flight in from the floor made ' + (flight / 1e6).toFixed(1) + ' Mpx of GPU layers');
+    if (between < 8) fails.push(key + 'the flight should glide (frames between the two zooms), not jump: ' + between);
     fails.push(...errors.map(e => key + e));
     await ctx.close();
   }

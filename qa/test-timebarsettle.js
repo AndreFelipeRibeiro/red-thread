@@ -240,11 +240,12 @@ eval(head + `
   // 300 s cap: the pinned card on the bar, and no phone bar on desktop.
   // A pinned character: on a short phone the card is one row (poster, kicker
   // over the title, ‹ ›, ×) with no dashes and the bar keeps its short
-  // height; a tall phone keeps the full card.
-  for (const [w, h] of [[390, 844], [375, 667]]) {
-    const key = 'pinned ' + w + 'x' + h + ': ';
-    const { ctx, page, errors } = await ctxPage(browser, { viewport: { width: w, height: h }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, SEED);
-    await page.goto(URL0 + 'characters/peter?view=spatial&sort=chrono'); await require('./ready').appReady(page); await page.waitForTimeout(1500);
+  // height; a tall phone keeps the full card. 390 in English, 375 in
+  // Portuguese.
+  for (const [w, h, lang] of [[390, 844, 'en'], [375, 667, 'pt-BR']]) {
+    const key = 'pinned ' + w + 'x' + h + ' ' + lang + ': ';
+    const { ctx, page, errors } = await ctxPage(browser, { viewport: { width: w, height: h }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, SEED + "localStorage.setItem('mcu.lang.v1','" + lang + "');");
+    await page.goto(URL0 + 'characters/thor?view=spatial&sort=chrono'); await require('./ready').appReady(page); await page.waitForTimeout(1500);
     await page.keyboard.press('Escape'); await page.waitForTimeout(400);
     const x = await page.$('[role=dialog] button[aria-label]'); if (x) { await x.click().catch(() => {}); await page.waitForTimeout(800); }
     const c = await page.evaluate(() => {
@@ -261,6 +262,48 @@ eval(head + `
     if (!short && (c.compact || !c.segs)) fails.push(key + 'a tall phone keeps the full card: ' + JSON.stringify(c));
     if (Math.abs(c.gap - 12 * k) > 2) fails.push(key + 'the card sits 12 above the bar: ' + JSON.stringify(c));
     if (short && c.barH > 80 * k) fails.push(key + 'the bar keeps its short height when pinned: ' + JSON.stringify(c));
+    // The landing (Notion "Phone, a pinned character: the camera lands zoomed
+    // out enough to show four or five of their titles", 2026-12-08): about
+    // 4.5 titles across, not the reading zoom; the row starts 16px from the
+    // left edge rather than centering the first title; four whole titles in
+    // the row, clear of the docked card. Waits out the lanes' 600 ms glide.
+    await page.waitForTimeout(2200);
+    const cam = await page.evaluate((w) => {
+      const m = getComputedStyle(document.querySelector('.canvas')).transform.match(/matrix[(]([^)]+)[)]/);
+      const vp = document.querySelector('.viewport').getBoundingClientRect(), dock = document.querySelector('.char-card').getBoundingClientRect();
+      const first = document.querySelector('.canvas .card[data-id="thor"]').getBoundingClientRect();
+      const row = [...document.querySelectorAll('.canvas .card')].map(e => e.getBoundingClientRect()).filter(r => Math.abs(r.top - first.top) < 2 && r.left >= vp.left - 1 && r.right <= vp.right + 1);
+      return { scale: m ? +m[1].split(',')[0] : 1, want: Math.min(1, w / (170 * 1.15 * 2.5), w / (170 * 1.15 * 4.5)),
+        left: Math.round(first.left - vp.left), whole: row.length, low: Math.round(Math.max(...row.map(r => r.bottom))), dock: Math.round(dock.top) };
+    }, w);
+    out[key + 'camera'] = cam;
+    if (Math.abs(cam.scale - cam.want) > 0.01) fails.push(key + 'a pinned character lands about 4.5 titles across: ' + JSON.stringify(cam));
+    if (Math.abs(cam.left - 16) > 4) fails.push(key + 'the pinned row starts at the left edge, not centered on its first title: ' + JSON.stringify(cam));
+    if (cam.whole < 4 || cam.low > cam.dock) fails.push(key + 'four whole titles in the row, clear of the dock: ' + JSON.stringify(cam));
+    // A notice toast with a long name keeps its X beside the name (two lines
+    // at most), and every toast has the lg corner (Notion "Toasts: the X
+    // stays beside a long name on phones", 2026-12-08).
+    await page.evaluate(() => window.MCU_showToast({ kind: 'left-char', head: 'Left Peter Parker (Raimi) and Peter Parker (Garfield)', icon: null, action: { label: 'Back to their titles', aria: 'Back', run: () => {} } }));
+    await page.waitForTimeout(500);
+    const tz = await page.evaluate(() => {
+      const t = document.querySelector('.mcu-toast'); if (!t) return null;
+      const name = t.querySelector('.mt-text b').getBoundingClientRect(), bs = [...t.querySelectorAll('button')], x = bs[bs.length - 1].getBoundingClientRect();
+      const lh = parseFloat(getComputedStyle(t.querySelector('.mt-text b')).lineHeight);
+      return { xMid: Math.round((x.top + x.bottom) / 2), nameTop: Math.round(name.top), nameBottom: Math.round(name.bottom), lines: Math.round(name.height / lh), radius: parseFloat(getComputedStyle(t).borderTopLeftRadius) };
+    });
+    out[key + 'toast'] = tz;
+    if (!tz) fails.push(key + 'the notice toast did not show');
+    else {
+      if (tz.xMid < tz.nameTop || tz.xMid > tz.nameBottom || tz.lines > 2) fails.push(key + 'a long name keeps the X beside it, on two lines at most: ' + JSON.stringify(tz));
+      if (Math.abs(tz.radius - 10 * k) > 0.5) fails.push(key + 'a toast has the lg corner (10px): ' + JSON.stringify(tz));
+    }
+    // With a photo, its slot is square, so a round photo stays round at any
+    // text size (it was 32px wide and 2rem tall, an oval on phones).
+    await page.evaluate(() => { const R = window.React; window.MCU_showToast({ kind: 'left-char', head: 'Left Thor', icon: R.createElement('span', { className: 'block size-8 overflow-hidden rounded-full' }), action: { label: 'Back to their titles', aria: 'Back', run: () => {} } }); });
+    await page.waitForTimeout(400);
+    const ic = await page.evaluate(() => { const e = document.querySelector('.mcu-toast .mt-ic'); if (!e) return null; const r = e.getBoundingClientRect(), p = e.firstElementChild.getBoundingClientRect(); return { slot: [r.width, r.height], photo: [p.width, p.height] }; });
+    out[key + 'toastIcon'] = ic;
+    if (!ic || Math.abs(ic.slot[0] - ic.slot[1]) > 0.5 || Math.abs(ic.photo[0] - ic.photo[1]) > 0.5) fails.push(key + 'a toast photo sits in a square slot and stays round: ' + JSON.stringify(ic));
     fails.push(...errors.map(e => key + e));
     await ctx.close();
   }
@@ -272,6 +315,34 @@ eval(head + `
     const d = await page.evaluate(() => ({ phone: !!document.querySelector('.p-timebar'), desk: !!document.querySelector('.time-bar, [aria-label="Time in the story"]') }));
     out.desktop = d;
     if (d.phone) fails.push('desktop: the phone time bar is drawn');
+    await ctx.close();
+  }
+
+  // The year and Doomsday share one baseline (Notion "Desktop time bar: the
+  // Doomsday label and the year label share one baseline", 2026-12-08), in
+  // both orders and languages, at rest and while the year glides. A zero-size
+  // inline-block on each label's baseline gives where it sits. Headless
+  // Chromium rounds both fonts' metrics alike, so the old 0.5px gap (Mac
+  // Chrome and Safari) doesn't show here: the check also asks that Doomsday's
+  // button keeps the year's line box (size, line height and top).
+  for (const lang of ['en', 'pt-BR']) for (const order of ['asc', 'desc']) {
+    const key = 'baseline ' + lang + ' ' + order + ': ';
+    const { ctx, page } = await ctxPage(browser, { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 }, SEED + "localStorage.setItem('mcu.lang.v1','" + lang + "');");
+    await page.goto(URL0 + '?view=spatial&sort=chrono&order=' + order); await require('./ready').appReady(page); await page.waitForTimeout(800);
+    const probe = () => page.evaluate(() => {
+      const bl = (el) => { const s = document.createElement('span'); s.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline'; (el.querySelector('span') || el).appendChild(s); const y = s.getBoundingClientRect().top; s.remove(); return y; };
+      const y = document.querySelector('.time-year'), d = document.querySelector('.time-doom');
+      if (!y || !d) return null;
+      const a = getComputedStyle(y), b = getComputedStyle(d);
+      return { year: y.textContent, doom: d.textContent, dy: Math.round((bl(d) - bl(y)) * 1000) / 1000, box: [a.fontSize, a.lineHeight, a.top].join(' ') === [b.fontSize, b.lineHeight, b.top].join(' ') };
+    });
+    const rest = await probe();
+    const dots = page.locator('.time-dot');
+    await dots.nth(Math.floor((await dots.count()) / 2)).click(); await page.waitForTimeout(150);
+    const mid = await probe();
+    out['baseline_' + lang + '_' + order] = { rest, mid };
+    for (const [when, r] of [['at rest', rest], ['while the year glides', mid]])
+      if (!r || Math.abs(r.dy) > 0.25 || !r.box) fails.push(key + 'the year and Doomsday share one baseline ' + when + ': ' + JSON.stringify(r));
     await ctx.close();
   }
   out.errors = fails;

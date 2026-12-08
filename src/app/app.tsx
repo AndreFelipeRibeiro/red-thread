@@ -69,6 +69,13 @@ const deskReadScale = (w) => Math.min(1, w / (CARD_W * 1.15 * 7.5));
 // a guide's route and the filter lens alike. Phones: the reading zoom, or the
 // zoom a pinch or double-tap set for the visit. Desktop: its reading zoom.
 const landScale = (w, touch) => touch ? (phoneZoom || phoneReadScale(w)) : Math.max(0.05, deskReadScale(w));
+// Phones, a character pinned: the camera lands further out than the reading
+// zoom, about PIN_STEPS title steps across (CARD_W * 1.15 each), so several of
+// their titles show at once, above the docked card (Andre, 2026-12-08: "I am
+// thinking the camera zoom level on a pinned character could be smaller").
+// A zoom pinched further out stays. Desktop keeps the landing zoom.
+const PIN_STEPS = 4.5;
+const pinScale = (w, touch) => touch ? Math.min(landScale(w, touch), w / (CARD_W * 1.15 * PIN_STEPS)) : landScale(w, touch);
 // Phones: how far down the canvas the room above whatever is docked at its
 // bottom reaches (a guide's dock, the pinned character's card, the All
 // titles card), in the canvas's own coordinates.
@@ -671,6 +678,9 @@ function lineCurve(p1, p2, offset, lane, straight) {
 // The cards' glide (spatial-card.tsx, MOVE): 600ms on cubic-bezier(.2,.8,.2,1).
 // The lines move on the same clock, so each end stays on its card's center.
 const GLIDE_MS = 600;
+// The camera's curves: pans ease out; zooms ease in and out, and last at
+// least ZOOM_GLIDE_MS (glideTo).
+const PAN_EASE = 'cubic-bezier(.2,.8,.2,1)', ZOOM_EASE = 'cubic-bezier(.45,0,.25,1)', ZOOM_GLIDE_MS = 700;
 // Zoom levels (Notion "Connections: zoom levels"): the desktop canvas shows
 // its cards at CARDS_ABOVE and over and the phase overview at the zoom floor;
 // in between, the cards travel between the two with the zoom. Above 100% the
@@ -680,6 +690,16 @@ const CARDS_ABOVE = 0.42, NAMES_ABOVE = 1;
 const NO_TITLES = [];
 const glideEase = (() => {
   const x1 = 0.2, y1 = 0.8, x2 = 0.2, y2 = 1;
+  const bz = (t, a, b) => 3 * a * t * (1 - t) * (1 - t) + 3 * b * t * t * (1 - t) + t * t * t;
+  return (x) => {
+    let lo = 0, hi = 1;
+    for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (bz(m, x1, x2) < x) lo = m; else hi = m; }
+    return bz((lo + hi) / 2, y1, y2);
+  };
+})();
+// The camera's zoom curve (ZOOM_EASE), for glides drawn frame by frame (glideTo).
+const zoomEase = (() => {
+  const x1 = 0.45, y1 = 0, x2 = 0.25, y2 = 1;
   const bz = (t, a, b) => 3 * a * t * (1 - t) * (1 - t) + 3 * b * t * t * (1 - t) + t * t * t;
   return (x) => {
     let lo = 0, hi = 1;
@@ -1865,14 +1885,71 @@ function App() {
   // both obey the same rule: any pointer or wheel input on the viewport
   // cancels them, so the canvas is never moving when you reach for it.
   const [cameraGlide, setCameraGlide] = useState(false);
+  // A glide that changes the zoom by more than a tenth (a flight in or out,
+  // a double-tap, a tap to zoom). The lanes' names and tracks size and place
+  // themselves from the view, which is already the glide's end while the
+  // canvas is still on its way there, so on phones they hide for the glide
+  // (camera-zooming on the canvas) and rise back in when it lands, rather
+  // than jumping to their end size and back (Notion "Phone, pinning a
+  // character: the lane names jump and vanish during the fly-out and
+  // zoom-in", Andre, 2026-12-08). A glide retargeted mid-zoom stays one.
+  // 2 is a flight (the zoom changes by half or more): desktop hides the
+  // names for those too, and keeps them for a small settle.
+  const [glideZoom, setGlideZoom] = useState(0);
+  const [cameraEase, setCameraEase] = useState(PAN_EASE);
+  const glideZoomRef = useRef(false);
   const glideTimer = useRef(null);
   // ms: the glide's length (600 by default; the phone's time bar glides
   // between lanes in 220 and snaps in 240, Multiverse (Mobile) build 5/5).
-  const glideTo = useCallback((next, ms = 600) => {
+  // A zoom eases in and out over at least 700ms (Notion "Phone, pinning a
+  // character: the lane names jump and vanish during the fly-out and
+  // zoom-in", Andre, 2026-12-08: Thor's zoom-in "seems to jump a bit"). The
+  // browser steps the scale evenly, so a zoom in from far out already starts
+  // fast; the old curve front-loaded it further (most of the zoom in the
+  // first 200ms). Pans keep the quick ease-out, and so does a glide given
+  // its own length, which moves with something else (the held time bar's
+  // 300ms zoom grows with the bar). Both time bars read the same length and
+  // curve from --cam-glide, so their windows move with the canvas.
+  //
+  // Far out on a touch device (either end of the glide under LAYER_MIN_SCALE)
+  // the camera glides frame by frame, as a throw does, instead of by a CSS
+  // transition: a transition makes the canvas a GPU layer for its length, and
+  // with the lanes spread apart far out that layer is the whole 14,446 ×
+  // 8,720 canvas, all of it on screen. iOS Safari draws a layer at full
+  // resolution and runs out of memory (Notion "Phone, the Multiverse crashes
+  // zoomed far out", Andre, 2026-12-08: "crashing on mobile when you zoom out
+  // significantly and tries to move around, or pinch down"). The curve and
+  // length are the same.
+  const isTouchRef = useRef(isTouch);
+  isTouchRef.current = isTouch;
+  const farGlideRef = useRef(null);
+  const [cameraFar, setCameraFar] = useState(false);
+  const canvasElRef = useRef(null);
+  // The canvas's transform for a view: a GPU layer only at LAYER_MIN_SCALE and above.
+  const camCss = (v, layer = true) => layer && v.scale >= LAYER_MIN_SCALE
+    ? `translate3d(${v.x}px, ${v.y}px, 0) scale(${v.scale})`
+    : `translate(${v.x}px, ${v.y}px) scale(${v.scale})`;
+  const glideTo = useCallback((next, ms?: number) => {
+    const cur = viewRef.current;
+    const ratio = cur ? Math.max(next.scale / cur.scale, cur.scale / next.scale) : 1;
+    const zoom = Math.max(glideTimer.current ? glideZoomRef.current : 0, ratio >= 1.5 ? 2 : ratio > 1.1 ? 1 : 0);
+    const eased = zoom > 0 && ms == null;
+    const dur = ms ?? (eased ? ZOOM_GLIDE_MS : 600);
     clearTimeout(glideTimer.current);
-    setCameraGlide(ms);
+    glideZoomRef.current = zoom;
+    // A far glide retargeted mid-way starts from where the canvas is drawn.
+    const live = farGlideRef.current && farGlideRef.current.at;
+    const from = live || cur;
+    const far = isTouchRef.current && !!from && Math.min(from.scale, next.scale) < LAYER_MIN_SCALE;
+    if (farGlideRef.current) cancelAnimationFrame(farGlideRef.current.raf);
+    farGlideRef.current = far ? { from: { ...from }, to: next, dur, ease: eased ? zoomEase : glideEase, t0: 0, raf: 0, at: null } : null;
+    document.documentElement.style.setProperty('--cam-glide', `${dur}ms ${eased ? ZOOM_EASE : PAN_EASE}`);
+    setGlideZoom(zoom);
+    setCameraEase(eased ? ZOOM_EASE : PAN_EASE);
+    setCameraFar(far);
+    setCameraGlide(dur);
     setView(next);
-    glideTimer.current = setTimeout(() => { glideTimer.current = null; setCameraGlide(false); }, ms + 50);
+    glideTimer.current = setTimeout(() => { glideTimer.current = null; glideZoomRef.current = 0; setGlideZoom(0); setCameraGlide(false); setCameraFar(false); }, dur + 50);
   }, []);
   const lensFlightRef = useRef(null);
   const stopGlide = useCallback(() => {
@@ -1880,8 +1957,41 @@ function App() {
     if (!glideTimer.current) return;
     clearTimeout(glideTimer.current);
     glideTimer.current = null;
+    glideZoomRef.current = 0;
+    // A far glide stops where it lands, as a transition taken off does.
+    if (farGlideRef.current) {
+      cancelAnimationFrame(farGlideRef.current.raf); farGlideRef.current = null;
+      if (canvasElRef.current && viewRef.current) canvasElRef.current.style.transform = camCss(viewRef.current);
+    }
+    setGlideZoom(0);
+    setCameraFar(false);
     setCameraGlide(false);
   }, []);
+
+  // The far glide's frames (glideTo): React has drawn the glide's end, so it
+  // starts back where the canvas was, before the frame is painted, and moves
+  // on a 2D transform all the way (the layer, if the end has one, comes on
+  // when it lands). Anything else that moves the view ends it there.
+  useLayoutEffect(() => {
+    const g = farGlideRef.current, el = canvasElRef.current;
+    if (!g || g.t0 || !el) return;
+    g.t0 = performance.now(); g.at = { ...g.from };
+    el.style.transform = camCss(g.from, false);
+    const step = (now) => {
+      if (farGlideRef.current !== g) return;
+      if (viewRef.current !== g.to) { farGlideRef.current = null; el.style.transform = camCss(viewRef.current); return; }
+      const x = Math.min(1, (now - g.t0) / g.dur), e = g.ease(x);
+      g.at = { x: g.from.x + (g.to.x - g.from.x) * e, y: g.from.y + (g.to.y - g.from.y) * e, scale: g.from.scale + (g.to.scale - g.from.scale) * e };
+      if (x < 1) { el.style.transform = camCss(g.at, false); g.raf = requestAnimationFrame(step); return; }
+      farGlideRef.current = null; el.style.transform = camCss(g.to);
+    };
+    g.raf = requestAnimationFrame(step);
+  });
+  useEffect(() => () => { if (farGlideRef.current) cancelAnimationFrame(farGlideRef.current.raf); }, []);
+  // Far out on a touch device, nothing in the canvas animates (cam-far): a
+  // card's glide, a line's draw or a fade makes a GPU layer for its length,
+  // and far out all of them are on screen at once (see glideTo).
+  const camFar = isTouch && (view.scale < LAYER_MIN_SCALE || cameraFar);
 
   // Inertia. A drag that ends with some speed keeps going and decelerates,
   // rather than stopping dead with the finger. Light on purpose: a short glide
@@ -3101,14 +3211,18 @@ function App() {
   // the right one, and a row that fits starts at the margin. Phones keep
   // centering: about one card fits across.
   const ROW_EDGE = 48;
-  const clampToRow = (x, scale, roomW) => {
+  // Phones clamp only when given an edge: a pinned character's row (pinScale)
+  // and a guide's route start at the screen's edge rather than centering
+  // their first title (Andre, 2026-12-08).
+  const clampToRow = (x, scale, roomW, edge = null) => {
     const strip = recenterFocusRef.current;
-    if (isTouch || !strip || !strip.size) return x;
+    if ((isTouch && edge == null) || !strip || !strip.size) return x;
     let x0 = Infinity, x1 = -Infinity;
     strip.forEach(id => { const p = basePositions[id]; if (p) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x + CARD_W); } });
     if (!(x1 > x0)) return x;
-    const first = ROW_EDGE - x0 * scale;
-    const last = roomW - ROW_EDGE - x1 * scale;
+    const e = edge == null ? ROW_EDGE : edge;
+    const first = e - x0 * scale;
+    const last = roomW - e - x1 * scale;
     return last >= first ? first : Math.min(first, Math.max(last, x));
   };
   const resetView = useCallback((opts: { fit?: boolean; glide?: boolean; dry?: boolean; drawer?: boolean } = {}) => {
@@ -3184,9 +3298,13 @@ function App() {
       // zoom control step aside); the dock covers the bottom. The landing
       // zoom, as everywhere (it was 85% here until 2026-11-18), with the
       // stop's neighbours peeking in at the sides.
+      // The route's row starts at the screen's left edge, as on desktop,
+      // rather than centering its first stop (Andre, 2026-12-08: "both
+      // character and guide title rows should be closer to the left edge too,
+      // not centered on the first card").
       const top = 12;
       return frame({
-        x: rect.width / 2 - (gp.x + CARD_W / 2) * land,
+        x: clampToRow(rect.width / 2 - (gp.x + CARD_W / 2) * land, land, rect.width, 16),
         y: top + (bottom - top) / 2 - (gp.y + CARD_H / 2) * land,
         scale: land,
       });
@@ -3203,10 +3321,11 @@ function App() {
       // name, clear of the count pill, centered only where there is room.
       const lanesP = isTouch && !!(layout.bands.length && layout.bands[0].lane);
       const topP = chromeTop + 30 + 8;
+      const pin = pinScale(rect.width, isTouch);
       return frame({
-        x: clampToRow((rect.width - side) / 2 - (cp.x + CARD_W / 2) * land, land, rect.width - side),
-        y: lanesP ? topP + Math.max(0, (bottom - topP - CARD_H * land) / 2) - cp.y * land : bottom / 2 - (cp.y + CARD_H / 2) * land,
-        scale: land,
+        x: clampToRow((rect.width - side) / 2 - (cp.x + CARD_W / 2) * pin, pin, rect.width - side, isTouch ? 16 : null),
+        y: lanesP ? topP + Math.max(0, (bottom - topP - CARD_H * pin) / 2) - cp.y * pin : bottom / 2 - (cp.y + CARD_H / 2) * pin,
+        scale: pin,
       });
     }
 
@@ -4057,7 +4176,12 @@ function App() {
       const next = { ...v, y: v.y - dy };
       if (window.MCU_MOTION.reduced()) setView(next); else glideTo(next);
     };
-    timer = window.setTimeout(settle, 220);
+    // A glide's view is already its end, so a zooming glide settles the gap
+    // at once: the lanes re-space while the camera flies, in one motion,
+    // rather than 220ms into the flight, which retargeted the camera
+    // mid-way and re-laid out the lanes under it (Notion "Phone, pinning a
+    // character: the lane names jump and vanish", 2026-12-08).
+    timer = window.setTimeout(settle, glideZoomRef.current ? 0 : 220);
     return () => clearTimeout(timer);
   }, [isTouch, lanesCanvas, view.scale, laneGap, barHold]);
 
@@ -5386,7 +5510,7 @@ function App() {
       // A camera that was never framed (Spatial just opened) sits at 100%.
       // Steps go no further out than the landing zoom (landScale; phones
       // stepped at 60% until 2026-11-18).
-      const floor = landScale(rect.width, isTouch);
+      const floor = highlightedChar && !guide ? pinScale(rect.width, isTouch) : landScale(rect.width, isTouch);
       // Stepping through a character's titles, already at a reading zoom:
       // keep the outlined card in view, moving only as far as needed (above).
       // A guide's steps center their stop, as before.
@@ -5404,7 +5528,7 @@ function App() {
       const tb = !isTouch && viewportRef.current.querySelector('.time-bar');
       const bottom = isTouch ? dockTop(viewportRef.current, rect) : tb ? tb.getBoundingClientRect().top - rect.top : rect.height;
       glideTo({
-        x: clampToRow((rect.width - drawerSpace) / 2 - (p.x + CARD_W / 2) * scale, scale, rect.width - drawerSpace),
+        x: clampToRow((rect.width - drawerSpace) / 2 - (p.x + CARD_W / 2) * scale, scale, rect.width - drawerSpace, isTouch ? 16 : null),
         y: bottom / 2 - (p.y + CARD_H / 2) * scale,
         scale,
       });
@@ -5528,7 +5652,10 @@ function App() {
   // what's shown; F Filters; ? the list of keys. All off with Settings →
   // Keyboard shortcuts (WCAG 2.1.4). Each is announced, as D and L are.
   const keysRef = useRef(null);
-  keysRef.current = { goSection: (v) => goSection(v), sort, sortDir, changeSort, setSortDir, collectionFilter, pickCollection: (v) => pickCollection(v) };
+  // Sort is dimmed while a guide is open where the header dims it (GuideOff),
+  // and its keys are too: they say why instead of changing the kept order.
+  const sortOff = isTouch ? !!guide && section === 'explore' : !!guideId && section !== 'guides';
+  keysRef.current = { goSection: (v) => goSection(v), sort, sortDir, sortOff, changeSort, setSortDir, collectionFilter, pickCollection: (v) => pickCollection(v) };
   useEffect(() => {
     let timer = null;
     const say = (text) => { setThemeAnnounce(''); clearTimeout(timer); timer = setTimeout(() => setThemeAnnounce(text), 50); };
@@ -5548,6 +5675,7 @@ function App() {
       if (SECTION_BY_KEY[k]) { e.preventDefault(); K.goSection(SECTION_BY_KEY[k]); say(tr(SECTION_BY_KEY[k] === 'explore' ? 'nav.explore' : SECTION_BY_KEY[k] === 'mylist' ? 'nav.mylist' : 'nav.guides')); return; }
       if (SORT_BY_KEY[k] || SORT_KEY_ALIASES[k]) {
         e.preventDefault();
+        if (K.sortOff) { say(tr('guide.offHint')); return; }
         const v = SORT_BY_KEY[k] || SORT_KEY_ALIASES[k];
         let dir = K.sortDir;
         if (v === K.sort) { dir = K.sortDir === 'asc' ? 'desc' : 'asc'; K.setSortDir(dir); }
@@ -5864,15 +5992,14 @@ function App() {
     >
       <div className={S.CANVAS_BG}/>
       <div
-        className={`${S.CANVAS}${linesSettling ? ' lines-settling' : ''}${bandsReturning ? ' bands-settling' : ''}${clustered ? ' ' + S.CLUSTERED : scrubbing ? ' zl-scrub' : ''}`}
+        ref={canvasElRef}
+        className={`${S.CANVAS}${linesSettling ? ' lines-settling' : ''}${cameraGlide && (glideZoom === 2 || (isTouch && glideZoom)) ? ' camera-zooming' : ''}${bandsReturning ? ' bands-settling' : ''}${clustered ? ' ' + S.CLUSTERED : scrubbing ? ' zl-scrub' : ''}${camFar ? ' cam-far' : ''} ${window.CAM_FAR}`}
         style={{
           width: canvasW + 'px',
           height: canvasH + 'px',
-          transform: view.scale >= LAYER_MIN_SCALE
-            ? `translate3d(${view.x}px, ${view.y}px, 0) scale(${view.scale})`
-            : `translate(${view.x}px, ${view.y}px) scale(${view.scale})`,
+          transform: camCss(view),
           transformOrigin: '0 0',
-          transition: cameraGlide ? `transform ${cameraGlide}ms cubic-bezier(.2,.8,.2,1)` : undefined,
+          transition: cameraGlide && !cameraFar ? `transform ${cameraGlide}ms ${cameraEase}` : undefined,
         }}
       >
         {/* Row labels for the Release (phase) and Chrono (era) timelines. Hidden
@@ -5936,7 +6063,7 @@ function App() {
           noNames={!!overviewLinePos}
           zoomedOut={overviewLinePos || ((lanesOn || !timeSort) && view.scale < CARDS_ABOVE) ? 1 / view.scale : null}
           screenW={isTouch && lanesOn ? 1.25 / view.scale : null}
-          glide={!linesSettling && !overviewLinePos}
+          glide={!linesSettling && !overviewLinePos && !camFar}
           hoveredTitle={hoveredTitle}
           activeChar={activeChar}
           activeChars={activeChars}
@@ -6132,8 +6259,10 @@ function App() {
             // No title here, but its track runs through (the Sacred Timeline
             // everywhere, Earth-828 and Earth-10005 on into Doomsday).
             const doom = basePositions['doomsday'];
-            const end = b.lane === '616' ? Infinity : (b.lane === '828' || b.lane === '10005') && doom ? doom.x + CARD_W : b.x1 + CARD_W;
-            const start = b.lane === '616' ? -Infinity : b.x;
+            // In End to start Doomsday sits left of the lane, so the run spans both ways.
+            const intoDoom = (b.lane === '828' || b.lane === '10005') && doom;
+            const end = b.lane === '616' ? Infinity : intoDoom ? Math.max(b.x1, doom.x) + CARD_W : b.x1 + CARD_W;
+            const start = b.lane === '616' ? -Infinity : intoDoom ? Math.min(b.x, doom.x) : b.x;
             const a = Math.max(0, sx(start)), z = Math.min(vw, sx(end));
             if (z - a > 40) cues.push({ lane: b.lane, side, x0: a, x1: z, n: 0 });
           });

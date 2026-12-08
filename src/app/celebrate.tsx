@@ -378,7 +378,7 @@ function toastPlacement(touch) {
 // The toast's box, shared by the status toast and showToast's toasts.
 // A red border and a filled red action (Andre picked option C of the Toast's
 // Round 2, 2026-12-07: the toast was too easy to miss).
-const TOAST_BOX = 'mcu-toast fixed left-1/2 z-130 flex w-max max-w-[min(460px,calc(100vw-24px))] animate-[toast-in_280ms_cubic-bezier(.2,.9,.3,1.2)] items-center gap-3 rounded-xl border border-(--brand-border) bg-popover py-2.5 pr-2.5 pl-3 text-body text-popover-foreground shadow-lg [transform:translateX(-50%)] motion-reduce:animate-none';
+const TOAST_BOX = 'mcu-toast fixed left-1/2 z-130 flex w-max max-w-[min(460px,calc(100vw-24px))] animate-[toast-in_280ms_cubic-bezier(.2,.9,.3,1.2)] items-center gap-3 rounded-lg border border-(--brand-border) bg-popover py-2.5 pr-2.5 pl-3 text-body text-popover-foreground shadow-lg [transform:translateX(-50%)] motion-reduce:animate-none';
 
 // A toast with its own words, icon and one action (Notion "Search inside a
 // guide or the ring", 2026-12-07: a search pick that closes a guide says
@@ -464,6 +464,12 @@ function StatusToast({ touch }) {
   };
 
   let body = null;
+  // A notice's words take what is left beside the icon and the X (basis 0),
+  // so a long name never wraps the X under them; on phones it runs to two
+  // lines rather than cut short (Andre, 2026-12-08: "Left Peter Parker
+  // (Raimi)'s titles" pushed the X to its own row). Every toast has the dock
+  // card's corner, rounded-lg ("they should all have a less bubbly rounded
+  // corner").
   const dismiss = <Button variant="ghost" size="icon-sm" className="mt-x size-[max(30px,1.875rem)] flex-none rounded-full text-title text-muted-foreground active:not-disabled:scale-92 motion-reduce:active:scale-100 [:root.reduce-motion_&]:active:scale-100" onClick={() => setToast(null)} aria-label={tr('toast.dismiss')} title={tr('toast.dismiss')}>×</Button>;
   if (toast && toast.notice) {
     const n = toast.notice;
@@ -472,8 +478,12 @@ function StatusToast({ touch }) {
       <div key={toast.key} className={cn(TOAST_BOX, 'notice', n.kind, touch && 'touch w-[calc(100vw-24px)] flex-wrap gap-y-2.5')}
         style={toast.place} onMouseEnter={() => clearTimeout(timer.current)} onMouseLeave={() => arm(2500)}
         onFocus={() => clearTimeout(timer.current)} onBlur={() => arm(2500)}>
-        <span aria-hidden="true" className="mt-ic inline-flex h-8 flex-[0_0_32px] items-center justify-center overflow-hidden rounded-md">{n.icon}</span>
-        <span className="mt-text flex min-w-0 flex-auto flex-col"><b className="truncate text-body font-semibold">{n.head}</b>{n.sub && <span className={cn('text-caption', TOAST_DIM)}>{n.sub}</span>}</span>
+        {/* A square slot in rem, like the photo inside it: a fixed 32px width
+            beside a 2rem height squeezed a round photo into an oval at a
+            larger text size (Notion "Toasts: the X stays beside a long name
+            on phones", 2026-12-08). */}
+        <span aria-hidden="true" className="mt-ic inline-flex size-8 flex-none items-center justify-center overflow-hidden rounded-md">{n.icon}</span>
+        <span className="mt-text flex min-w-0 flex-[1_1_0] flex-col"><b className={cn('text-body font-semibold', touch ? 'line-clamp-2' : 'truncate')}>{n.head}</b>{n.sub && <span className={cn('text-caption', TOAST_DIM)}>{n.sub}</span>}</span>
         {n.action && <Button size="sm" className={cn('mt-action h-auto min-h-[max(32px,2rem)] flex-none px-3 text-label font-semibold', touch && 'order-last basis-full')} onClick={act}
           aria-label={n.action.aria}>{n.action.label}</Button>}
         {dismiss}

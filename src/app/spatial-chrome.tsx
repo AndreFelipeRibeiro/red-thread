@@ -55,7 +55,10 @@ export function ZoomControl({ scale, min, max, touch, rest, edit, onEdit, onComm
       // On phones the targets reach past the box, so it doesn't clip them.
       !touch && 'overflow-hidden',
       touch
-        ? 'touch top-3 right-3 z-22 box-border h-[max(26px,1.625rem)] transition-opacity duration-250 motion-reduce:transition-none'
+        // Far out (cam-far, app.tsx) it shows and hides at once: while it
+        // faded, the canvas-sized lines layer under it became a GPU layer
+        // for the fade (Notion "Phone, the Multiverse crashes zoomed far out").
+        ? 'touch top-3 right-3 z-22 box-border h-[max(26px,1.625rem)] transition-opacity duration-250 motion-reduce:transition-none [.viewport:has(>.canvas.cam-far)_&]:transition-none [.viewport:has(>.canvas.cam-far)_&_*]:transition-none'
         // Story order: plain − level + at the minimap's right end, no box
         // (Realities, Round 6, Z-E).
         : plain ? 'plain z-31 right-6 bottom-[45px] border-0 bg-transparent shadow-none [&_.zoom-val]:border-x-0 [&_.zoom-val]:font-semibold [&_.zoom-val]:text-foreground [&_.zoom-btn]:w-7 [&_.zoom-btn]:rounded-md'
@@ -98,6 +101,12 @@ export function BandLabel({ x, y, phase, plain, touch, count = null, children }:
     </div>
   );
 }
+
+/** On the canvas (app.tsx adds `cam-far`): far out on a touch device nothing
+ *  inside it animates, since every animation makes a GPU layer for its length
+ *  and far out all of them are on screen at once (Notion "Phone, the
+ *  Multiverse crashes zoomed far out"). Written here, a file Tailwind scans. */
+export const CAM_FAR = '[&.cam-far_*]:transition-none! [&.cam-far_*]:animate-none!';
 
 /** A reality's color token, as a CSS value. */
 export const realityColor = (k: string) => `var(--reality-${['616', 'tva', 'whatif', '828', '10005', '86445'].includes(k) ? k : 'visited'})`;
@@ -148,27 +157,57 @@ export function LaneLayer({ bands, positions, card, view, width, height, hot = n
   const k = 1 / view.scale; // canvas px per screen px
   type Bridge = { label: string; from: string; to: string; ends: [string, string] };
   const paths: { d: string; color: string; dash?: boolean; key: string; op?: number; bridge?: Bridge; lane?: string; go?: string }[] = [];
-  const labels: { x: number; y: number; text: string; color: string; key: string; strong?: boolean; center?: boolean; go?: string }[] = [];
+  // `end`: the note's right edge sits at x (End to start's mirrored notes).
+  const labels: { x: number; y: number; text: string; color: string; key: string; strong?: boolean; center?: boolean; end?: boolean; go?: string }[] = [];
   const dots: { x: number; y: number; color: string; key: string }[] = [];
   const doom = p('doomsday') && lane('616') ? p('doomsday') : null;
+  // End to start (?order=desc) lays the story out right to left: a lane's
+  // first title is its rightmost, and the lanes reach Doomsday from the
+  // right (Notion "The Multiverse: lines into Doomsday bend the wrong way in
+  // End to start", 2026-12-08: the runs overshot Doomsday and hooked back,
+  // and "Earth-86445 begins" sat at its last title). Read from the layout:
+  // the earliest and latest story years on the canvas.
+  const rev = React.useMemo(() => {
+    let lo: { y: number; x: number } | null = null, hi: { y: number; x: number } | null = null;
+    (window.TITLES as TimeTitle[]).forEach((t) => {
+      const q = positions[t.id], m = q && /(\d{3,4})/.exec(t.story || '');
+      if (!m) return;
+      const yr = /BC/.test(t.story || '') ? -Number(m[1]) : Number(m[1]);
+      if (!lo || yr < lo.y) lo = { y: yr, x: q.x };
+      if (!hi || yr > hi.y) hi = { y: yr, x: q.x };
+    });
+    return !!(lo && hi && (lo as { x: number }).x > (hi as { x: number }).x);
+  }, [positions]);
+  // A lane's first title in story order.
+  const firstX = (b: LaneBand) => (rev ? b.x1 : b.x);
   // Tracks: a hairline through each lane's posters; Earth-828 and Earth-10005
   // run on into Doomsday and bend up into it.
   bands.forEach((b) => {
     const y = trackY(b), c = realityColor(b.lane);
-    if (phone) {
+    const into = doom && (b.lane === '828' || b.lane === '10005');
+    if (phone && !into) {
       // Same opacities as desktop: the Sacred Timeline at 30%, the rest at 55%.
-      if (b.x1 > b.x) paths.push({ key: 'track-' + b.lane, lane: b.lane, color: c, op: b.lane === '616' ? 0.3 : 0.55, d: `M ${b.x + W / 2} ${y} L ${b.x1 + W / 2} ${y}` });
+      if (b.x1 > b.x) paths.push({ key: 'track-' + b.lane, lane: b.lane, color: c, op: b.lane === '616' ? 0.3 : 0.55, d: `M ${firstX(b) + W / 2} ${y} L ${(rev ? b.x : b.x1) + W / 2} ${y}` });
       return;
     }
-    const into = doom && (b.lane === '828' || b.lane === '10005');
+    // Phones bend these two into Doomsday too, with their notes: they show
+    // the worlds meeting there (Andre, 2026-12-08: "these lines are not
+    // showing on mobile, they are important to explain the worlds meeting
+    // and colliding on Doomsday").
     if (into) {
-      const ex = doom.x + W / 2 + (b.lane === '828' ? -10 : 10), r = 40 * Math.min(4, k);
-      paths.push({ key: 'track-' + b.lane, lane: b.lane, color: c, op: 0.55, d: `M ${b.x + W / 2} ${y} L ${ex - r} ${y} Q ${ex} ${y} ${ex} ${y - r} L ${ex} ${doom.y + H}` });
-      labels.push({ key: 'into-' + b.lane, x: ex - 12 * k, y: y - 26 * k, text: tr('lanes.intoDoomsday'), color: c, center: false });
+      // Earth-828, the higher lane, turns up first and Earth-10005 runs on
+      // past it, so the two never cross: mirrored in End to start.
+      const s = rev ? -1 : 1;
+      const ex = doom.x + W / 2 + (b.lane === '828' ? -10 : 10) * s, r = 40 * Math.min(4, k);
+      paths.push({ key: 'track-' + b.lane, lane: b.lane, color: c, op: 0.55, d: `M ${firstX(b) + W / 2} ${y} L ${ex - r * s} ${y} Q ${ex} ${y} ${ex} ${y - r} L ${ex} ${doom.y + H}` });
+      labels.push({ key: 'into-' + b.lane, x: ex - 12 * k * s, y: y - 26 * k, text: tr('lanes.intoDoomsday'), color: c, center: false, end: rev });
     } else {
       // One opacity per lane, the same as its line on the time bar (616 at
       // 30%, the rest at 55%; Andre, 2026-11-30, "matching the time bar").
-      paths.push({ key: 'track-' + b.lane, lane: b.lane, color: c, op: b.lane === '616' ? 0.3 : 0.55, d: `M ${b.lane === '616' ? 40 : b.x + W / 2} ${y} L ${b.lane === '616' ? width - 40 : b.x1 + W / 2} ${y}` });
+      // Each track starts at its lane's first title (End to start: its
+      // rightmost), so it draws itself in along the story (below).
+      const a = b.lane === '616' ? 40 : b.x + W / 2, z = b.lane === '616' ? width - 40 : b.x1 + W / 2;
+      paths.push({ key: 'track-' + b.lane, lane: b.lane, color: c, op: b.lane === '616' ? 0.3 : 0.55, d: rev ? `M ${z} ${y} L ${a} ${y}` : `M ${a} ${y} L ${z} ${y}` });
     }
   });
   // Bridges, as drawn in Round 6: from a title's card to a card (or a track)
@@ -210,7 +249,7 @@ export function LaneLayer({ bands, positions, card, view, width, height, hot = n
     if (main) {
       const my = trackY(main);
       bands.filter((b) => (b.lane === '828' || b.lane === '86445')).forEach((b) => {
-        const x = b.x + W / 2, down = b.y > main.y, len = 90, c = realityColor(b.lane);
+        const x = firstX(b) + W / 2, down = b.y > main.y, len = 90, c = realityColor(b.lane);
         const y2 = down ? my + len : my - len;
         // A click on the stub or its name goes to the lane (Andre, 2026-11-30).
         paths.push({ key: 'begins-' + b.lane, go: b.lane, color: c, dash: true, op: 0.8, d: `M ${x} ${my} L ${x} ${y2}` });
@@ -281,9 +320,9 @@ export function LaneLayer({ bands, positions, card, view, width, height, hot = n
     });
   });
   type Box = [number, number, number, number];
-  const boxOf = (key: string, x: number, y: number, center = false): Box | null => {
+  const boxOf = (key: string, x: number, y: number, center = false, end = false): Box | null => {
     const z = sizes.current[key]; if (!z || !z.w) return null;
-    const w = z.w * k, h = z.h * k, x0 = center ? x - w / 2 : x;
+    const w = z.w * k, h = z.h * k, x0 = center ? x - w / 2 : end ? x - w : x;
     return [x0, y, x0 + w, y + h];
   };
   const touches = (a: Box, b: Box) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
@@ -294,7 +333,7 @@ export function LaneLayer({ bands, positions, card, view, width, height, hot = n
     bands.forEach((b) => { const bx = boxOf('lane-' + b.lane, laneX(b), b.y - 30 * k); if (bx) taken.push(bx); });
     // "Realities meet" and other strong notes first, then in the order drawn.
     [...labels].sort((a, b) => Number(!!b.strong) - Number(!!a.strong)).forEach((l) => {
-      const bx = boxOf(l.key, l.x, l.y, l.center);
+      const bx = boxOf(l.key, l.x, l.y, l.center, l.end);
       if (!bx) return;
       if (taken.some((t) => touches(bx, t))) hiddenNotes.add(l.key); else taken.push(bx);
     });
@@ -305,7 +344,15 @@ export function LaneLayer({ bands, positions, card, view, width, height, hot = n
     // (12,687 × 3,620 in Story order) made the browser drop whole tiles of
     // the canvas while hovering: cards and lines blinked out, at times the
     // whole view went blank (Andre, 2026-11-29, "very glitchy").
-    <div className="lane-layer pointer-events-none absolute top-0 left-0 size-0 [.canvas.lines-settling_&]:opacity-0" aria-hidden="true" data-w={width} data-h={height}>
+    // It waits for the cards after a new layout (lines-settling on the
+    // canvas), then comes in with them (Notion "The Multiverse: lines into
+    // Doomsday bend the wrong way in End to start, and lanes and lines pop in
+    // instead of animating", Andre, 2026-12-07): the layer fades in as the
+    // connection lines do, each solid track draws itself along the story as
+    // a thread does, and the lanes' names rise 10px into place as the phase
+    // names do. Reduce motion: the fade only.
+    <div className="lane-layer pointer-events-none absolute top-0 left-0 size-0 transition-opacity delay-60 duration-300 motion-reduce:delay-0 motion-reduce:duration-200 [.canvas.lines-settling_&]:opacity-0 [.canvas.lines-settling_&]:transition-none [.canvas.camera-zooming_&]:opacity-0 [.canvas.camera-zooming_&]:transition-none" aria-hidden="true" data-w={width} data-h={height}
+      style={{ '--lk': k } as React.CSSProperties}>
       <div className="lane-tracks">
         {paths.map((q) => {
           const lit = (!!hot && q.key === 'track-' + hot) || (!!over && over.key === q.key) || (!!laneOver && q.lane === laneOver) || (!!stubOver && q.go === stubOver);
@@ -315,7 +362,9 @@ export function LaneLayer({ bands, positions, card, view, width, height, hot = n
           const w = Math.max(...xs) + pad - x0, h = Math.max(...ys) + pad - y0;
           return (
             <svg key={q.key} className="absolute overflow-visible" style={{ left: x0, top: y0 }} width={w} height={h} viewBox={`${x0} ${y0} ${w} ${h}`}>
-              <path d={q.d} fill="none" stroke={q.color} className="transition-[stroke-width,stroke-opacity] duration-150 motion-reduce:transition-none"
+              <path d={q.d} fill="none" stroke={q.color} pathLength={q.dash ? undefined : 1}
+                className={cn('transition-[stroke-width,stroke-opacity] duration-150 motion-reduce:transition-none',
+                  !q.dash && 'lane-draw animate-[thread-draw_520ms_cubic-bezier(.2,.8,.2,1)_both] [stroke-dasharray:1] motion-reduce:animate-none [.canvas.lines-settling_&]:animate-none')}
                 // Hovered on the time bar, a track only doubles its width, as
                 // its line there does: the same color, never darker.
                 style={{ strokeOpacity: q.bridge && lit ? 1 : q.op ?? 0.9, strokeWidth: (lit ? 3 : 1.5) * Math.min(4, k) }} strokeDasharray={q.dash ? `${5 * Math.min(4, k)} ${4 * Math.min(4, k)}` : undefined} strokeLinecap="round"/>
@@ -347,7 +396,12 @@ export function LaneLayer({ bands, positions, card, view, width, height, hot = n
       {bands.map((b) => {
         const x = laneX(b);
         return (
-          <div key={b.lane} ref={measure('lane-' + b.lane)} className={cn('lane-label absolute flex items-baseline gap-2 whitespace-nowrap', hot === b.lane && 'hot', onLaneName && 'pointer-events-auto')} data-lane={b.lane}
+          <div key={b.lane} ref={measure('lane-' + b.lane)} className={cn('lane-label absolute flex items-baseline gap-2 whitespace-nowrap',
+            '[transition:translate_420ms_cubic-bezier(.2,.8,.2,1)_60ms] motion-reduce:transition-none [.canvas.lines-settling_&]:[translate:0_calc(10px*var(--lk))] [.canvas.lines-settling_&]:transition-none motion-reduce:[.canvas.lines-settling_&]:[translate:none]',
+            // Hidden while a phone's camera zooms (app.tsx glideZoom), and
+            // rising back in when it lands, as after a new layout.
+            '[.canvas.camera-zooming_&]:[translate:0_calc(10px*var(--lk))] [.canvas.camera-zooming_&]:transition-none motion-reduce:[.canvas.camera-zooming_&]:[translate:none]',
+            hot === b.lane && 'hot', onLaneName && 'pointer-events-auto')} data-lane={b.lane}
             onMouseEnter={onLaneName ? () => laneHover(b.lane) : undefined} onMouseLeave={onLaneName ? () => laneHover(null) : undefined}
             style={{ left: x, top: b.y - 30 * k, transform: `scale(${k})`, transformOrigin: '0 0' }}>
             <span className={cn('self-center rounded-full transition-[width,height] duration-150 motion-reduce:transition-none', hot === b.lane ? 'size-2.5' : 'size-[7px]')} style={{ background: realityColor(b.lane) }}/>
@@ -360,7 +414,7 @@ export function LaneLayer({ bands, positions, card, view, width, height, hot = n
         <div key={l.key} ref={measure(l.key)} data-hidden={hiddenNotes.has(l.key) ? '1' : undefined} className={cn('lane-note absolute whitespace-nowrap text-caption', l.strong && 'font-semibold', hiddenNotes.has(l.key) && 'invisible', l.go && onLaneGo && 'lane-begins pointer-events-auto cursor-pointer hover:underline', l.go && stubOver === l.go && 'underline')}
           data-go={l.go} onMouseEnter={l.go ? () => setStubOver(l.go!) : undefined} onMouseLeave={l.go ? () => setStubOver(null) : undefined}
           onMouseDown={l.go && onLaneGo ? (e) => e.stopPropagation() : undefined} onClick={l.go && onLaneGo ? (e) => { e.stopPropagation(); setStubOver(null); onLaneGo(l.go!); } : undefined}
-          style={{ left: l.x, top: l.y, color: l.color, transform: `scale(${k})${l.center ? ' translateX(-50%)' : ''}`, transformOrigin: l.center ? '50% 0' : '0 0' }}>{l.text}</div>
+          style={{ left: l.x, top: l.y, color: l.color, transform: `scale(${k})${l.center ? ' translateX(-50%)' : l.end ? ' translateX(-100%)' : ''}`, transformOrigin: '0 0' }}>{l.text}</div>
       ))}
       {/* The hovered bridge's card, at the pointer, outside the canvas's
           transform (a portal), like the line tooltip. */}
@@ -466,7 +520,9 @@ export function MinimapTip({ x, posters, dot, heading, lines, big = false, botto
 }
 
 // The camera's glide (app.tsx glideTo, the cards' MOVE): 600ms on this curve.
-const GLIDE_EASE = '600ms cubic-bezier(.2,.8,.2,1)';
+// The window glides with the canvas: the camera's glide sets --cam-glide to
+// its length and curve (glideTo in app.tsx; a zoom eases in and out).
+const GLIDE_EASE = 'var(--cam-glide, 600ms cubic-bezier(.2,.8,.2,1))';
 const GLIDE_LEFT = `left ${GLIDE_EASE}`;
 const GLIDE_BOX = ['left', 'width', 'top', 'height', 'opacity'].map((p) => `${p} ${GLIDE_EASE}`).join(', ');
 
@@ -736,8 +792,31 @@ export function TimeBar({ titles, places = null, rows = null, counts = null, gli
   if (win) lastWin.current = win;
   // The year shown: the live one while gliding (until the first frame reads
   // it, the one shown before the glide), else the camera's.
-  const shownYear = glide ? (liveYear ?? lastYear.current) : year;
+  // A title with no story year of its own under the window's middle (Black
+  // Panther 3, where End to start opens) left the year blank: the nearest
+  // title that has one names it, as on phones.
+  const yearAt = year || (() => {
+    if (!win) return '';
+    const fm = (win[0] + win[1]) / 2;
+    let best = '', bd = Infinity;
+    titles.forEach((t, i) => { const d = Math.abs(f(i) - fm); if (t.story && d < bd) { bd = d; best = t.story; } });
+    return best;
+  })();
+  const shownYear = glide ? (liveYear ?? lastYear.current) : yearAt;
   lastYear.current = shownYear;
+  // Doomsday's name hides while the window's year would touch it, as on
+  // phones: with the window over Doomsday the two were drawn over each other
+  // ("c. 2028" on "Doomsday"), and End to start opens there (Notion "The time
+  // bar's year covers Doomsday's name", 2026-12-08). Widths are measured
+  // after each change.
+  const yearRef = React.useRef<HTMLSpanElement | null>(null);
+  const doomRef = React.useRef<HTMLButtonElement | null>(null);
+  const [labelWs, setLabelWs] = React.useState<[number, number]>([0, 0]);
+  React.useLayoutEffect(() => {
+    const ws: [number, number] = [yearRef.current ? yearRef.current.offsetWidth : 0, doomRef.current ? doomRef.current.offsetWidth : 0];
+    if (Math.abs(ws[0] - labelWs[0]) > 0.5 || Math.abs(ws[1] - labelWs[1]) > 0.5) setLabelWs(ws);
+  });
+  const doomCovered = !!win && doomI >= 0 && Math.abs(((win[0] + win[1]) / 2 - f(doomI)) * barW) < (labelWs[0] + labelWs[1]) / 2 + 8;
   React.useEffect(() => {
     if (!glide) { setLiveYear(null); return undefined; }
     let raf = 0;
@@ -747,7 +826,8 @@ export function TimeBar({ titles, places = null, rows = null, counts = null, gli
         const b = box.getBoundingClientRect(), r = track.getBoundingClientRect();
         const mid = ((b.left + b.right) / 2 - r.left) / r.width;
         let best = -1, bd = Infinity;
-        titles.forEach((_, i) => { const d = Math.abs(f(i) - mid); if (d < bd) { bd = d; best = i; } });
+        // The nearest title with a story year, as at rest (yearAt).
+        titles.forEach((t, i) => { const d = Math.abs(f(i) - mid); if (t.story && d < bd) { bd = d; best = i; } });
         const y = best >= 0 ? titles[best].story || '' : '';
         setLiveYear((v) => (v === y ? v : y));
       }
@@ -761,10 +841,14 @@ export function TimeBar({ titles, places = null, rows = null, counts = null, gli
     <div className="time-veil pointer-events-none absolute right-0 bottom-0 left-0 z-29 h-[132px] bg-linear-to-t from-(--canvas-bottom) from-55% to-transparent" aria-hidden="true"/>
     <div className="time-bar absolute right-[150px] bottom-3 left-6 z-30 h-[92px] select-none" onMouseDown={stop} onWheel={stop} onClick={stop}
       role="group" aria-label={tr('timebar.label')}>
-      {/* The year above the window, and Doomsday's name above its dot. */}
-      {win && <span className="time-year absolute top-0 -translate-x-1/2 text-label font-semibold whitespace-nowrap text-foreground tabular-nums" style={{ left: pct((win[0] + win[1]) / 2), transition: glide ? GLIDE_LEFT : undefined }}>{shownYear}</span>}
-      {doomI >= 0 && <button type="button" className="time-doom absolute top-[2px] -translate-x-1/2 cursor-pointer text-caption font-semibold whitespace-nowrap text-foreground"
-        style={{ left: pct(f(doomI)) }} onMouseEnter={(e) => setHover({ kind: 'doom', x: e.clientX })} onMouseLeave={() => setHover(null)} onClick={() => onGo('doomsday')}>{tr('timebar.doomsday')}</button>}
+      {/* The year above the window, and Doomsday's name above its dot. The two
+          share one baseline (Notion "Desktop time bar: the Doomsday label and
+          the year label share one baseline", 2026-12-08): Doomsday's button takes the year's
+          line box (text-label at top 0), so its line sits on the year's
+          baseline, and the caption-sized name sits on that line. */}
+      {win && <span ref={yearRef} className="time-year absolute top-0 -translate-x-1/2 text-label font-semibold whitespace-nowrap text-foreground tabular-nums" style={{ left: pct((win[0] + win[1]) / 2), transition: glide ? GLIDE_LEFT : undefined }}>{shownYear}</span>}
+      {doomI >= 0 && <button ref={doomRef} type="button" className={cn('time-doom absolute top-0 -translate-x-1/2 cursor-pointer text-label font-semibold whitespace-nowrap text-foreground', doomCovered && 'invisible')}
+        style={{ left: pct(f(doomI)) }} onMouseEnter={(e) => setHover({ kind: 'doom', x: e.clientX })} onMouseLeave={() => setHover(null)} onClick={() => onGo('doomsday')}><span className="text-caption">{tr('timebar.doomsday')}</span></button>}
       <div ref={ref} className="time-track absolute top-[26px] right-0 left-0 cursor-pointer" style={{ height: (lanes.length - 1) * gap + 4 }}
         onPointerDown={(e) => { stopSettle(); if ((e.target as HTMLElement).closest('.time-dot, .time-window')) return; stopFling(); onSeek(at(e)); }}>
         {(win || lastWin.current) && (
@@ -1258,4 +1342,4 @@ export function ContextSummary({ variant, inList = false, showing, total, filter
   return variant === 'line' && chips.length ? <>{row}{chipList}</> : row;
 }
 
-Object.assign(window, { ZoomControl, BandLabel, LaneLayer, EdgeCues, VisitMark, TimeBar, realityColor, PhaseLine, OVERVIEW, overviewLayout, SpatialOverall, SpatialEmpty, LineTooltip, ContextSummary });
+Object.assign(window, { CAM_FAR, ZoomControl, BandLabel, LaneLayer, EdgeCues, VisitMark, TimeBar, realityColor, PhaseLine, OVERVIEW, overviewLayout, SpatialOverall, SpatialEmpty, LineTooltip, ContextSummary });

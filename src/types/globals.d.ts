@@ -187,6 +187,7 @@ declare global {
     TimeBar: SpatialChrome['TimeBar'];
     PhoneTimeBar: PhoneTimeBarModule['PhoneTimeBar'];
     realityColor: SpatialChrome['realityColor'];
+    CAM_FAR: SpatialChrome['CAM_FAR'];
     MCU_LANES: string[];
     /** Story order's eras (app.tsx): the canvas's era rows and the minimap's labels. */
     MCU_storyEras: { eraOf: (titles: Title[]) => Record<string, number>; storyYear: (t: Title) => number | null; starts: number[] };

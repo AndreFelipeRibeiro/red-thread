@@ -31,9 +31,13 @@ function PopoverContent({
         alignOffset={alignOffset}
         side={side}
         sideOffset={sideOffset}
-        // z-80: above the sticky toolbar (z-70), which opens popovers over its
-        // own second row, and above the details drawer (60).
-        className="isolate z-80"
+        // z-120: above the sticky toolbar (z-70), which opens popovers over its
+        // own second row, the details drawer (60), and the phone sheets
+        // (.m-sheet, z-100): the Filters sheet's reality info opened behind it
+        // at z-80 (Notion "Phone Filters: a reality's info opens behind the
+        // sheet"). The same layer as the Select's list (select.tsx), under the
+        // confetti and toasts (z-125 and up).
+        className="isolate z-120"
       >
         <PopoverPrimitive.Popup
           data-slot="popover-content"
