@@ -18,6 +18,8 @@
 //     the theme control's labels fit at 320px in Portuguese.
 //   - The Welcome screen offers a language choice.
 //   - axe finds nothing in the open panel or sheet, in light and in dark.
+//   - Phone: the Country list and a reality's info (Filters) open above the
+//     sheet, and tapping a country sets it.
 // Every failed expectation lands in `errors`, which is what regress.sh gates on.
 const QA_PORT = +process.env.PORT || 8302;
 const { chromium } = require('playwright');
@@ -318,6 +320,42 @@ const PHONE = { viewport: { width: 375, height: 812 }, isMobile: true, hasTouch:
       await page.goBack(); await page.waitForTimeout(600);
       expect(await page.locator('.settings-sheet-body').count() === 0, 'phone: Back did not close the sheet');
     }
+    await ctx.close();
+  }
+
+  // ---- Phone: lists and popovers open above the sheet ----------------------
+  // The Country list and a reality's info are portaled to the body; under the
+  // sheet's z-100 they showed nothing and a tap fell through to the sheet
+  // (Notion "Phone Settings: the Country list opens behind the sheet", Andre:
+  // "Where to watch/Country on mobile isn't working"; "Phone Filters: a
+  // reality's info opens behind the sheet").
+  {
+    const { ctx, page } = await open({ ...PHONE, deviceScaleFactor: 2 });
+    await page.goto(URL_BASE + '?view=spatial'); await ready(page);
+    const onTop = (sel) => page.evaluate((sel) => {
+      const pop = document.querySelector(sel); if (!pop) return 'not open';
+      const b = pop.getBoundingClientRect(); const at = document.elementFromPoint(b.left + b.width / 2, b.top + Math.min(60, b.height / 2));
+      return at && at.closest(sel) ? 'popup' : (at ? at.className.toString().slice(0, 60) : 'nothing');
+    }, sel);
+    await page.locator('.m-settings-btn').click(); await page.waitForTimeout(600);
+    const before = await page.evaluate(() => window.MCU_region.get());
+    const trig = page.locator('.m-sheet [role="combobox"]').first();
+    await trig.scrollIntoViewIfNeeded(); await trig.tap(); await page.waitForTimeout(600);
+    const top = await onTop('.settings-select');
+    expect(top === 'popup', 'phone: the Country list should open above the Settings sheet, found ' + top + ' on top');
+    const pick = await page.evaluate((cur) => { const o = [...document.querySelectorAll('.settings-select [role="option"]')].find(x => x.getAttribute('aria-selected') !== 'true' && x.getBoundingClientRect().height > 0); if (!o) return null; const b = o.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2, name: o.textContent.trim() }; }, before);
+    if (pick) { await page.touchscreen.tap(pick.x, pick.y); await page.waitForTimeout(500); }
+    const after = await page.evaluate(() => window.MCU_region.get());
+    const shown = (await trig.textContent()) || '';
+    out.phoneCountry = { top, before, picked: pick && pick.name, after, shown };
+    expect(!!pick && after !== before && shown.indexOf(pick.name) >= 0, 'phone: tapping a country should set it: ' + JSON.stringify(out.phoneCountry));
+    await page.goBack(); await page.waitForTimeout(600);
+    await page.locator('.m-toolrow button[aria-label="Filters"]').tap(); await page.waitForTimeout(700);
+    const info = page.locator('.m-sheet .f-info').first();
+    if (await info.count()) { await info.tap(); await page.waitForTimeout(600); }
+    const infoTop = await onTop('.reality-pop');
+    out.phoneRealityInfo = infoTop;
+    expect(infoTop === 'popup', "phone: a reality's info should open above the Filters sheet, found " + infoTop + ' on top');
     await ctx.close();
   }
 

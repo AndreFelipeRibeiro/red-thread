@@ -3,16 +3,16 @@
 // - desktop: a guide in the list is the Guides tab (Notion "Desktop:
 //   navigation for Explore, My list and Guides"), which shows no Sort or
 //   Filters; search stays live;
-// - desktop Explore: Sort is on and arranges the guide, Filters is dimmed and
-//   inert (aria-disabled, a tooltip, a described-by hint), a click on it opens
-//   nothing; every stop of the guide is laid out and lit, and the count
+// - desktop Explore: Sort and Filters are dimmed and inert (aria-disabled,
+//   a tooltip, a described-by hint; Notion "Guides: Sort and the order arrow
+//   are disabled while a guide is open", 2026-12-08), a click opens nothing; every stop of the guide is laid out and lit, and the count
 //   summary is hidden;
 // - closing the guide brings every control on again, and My list kept the
 //   link's Series filter;
 // - phones: a guide in the list is the Guides tab, with no toolbar row; the
 //   last card scrolls clear of the dock, the dock's arrows reach the
 //   destination, and closing brings the gallery back (My list has its row);
-//   on the Explore canvas Sort is on and Filters dimmed with the hint, the dock
+//   on the Explore canvas Sort and Filters are dimmed with the hint, the dock
 //   shows the next stop with Seen (no meter or Up next card), the next stop is
 //   framed at a readable size, and the zoom control rests hidden until a
 //   double-tap.
@@ -84,7 +84,7 @@ const OFF = (sels) => {
 };
 // Desktop (Notion "Desktop: navigation for Explore, My list and Guides"): the
 // guide's list is the Guides tab, which has no Sort or Filters; on the Explore
-// canvas Sort still arranges the guide and Filters is dimmed.
+// canvas both are dimmed (the guide keeps its own order).
 const DESK_SELS = { sort: '.tb-sort-control .sort-menu-trigger', filters: '.filters-pop-wrap > .filters-pill', tabs: '.nav-tabs button' };
 // The phone's toolbar row (Notion "Phone: bottom bar becomes Explore, My list
 // and Guides"): Sort and Filters, under the header.
@@ -114,11 +114,11 @@ const CANVAS = () => {
     expect(await tabOn() === 'Guides', 'a guide in the list is not the Guides tab');
     expect(await page.evaluate(() => !document.querySelector('.search-wrap input').disabled), 'search is disabled in a guide');
 
-    // Explore: Sort arranges the guide; Filters is dimmed and does nothing.
+    // Explore: Sort and Filters are dimmed and do nothing.
     await page.locator('.nav-tabs button', { hasText: 'Connections' }).click(); await page.waitForTimeout(1200);
     s = await page.evaluate(OFF, DESK_SELS);
     out.deskSpatial = s;
-    expect(s.sort === 'on' && s.filters === 'off', `desktop Explore: ${JSON.stringify(s)}`);
+    expect(s.sort === 'off' && s.filters === 'off', `desktop Explore: ${JSON.stringify(s)}`);
     const hint = await page.evaluate(() => (document.getElementById('guide-off-hint') || {}).textContent);
     expect(hint === HINT, `hint: ${hint}`);
     await page.locator('.filters-pop-wrap > .filters-pill').click({ force: true }); await page.waitForTimeout(300);
@@ -127,11 +127,8 @@ const CANVAS = () => {
     out.deskCanvas = c;
     expect(c.stops === 12 && c.dimmed === 0 && c.films >= 9, `Explore with a guide: ${JSON.stringify(c)}`);
     expect(!c.summary, 'the count summary shows during a guide');
-    await page.locator('.sort-menu-trigger').click(); await page.waitForTimeout(250);
-    await page.locator('.sort-menu-pop [data-sort="chrono"][data-dir="asc"]').click(); await page.waitForTimeout(400);
-    const sortNow = await page.evaluate(() => (document.querySelector('.sort-menu-trigger') || {}).textContent);
-    // Desktop's Story order is named "The Multiverse" where its lanes are.
-    expect(/^(Story order|The Multiverse)/.test(sortNow || ''), `Sort did not work in Explore: ${sortNow}`);
+    await page.locator('.sort-menu-trigger').click({ force: true }); await page.waitForTimeout(300);
+    expect(!(await page.locator('.sort-menu-pop').count()), 'a dimmed Sort opened');
 
     // Closing the guide: every control is on again; My list kept the link's
     // Series filter (each section keeps its own).
@@ -142,6 +139,13 @@ const CANVAS = () => {
     after.url = await page.evaluate(() => (location.search + ((p) => ({ titles: 'title', guides: 'guide', characters: 'char' })[p[1]] && p[2] ? (location.search ? '&' : '?') + ({ titles: 'title', guides: 'guide', characters: 'char' })[p[1]] + '=' + p[2] : ({ titles: 'list', guides: 'guides' })[p[1]] && !p[2] ? (location.search ? '&' : '?') + 'view=' + ({ titles: 'list', guides: 'guides' })[p[1]] : '')(location.pathname.split('/'))));
     out.deskClosed = { s, after };
     expect(Object.values(s).every(v => v === 'on'), `after closing, controls still off: ${JSON.stringify(s)}`);
+    // Sort works again once the guide is closed.
+    await page.locator('.nav-tabs button', { hasText: 'Connections' }).click(); await page.waitForTimeout(900);
+    await page.locator('.sort-menu-trigger').click(); await page.waitForTimeout(250);
+    await page.locator('.sort-menu-pop [data-sort="chrono"][data-dir="asc"]').click(); await page.waitForTimeout(400);
+    const sortNow = await page.evaluate(() => (document.querySelector('.sort-menu-trigger') || {}).textContent);
+    // Desktop's Story order is named "The Multiverse" where its lanes are.
+    expect(/^(Story order|The Multiverse)/.test(sortNow || ''), `Sort did not work after the guide: ${sortNow}`);
     expect(after.title === 'Filters' && /type=series/.test(after.url) && !/guide=/.test(after.url), `after closing: ${JSON.stringify(after)}`);
     errors.push(...e);
     await ctx.close();
@@ -190,7 +194,7 @@ const CANVAS = () => {
     const b = await page.evaluate(BAR);
     const hint = await page.evaluate(() => (document.getElementById('guide-off-hint') || {}).textContent);
     out.phoneSpatial = { s, b, hint };
-    expect(s.sort === 'on' && s.filters === 'off' && b.tab === 'explore' && hint === HINT, `phone Explore: ${JSON.stringify(out.phoneSpatial)}`);
+    expect(s.sort === 'off' && s.filters === 'off' && b.tab === 'explore' && hint === HINT, `phone Explore: ${JSON.stringify(out.phoneSpatial)}`);
     const c = await page.evaluate(CANVAS);
     out.phoneCanvas = c;
     expect(c.stops === 12 && c.dimmed === 0 && !c.summary, `phone Spatial with Series set: ${JSON.stringify(c)}`);
@@ -202,9 +206,14 @@ const CANVAS = () => {
       return { next, sub: (document.querySelector('.g-dock .g-dock-next .gm-ntitle') || {}).textContent, seen: !!document.querySelector('.g-dock .tsa-btn.seen'),
         segs: document.querySelectorAll('.g-dock-meter i').length, chip: !!document.querySelector('.un-mrow'), meter: !!document.querySelector('.spatial-overall'),
         inView: card.top >= vp.top && card.bottom <= dock.top + 1,
-        // The phone opens on the next stop at the reading zoom, centred, with
-        // the stop selected (Andre, 2026-11-17: the fit-the-whole-path view of
-        // Notion "Explore E 5/5" was a row of thumbnails on the guide line).
+        // The phone opens on the next stop at the reading zoom, with the stop
+        // selected (Andre, 2026-11-17: the fit-the-whole-path view of Notion
+        // "Explore E 5/5" was a row of thumbnails on the guide line). The row
+        // fills from the left, as on desktop: the first stop sits 16px from
+        // the edge, a later one centered (Andre, 2026-12-08: "guide on mobile
+        // isn't left aligning").
+        first: window.MCU_GUIDE.get('infinity-saga').stops[0].id === next,
+        atEdge: Math.abs(card.left - vp.left - 16) <= 4,
         centred: Math.abs((card.left + card.right) / 2 - (vp.left + vp.right) / 2) <= 40,
         cardW: Math.round(card.width),
         // The landing zoom every strip lands at (Notion "Spatial: one landing
@@ -213,7 +222,7 @@ const CANVAS = () => {
     });
     out.phoneDock = d;
     expect(d.sub === 'Iron Man' && !d.seen && d.segs === 12 && !d.chip && !d.meter, `phone dock: ${JSON.stringify(d)}`);
-    expect(d.inView && d.centred && Math.abs(d.cardW - d.landW) <= 2, `phone guide should open on its next stop, centred at a readable size: ${JSON.stringify(d)}`);
+    expect(d.inView && (d.first ? d.atEdge : d.centred) && Math.abs(d.cardW - d.landW) <= 2, `phone guide should open on its next stop at a readable size, the first stop at the left edge and a later one centered: ${JSON.stringify(d)}`);
     // The zoom control rests hidden and shows while zooming (a double-tap here).
     const z0 = await page.evaluate(() => document.querySelector('.zoom-ctl').classList.contains('rest'));
     const vp = await page.evaluate(() => { const r = document.querySelector('.viewport').getBoundingClientRect(); return { x: r.left + 12, y: r.top + 12 }; });

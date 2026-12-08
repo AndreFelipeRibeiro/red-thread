@@ -536,7 +536,18 @@ export function PhoneTimeBar({ titles, places, lanes, window: win, rows, lane, y
   // again (the canvas, still settling, would show a passing "c." year).
   const heldYear = React.useRef('');
   if (held && p) heldYear.current = I18N.storyLabel(titles[Math.max(0, tipI)]?.story || year);
-  const yearText = held && p ? heldYear.current : morph === 'close' && heldYear.current ? heldYear.current : I18N.storyLabel(year);
+  // A title with no story year of its own (Black Panther 3, Ghost Rider and
+  // X-Men, where End to start opens) left the year blank: the nearest title
+  // to the window's middle that has one names it instead (Notion "The phone's
+  // time bar in End to start", 2026-12-08).
+  const yearAt = (() => {
+    if (year || !winF) return year;
+    const fm = (winF[0] + winF[1]) / 2;
+    let best = '', bd = Infinity;
+    titles.forEach((t, i) => { const d = Math.abs(fOf(i) - fm); if (t.story && d < bd) { bd = d; best = t.story; } });
+    return best;
+  })();
+  const yearText = held && p ? heldYear.current : morph === 'close' && heldYear.current ? heldYear.current : I18N.storyLabel(yearAt);
   // Centered over the window, kept 16 from the edges (and clear of the
   // names column while held). The year's and Doomsday's widths are measured
   // after each change (an estimate until then).
@@ -550,9 +561,13 @@ export function PhoneTimeBar({ titles, places, lanes, window: win, rows, lane, y
   });
   const yearW = widths[0] || String(yearText).length * 7.5 * k;
   const yearX = winBox ? Math.max((held ? C : L) + yearW / 2, Math.min(R - yearW / 2, winBox.left + winBox.width / 2)) : -999;
-  // Doomsday (right-aligned at the 16 margin) hides while the window's year
-  // would touch it.
-  const doomHidden = !!winBox && yearX + yearW / 2 + 6 * k > R - (widths[1] || 70 * k);
+  // Doomsday sits at the margin on its own side of the bar: right-aligned at
+  // 16 in Start to end, left-aligned in End to start, where its dot is near
+  // the left (it stayed at the right, over the oldest titles). It hides while
+  // the window's year would touch it.
+  const doomLeft = doomI >= 0 && fOf(doomI) < 0.5;
+  const doomW = widths[1] || 70 * k;
+  const doomHidden = !!winBox && (doomLeft ? yearX - yearW / 2 - 6 * k < L + doomW : yearX + yearW / 2 + 6 * k > R - doomW);
 
   // The eras along the bottom (rest; they fade as the bar grows). A label
   // closer than 12 to the one before it hides.
@@ -565,14 +580,29 @@ export function PhoneTimeBar({ titles, places, lanes, window: win, rows, lane, y
   }
   const markRefs = React.useRef<(HTMLSpanElement | null)[]>([]);
   const [hiddenMarks, setHiddenMarks] = React.useState<string>('');
+  // An era's label starts at its first title and stays inside the right
+  // margin: End to start ends on "Before 2008", which ran off the screen.
+  const [markWs, setMarkWs] = React.useState<string>('');
+  const markW = markWs ? markWs.split(',').map(Number) : [];
+  const markX = (i: number) => Math.min(marks[i].x, R - (markW[i] || 0));
   React.useLayoutEffect(() => {
-    const right = { era: -Infinity, year: -Infinity }; const hide: number[] = [];
-    markRefs.current.slice(0, marks.length).forEach((el, i) => {
+    const ws = markRefs.current.slice(0, marks.length).map((el) => (el ? el.offsetWidth : 0)).join(',');
+    if (ws !== markWs) setMarkWs(ws);
+    // Read from the oldest era on, so "Before 2008" always stays and the
+    // eras crowding it give way: from the left in Start to end, from the
+    // right in End to start.
+    const back = marks.length > 1 && marks[marks.length - 1].key === 'e0';
+    const edge = { era: back ? Infinity : -Infinity, year: back ? Infinity : -Infinity }; const hide: number[] = [];
+    const order = marks.map((_, i) => i);
+    if (back) order.reverse();
+    order.forEach((i) => {
+      const el = markRefs.current[i];
       if (!el || !marks[i]) return;
       const kind = marks[i].year ? 'year' : 'era';
       const r = el.getBoundingClientRect();
-      if (r.left < right[kind] + 12 * k) hide.push(i); else right[kind] = r.right;
+      if (back ? r.right > edge[kind] - 12 * k : r.left < edge[kind] + 12 * k) hide.push(i); else edge[kind] = back ? r.left : r.right;
     });
+    hide.sort((a, b) => a - b);
     const key = hide.join(',');
     if (key !== hiddenMarks) setHiddenMarks(key);
   });
@@ -595,7 +625,10 @@ export function PhoneTimeBar({ titles, places, lanes, window: win, rows, lane, y
   // Held, once the finger moves (see moved), the window and its year follow
   // it at once, even while the rest of the bar is still growing.
   const follow = held && !!p && p.moved;
-  const winGlide = !held && !dragging && glide && !reduce ? ['left', 'top', 'width', 'height'].map((q) => `${q} ${glide}ms cubic-bezier(.2,.8,.2,1)`).join(', ') : undefined;
+  // The window glides with the canvas, on the camera's length and curve
+  // (--cam-glide, set by glideTo in app.tsx; a zoom eases in and out).
+  const camGlide = `var(--cam-glide, ${glide}ms cubic-bezier(.2,.8,.2,1))`;
+  const winGlide = !held && !dragging && glide && !reduce ? ['left', 'top', 'width', 'height'].map((q) => `${q} ${camGlide}`).join(', ') : undefined;
 
   // Screen readers: two sliders, the year (by title) and the reality (by lane).
   const curI = (() => { const fm = winF ? (winF[0] + winF[1]) / 2 : 0; let b = 0, bd = Infinity; titles.forEach((_, i) => { const d = Math.abs(fOf(i) - fm); if (d < bd) { bd = d; b = i; } }); return b; })();
@@ -617,9 +650,9 @@ export function PhoneTimeBar({ titles, places, lanes, window: win, rows, lane, y
       role="group" aria-label={tr('timebar.label')}>
       {/* The window's year above it, and Doomsday at the right. */}
       {winBox && <span ref={yearRef} className="p-tb-year absolute z-1 -translate-x-1/2 text-label font-semibold whitespace-nowrap text-foreground tabular-nums"
-        style={{ left: yearX, top: (held ? 9 : 7) * k, transition: follow ? undefined : glideAll('left', 'top') || (winGlide ? `left ${glide}ms cubic-bezier(.2,.8,.2,1)` : undefined) }}>{yearText}</span>}
+        style={{ left: yearX, top: (held ? 9 : 7) * k, transition: follow ? undefined : glideAll('left', 'top') || (winGlide ? `left ${camGlide}` : undefined) }}>{yearText}</span>}
       {doomI >= 0 && <span ref={doomRef} className={cn('p-tb-doom absolute z-1 text-caption font-medium whitespace-nowrap text-muted-foreground', doomHidden && 'invisible')}
-        style={{ right: 16 * k, top: (held ? 10 : 8) * k, transition: glideAll('top') }}>{tr('timebar.doomsday')}</span>}
+        style={{ ...(doomLeft ? { left: 16 * k } : { right: 16 * k }), top: (held ? 10 : 8) * k, transition: glideAll('top') }}>{tr('timebar.doomsday')}</span>}
       {/* The track: rails, dots and the window. */}
       <div className="p-tb-track pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
         {rails.map((r) => r && (
@@ -664,7 +697,7 @@ export function PhoneTimeBar({ titles, places, lanes, window: win, rows, lane, y
           they are on screen, and come back last as it shrinks. */}
       {marks.map((m, i) => (
         <span key={m.key} ref={(el) => { markRefs.current[i] = el; }} className={cn('p-tb-era pointer-events-none absolute text-caption font-medium whitespace-nowrap text-muted-foreground', hiddenSet.has(i) && 'invisible')}
-          style={{ left: m.x, top: 73 * k + climb, opacity: held ? 0 : 1, transition: reduce ? undefined : `opacity ${held ? '140ms ease-out' : '180ms ease-out 100ms'}, top ${EASE}` }} aria-hidden="true">{m.text}</span>
+          style={{ left: markX(i), top: 73 * k + climb, opacity: held ? 0 : 1, transition: reduce ? undefined : `opacity ${held ? '140ms ease-out' : '180ms ease-out 100ms'}, top ${EASE}` }} aria-hidden="true">{m.text}</span>
       ))}
       {/* Screen readers: the year, by title, and the reality, by lane. */}
       <span role="slider" tabIndex={0} className="story-sr" aria-label={tr('timebar.yearSlider')} aria-valuemin={1} aria-valuemax={n} aria-valuenow={curI + 1}

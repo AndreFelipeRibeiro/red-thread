@@ -457,6 +457,158 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const pt = out.pt = await page.evaluate(() => [...document.querySelectorAll('.lane-label')].map((l) => l.textContent.split(/\d/)[0].trim()));
   if (!pt.includes('Linha do Tempo Sagrada') || !pt.includes('Fora do tempo')) errors.push('Portuguese names the lanes: ' + JSON.stringify(pt));
 
+  // ---- End to start: the lines into Doomsday mirror Start to end ------------
+  // (Notion "The Multiverse: lines into Doomsday bend the wrong way in End to
+  // start, and lanes and lines pop in instead of animating", 2026-12-08.)
+  // Each line leaves its lane's first title in story order, runs toward
+  // Doomsday and turns up into it from that side, with "into Doomsday" on the
+  // outside of the turn; Earth-828 turns first and Earth-10005 runs past it;
+  // "Earth-86445 begins" sits at its lane's first title. In canvas pixels.
+  const intoGeom = () => page.evaluate(() => {
+    const W = 170;
+    const at = (id) => { const c = document.querySelector(`.card[data-id="${id}"]`); const m = c && /translate\(([-\d.]+)px, ([-\d.]+)px\)/.exec(c.style.transform); return m ? { x: +m[1], y: +m[2] } : null; };
+    const laneXs = (k) => window.TITLES.filter((t) => (t.reality || '616') === k).map((t) => at(t.id)).filter(Boolean).map((p) => p.x + W / 2);
+    const nums = (d) => (d.match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
+    const solid = [...document.querySelectorAll('.lane-tracks path:not([class*="hit"])')].filter((p) => !p.getAttribute('stroke-dasharray'));
+    const into = (k) => { const p = solid.find((q) => q.getAttribute('stroke') === `var(--reality-${k})` && /Q/.test(q.getAttribute('d'))); if (!p) return null; const n = nums(p.getAttribute('d')); return { start: n[0], runEnd: n[2], turn: n[6] }; };
+    const doom = at('doomsday');
+    const notes = [...document.querySelectorAll('.lane-note')];
+    // The turn's vertical on screen: the canvas is placed at its parent's
+    // top left, scaled from there.
+    const cv = document.querySelector('.canvas'), m = new DOMMatrix(getComputedStyle(cv).transform), pr = cv.parentElement.getBoundingClientRect();
+    const vline = (k) => { const l = into(k); return l ? pr.left + m.e + l.turn * m.a : null; };
+    const label = (k) => { const n = notes.find((e) => e.style.color === `var(--reality-${k})` && /Doom|Destino/.test(e.textContent)); if (!n) return null; const r = n.getBoundingClientRect(); return { mid: Math.round((r.left + r.right) / 2), text: n.textContent }; };
+    const stub = [...document.querySelectorAll('.lane-tracks path:not([class*="hit"])')].find((p) => p.getAttribute('stroke') === 'var(--reality-86445)' && p.getAttribute('stroke-dasharray'));
+    return {
+      doomX: doom ? doom.x + W / 2 : null,
+      x828: laneXs('828'), x10005: laneXs('10005'), x86445: laneXs('86445'),
+      l828: into('828'), l10005: into('10005'),
+      v828: vline('828'), v10005: vline('10005'), n828: label('828'), n10005: label('10005'),
+      stub86445: stub ? nums(stub.getAttribute('d'))[0] : null,
+    };
+  });
+  for (const [lang, base] of [['en', ''], ['pt', 'pt/']]) {
+    for (const order of ['asc', 'desc']) {
+      await go(base + '?sort=chrono&order=' + order);
+      const g = out['into_' + lang + '_' + order] = await intoGeom();
+      const rev = order === 'desc', sgn = rev ? -1 : 1;
+      const tag = `${lang} ${order === 'desc' ? 'End to start' : 'Start to end'}: `;
+      if (!g.doomX || !g.l828 || !g.l10005) { errors.push(tag + 'Earth-828 and Earth-10005 run into Doomsday: ' + JSON.stringify(g)); continue; }
+      for (const k of ['828', '10005']) {
+        const l = g['l' + k], xs = g['x' + k], first = rev ? Math.max(...xs) : Math.min(...xs);
+        if (Math.abs(l.start - first) > 1) errors.push(tag + `Earth-${k}'s line leaves its lane's first title in story order: ` + JSON.stringify({ start: l.start, first }));
+        if (sgn * (l.turn - l.runEnd) <= 0 || sgn * (l.turn - l.start) <= 0) errors.push(tag + `Earth-${k}'s line runs toward Doomsday and turns up into it from its own side, never past it: ` + JSON.stringify(l));
+        if (Math.abs(l.turn - g.doomX) > 12) errors.push(tag + `Earth-${k}'s line joins Doomsday: ` + JSON.stringify({ turn: l.turn, doom: g.doomX }));
+        const n = g['n' + k], v = g['v' + k];
+        if (!n || sgn * (n.mid - v) <= 0) errors.push(tag + `"into Doomsday" sits on the outside of Earth-${k}'s turn: ` + JSON.stringify({ n, v }));
+      }
+      if (sgn * (g.l10005.turn - g.l828.turn) <= 0) errors.push(tag + 'Earth-828 turns up first and Earth-10005 runs on past it, so the two never cross: ' + JSON.stringify({ t828: g.l828.turn, t10005: g.l10005.turn }));
+      const first86445 = rev ? Math.max(...g.x86445) : Math.min(...g.x86445);
+      if (g.stub86445 == null || Math.abs(g.stub86445 - first86445) > 1) errors.push(tag + '"Earth-86445 begins" sits at its lane\'s first title: ' + JSON.stringify({ stub: g.stub86445, first: first86445 }));
+    }
+  }
+
+  // The cue for a lane below: centered on Doomsday, Earth-828's and
+  // Earth-10005's tracks run off to the bottom of the screen toward their own
+  // titles, so their edge lines run from Doomsday's card to the screen's edge
+  // on that side (End to start had none: the run was measured left to right).
+  for (const order of ['asc', 'desc']) {
+    await go('?sort=chrono&order=' + order);
+    const cue = out['doomCue_' + order] = await page.evaluate(async () => {
+      [...document.querySelectorAll('.time-dot')].find((b) => b.getAttribute('aria-label') === 'Avengers: Doomsday').click();
+      await new Promise((r) => setTimeout(r, 1500));
+      const d = document.querySelector('.card[data-id="doomsday"]').getBoundingClientRect(), vw = document.querySelector('.viewport').getBoundingClientRect().width;
+      const line = (k) => { const e = document.querySelector(`.edge-line[data-lane="${k}"]`); return e ? { x0: Math.round(parseFloat(e.style.left)), x1: Math.round(parseFloat(e.style.left) + parseFloat(e.style.width)) } : null; };
+      return { doomL: Math.round(d.left), doomR: Math.round(d.right), vw: Math.round(vw), c828: line('828'), c10005: line('10005') };
+    });
+    for (const k of ['828', '10005']) {
+      const c = cue['c' + k];
+      const ok = c && (order === 'asc' ? c.x0 <= 1 && Math.abs(c.x1 - cue.doomR) <= 4 : Math.abs(c.x0 - cue.doomL) <= 4 && c.x1 >= cue.vw - 1);
+      if (!ok) errors.push(`${order === 'desc' ? 'End to start' : 'Start to end'}: centered on Doomsday, Earth-${k}'s edge line runs from Doomsday toward its titles: ` + JSON.stringify(cue));
+    }
+  }
+
+  // ---- Centered notes sit centered at any zoom (Notion "The Multiverse:
+  // centered notes drift left when zoomed out", 2026-12-08) ---------------------
+  // A note that keeps its screen size (scale(k)) was centered about its own
+  // middle, so zoomed out it drifted left by half its scaled width: "the
+  // realities meet" sat over the Sacred Timeline's name in End to start.
+  // Bird's-eye, it is centered over Doomsday in both orders.
+  for (const order of ['asc', 'desc']) {
+    await go('?sort=chrono&order=' + order);
+    await zoom(25);
+    const meet = out['meet_' + order] = await page.evaluate(() => {
+      const d = document.querySelector('.card[data-id="doomsday"]'), n = [...document.querySelectorAll('.lane-note')].find((e) => /realities meet/.test(e.textContent));
+      const name = document.querySelector('.lane-label[data-lane="616"]');
+      if (!d || !n || !name) return null;
+      const a = d.getBoundingClientRect(), b = n.getBoundingClientRect(), c = name.getBoundingClientRect();
+      return { doom: Math.round((a.left + a.right) / 2), note: Math.round((b.left + b.right) / 2), hidden: n.dataset.hidden === '1', onName: !(b.right <= c.left || b.left >= c.right || b.bottom <= c.top || b.top >= c.bottom) };
+    });
+    if (!meet || Math.abs(meet.doom - meet.note) > 3) errors.push(`"the realities meet" is centered over Doomsday zoomed out (${order}): ` + JSON.stringify(meet));
+    if (meet && meet.onName && !meet.hidden) errors.push(`"the realities meet" never sits over the Sacred Timeline's name (${order}): ` + JSON.stringify(meet));
+  }
+
+  // ---- The time bar's year never covers Doomsday's name (Notion "The time
+  // bar's year covers Doomsday's name", 2026-12-08) ------------------------------
+  // End to start opens with the window over Doomsday: its name gives way to
+  // the year while the two would touch, as on phones, in both languages.
+  for (const base of ['', 'pt/']) {
+    await go(base + '?sort=chrono&order=desc');
+    const tb = out['timeBarDoom_' + (base ? 'pt' : 'en')] = await page.evaluate(() => {
+      const y = document.querySelector('.time-year'), d = document.querySelector('.time-doom');
+      if (!y || !d) return null;
+      const a = y.getBoundingClientRect(), b = d.getBoundingClientRect();
+      return { year: y.textContent, overlap: !(a.right <= b.left || a.left >= b.right), doomShown: getComputedStyle(d).visibility !== 'hidden' };
+    });
+    if (!tb || (tb.overlap && tb.doomShown)) errors.push(`End to start: the time bar's year and Doomsday's name are never drawn over each other (${base || 'en'}): ` + JSON.stringify(tb));
+    if (!tb || !tb.year) errors.push(`End to start: the time bar's year is never blank where it opens (${base || 'en'}): ` + JSON.stringify(tb));
+  }
+
+  // ---- The lanes come in with the canvas (same ticket) -----------------------
+  // From Release order to the Multiverse, the lanes wait for the cards (the
+  // canvas's lines-settling), then the layer fades in, each solid track draws
+  // itself in and the lanes' names rise into place. Reduce motion: the fade
+  // only.
+  const lanesIn = async (pg) => {
+    await pg.goto(URL_BASE + '?sort=release'); await appReady(pg, 900); await pg.mouse.move(700, 30); await wait(500);
+    await pg.locator('.sort-menu-trigger').first().click(); await wait(250);
+    await pg.evaluate(() => {
+      window.__lanesEv = [];
+      const t0 = performance.now();
+      const rec = (e) => {
+        const el = e.target, c = el.classList || { contains: () => false };
+        const who = c.contains('lane-layer') ? 'layer' : c.contains('lane-draw') ? 'track' : c.contains('lane-label') ? 'name' : null;
+        if (who) window.__lanesEv.push({ t: Math.round(performance.now() - t0), type: e.type, who, what: e.animationName || e.propertyName || '' });
+      };
+      ['animationstart', 'transitionstart', 'transitionend'].forEach((t) => document.addEventListener(t, rec, true));
+      new MutationObserver(() => { const s = document.querySelector('.canvas').classList.contains('lines-settling'); window.__lanesEv.push({ t: Math.round(performance.now() - t0), type: 'settling', who: 'canvas', what: s ? 'on' : 'off' }); })
+        .observe(document.querySelector('.canvas'), { attributes: true, attributeFilter: ['class'] });
+    });
+    await pg.locator('.sort-menu-pop [data-sort="chrono"]').first().click();
+    await wait(2500);
+    return pg.evaluate(() => {
+      const ev = window.__lanesEv, off = ev.find((e) => e.type === 'settling' && e.what === 'off');
+      const after = (who, type, what) => ev.some((e) => off && e.t >= off.t && e.who === who && e.type === type && e.what === what);
+      const ll = document.querySelector('.lane-layer');
+      return {
+        settled: !!off, layerFades: after('layer', 'transitionstart', 'opacity'), tracksDraw: after('track', 'animationstart', 'thread-draw'),
+        namesRise: after('name', 'transitionstart', 'translate'),
+        end: ll ? { opacity: getComputedStyle(ll).opacity, offset: [...document.querySelectorAll('.lane-draw')].map((p) => getComputedStyle(p).strokeDashoffset).filter((v) => parseFloat(v) > 0.01).length } : null,
+      };
+    });
+  };
+  const li = out.lanesIn = await lanesIn(page);
+  if (!li.settled || !li.layerFades || !li.tracksDraw || !li.namesRise) errors.push('the Multiverse\'s lanes come in once the cards land: the layer fades in, the tracks draw and the names rise: ' + JSON.stringify(li));
+  if (!li.end || li.end.opacity !== '1' || li.end.offset) errors.push('the lanes end fully drawn and shown: ' + JSON.stringify(li.end));
+  const rm = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+  await rm.addInitScript(NOWELCOME);
+  const rp = await rm.newPage();
+  rp.on('pageerror', (e) => errors.push('reduce motion page error: ' + e.message));
+  const lr = out.lanesInReduced = await lanesIn(rp);
+  if (!lr.settled || !lr.layerFades || lr.tracksDraw || lr.namesRise) errors.push('Reduce motion: the lanes only fade in, with no drawing and no rise: ' + JSON.stringify(lr));
+  if (!lr.end || lr.end.opacity !== '1' || lr.end.offset) errors.push('Reduce motion: the lanes end fully drawn and shown: ' + JSON.stringify(lr.end));
+  await rm.close();
+
   // ---- Phones: the Multiverse's lanes --------------------------------------
   const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   await phone.addInitScript(NOWELCOME + " try { localStorage.setItem('mcu.prefs.v1', JSON.stringify({ version: 1, viewMode: 'spatial', desktopView: 'spatial', sort: 'chrono', sortDir: 'asc' })); } catch (e) {}");
@@ -468,6 +620,42 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   // time bar rather than desktop's.
   const ph = out.phone = await pp.evaluate(() => ({ lanes: document.querySelectorAll('.lane-label').length, bar: !!document.querySelector('.time-bar'), phoneBar: !!document.querySelector('.p-timebar') }));
   if (ph.lanes !== 6 || ph.bar || !ph.phoneBar) errors.push('phones show the Multiverse as its six lanes with the phone time bar, not desktop\'s: ' + JSON.stringify(ph));
+
+  // ---- The phone's time bar in End to start (Notion "The phone's time bar
+  // in End to start", 2026-12-08) -------------------------------------------------
+  // Doomsday's name sits on its dot's side (the left, in End to start), every
+  // era's name stays inside the 16 margin ("Before 2008" ran off the right),
+  // and the year over the window is never blank (End to start opens on titles
+  // with no story year of their own). 390 × 844 and 375 × 667, English and
+  // Portuguese; Start to end keeps Doomsday at the right.
+  for (const [w, h] of [[390, 844], [375, 667]]) {
+    for (const base of ['', 'pt/']) {
+      for (const order of ['desc', 'asc']) {
+        const c2 = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true });
+        await c2.addInitScript(NOWELCOME);
+        const p2 = await c2.newPage();
+        p2.on('pageerror', (e) => errors.push('phone End to start page error: ' + e.message));
+        await p2.goto(URL_BASE + base + '?sort=chrono&order=' + order); await appReady(p2, 900); await wait(900);
+        const tag = `${w} × ${h} ${base || 'en'} ${order === 'desc' ? 'End to start' : 'Start to end'}: `;
+        const pb = out['phoneBar_' + w + '_' + (base ? 'pt' : 'en') + '_' + order] = await p2.evaluate(() => {
+          const bar = document.querySelector('.p-timebar');
+          if (!bar) return null;
+          const r = bar.getBoundingClientRect(), d = bar.querySelector('.p-tb-doom'), y = bar.querySelector('.p-tb-year');
+          const eras = [...bar.querySelectorAll('.p-tb-era')].filter((e) => getComputedStyle(e).visibility !== 'hidden').map((e) => { const b = e.getBoundingClientRect(); return { t: e.textContent, l: Math.round(b.left - r.left), r: Math.round(b.right - r.left) }; });
+          const db = d && d.getBoundingClientRect();
+          return { w: Math.round(r.width), doom: db ? { l: Math.round(db.left - r.left), r: Math.round(db.right - r.left), shown: getComputedStyle(d).visibility !== 'hidden' } : null, year: y ? y.textContent.trim() : null, eras };
+        });
+        await c2.close();
+        if (!pb) { errors.push(tag + 'the phone time bar shows'); continue; }
+        if (!pb.year) errors.push(tag + 'the year over the window is never blank: ' + JSON.stringify(pb.year));
+        const out16 = pb.eras.filter((e) => e.l < 15 || e.r > pb.w - 15);
+        if (out16.length) errors.push(tag + 'every era\'s name stays inside the 16 margin: ' + JSON.stringify(out16));
+        const ends = pb.eras.length ? (order === 'desc' ? pb.eras[pb.eras.length - 1] : pb.eras[0]).t : null;
+        if (pb.eras.length && !/^(Before|Antes de) 2008$/.test(ends)) errors.push(tag + '"Before 2008" stays at its end of the bar and the eras crowding it give way: ' + JSON.stringify(pb.eras));
+        if (pb.doom && pb.doom.shown && (order === 'desc' ? pb.doom.l > pb.w / 2 : pb.doom.r < pb.w / 2)) errors.push(tag + 'Doomsday\'s name sits on its dot\'s side of the bar: ' + JSON.stringify(pb.doom));
+      }
+    }
+  }
 
   // ---- The window glides with the camera (Andre, 2026-12-01) -----------------
   // The bird's-eye intro (forced: automated browsers skip it) glides in from

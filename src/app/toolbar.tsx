@@ -162,9 +162,11 @@ export function Toolbar({ onHome, guideId, onAbout, onSettings, settingsOpen, on
   const { progress } = window.useCollection() as unknown as { progress: { seenTotal: number; watchlist: number } };
   window.useFitSteps(topRow, 4, [lang, section, sort, sortDir, collection, phaseFilter, typeFilter, budgetFilter, releaseFilter, guideId, progress.seenTotal, progress.watchlist]);
   useSlashToSearch(() => searchRef.current && searchRef.current.querySelector('input'));
-  // An open guide shows only its own stops: on the canvas, Sort still
-  // arranges it while the filters are dimmed with a tooltip (GuideOff) and
-  // kept for when it closes. The Guides section has no sort or filters.
+  // An open guide shows only its own stops, in its own order: Sort, its
+  // order and the filters change nothing there, so they are dimmed with a
+  // tooltip (GuideOff) and kept for when it closes (Andre, 2026-12-08: "Those
+  // settings don't affect the guide"). The Guides section has no sort or
+  // filters.
   const guideOn = !!guideId;
   const Off = window.GuideOff;
   return (
@@ -195,7 +197,7 @@ export function Toolbar({ onHome, guideId, onAbout, onSettings, settingsOpen, on
         {/* Sort and Filters on Connections and Titles (not Guides): the same
             top layer on both (Andre, 2026-11-15). */}
         {section !== 'guides' && <div className="tb-sort-control flex min-w-0 shrink-0 items-center [&_.sort-menu-trigger]:h-10">
-          <window.SortMenu sort={sort} sortDir={sortDir} onChange={(k: string, d: string) => { setSort(k); setSortDir(d); }}/>
+          <Off off={guideOn}><window.SortMenu sort={sort} sortDir={sortDir} onChange={(k: string, d: string) => { setSort(k); setSortDir(d); }}/></Off>
         </div>}
         {section !== 'guides' && <Off off={guideOn}><FiltersMenu {...{ collectionFilter: collection, setCollectionFilter: setCollection, phaseFilter, setPhaseFilter, typeFilter, setTypeFilter, budgetFilter, setBudgetFilter, releaseFilter, setReleaseFilter, realityFilter, setRealityFilter }}/></Off>}
         {guideOn && section === 'explore' && <window.GuideOffHint/>}

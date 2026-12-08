@@ -702,8 +702,16 @@ It is switched on in the Vercel project's Analytics tab.
   and a guide's route fly out to the whole strip, then in to the title it was
   pinned from (or their first) or the guide's next stop. Landings and ‹ ›
   steps all use one zoom: about 2.5 titles across on phones (or the zoom a
-  pinch or double-tap set), about 7.5 on desktop. A strip that already fits,
-  or Reduce motion, lands straight away.
+  pinch or double-tap set), about 7.5 on desktop. On phones a pinned
+  character lands further out, about 4.5 titles across (44% at 390 wide), so
+  several of their titles show above the docked card; a guide keeps the
+  reading zoom. Both rows fill from the left as on desktop: the first title
+  starts at the screen's edge (16px on phones, 48 on desktop) rather than
+  centered, and a step never pushes the row past its ends. A strip that
+  already fits, or Reduce motion, lands straight away. The flight out and
+  back in eases in and out (at least 700ms), and the lanes' names hide while
+  the zoom changes, then rise back in once the camera lands, on desktop and
+  phones; both time bars' windows glide on the same curve.
 - Up next's red outline belongs to the strip on screen: a guide's next stop,
   a pinned character's first unseen title, or the first unseen title in
   Follow the thread's row; with none open, All titles' (or a followed
