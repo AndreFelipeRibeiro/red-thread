@@ -343,6 +343,41 @@ const { settled } = require('./ready');
     await ctx.close();
   }
 
+  // --- A link with a title and a guide, on a fresh load ---
+  // It opens the guide on that title's stop with its details, as a step of
+  // the guide does, and the address keeps both. Opening the title had left the guide as a search pick does,
+  // dropping it from the address (Notion "A link with both a title and a
+  // guide opens neither on a fresh load", 2026-12-07). The Portuguese link
+  // names both by their slugs.
+  for (const [key, lang, path] of [
+    ['title+guide link: ', '', 'titles/loki-s1?guide=' + GUIDE],
+    ['pt-BR title+guide link: ', PT, 'pt/titulos/loki?guide=antes-de-doutor-destino'],
+  ]) {
+    const { ctx, page, errors } = await ctxPage(browser, DESK, SEED + NOWELCOME + lang);
+    await page.goto(URL0 + path); await require('./ready').appReady(page); await still(page); await page.waitForTimeout(600);
+    const s = await state(page);
+    const q = await page.evaluate(() => Object.fromEntries(window.MCU_stateParams(location.pathname, location.search)));
+    // It lands as a step of the guide does: no title selected, so no ring
+    // greys out the other stops (Andre, 2026-12-07: "I thought we weren't
+    // going to show greyed out cards anymore").
+    const greyed = await page.evaluate((GUIDE) => {
+      const g = window.MCU_GUIDE.get(GUIDE);
+      return window.MCU_GUIDE.stops(g, false).map(st => st.title.id).filter(id => {
+        const el = document.querySelector('.canvas [data-id="' + id + '"]');
+        return el && (el.classList.contains('dimmed') || +getComputedStyle(el).opacity < 0.9);
+      });
+    }, GUIDE);
+    out[key.trim().replace(/: $|:$/, '')] = { path: s.path, where: s.where, details: s.details, toast: s.toast, selected: s.selected, greyed, q };
+    expect(key, !s.selected && !greyed.length, 'it lands with a title selected and stops greyed out ' + JSON.stringify({ selected: s.selected, greyed }));
+    expect(key, s.guideOpen && s.where === s.want.stop3, 'the guide is not open on Loki, stop 3 ' + JSON.stringify({ open: s.guideOpen, where: s.where }));
+    expect(key, /Loki/.test(s.details || ''), "Loki's details are not open: " + s.details);
+    expect(key, !s.toast, 'a toast says the guide was left ' + JSON.stringify(s.toast));
+    expect(key, q.title === 'loki-s1' && q.guide === GUIDE, 'the address lost the title or the guide ' + s.path);
+    if (lang) expect(key, s.path.startsWith('/pt/titulos/loki') && !s.path.includes(GUIDE), 'the Portuguese address should keep both slugs ' + s.path);
+    fails.push(...errors.map(e => key + e));
+    await ctx.close();
+  }
+
   out.errors = fails;
   console.log(JSON.stringify(out, null, 1));
   await browser.close(); server.close();

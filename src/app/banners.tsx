@@ -50,8 +50,10 @@ export const W_TITLE = 'truncate text-body font-semibold text-foreground';
  *  name; the element that holds it carries the full name as its tooltip.
  *  A button around it also needs `max-w-full`: a button sizes to its text. */
 export const W_TITLE_2 = 'line-clamp-2 text-body font-semibold text-foreground [overflow-wrap:anywhere]';
-/** The small × in the top-right corner, with a 40px touch area around it. */
-export const W_CLOSE = cn('cb-close', ROUND, DIM, "relative -mt-1 -mr-0.5 size-7 flex-none self-start text-heading after:absolute after:-inset-1.5 after:content-['']");
+/** The small × in the top-right corner, with a 40px touch area around it:
+ *  the same 16px icon as the phone dock's (Dock titles, 2026-12-07: one
+ *  look for every stepper). */
+export const W_CLOSE = cn('cb-close', ROUND, DIM, "relative -mt-1 -mr-0.5 size-7 flex-none self-start after:absolute after:-inset-1.5 after:content-[''] [&_svg]:size-4");
 /** ⋯ beside it (the pinned character's card), the same circle. */
 export const W_MORE = cn('cb-more', ROUND, DIM, "relative -mt-1 size-7 flex-none self-start text-heading after:absolute after:-inset-1.5 after:content-[''] data-popup-open:bg-foreground/8");
 export const W_FOOT = 'w-foot mt-2 flex items-center gap-2';
@@ -78,11 +80,17 @@ export const W_SEG_BAR = 'block h-1 w-full rounded-[2px] transition-[background-
 /** The card's look; DOCK also places it (the guide's dock is placed by PILL). */
 export const DOCK_CARD = 'dock-card flex flex-col gap-0.5 rounded-md border border-border bg-background pt-[1.125rem] pr-1.5 pb-1.5 pl-3 text-foreground shadow-sm';
 export const DOCK = cn('docked absolute bottom-[calc(var(--time-bar-h,0px)+0.75rem)] left-1/2 z-40 w-[min(420px,calc(100%-24px))] -translate-x-1/2', DOCK_CARD);
-export const DOCK_HEAD = 'dock-head flex h-[3.625rem] min-w-0 items-start gap-2.5';
+/** At least 58; it grows a line when the title wraps (Dock titles, 2026-12-07). */
+export const DOCK_HEAD = 'dock-head flex min-h-[3.625rem] min-w-0 items-start gap-2.5';
 export const DOCK_POSTER = 'h-[3.375rem] w-9 flex-[0_0_2.25rem] rounded-xs';
 export const DOCK_TEXT = 'flex min-w-0 flex-1 flex-col gap-px pt-0.5 text-left';
-/** One line in the dock (the card keeps its height); the full name is the tooltip. */
+/** One line in the dock (Up next); the full name is the tooltip. */
 export const DOCK_TITLE = 'block truncate text-body font-semibold text-foreground';
+/** A stepper's title in the dock (the character's card and a guide's): up to
+ *  two lines, as on desktop (Notion "Condensed guide stepper: the title is
+ *  cut off", Andre, 2026-12-07: "The super truncated titles on mobile on the
+ *  stepper are really bothering me"; Figma Explorations 24, B v2). */
+export const DOCK_TITLE_2 = W_TITLE_2;
 export const DOCK_SUB = 'truncate text-label font-medium text-muted-foreground';
 export const DOCK_CLOSE = cn('cb-close', ROUND, 'size-8 rounded-md [&_svg]:size-4');
 export const DOCK_FOOT = 'dock-foot w-foot flex h-9 min-w-0 items-center gap-3';

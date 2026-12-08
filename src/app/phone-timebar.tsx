@@ -17,8 +17,13 @@
 // ms) around the window, which stays put, as does the canvas: the lane names
 // in a column, lanes 18 apart, the track ×3, and no year axis under them (the
 // window's year says it), so the bar is 140 tall with six lanes and the
-// canvas keeps its lanes above it. Held, it moves as
-// freely; 48 pt zones at the edges scroll the track. The dot the window is
+// canvas keeps its lanes above it. Only on the full timeline: with a
+// character pinned or a guide open, the bar drags but a pause never grows it
+// (no zoom, the chrome stays) (Andre, 2026-12-07: "on pinned character
+// leave the time bar still dragable but not expandable"; a guide, "drag-only
+// too"). Held, it moves as
+// freely; 48 pt zones at the edges scroll the track (the left one from the
+// names column's edge, partly over the names). The dot the window is
 // nearest the window, on any lane (within 12 pt, 18 held), grows; let go
 // there, its title lands centered.
 // Otherwise letting go leaves the canvas where it is, unless the window is
@@ -202,8 +207,14 @@ export function PhoneTimeBar({ titles, places, lanes, window: win, rows, lane, y
     titles.forEach((_, i) => { const d = barDist(p, i); if (d < bd) { bd = d; best = i; } });
     return best >= 0 && bd <= (p.held ? SNAP_HELD : SNAP_REST) * k ? best : -1;
   };
+  // The held bar is the full timeline's (Andre, 2026-12-07: "save the
+  // expandable effect just on the full timeline"): with a character pinned
+  // or a guide's card docked, a press only drags. Its lanes spread down from
+  // the docked card lost the place you were looking at ("you kind of lose
+  // the connection with the previous state").
+  const subset = () => !!lit || !!document.querySelector('.m-main .g-dock');
   const dwell = (p: Press) => {
-    if (press.current !== p || p.held || p.done) return;
+    if (press.current !== p || p.held || p.done || subset()) return;
     const now = performance.now();
     if (!p.early && now - p.t0 >= EARLY_MS && now - p.stillSince >= EARLY_STILL) { p.early = true; if (onHoldPhase) onHoldPhase('press'); }
     if (now - p.t0 >= HOLD_MS && now - p.stillSince >= STILL_MS) { open(p); return; }
@@ -238,8 +249,16 @@ export function PhoneTimeBar({ titles, places, lanes, window: win, rows, lane, y
     const p = press.current;
     if (!p || !p.held) { edgeRaf.current = 0; return; }
     const now = performance.now();
-    const z = EDGE_PT * k;
-    const into = p.x < z ? (z - p.x) / z : p.x > W - z ? -(p.x - (W - z)) / z : 0;
+    // The right zone is the screen's last 48 pt. The left one is measured
+    // from the names column's edge, not the screen's, since the names cover
+    // the first 120 to 200 px: it starts 16 pt out over the track and is at
+    // full speed 32 pt into the names, so a finger touching their edge
+    // already scrolls back (Andre, 2026-12-07: "we need to overlap the labels
+    // on the left quite a bit… move the area sensing… a bit further right?
+    // Not by a tone, some finger overlapping over the lane labels is still
+    // fine").
+    const z = EDGE_PT * k, zl = C + 16 * k;
+    const into = p.x < zl ? Math.min(1, (zl - p.x) / z) : p.x > W - z ? -(p.x - (W - z)) / z : 0;
     if (!into) { edgeRaf.current = 0; return; }
     if (now - p.t0 >= EDGE_WAIT) {
       // From 0 at the zone's inner edge to 900 pt/s at the screen's, eased.

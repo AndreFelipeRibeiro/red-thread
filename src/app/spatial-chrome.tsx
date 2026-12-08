@@ -257,6 +257,29 @@ export function LaneLayer({ bands, positions, card, view, width, height, hot = n
   };
   const pending = React.useRef(false);
   React.useLayoutEffect(() => { if (pending.current) { pending.current = false; remeasured((n) => n + 1); } });
+  // A lane's name keeps its screen size and sticks to the left edge, so
+  // zoomed out it can sit over a visit mark under a card of the lane above
+  // (Andre, 2026-12-07, on a phone: "Depending on the zoom level some
+  // elements are overlapping, check the pill under Deadpool"). The name
+  // wins: the mark fades while a name covers it, and comes back as soon as
+  // a pan or a zoom parts them (Andre's pick). Both sit in the canvas, so
+  // they compare in canvas pixels, from where this render puts them: a
+  // screen box read while the camera still glides (a pan's throw, a step)
+  // is the glide's, and left a mark hidden once the glide moved it clear.
+  React.useLayoutEffect(() => {
+    const at = (el: HTMLElement) => {
+      let x = 0, y = 0, e: HTMLElement | null = el;
+      while (e && !e.classList.contains('canvas')) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent as HTMLElement | null; }
+      return { x, y };
+    };
+    const names = [...document.querySelectorAll<HTMLElement>('.canvas .lane-label')].map((e) => { const p = at(e); return [p.x, p.y, p.x + e.offsetWidth * k, p.y + e.offsetHeight * k]; });
+    const px = k; // a screen pixel, in canvas pixels
+    document.querySelectorAll<HTMLElement>('.canvas .visit-mark').forEach((m) => {
+      const p = at(m), b = [p.x, p.y, p.x + m.offsetWidth, p.y + m.offsetHeight];
+      const under = names.some((n) => Math.min(b[2], n[2]) - Math.max(b[0], n[0]) > px && Math.min(b[3], n[3]) - Math.max(b[1], n[1]) > px);
+      if (under) m.dataset.under = '1'; else delete m.dataset.under;
+    });
+  });
   type Box = [number, number, number, number];
   const boxOf = (key: string, x: number, y: number, center = false): Box | null => {
     const z = sizes.current[key]; if (!z || !z.w) return null;
@@ -831,7 +854,8 @@ export function TimeBar({ titles, places = null, rows = null, counts = null, gli
  *  Earth-838", "visitors from 2 other Earths"). Phones draw it under the era
  *  rows' cards too (direction A), where the cards sit closer: `short` says
  *  "visitors from 2 Earths", as the phone board does, and `maxW` (the card's
- *  width) keeps a long one from running into its neighbor's. */
+ *  width) keeps a long one from running into its neighbor's. It fades while
+ *  a lane's name sits over it (LaneLayer sets data-under). */
 export function VisitMark({ x, y, title, short = false, maxW }: { x: number; y: number; title: import('../types/catalog').Title; short?: boolean; maxW?: number }) {
   const lanes = ['616', 'tva', 'whatif', '828', '10005', '86445'];
   const off = (title.crossings || []).filter((c) => !lanes.includes(c.reality) && c.reality !== 'xmen');
@@ -840,7 +864,7 @@ export function VisitMark({ x, y, title, short = false, maxW }: { x: number; y: 
   const text = meets.length ? tr(short ? 'lanes.mark.meetsShort' : 'lanes.mark.meets', { n: meets.length })
     : tr('lanes.mark.visits', { reality: off.map((c) => tr('reality.' + c.reality)).join(tr('lanes.and')) });
   return (
-    <span className="visit-mark pointer-events-none absolute z-2 inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-2 py-0.5 text-caption whitespace-nowrap text-foreground/80 shadow-xs [.canvas.lines-settling_&]:opacity-0"
+    <span className="visit-mark pointer-events-none absolute z-2 inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-2 py-0.5 text-caption whitespace-nowrap text-foreground/80 shadow-xs transition-opacity duration-150 motion-reduce:transition-none data-[under]:opacity-0 [.canvas.lines-settling_&]:opacity-0"
       style={{ left: x, top: y, maxWidth: maxW }}>
       <span className="size-1.5 flex-none rounded-full" style={{ background: realityColor(off[0].reality) }}/><span className="min-w-0 truncate">{text}</span>
     </span>
@@ -1219,10 +1243,13 @@ export function ContextSummary({ variant, inList = false, showing, total, filter
       pill ? 'absolute top-3 left-3.5 z-40 box-border min-h-[max(26px,1.625rem)] rounded-md border border-border bg-background/82 px-2.5 py-0.5 backdrop-blur-[6px] has-[.ctx-clear]:pr-1'
         : '-mt-0.5 mb-2.5 min-h-[22px] justify-between')} onTouchStart={stop} onMouseDown={stop}>
       {opens ? (
-        <button type="button" className="ctx-open -my-0.5 -ml-2.5 inline-flex min-h-[max(24px,1.5rem)] min-w-0 cursor-pointer items-center gap-1.5 rounded-md py-0.5 pr-1 pl-2.5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        // Even padding (Andre, 2026-12-07: "too much space on the right side
+        // after the arrow"): the pill's own 10px on both sides, less the
+        // chevron's built-in 3px on its right.
+        <button type="button" className="ctx-open -my-0.5 -ml-2.5 inline-flex min-h-[max(24px,1.5rem)] min-w-0 cursor-pointer items-center gap-1.5 rounded-md py-0.5 pr-0 pl-2.5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           aria-label={tr('ctx.realitiesMenu', { count })} onClick={onOpen}>
           {text}
-          <ChevronDownIcon className="ctx-chevron size-3.5 flex-none text-muted-foreground" aria-hidden="true"/>
+          <ChevronDownIcon className="ctx-chevron -mr-0.5 size-3.5 flex-none text-muted-foreground" aria-hidden="true"/>
         </button>
       ) : text}
       {chips.length > 0 && <Button variant="ghost" className={cn(clear, 'h-[max(26px,1.625rem)]')} onClick={clearAll}>{tr('context.clear')}</Button>}

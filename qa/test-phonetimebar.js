@@ -14,7 +14,9 @@
 // (Andre, 2026-12-07). A drag keeps the window under the finger, 1:1, with
 // no glide trailing it. Held, the bar leaves the canvas at least one full
 // lane row and the edge of the next at 430 × 932 and 390 × 844 (Andre,
-// 2026-12-07: "we barely have enough space to see a single rail").
+// 2026-12-07: "we barely have enough space to see a single rail"). The
+// pinned card's one row, and desktop drawing no phone bar, are checked in
+// test-timebarsettle (moved there to keep this check under the 300 s cap).
 const QA_PORT = +process.env.PORT || 8205; // regress/quick give each check its own port
 const base = require('fs').readFileSync(__dirname + '/test-jit2.js', 'utf8');
 const head = base.slice(0, base.indexOf('(async () => {'));
@@ -267,11 +269,13 @@ eval(head + `
       const e0 = await viewOf(page);
       await page.waitForTimeout(600);
       const e1 = await viewOf(page);
-      await finger(page, [{ t: 'pointermove', x: w * 0.5, y: 40 }, { wait: 250 }]);
+      // (Out at 72% across: the left zone now starts past the names, which
+      // run to about 205 px in Portuguese.)
+      await finger(page, [{ t: 'pointermove', x: w * 0.72, y: 40 }, { wait: 250 }]);
       const e2 = await viewOf(page);
       await page.waitForTimeout(400);
       const e3 = await viewOf(page);
-      await finger(page, [{ t: 'pointerup', x: w * 0.5, y: 40 }]);
+      await finger(page, [{ t: 'pointerup', x: w * 0.72, y: 40 }]);
       await page.waitForTimeout(700);
       out[key + 'edge'] = { e0, e1, e2, e3 };
       if (e1.x > e0.x - 30) fails.push(key + 'held in the right edge zone, the track should scroll on: ' + JSON.stringify({ e0, e1 }));
@@ -525,38 +529,63 @@ eval(head + `
     fails.push(...errors.map(e => key + e));
     await ctx.close();
   }
-  // A character in a few realities (Peter Parker, three lanes): held, the bar
-  // keeps its top where it was, clear of the docked card (Andre, 2026-12-07:
-  // "the expanded time bar is now touching the character stepper"), covers
-  // the tab bar whole, and its lanes spread to fill it, up to 32 apart, with
-  // no empty band under them ("Let's spread the lanes, but not go above its
-  // previous max height so it doesn't touch the toaster").
-  for (const [w, h] of SIZES) {
-    const key = 'character ' + w + 'x' + h + ': ';
-    const { ctx, page, errors } = await ctxPage(browser, { viewport: { width: w, height: h }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, SEED);
+  // The held bar is the full timeline's only (Andre, 2026-12-07: "save the
+  // expandable effect just on the full timeline, and on pinned character
+  // leave the time bar still dragable but not expandable"; a guide, "drag-only
+  // too"). With Peter Parker pinned, or a guide open, a long still press
+  // never grows the bar: it keeps its height, the canvas doesn't zoom, the
+  // tab buttons and the app bar's second row stay. A drag still moves the
+  // canvas. 430, 390 and 375 wide, English and Portuguese.
+  const holdStill = (page) => page.evaluate(async () => {
+    const bar = document.querySelector('.p-timebar');
+    if (!bar) return null;
+    const card = document.querySelector('.char-card.docked, .g-dock');
+    const win = bar.querySelector('.p-tb-window').getBoundingClientRect();
+    const x0 = win.left + win.width / 2, y0 = win.top + win.height / 2;
+    const fire = (t, x) => bar.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, pointerId: 23, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y0, button: 0 }));
+    const tx = () => { const m = getComputedStyle(document.querySelector('.canvas')).transform.match(/matrix[(]([^)]+)[)]/); const v = m ? m[1].split(',').map(Number) : [1, 0, 0, 1, 0, 0]; return { x: v[4], y: v[5], scale: v[0] }; };
+    const row = () => { const r = document.querySelector('.m-appbar > .m-toolrow'); return r ? Math.round(r.getBoundingClientRect().height) : null; };
+    const tabOp = () => { const t = document.querySelector('.m-tabs > *'); return t ? +getComputedStyle(t).opacity : null; };
+    const b0 = bar.getBoundingClientRect(), c0 = card ? card.getBoundingClientRect() : null, v0 = tx(), row0 = row();
+    fire('pointerdown', x0); await new Promise(q => setTimeout(q, 2000));
+    const b1 = bar.getBoundingClientRect(), c1 = card ? card.getBoundingClientRect() : null, v1 = tx();
+    const out = { card: !!card, held: bar.classList.contains('held'), h0: Math.round(b0.height), h1: Math.round(b1.height), top0: Math.round(b0.top), top1: Math.round(b1.top),
+      cardMoved: c0 ? Math.round(Math.abs(c1.top - c0.top)) : null, zoom: Math.round(v1.scale / v0.scale * 1000) / 1000, row0, row1: row(), tabOp: tabOp() };
+    // Then a drag to the right: the canvas moves on through the story.
+    for (let i = 1; i <= 8; i++) { fire('pointermove', x0 + i * 6); await new Promise(q => requestAnimationFrame(q)); }
+    await new Promise(q => setTimeout(q, 1400));
+    out.heldAfterDrag = bar.classList.contains('held');
+    out.dragDx = Math.round(tx().x - v1.x);
+    fire('pointerup', x0 + 48); await new Promise(q => setTimeout(q, 900));
+    out.heldAfter = bar.classList.contains('held');
+    return out;
+  });
+  const dragOnly = (key, r) => {
+    if (!r) return;
+    if (r.held || r.heldAfterDrag || r.heldAfter || Math.abs(r.h1 - r.h0) > 1 || Math.abs(r.top1 - r.top0) > 1) fails.push(key + 'a long press should not grow the bar: ' + JSON.stringify(r));
+    if (Math.abs(r.zoom - 1) > 0.005) fails.push(key + 'a long press should not zoom the canvas: ' + JSON.stringify(r));
+    if (r.cardMoved > 1 || r.tabOp < 0.95 || r.row0 !== r.row1) fails.push(key + 'the docked card, the tab buttons and the app bar row should stay: ' + JSON.stringify(r));
+    if (!(r.dragDx < -10)) fails.push(key + 'the bar should still drag the canvas on through the story: ' + JSON.stringify(r));
+  };
+  for (const lang of ['en', 'pt-BR']) for (const [w, h] of [[430, 932], ...SIZES]) {
+    const key = 'character ' + lang + ' ' + w + 'x' + h + ': ';
+    const { ctx, page, errors } = await ctxPage(browser, { viewport: { width: w, height: h }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, SEED + "localStorage.setItem('mcu.lang.v1','" + lang + "');");
     await page.goto(URL0 + 'titles/far-from-home?view=spatial&char=peter'); await require('./ready').appReady(page); await page.waitForTimeout(1500);
-    const r = await page.evaluate(async () => {
-      const bar = document.querySelector('.p-timebar'), card = document.querySelector('.char-card.pinned');
-      if (!bar || !card) return null;
-      const win = bar.querySelector('.p-tb-window').getBoundingClientRect();
-      const fire = (t) => bar.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, pointerId: 23, pointerType: 'touch', isPrimary: true, clientX: win.left + win.width / 2, clientY: win.top + win.height / 2, button: 0 }));
-      const b0 = bar.getBoundingClientRect(), c0 = card.getBoundingClientRect();
-      fire('pointerdown'); await new Promise(q => setTimeout(q, 2000));
-      const b1 = bar.getBoundingClientRect(), c1 = card.getBoundingClientRect(), tabs = document.querySelector('.m-tabs').getBoundingClientRect();
-      const names = [...bar.querySelectorAll('.p-tb-name')].map(e => e.getBoundingClientRect()).sort((a, c) => a.top - c.top);
-      const out = { fs: parseFloat(getComputedStyle(document.documentElement).fontSize), lanes: names.length, gap0: Math.round((b0.top - c0.bottom) * 10) / 10, gap1: Math.round((b1.top - c1.bottom) * 10) / 10,
-        restTop: Math.round(b0.top), heldTop: Math.round(b1.top), heldH: Math.round(b1.height), bottom: Math.round(b1.bottom), ih: innerHeight, tabsCovered: b1.top <= tabs.top && b1.bottom >= tabs.bottom - 0.5,
-        gaps: names.slice(1).map((n, i) => Math.round((n.top - names[i].top) * 10) / 10), under: names.length ? Math.round(b1.bottom - names[names.length - 1].bottom) : null };
-      fire('pointerup'); await new Promise(q => setTimeout(q, 900));
-      return out;
-    });
+    const r = await holdStill(page);
     out[key] = r;
-    if (!r) { fails.push(key + 'no time bar or character card'); await ctx.close(); continue; }
-    const k = r.fs / 16;
-    if (r.gap1 < r.gap0 - 1) fails.push(key + 'held, the bar should keep clear of the character card: ' + JSON.stringify(r));
-    if (!r.tabsCovered || Math.abs(r.bottom - r.ih) > 1) fails.push(key + 'held, the bar should cover the tab bar whole: ' + JSON.stringify(r));
-    const wantGap = Math.min(32, (r.heldH / k - 50) / Math.max(1, r.lanes - 1)) * k;
-    if (r.lanes < 2 || r.gaps.some(g => g < 18 * k + 1 || Math.abs(g - wantGap) > 1)) fails.push(key + 'held, the lanes should spread wider than 18 to fill the bar, ' + wantGap.toFixed(1) + ' apart: ' + JSON.stringify(r));
+    if (!r || !r.card) fails.push(key + 'no time bar or character card: ' + JSON.stringify(r));
+    else dragOnly(key, r);
+    fails.push(...errors.map(e => key + e));
+    await ctx.close();
+  }
+  // A guide: the same, if the guide shows the bar at all (it may not).
+  for (const [w, h] of SIZES) {
+    const key = 'guide ' + w + 'x' + h + ': ';
+    const { ctx, page, errors } = await ctxPage(browser, { viewport: { width: w, height: h }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, SEED);
+    await page.goto(URL0 + 'guides/before-doomsday?view=spatial'); await require('./ready').appReady(page); await page.waitForTimeout(1500);
+    const r = await holdStill(page);
+    out[key] = r || 'no time bar in a guide';
+    dragOnly(key, r);
     fails.push(...errors.map(e => key + e));
     await ctx.close();
   }
@@ -666,41 +695,6 @@ eval(head + `
       if (drift > 6) fails.push(key + 'a press ' + at + ' ms after letting go should stop the settle: ' + JSON.stringify(out[key + 'cancel' + at]));
     }
     fails.push(...errors.map(e => key + e));
-    await ctx.close();
-  }
-  // A pinned character: on a short phone the card is one row (poster, kicker
-  // over the title, ‹ ›, ×) with no dashes and the bar keeps its short
-  // height; a tall phone keeps the full card.
-  for (const [w, h] of SIZES) {
-    const key = 'pinned ' + w + 'x' + h + ': ';
-    const { ctx, page, errors } = await ctxPage(browser, { viewport: { width: w, height: h }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, SEED);
-    await page.goto(URL0 + 'characters/peter?view=spatial&sort=chrono'); await require('./ready').appReady(page); await page.waitForTimeout(1500);
-    await page.keyboard.press('Escape'); await page.waitForTimeout(400);
-    const x = await page.$('[role=dialog] button[aria-label]'); if (x) { await x.click().catch(() => {}); await page.waitForTimeout(800); }
-    const c = await page.evaluate(() => {
-      const card = document.querySelector('.char-card'), bar = document.querySelector('.p-timebar');
-      if (!card || !bar) return null;
-      const b = card.getBoundingClientRect(), t = bar.getBoundingClientRect();
-      return { compact: !!card.querySelector('.dock-compact'), segs: !!card.querySelector('.cc-segs'), step: card.querySelectorAll('.cb-step button').length, close: !!card.querySelector('.cb-close'),
-        title: !!card.querySelector('.cc-title'), h: b.height, gap: t.top - b.bottom, barH: t.height, fs: parseFloat(getComputedStyle(document.documentElement).fontSize) };
-    });
-    out[key] = c;
-    if (!c) { fails.push(key + 'no character card or time bar'); await ctx.close(); continue; }
-    const k = c.fs / 16, short = h < 740;
-    if (short && (!c.compact || c.segs || c.step !== 2 || !c.close || !c.title || c.h > 80 * k)) fails.push(key + 'a short phone folds the card to one row with ‹ › and ×, no dashes: ' + JSON.stringify(c));
-    if (!short && (c.compact || !c.segs)) fails.push(key + 'a tall phone keeps the full card: ' + JSON.stringify(c));
-    if (Math.abs(c.gap - 12 * k) > 2) fails.push(key + 'the card sits 12 above the bar: ' + JSON.stringify(c));
-    if (short && c.barH > 80 * k) fails.push(key + 'the bar keeps its short height when pinned: ' + JSON.stringify(c));
-    fails.push(...errors.map(e => key + e));
-    await ctx.close();
-  }
-  // The bar is the phone's: Titles has none, nor does desktop.
-  {
-    const { ctx, page } = await ctxPage(browser, { viewport: { width: 1440, height: 900 } }, SEED);
-    await page.goto(URL0 + '?view=spatial&sort=chrono'); await require('./ready').appReady(page); await page.waitForTimeout(800);
-    const d = await page.evaluate(() => ({ phone: !!document.querySelector('.p-timebar'), desk: !!document.querySelector('.time-bar, [aria-label="Time in the story"]') }));
-    out.desktop = d;
-    if (d.phone) fails.push('desktop: the phone time bar is drawn');
     await ctx.close();
   }
   out.errors = fails;

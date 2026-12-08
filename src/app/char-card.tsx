@@ -56,8 +56,9 @@ export function CharCard({ touch, inList = false, color, photo, initials, name, 
   /** Phones (Findability 18): the card is the character's sheet folded down. */
   grabber?: React.ReactNode;
   /** Short phones with the time bar (Andre, 2026-12-07): one row, the
-   *  poster, the kicker over the title, ‹ › and ×; no reality line and no
-   *  dashes (the bar's dots are the same titles). */
+   *  poster, the kicker over the title (up to two lines), ‹ › under × in the
+   *  corner; no reality line and no dashes (the bar's dots are the same
+   *  titles). */
   compact?: boolean;
 }) {
   const { tr } = window.useI18n();
@@ -101,7 +102,13 @@ export function CharCard({ touch, inList = false, color, photo, initials, name, 
         !touch && grabber && 'pt-5')}>
       {grabber}
       {touch && compact ? (
-        <div className="dock-head dock-compact flex h-11 min-w-0 items-center gap-2.5">
+        // Dock titles B v2 (Andre, 2026-12-07; Figma Explorations 24): the
+        // kicker (who, and where you are) over the title, which gets two
+        // lines between the poster and ‹ ›; the arrows sit at the bottom
+        // right under × in the card's corner, with no number between them
+        // (as in every other stepper). ‹ › reach into the gap and the card's
+        // padding (their glyphs keep their place) to give the title room.
+        <div className="dock-head dock-compact flex min-h-11 min-w-0 items-center gap-2.5">
           <span className="relative flex-none">
             {shown
               ? <button type="button" tabIndex={-1} aria-hidden="true" className={cn('cc-poster block h-[2.625rem] w-7 flex-[0_0_1.75rem] cursor-pointer rounded-xs', THUMB)} onClick={open}><window.PosterArt title={shown}/></button>
@@ -112,7 +119,7 @@ export function CharCard({ touch, inList = false, color, photo, initials, name, 
               <window.Portrait url={photo} alt="" initials={initials}/>
             </button>
           </span>
-          <div className={B.DOCK_TEXT}>
+          <div className="flex min-w-0 flex-1 flex-col text-left">
             <span className={cn(B.W_KICKER, 'flex min-w-0 items-baseline gap-1')}>
               <span className="cb-who cc-name min-w-0 truncate"><b className="font-medium">{name}</b><span className="story-sr">, </span><span className="cb-sub story-sr">{performer}</span></span>
               <span aria-hidden="true">·</span>
@@ -120,15 +127,15 @@ export function CharCard({ touch, inList = false, color, photo, initials, name, 
             </span>
             {shown && (
               <button type="button" className={cn('cc-title max-w-full cursor-pointer self-start rounded-sm text-left', FOCUS)} onClick={open}
-                aria-label={tr('details.openTitle', { title: I18N.titleName(shown) })} title={I18N.titleName(shown)}><span className={B.DOCK_TITLE}>{I18N.titleName(shown)}</span></button>
+                aria-label={tr('details.openTitle', { title: I18N.titleName(shown) })} title={I18N.titleName(shown)}><span className={B.DOCK_TITLE_2}>{I18N.titleName(shown)}</span></button>
             )}
             <span className="story-sr">{tr('charcard.seen', { seen: titles.filter(t => statusOf(t.id) === 'seen').length, n })}</span>
           </div>
-          <div className={B.DOCK_STEP}>
+          <div className={cn(B.DOCK_STEP, '-mr-1 -ml-1.5 self-end')}>
             <button type="button" className={cn(B.DOCK_STEP_BTN, 'size-8')} onClick={onPrev} aria-label={tr('highlight.prev')} disabled={!n}>‹</button>
             <button type="button" className={cn(B.DOCK_STEP_BTN, 'size-8')} onClick={onNext} aria-label={tr('highlight.next')} disabled={!n}>›</button>
           </div>
-          <button type="button" className={B.DOCK_CLOSE} aria-label={tr('highlight.clear')} title={tr('highlight.clear')} onClick={onClose}><XIcon aria-hidden="true"/></button>
+          <button type="button" className={cn(B.DOCK_CLOSE, 'absolute top-1 right-0.5')} aria-label={tr('highlight.clear')} title={tr('highlight.clear')} onClick={onClose}><XIcon aria-hidden="true"/></button>
         </div>
       ) : <>
       <div className={touch ? B.DOCK_HEAD : B.W_ROW}>
@@ -158,7 +165,7 @@ export function CharCard({ touch, inList = false, color, photo, initials, name, 
           </span>
           {shown && (
             <button type="button" className={cn('cc-title max-w-full cursor-pointer self-start rounded-sm text-left', FOCUS)} onClick={open}
-              aria-label={tr('details.openTitle', { title: I18N.titleName(shown) })} title={I18N.titleName(shown)}><span className={touch ? B.DOCK_TITLE : B.W_TITLE_2}>{I18N.titleName(shown)}</span></button>
+              aria-label={tr('details.openTitle', { title: I18N.titleName(shown) })} title={I18N.titleName(shown)}><span className={touch ? B.DOCK_TITLE_2 : B.W_TITLE_2}>{I18N.titleName(shown)}</span></button>
           )}
           {/* Under the title, where there is room (the kicker has none): how
               many realities their titles cross, and this one's reality. */}
@@ -173,7 +180,7 @@ export function CharCard({ touch, inList = false, color, photo, initials, name, 
             Share and the character's guides are in their panel or sheet. */}
         {touch
           ? <button type="button" className={B.DOCK_CLOSE} aria-label={tr('highlight.clear')} title={tr('highlight.clear')} onClick={onClose}><XIcon aria-hidden="true"/></button>
-          : <button type="button" className={cn(B.W_CLOSE, '-ml-1.5')} aria-label={tr('highlight.clear')} title={tr('highlight.clear')} onClick={onClose}>×</button>}
+          : <button type="button" className={cn(B.W_CLOSE, '-ml-1.5')} aria-label={tr('highlight.clear')} title={tr('highlight.clear')} onClick={onClose}><XIcon aria-hidden="true"/></button>}
       </div>
       <div className={touch ? B.DOCK_FOOT : B.W_FOOT}>
         {/* The meter speaks as one line ("3 of 10 seen"); its dashes are

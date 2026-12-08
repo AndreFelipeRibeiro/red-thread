@@ -55,7 +55,7 @@ function UpNextHide({ info, className = '' }: { info: UpNextInfo; className?: st
   return (
     <button type="button" className={cn('un-hide', B.W_CLOSE, className)}
       onClick={(e) => { e.stopPropagation(); info.onHide(); }}
-      aria-label={untr('upnext.hideAria')} title={untr('upnext.hide')}>×</button>
+      aria-label={untr('upnext.hideAria')} title={untr('upnext.hide')}><XIcon aria-hidden="true"/></button>
   );
 }
 
@@ -138,7 +138,7 @@ function AllTitlesWidget({ info, all, label, onClose, collapsed = false, offScre
   </>;
   const close = (
     <button type="button" className={cn('un-hide', B.W_CLOSE)} onClick={(e) => { e.stopPropagation(); onClose(); }}
-      aria-label={untr('upnext.hideCardAria')} title={untr('upnext.hide')}>×</button>
+      aria-label={untr('upnext.hideCardAria')} title={untr('upnext.hide')}><XIcon aria-hidden="true"/></button>
   );
   if (dock) {
     const pct = all && all.released > 0 ? Math.round(all.seen / all.released * 100) : 0;

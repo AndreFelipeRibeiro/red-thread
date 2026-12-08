@@ -73,7 +73,10 @@ It is switched on in the Vercel project's Analytics tab.
   draws only its own lines, one per title ("Tony Stark +3"). On phones a tap
   opens the details with no ring (the canvas dims what isn't connected
   behind them), a double-tap on empty canvas switches to a zoomed-out
-  overview where cards show their titles alone, and the All titles widget
+  overview where cards show their titles alone (there, a tap on a card also
+  eases the canvas in toward it as the sheet opens: twice the zoom, at most
+  halfway to the reading zoom, and closing keeps that view; Reduce Motion
+  jumps, and a guide keeps its own camera), and the All titles widget
   points "↖ off screen" when Up next is panned away. Every phone sheet opens
   up to the same height, 32px below the top.
 - A context summary shows what the controls don't: how many titles match and
@@ -537,7 +540,16 @@ It is switched on in the Vercel project's Analytics tab.
   does (Andre, 2026-12-07); a returning visitor keeps their view (Titles,
   where phones opened before, if none was saved), and a link to a title, a
   guide or a character opens on Titles, as always. The lanes draw the
-  Multiverse's quiet gray lines, as desktop does.
+  Multiverse's quiet gray lines, as desktop does. A lane's name keeps its
+  screen size, so zoomed out the lanes spread apart: once the zoom rests
+  below the reading zoom, the gap between lanes grows to keep the reading
+  zoom's spacing on screen (each name about 35 points under the cards above
+  and 10 over its own, so it reads as its own lane's; held, about 25 and
+  10), and the camera glides so the middle of the screen stays put;
+  zooming back in closes it again. It waits while a
+  finger is down or the time bar is held (Andre, 2026-12-07: "Spread lanes
+  apart"). A visit mark that a lane's name still covers fades out (150 ms,
+  none with Reduce Motion) and comes back once a pan or a zoom parts them.
 - Under them, the phone's time bar (Multiverse (Mobile) build 5/5): 96 tall
   above the tab bar, with a dot per title on its reality's lane, the window
   on the part of the story on screen with its year, Doomsday and the eras;
@@ -560,18 +572,20 @@ It is switched on in the Vercel project's Analytics tab.
   2026-12-07, filmed: "a grey line above moving across the white area").
   Held, the bar grows down over the tab bar, covering it whole to
   the screen's bottom, and its lanes spread to fill it, 18 to 32 apart,
-  clear of the home indicator. With nothing docked on it, it rises just
-  enough to keep the window's row under the finger; with a pinned
-  character's or a guide's card docked, its top stays where it was, so it
-  never runs into the card, and the window glides to its lane's row
-  (Andre, 2026-12-07). The chrome steps aside: the count pill fades; and from the moment the press settles
+  clear of the home indicator, rising just enough to keep the window's row
+  under the finger. Only on the full timeline: with a character pinned or
+  a guide open, the bar drags as usual but a hold never grows it, nor
+  zooms the canvas or moves the chrome (Andre, 2026-12-07: "save the
+  expandable effect just on the full timeline, and on pinned character
+  leave the time bar still dragable but not expandable"; a guide too).
+  The chrome steps aside: the count pill fades; and from the moment the press settles
   (0.35 s, the finger still), before the bar grows, the app bar's second
   row folds away and the canvas zooms out to 85% around the lane's landing
   line, moving down by the row's room so the cards stay where they are on
   screen, and 375 × 667 keeps a whole lane row and the next lane's name;
   all of it comes back on letting go (Andre, 2026-12-07; not the zoom, and
   the fold without easing, with Reduce Motion). Held, sideways and up and
-  down both move the canvas freely (a lane every lane's spacing), and the edges scroll the track; once
+  down both move the canvas freely (a lane every lane's spacing), and the edges scroll the track (the left zone starts 16 points past the lane names and is at full speed 32 points into them, so a finger touching their edge scrolls back; Andre, 2026-12-07: "some finger overlapping over the lane labels is still fine"); once
   the finger has moved 3 points from where it opened the bar, the window
   follows it at once, even while the bar is still growing (up and down is
   measured from the bar's bottom, which stays put). Less is a held finger's

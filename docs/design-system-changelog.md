@@ -23,6 +23,32 @@ Those entries are rebuilt from CHANGELOG.md, the git history of
 Notion tickets. To see one of those states in Figma, open the file's version
 history (File → Show version history) at the entry's date.
 
+## DS · 2026-12-07 · Phone time bar and lanes
+
+Published 2026-12-07 by Andre; all five read Current, and App Screens took the update (Changelog row: Design System `724:900`). Batch 10's phone tickets, built in V6 - Multiverse (Mobile), all approved by Andre.
+
+- **Changed:** descriptions only, with no visual change:
+  - **Time bar · Phone** (`612:1198`): the hold stretches the bar on the full timeline only. With a character pinned or a guide open, the bar only drags (window, year, snap, settle), with no stretch and no canvas zoom. Notion "Phone time bar: a hold expands it only on the full timeline (pinned character and guide stay drag-only)".
+  - **Time bar · Phone · Stretch** (`613:1039`): the left edge zone is measured from the lane names' right edge. It starts 16 pt right of the names, over the track, and reaches full speed 32 pt into them. The state shows on the full timeline only. Notion "Phone time bar, held: the left edge's scroll-back starts at the lane names' edge".
+  - **Lane label** (`404:850`): on phones, once the zoom rests below the reading zoom, the lanes spread apart to keep the reading zoom's spacing: each name about 35 pt under the cards above and 10 over its own (about 25 and 10 with the time bar held), and the camera glides to hold the middle of the screen. Zooming back in closes the gap. Notion "Phone lanes, zoomed out: a lane's name runs into the cards of the lane above" (Andre: "Spread lanes apart").
+  - **Visit mark** (`405:929`): on phones, a mark fades while a lane's name covers it (150 ms; none with Reduce Motion), and comes back once they part. Notion "Phone lanes, zoomed out: a visit mark fades while a lane's name sits over it".
+  - **Count pill** (`405:871`): a note that the app's phone pill now has the even padding Style = Phone already draws (about 12 px before the count, 14 px after the chevron's ink). Notion "Phone count pill: even padding after the chevron".
+- **App Screens:** nothing to redraw; take the update after the publish. The held frames (`368:10475`, `370:13668`) are on the full timeline. The phone lanes frames show the reading zoom (cards 141 × 274, about 83%), where the spread hasn't started. No frame shows a lane name over a visit mark: the frames with visit marks are the direction A era rows, which have no lane names. The phone frames' count pills are instances of the component, which already has the even padding: at 390 wide the app now measures 12.3 px before the count and 10 px after the chevron's box, against Figma's 12 and 9.
+- **Tickets with nothing in Figma:** the phone tap-zoom ticket (a tap on a card while zoomed out eases the camera in: a camera move, with no component or frame).
+
+## DS · 2026-12-07 · Dock titles
+
+Published 2026-12-07 by Andre, in three passes the same day: the release; a description-only republish of Character card and Dock card, because App Screens had kept stale copies after two Update alls; then Dock card (× pinned right, which the short-phone frame showed) with Phone nav bar (below). All read Current. App Screens took each: its Character card, Up next and Dock card instances are on the new copies (icon ×, two-line titles), with no override holding the old look, and all 45 Connections nav bars draw the brand icon. Ticket: Notion "Condensed guide stepper: the title is cut off" (Batch 10). Approved by Andre in chat, 2026-12-07: Explorations 24, Round 2 · B v2, with his edits (no number between ‹ ›, the kicker kept, the icon sizes) and "make sure the other steppers are updated too".
+
+- **Dock card** (`611:937`):
+  - Character and Guide: the title takes up to two lines, and the card grows a line when it wraps. Up next keeps one line.
+  - All three: the × icon has a 1.25 stroke.
+  - **New variant:** Kind = Character condensed (`717:857`), the pinned character on short phones with the time bar. The kicker (name · position) sits over a two-line title. ‹ › sit under × in the corner, with no number between them. About 78 tall.
+- **Guide dock** (`490:888`): every variant's × is the 16 px icon instead of the "×" glyph. On Desktop the title takes two lines (it was drawn as one line; the app has wrapped it since 2026-11-24), and the component now uses auto layout so it grows.
+- **Character card** (`81:729`) and **Up next** (`20:51`): × is the 16 px icon instead of the glyph, as in the app now.
+- **Phone nav bar** (`295:780`): in View = Connections the active icon is `brand`, like its label (it was `muted-foreground`; Andre, 2026-12-07: "the Connections icon should be red"). Titles and Guides were already right.
+- **App Screens:** the phone frames' docks hold short titles (Thor, Iron Man), so they change only in the × stroke. New short-phone frame (375 × 667) with the condensed card. Character pinned (Titles) and Character pinned, Connections (Light and Dark) now use the Dock card instead of Character card's phone variants, which no App Screens frame uses any more.
+
 ## DS · 2026-12-07 · Parents carry the 72-title Poster
 
 Published 2026-12-07 by Andre ("Done, check it"); all 10 read Current (Changelog row: Design System `707:1019`). App Screens took it in three updates the same day; the last covered Phase line, Guide promo, Guide continue card, Guide stop, Guide destination and Search suggestions. All 10 are on the new copies, and all 1,050 nested Posters are on the 72-title copy, with none left on the 64-title one (was 108). Andre, 2026-12-07: "Yes, refresh them", on getting App Screens' 108 old Posters onto the current copy.

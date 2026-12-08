@@ -8,7 +8,9 @@
 // 400 ms, lands with a whole card on screen; a card cut at the edge ends up
 // whole; a new press during the wait or the glide stops it; with a whole card
 // already on screen nothing moves. English and Portuguese. The phone bar's
-// own settle is in test-phonetimebar.
+// own settle is in test-phonetimebar; the phone bar's left edge zone, held,
+// the pinned card on the phone bar and the desktop's lack of a phone bar are
+// at the end of this file.
 const QA_PORT = +process.env.PORT || 8243;
 const base = require('fs').readFileSync(__dirname + '/test-jit2.js', 'utf8');
 const head = base.slice(0, base.indexOf('(async () => {'));
@@ -183,6 +185,93 @@ eval(head + `
       if (!st.some(id => pick.laneA.includes(id))) fails.push(key + 'dropped across two lanes, a whole card of the one with a title in the window should end up on screen, clear of the bar: ' + JSON.stringify({ ...out[key + 'straddle'], laneA: pick.laneA }));
     }
     fails.push(...errors.map(e => key + e));
+    await ctx.close();
+  }
+  // Held, the left edge's scroll-back starts at the lane names' edge, not
+  // the screen's: a finger just touching the names scrolls the track back,
+  // one clearly on the track doesn't (Andre, 2026-12-07: "we need to overlap
+  // the labels on the left quite a bit in order for the timeline to move to
+  // the left… some finger overlapping over the lane labels is still fine").
+  // Portuguese names are wider, so both languages. (Here rather than in
+  // test-phonetimebar, which had grown to the runner's 300 s cap.)
+  for (const lang of ['en', 'pt-BR']) for (const [w, h] of [[390, 844], [375, 667]]) {
+    const key = 'left edge ' + lang + ' ' + w + 'x' + h + ': ';
+    const { ctx, page, errors } = await ctxPage(browser, { viewport: { width: w, height: h }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, SEED + "localStorage.setItem('mcu.lang.v1','" + lang + "');");
+    await page.goto(URL0 + '?view=spatial&sort=chrono'); await require('./ready').appReady(page); await page.waitForTimeout(1200);
+    const r = await page.evaluate(async () => {
+      const bar = document.querySelector('.p-timebar'); if (!bar) return null;
+      const b = bar.getBoundingClientRect();
+      const fire = (t, x, y) => bar.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, pointerId: 24, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, button: 0 }));
+      const camX = () => { const m = getComputedStyle(document.querySelector('.canvas')).transform.match(/matrix[(]([^)]+)[)]/); return m ? +m[1].split(',')[4] : 0; };
+      const fs = parseFloat(getComputedStyle(document.documentElement).fontSize), k = fs / 16;
+      const frame = () => new Promise(q => requestAnimationFrame(() => requestAnimationFrame(q)));
+      // Into the story (a tap at 70% across), so there is track to scroll back.
+      fire('pointerdown', b.left + b.width * 0.7, b.top + b.height / 2); fire('pointerup', b.left + b.width * 0.7, b.top + b.height / 2);
+      await new Promise(q => setTimeout(q, 900));
+      const wr = bar.querySelector('.p-tb-window').getBoundingClientRect();
+      let X = wr.left + wr.width / 2; const Y = wr.top + wr.height / 2;
+      fire('pointerdown', X, Y); const t0 = performance.now();
+      while (!bar.classList.contains('held') && performance.now() - t0 < 2500) await new Promise(q => requestAnimationFrame(q));
+      if (!bar.classList.contains('held')) { fire('pointerup', X, Y); return { held: false }; }
+      await new Promise(q => setTimeout(q, 500));
+      // The names' edge, as drawn held.
+      const edge = Math.max(...[...bar.querySelectorAll('.p-tb-name')].map(e => e.getBoundingClientRect().right));
+      const glideTo = async (x) => { const n = 8, dx = (x - X) / n; for (let i = 0; i < n; i++) { X += dx; fire('pointermove', X, Y); await frame(); } };
+      // Clearly on the track (36 pt past the names): no scroll.
+      await glideTo(edge + 36 * k); await new Promise(q => setTimeout(q, 150));
+      const c0 = camX(); await new Promise(q => setTimeout(q, 600)); const c1 = camX();
+      // Just touching the names' edge (2 pt over them): it scrolls back.
+      await glideTo(edge - 2 * k); await new Promise(q => setTimeout(q, 150));
+      const c2 = camX(); await new Promise(q => setTimeout(q, 600)); const c3 = camX();
+      fire('pointerup', X, Y); await new Promise(q => setTimeout(q, 900));
+      return { held: true, edge: Math.round(edge), w: innerWidth, onTrack: Math.round(c1 - c0), atEdge: Math.round(c3 - c2) };
+    });
+    out[key] = r;
+    if (!r || !r.held) fails.push(key + 'the bar did not open: ' + JSON.stringify(r));
+    else {
+      if (Math.abs(r.onTrack) > 2) fails.push(key + 'held clearly on the track, the left edge should not scroll: ' + JSON.stringify(r));
+      if (!(r.atEdge > 20)) fails.push(key + 'held just touching the lane names, the track should scroll back: ' + JSON.stringify(r));
+    }
+    fails.push(...errors.map(e => key + e));
+    await ctx.close();
+  }
+
+  // Moved here from test-phonetimebar, which had grown to the runner's
+  // 300 s cap: the pinned card on the bar, and no phone bar on desktop.
+  // A pinned character: on a short phone the card is one row (poster, kicker
+  // over the title, ‹ ›, ×) with no dashes and the bar keeps its short
+  // height; a tall phone keeps the full card.
+  for (const [w, h] of [[390, 844], [375, 667]]) {
+    const key = 'pinned ' + w + 'x' + h + ': ';
+    const { ctx, page, errors } = await ctxPage(browser, { viewport: { width: w, height: h }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, SEED);
+    await page.goto(URL0 + 'characters/peter?view=spatial&sort=chrono'); await require('./ready').appReady(page); await page.waitForTimeout(1500);
+    await page.keyboard.press('Escape'); await page.waitForTimeout(400);
+    const x = await page.$('[role=dialog] button[aria-label]'); if (x) { await x.click().catch(() => {}); await page.waitForTimeout(800); }
+    const c = await page.evaluate(() => {
+      const card = document.querySelector('.char-card'), bar = document.querySelector('.p-timebar');
+      if (!card || !bar) return null;
+      const b = card.getBoundingClientRect(), t = bar.getBoundingClientRect();
+      return { compact: !!card.querySelector('.dock-compact'), segs: !!card.querySelector('.cc-segs'), step: card.querySelectorAll('.cb-step button').length, close: !!card.querySelector('.cb-close'),
+        title: !!card.querySelector('.cc-title'), h: b.height, gap: t.top - b.bottom, barH: t.height, fs: parseFloat(getComputedStyle(document.documentElement).fontSize) };
+    });
+    out[key] = c;
+    if (!c) { fails.push(key + 'no character card or time bar'); await ctx.close(); continue; }
+    const k = c.fs / 16, short = h < 740;
+    if (short && (!c.compact || c.segs || c.step !== 2 || !c.close || !c.title || c.h > 80 * k)) fails.push(key + 'a short phone folds the card to one row with ‹ › and ×, no dashes: ' + JSON.stringify(c));
+    if (!short && (c.compact || !c.segs)) fails.push(key + 'a tall phone keeps the full card: ' + JSON.stringify(c));
+    if (Math.abs(c.gap - 12 * k) > 2) fails.push(key + 'the card sits 12 above the bar: ' + JSON.stringify(c));
+    if (short && c.barH > 80 * k) fails.push(key + 'the bar keeps its short height when pinned: ' + JSON.stringify(c));
+    fails.push(...errors.map(e => key + e));
+    await ctx.close();
+  }
+
+  // The bar is the phone's: Titles has none, nor does desktop.
+  {
+    const { ctx, page } = await ctxPage(browser, { viewport: { width: 1440, height: 900 } }, SEED);
+    await page.goto(URL0 + '?view=spatial&sort=chrono'); await require('./ready').appReady(page); await page.waitForTimeout(800);
+    const d = await page.evaluate(() => ({ phone: !!document.querySelector('.p-timebar'), desk: !!document.querySelector('.time-bar, [aria-label="Time in the story"]') }));
+    out.desktop = d;
+    if (d.phone) fails.push('desktop: the phone time bar is drawn');
     await ctx.close();
   }
   out.errors = fails;

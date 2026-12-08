@@ -258,8 +258,23 @@ const LANE_H = CARD_H + 280;
 // Phones stack the lanes closer (library "Connections · Lanes" frames: a
 // lane's name 28 above its cards, the next lane's 70 below them, on screen).
 const LANE_H_PHONE = CARD_H + 85;
+// Zoomed out, the phone's lanes spread apart (Andre, 2026-12-07, a lane's
+// name over the cards of the lane above: "What about when the lanes are
+// colliding like this?"; he picked "Spread lanes apart"). A lane's name keeps
+// its screen size and sits 30 screen px above its cards, so the gap between
+// one lane's cards and the next's keeps LANE_CLEAR_PT on screen: the reading
+// zoom's own spacing (85 canvas px at about 77 to 80%, 65 to 68 on screen),
+// which leaves the name about 35 clear of the cards above and 10 above its
+// own. Below the reading zoom the gap grows as LANE_CLEAR_PT / zoom.
+// phoneLaneGap is that extra, in canvas px. At 34 (the first cut) the name
+// sat 4 under the cards above, nearer them than its own (Andre, 2026-12-07:
+// "Earth-828 label is closer to the sacred timeline than Fantastic Four.
+// That's even worse when the time bar is expanded"); held, the bar's 85%
+// zoom keeps the name about 25 clear, as the held bar at the reading zoom.
+const LANE_CLEAR_PT = 65;
+const phoneLaneGap = (s) => Math.max(0, Math.round(LANE_CLEAR_PT / Math.max(s, 0.01) - (LANE_H_PHONE - CARD_H)));
 window.MCU_LANES = LANES;
-function computeLayout(titles, sort, dir = DEFAULT_SORT_DIR[sort], lanes = false, phone = false) {
+function computeLayout(titles, sort, dir = DEFAULT_SORT_DIR[sort], lanes = false, phone = false, laneGap = 0) {
   const ordered = sortTitles(titles, sort, dir);
   const positions = {};
   let layoutBands = [];
@@ -316,7 +331,7 @@ function computeLayout(titles, sort, dir = DEFAULT_SORT_DIR[sort], lanes = false
     const present = LANES.filter(k => ordered.some(t => (t.reality || '616') === k));
     const laneY = {};
     let yy = 120;
-    present.forEach(k => { laneY[k] = yy; yy += phone ? LANE_H_PHONE : LANE_H; });
+    present.forEach(k => { laneY[k] = yy; yy += phone ? LANE_H_PHONE + laneGap : LANE_H; });
     const laneBand = {};
     // Even steps, with room where the story jumps far (Notion "The Multiverse:
     // wayfinding across lanes", Andre, 2026-11-30: Eyes of Wakanda, 1260 BC,
@@ -1803,6 +1818,14 @@ function App() {
   // the chrome steps aside (the count pill fades) and the canvas zooms out a
   // little, by holdZoom, until it is let go (Andre, 2026-12-07).
   const [barHold, setBarHold] = useState(null);
+  // The phone lanes' extra gap for the zoom they last settled at
+  // (phoneLaneGap; the effect after the touch handlers).
+  const [laneGap, setLaneGap] = useState(0);
+  // Set as the gap settles, so the layout it changes doesn't reframe the
+  // canvas: the camera stays at the zoom it was left at (Andre, 2026-12-07:
+  // "Every times I try to zoom the Multiverse view on mobile below 45%, the
+  // camera zoom goes back to that").
+  const laneGapMoveRef = useRef(false);
   const holdZoom = useRef(1);
   // Held, the app bar's second row folds away too (PHONE_BAR_FOLD in
   // phone-timebar.tsx): fold is { h, folded, start } while it folds, stays
@@ -2155,7 +2178,7 @@ function App() {
     return { result, lead, detail: parts.join(' · '), scoped, watchScope };
   }, [collectionReady, search, collectionFilter, phaseFilter, typeFilter, budgetFilter, pinnedTitleIds, pinnedActor, highlightedChar, sort, sortDir, collectionStates, lang, guide, guideStepTitles, followedV, skipsVersion]);
 
-  const sortLayout = useMemo(() => computeLayout(filtered, sort, sortDir, lanesOn, isTouch), [filtered, sort, sortDir, lanesOn, isTouch, sort === 'title' ? lang : '']);
+  const sortLayout = useMemo(() => computeLayout(filtered, sort, sortDir, lanesOn, isTouch, isTouch ? laneGap : 0), [filtered, sort, sortDir, lanesOn, isTouch, isTouch ? laneGap : 0, sort === 'title' ? lang : '']);
   // The guide line (Notion "Guide line: an open guide lays its stops out in a
   // line on Connections"): an open guide shows only its own titles, in its
   // order, one row, the destination last, as Follow the thread does; the rest
@@ -3641,7 +3664,11 @@ function App() {
   };
 
   // Reset view whenever layout changes
-  useLayoutEffect(() => { if (!pendingStepRef.current) frameCanvas(); }, [resetView]);
+  // (not when only the phone lanes' gap settled: laneGapMoveRef).
+  useLayoutEffect(() => {
+    if (laneGapMoveRef.current) { laneGapMoveRef.current = false; return; }
+    if (!pendingStepRef.current) frameCanvas();
+  }, [resetView]);
 
   // Recentering because the user changed a filter is intentional. Recentering
   // because the *contents* of the match set changed — someone marked a title
@@ -3996,6 +4023,44 @@ function App() {
     }
   };
 
+  // The phone lanes part as the zoom settles (phoneLaneGap): once a zoom
+  // (a pinch, a double-tap, a tap on a card, a glide) has rested a moment,
+  // with no finger down and the time bar not held, the lanes glide apart or
+  // together with the cards' own 600ms glide, and the camera glides with
+  // them so the point in the middle of the canvas keeps its place between
+  // its lanes. Following every frame of a pinch would retarget the cards'
+  // glide each frame and hide the lines throughout (a new layout hides them
+  // until the cards land). Held, the bar's 85% zoom leaves the gap as it
+  // was (the bar's lane rows and landings read these lanes). Reduce Motion
+  // moves at once.
+  useEffect(() => {
+    if (!isTouch || !lanesCanvas) { if (laneGap) setLaneGap(0); return undefined; }
+    let timer = 0;
+    const settle = () => {
+      if (touchRef.current || barHold) { timer = window.setTimeout(settle, 200); return; }
+      const v = viewRef.current, want = phoneLaneGap(v.scale);
+      // Less than 2px a lane on screen: not worth a glide.
+      if (Math.abs(want - laneGap) * v.scale < 2) return;
+      const vp = viewportRef.current, bands = layout.bands.filter(b => b.lane);
+      let dy = 0;
+      if (vp && bands.length) {
+        const c = (vp.clientHeight / 2 - v.y) / v.scale;
+        // Everything in a lane moves with it, by its index times the change,
+        // so the lane under the middle (whole lanes, not a fraction) keeps its
+        // place on screen; a tapped card eased to the middle stays there.
+        const f = Math.max(0, Math.min(bands.length - 1, Math.floor((c - bands[0].y) / (LANE_H_PHONE + laneGap))));
+        dy = f * (want - laneGap) * v.scale;
+      }
+      laneGapMoveRef.current = true;
+      setLaneGap(want);
+      if (!dy) return;
+      const next = { ...v, y: v.y - dy };
+      if (window.MCU_MOTION.reduced()) setView(next); else glideTo(next);
+    };
+    timer = window.setTimeout(settle, 220);
+    return () => clearTimeout(timer);
+  }, [isTouch, lanesCanvas, view.scale, laneGap, barHold]);
+
   // Desktop Settings takes the details drawer's place, so a title opened while
   // it is up would load behind it (Notion V4 Tasks, "Close Settings when a
   // title is opened"). Clicking a title closes Settings and shows that
@@ -4014,6 +4079,27 @@ function App() {
     if (drawerId && drawerId !== lastDrawerRef.current && settingsOpenRef.current) setSettingsOpen(false);
     lastDrawerRef.current = drawerId;
   }, [drawerId]);
+
+  // Phones, zoomed out (Andre, 2026-12-07: "when you tap a card on a zoomed
+  // out view on the canvas, maybe we could zoom in a bit, while the bottom
+  // panel opens up? Not all the way"): below the overview's card style
+  // (PHONE_OVERVIEW_BELOW), a tap on a card eases the canvas in toward it as
+  // the details sheet opens. Twice the zoom, at most halfway from there to
+  // the reading zoom (about 70% on a 390-wide phone), with the card in the
+  // middle of the canvas. Closing the sheet keeps that view. At or above
+  // PHONE_OVERVIEW_BELOW nothing moves, as before. Reduce Motion jumps.
+  // A guide's stops keep the guide's own camera, so not in a guide.
+  const phoneTapZoom = (id) => {
+    if (!isTouch || viewMode !== 'spatial' || guide || !viewportRef.current) return;
+    const v = viewRef.current, p = positions[id];
+    if (!p || v.scale >= PHONE_OVERVIEW_BELOW) return;
+    const rect = viewportRef.current.getBoundingClientRect();
+    const cap = (PHONE_OVERVIEW_BELOW + phoneReadScale(rect.width)) / 2;
+    const ns = Math.max(v.scale, Math.min(cap, v.scale * 2));
+    const next = { x: rect.width / 2 - (p.x + CARD_W / 2) * ns, y: rect.height / 2 - (p.y + CARD_H / 2) * ns, scale: ns };
+    phoneZoom = ns;
+    if (window.MCU_MOTION.reduced()) setView(next); else glideTo(next, 320);
+  };
 
   const onCardTap = (id) => {
     // Step 2 of the first visit's tour: the tap ends the step; the details
@@ -4037,6 +4123,7 @@ function App() {
     if (highlightedChar) {
       if (pinnedCharIds && pinnedCharIds.has(id)) setStepId(id);
       setDrawerId(!isTouch && drawerId === id ? null : id);
+      phoneTapZoom(id);
       return;
     }
     if (!isTouch) {
@@ -4047,8 +4134,9 @@ function App() {
     }
     // Phones (E 5/5): a tap opens the details, with no focus ring; the
     // canvas dims around the title behind the sheet (phoneFocusId) and stays
-    // where it is.
+    // where it is, unless zoomed out (phoneTapZoom).
     setDrawerId(id);
+    phoneTapZoom(id);
   };
 
   // Collection has its own switch in the header, so the Filters badge skips it.
@@ -4525,10 +4613,20 @@ function App() {
   // seen are right there (Andre, 2026-11-17). Phones select the stop as well
   // but keep the canvas clear: the details sheet would cover it.
   const guideLandedRef = useRef(null);
+  // A link's title that is a stop of its guide (applyURLSubject): the guide
+  // lands on it as a step does, centered, instead of on its next stop.
+  const urlStopRef = useRef(null);
   useEffect(() => {
     if (!guide || !spatialShown || !collectionReady) return undefined;
     const id = requestAnimationFrame(() => {
       if (selectedIdRef.current) return;
+      const at = urlStopRef.current;
+      urlStopRef.current = null;
+      if (at && at === drawerIdRef.current && guideLandedRef.current !== guideId) {
+        guideLandedRef.current = guideId;
+        stepTo(at, { details: false });
+        return;
+      }
       if (!drawerIdRef.current && guideLandedRef.current !== guideId) {
         guideLandedRef.current = guideId;
         // Back to the guide (leaveGuideForSearch): the stop you were on.
@@ -5086,6 +5184,21 @@ function App() {
     // Opening the title restores the thread through the details' explore
     // restore (the [drawerId] effect), as ‹ does.
     if (u.title && wantThread) exploreRestoreRef.current = { kind: 'thread' };
+    // Desktop: a link's title that is a stop of its guide lands as a step of
+    // the guide does (stepTo): the stepper on it and its details open, with
+    // no selection, so no ring dims the other stops; the guide's landing
+    // centers it (urlStopRef). Andre, 2026-12-07, on
+    // /titles/loki-s1?guide=before-doomsday: "I thought we weren't going to
+    // show greyed out cards anymore".
+    const g = u.guide && !isTouch && window.MCU_GUIDE ? window.MCU_GUIDE.get(u.guide) : null;
+    if (u.title && g && (g.target === u.title || window.MCU_GUIDE.stops(g, true).some(st => st.title && st.title.id === u.title))) {
+      if (highlightedChar) unpinCharacter();
+      if (selectedIdRef.current) { selectionReturnRef.current = null; setSelectedId(null); }
+      urlStopRef.current = u.title;
+      setStepId(u.title);
+      setDrawerId(u.title);
+      return;
+    }
     if (u.title) pickTitle(u.title);
     else { setDrawerId(null); if (!isTouch) setSelectedId(null); }
   };
