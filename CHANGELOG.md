@@ -13,6 +13,33 @@ landed related files separately; each is listed rather than implying those were
 separate product releases. The merge checkpoint is included explicitly.
 
 
+## V6 Batch 9 — Character lens, search inside a guide, phones open in the Multiverse, and the held time bar
+
+Recorded: 2026-12-07 19:47 EST (-0500). Pushed to `version/6.0` (V6 staging) at 19:44 on 2026-12-07, up to [dea0917](https://github.com/AndreFelipeRibeiro/red-thread/commit/dea0917), with Andre's approval in chat ("Push Batch 9 when everything's green"; seven tickets were already Ship approved). Figma gate: all 140 Design System components and 199 variables read Current (`getPublishStatusAsync`). This batch's releases (Character lens, Tour card, count pill, button strokes, Search inside a guide's Toast, the parents that carry the 72-title Poster) are published, and App Screens took them. The approved boards ✅ 14 · Findability 18 and ✅ 22 · Character lens have Changed in build cards for the panel slide and rows from the left. Full regression on the frozen tree 30610b1 (the pushed tree): 117 of 118 check runs clean in 14m 21s (JOBS=8). test-phonereal's double-tap zoom step failed under load and passed alone on the same tree. A first run on tree 6622489 caught a real bug: a link with both a guide and a title hung on reload (test-skip, test-partof). It was fixed in app.tsx before this run. Smoke test on the deploy clean (72 cards, 72 list rows, 72 phone rows).
+
+- **Character lens on desktop (build)** ([dea0917](https://github.com/AndreFelipeRibeiro/red-thread/commit/dea0917), 19:44 on 2026-12-07): the panel opens with the pin, the dock card loses its ⋯ menu, and the Watchlist lens keeps the view's groups.
+- **Search inside a guide or the ring** ([dea0917](https://github.com/AndreFelipeRibeiro/red-thread/commit/dea0917)):
+  - Picking a result inside a guide, or around a selected title's ring, leaves for the full view. A toast says "Left Before Doomsday" (or "Left Thor's titles") with Back to the guide, which returns to the stop you were on.
+  - Typing doesn't narrow or dim a guide, the ring or a pinned character. The count pill's search chip shows only when the search narrows.
+  - Portuguese addresses carry the Portuguese guide slug, and a link with both a title and a guide opens again.
+- **Search keeps the typed text** ([dea0917](https://github.com/AndreFelipeRibeiro/red-thread/commit/dea0917)): picking a title, guide or character from the suggestions no longer clears the box.
+- **Details panel slides out and back in** when its subject changes (120 ms out, 200 ms in; a fade only with Reduce motion). Stepping through a guide still swaps at once ([dea0917](https://github.com/AndreFelipeRibeiro/red-thread/commit/dea0917)).
+- **Guide and character rows fill from the left** on desktop: stop 1 sits at the 48 px margin, and the current card stays centered but never past the row's ends ([dea0917](https://github.com/AndreFelipeRibeiro/red-thread/commit/dea0917)).
+- **Phones open Connections in The Multiverse**, not Release order, for a new visitor. A returning visitor keeps their saved view ([dea0917](https://github.com/AndreFelipeRibeiro/red-thread/commit/dea0917)).
+- **No Up next card on phone Titles either** ([dea0917](https://github.com/AndreFelipeRibeiro/red-thread/commit/dea0917)).
+- **The phone time bar** ([dea0917](https://github.com/AndreFelipeRibeiro/red-thread/commit/dea0917)):
+  - A shorter held bar, so the canvas keeps its lanes, with room for a lane row at 375 × 667.
+  - While it's held, the chrome steps aside: the count pill fades, the nav row folds and the bar grows over the tab bar.
+  - Let go over an empty stretch and the window settles on the nearest titles. A drop across two lanes follows the lane that has a title in view.
+- **Tour card**: object corners and the × on the grid ([dea0917](https://github.com/AndreFelipeRibeiro/red-thread/commit/dea0917)).
+- **QA** ([dea0917](https://github.com/AndreFelipeRibeiro/red-thread/commit/dea0917)): new checks test-charlens, test-guidesearch and test-timebarsettle. test-guides expects the typed search to stay, test-dlist closes whichever panel the lens opens, and the phone checks expect The Multiverse and no Up next.
+- **Docs and rules** ([c516c52](https://github.com/AndreFelipeRibeiro/red-thread/commit/c516c52), [161de70](https://github.com/AndreFelipeRibeiro/red-thread/commit/161de70)):
+  - One session per feature, from exploration through library, App Screens and build.
+  - 🗃️ marks a parked Explorations page.
+  - Agents tried publishing the Design System on 2026-12-07, and Andre ended it the same day, so he publishes. Check App Screens with "Show updates for all pages" on.
+  - The Design System changelog records this batch's releases.
+- Not checked: real iPhone Safari, the held time bar and the Multiverse landing on a real phone (Andre is trying them on staging), and the panel slide's smoothness by eye.
+
 ## V6 Batch 8 — No Up next on phone Connections, and a time bar that follows the finger
 
 Recorded: 2026-12-07 12:34 EST (-0500). Pushed to `version/6.0` (V6 staging) at 12:28 on 2026-12-07, up to [fd6a212](https://github.com/AndreFelipeRibeiro/red-thread/commit/fd6a212), with Andre's approval in chat ("Yes, push it"). Figma gate: App Screens hides the Up next dock card in the phone Lanes frames (`368:9294`, `370:12907` and the six Lanes sheet frames); no Design System change, so nothing to publish. Explorations ✅ 19's Changed in build card has lines 14 and 15. Full regression on the frozen tree e9efaf0 (HEAD c3421a0 plus this batch's eight files, without another session's uncommitted work; it is the pushed tree): 104 of 106 check runs clean in 14m 37s (JOBS=6). test-firstvisit (a tour step's cutout timing) failed under load and passed alone on the same tree; test-threads hit its 300 s cap under load and passed when run alone. A first run on tree b9d4665 failed in test-progress, test-nextup and test-phonetimebar (pt-BR at 375 × 667); those were fixed before this run. Smoke test on the deploy clean (72 cards, 72 list rows, 72 phone rows).
