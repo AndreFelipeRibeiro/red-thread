@@ -83,7 +83,10 @@ const STATE = () => {
     sheet: !!document.querySelector('.m-sheet'),
     sort: q.get('sort'), order: q.get('order'),
     view: q.get('view'),
-    upnext: !!document.querySelector('.un-mrow'),
+    // Up next: the compact card's row on desktop; phones have no Up next card
+    // (Andre, 2026-12-07), so there it is the List's own row or the ring on
+    // its canvas card.
+    upnext: !!document.querySelector('.un-mrow, .m-lrow.up-next, .card.up-next'),
     listTop: (document.querySelector('.dlist, .m-scrollarea') || { scrollTop: -1 }).scrollTop,
     camera: canvas ? canvas.style.transform : null,
     live: [...document.querySelectorAll('[aria-live="polite"]')].map(e => e.textContent).filter(Boolean),
@@ -103,8 +106,8 @@ const STATE = () => {
     // url is the path plus the address read back as one query.
     expect(s.url === ({ list: '/titles?view=list', guides: '/guides?view=guides' }[view] || '/' + (view ? '?view=' + view : '')), `${where}: address ${s.url}`);
     expect(!s.search && s.chips === 0 && !s.pinned && !s.guide && !s.drawer && !s.sheet, `${where}: not reset: ${JSON.stringify(s)}`);
-    // The address leaves the device's default order out: Story order on
-    // desktop (it writes sort=release there), Release date on phones.
+    // The address leaves the default order out: Story order, on desktop and
+    // phones alike (Andre, 2026-12-07; sort=release is written).
     expect(!s.sort && !s.order, `${where}: sort ${s.sort} ${s.order}, expected the device's default order, earliest first`);
     expect(s.upnext, `${where}: Up next did not come back`);
     expect(s.live.includes('Back to the start'), `${where}: no announcement (${JSON.stringify(s.live)})`);
@@ -197,10 +200,12 @@ const STATE = () => {
   }
 
   // ---- Phone: a search, a filter and the Watchlist tab; an old Grid link or
-  // setting opens the List (Notion "Phone: remove the Grid view") ----------
+  // setting opens the List (Notion "Phone: remove the Grid view"). Phones
+  // open on Connections now (Andre, 2026-12-07), so the List is asked for in
+  // the link, and Home keeps it: its address is /titles ------------------
   for (const [view, prefsView] of [['list', 'list'], ['grid', 'grid']]) {
     const { ctx, page, errors: e } = await ctxPage(browser, PHONE, { version: 1, viewMode: prefsView, desktopView: 'spatial', sort: 'title', sortDir: 'asc' });
-    await page.goto(URL + (view === 'grid' ? '?view=grid&sort=title&phase=2' : '?sort=title&phase=2')); await settle(page);
+    await page.goto(URL + (view === 'grid' ? '?view=grid&sort=title&phase=2' : '?view=list&sort=title&phase=2')); await settle(page);
     await page.locator('.m-search-btn').click().catch(() => {}); await page.waitForTimeout(150);
     await page.locator('.m-search-input input').fill('iron'); await page.waitForTimeout(300);
     await page.locator('.m-search-input input').blur();
@@ -211,7 +216,7 @@ const STATE = () => {
     await page.locator('a.m-brandrow').tap(); await page.waitForTimeout(900);
     const s = await page.evaluate(STATE);
     out['phone_' + view] = s;
-    firstState(s, 'phone ' + view, null);
+    firstState(s, 'phone ' + view, 'list');
     expect(await page.locator('.m-lrow').count() > 0 && !(await page.locator('.m-card').count()), `phone ${view}: not the List`);
     expect(s.coll && /All/.test(s.coll) || s.coll === null, `phone ${view}: collection tab ${s.coll}`);
     expect(s.listTop === 0, `phone ${view}: not scrolled to the top (${s.listTop})`);

@@ -103,9 +103,10 @@ const PHONE = { viewport: { width: 375, height: 812 }, isMobile: true, hasTouch:
     goodLink(await clip(), 'titles/iron-man', 'desktop title');
     expect(await page.evaluate(() => history.length) === hist, 'drawer: sharing added a history entry');
 
+    // Share is in the Character panel under About, which a character link
+    // opens (Character lens, 2026-12-07: the card has no ⋯ menu).
     await go(page, '?char=peggy');
-    await page.locator('.char-card .cb-more').click(); await page.waitForTimeout(300);
-    await reset(); await page.locator('.cc-menu .cb-share').click(); await copiedShown('banner');
+    await reset(); await page.locator('.drawer.open .c-panel .c-share').click(); await copiedShown('character panel');
     goodLink(await clip(), 'characters/peggy', 'desktop character');
 
     await go(page, '?guide=before-doomsday&view=list');
@@ -226,8 +227,10 @@ const PHONE = { viewport: { width: 375, height: 812 }, isMobile: true, hasTouch:
     const fit = await page.evaluate(() => { const e = document.querySelector('.cc-name'); return { sw: e.scrollWidth, cw: e.clientWidth }; });
     out.pillName = fit;
     expect(fit.sw <= fit.cw, 'phone pill: "Peggy Carter" is cut short at 375px ' + JSON.stringify(fit));
-    await page.locator('.char-card .cb-more').tap(); await page.waitForTimeout(300);
-    await page.locator('.cc-menu .cb-share').click(); await page.waitForTimeout(200);
+    // Phones: no ⋯ on the dock card (Multiverse (Mobile) build 3/5); Share
+    // is in the character's sheet, which the grabber opens.
+    await page.locator('.char-card .m-grabber').tap(); await page.waitForTimeout(700);
+    await page.locator('[aria-labelledby="c-sheet-title"] .c-share').click(); await page.waitForTimeout(200);
     d = await last();
     goodLink(d && d.url, 'characters/peggy', 'phone character');
     expect(d && /^Follow Peggy Carter across \d+ titles$/.test(d.text), 'phone character: message ' + JSON.stringify(d && d.text));

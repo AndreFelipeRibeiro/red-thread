@@ -167,6 +167,13 @@ export async function buildPreviews({ root, outDir }) {
   const fonts = loadFonts();
   const catalog = await loadCatalog(root);
   const { media } = catalog;
+  // An announced title that has no poster anywhere yet (none today; the
+  // Marvel Zombies specials were, until Andre held them back on 2026-12-07)
+  // gets no picture of its
+  // own: its page shares the app-wide card until a poster exists. Every
+  // other missing poster still fails the build, and so does a posterless
+  // title turning up in another picture (no placeholder art).
+  const awaiting = new Set(catalog.titles.filter((t) => !media.posters[t.id] && !/^\d{4}-\d{2}-\d{2}$/.test(t.release)).map((t) => t.id));
   const posterURL = (id) => {
     if (!media.posters[id]) throw new Error('link previews: no poster for title ' + id + ' in src/data/media-data.ts');
     return media.poster_base + media.posters[id];
@@ -176,20 +183,20 @@ export async function buildPreviews({ root, outDir }) {
     return PROFILE_BASE + media.actors[id];
   };
   const fetched = await fetchImages([
-    ...catalog.titles.map((t) => posterURL(t.id)),
+    ...catalog.titles.filter((t) => !awaiting.has(t.id)).map((t) => posterURL(t.id)),
     ...Object.keys(catalog.characters).filter((id) => media.actors[id]).map(portraitURL),
   ], join(root, 'node_modules', '.cache', 'og-images'));
   // Settled before the drawing below, which holds the event loop for half a
   // minute and would otherwise time the request out.
   const { live, note } = await livePageDates;
   const images = {
-    poster: (id) => ({ src: fetched.get(posterURL(id)), color: media.poster_color[id] || colors.card }),
+    poster: (id) => (awaiting.has(id) ? { src: '', color: colors.card } : { src: fetched.get(posterURL(id)), color: media.poster_color[id] || colors.card }),
     portrait: (id) => fetched.get(portraitURL(id)),
   };
   const en = loadLocale(root, 'en');
   const entries = previewEntries(catalog, en, colors, SITE.replace(/^https:\/\//, ''), images, 'en');
   const texts = pageTexts(catalog, en, 'en');
-  const data = structuredData(SITE, catalog, en);
+  const data = structuredData(SITE, catalog, en, 'en', awaiting);
   // The Portuguese pages (Notion "Findability 6"): Portuguese tables over the
   // English ones, as the app falls back key by key.
   const ptRaw = loadLocale(root, 'pt-BR');
@@ -203,7 +210,7 @@ export async function buildPreviews({ root, outDir }) {
   };
   const ptEntries = previewEntries(catalog, pt, colors, SITE.replace(/^https:\/\//, ''), images, 'pt-BR');
   const ptTexts = pageTexts(catalog, pt, 'pt-BR');
-  const ptData = structuredData(SITE, catalog, pt, 'pt-BR');
+  const ptData = structuredData(SITE, catalog, pt, 'pt-BR', awaiting);
   /** Each page's fingerprint, by its address (Findability 17). */
   const hashes = new Map();
   /** A page's readable text, its JSON-LD and its hreflang pair (both
@@ -220,7 +227,22 @@ export async function buildPreviews({ root, outDir }) {
   const pairFor = (kind, id) => [SITE + thingPath(kind, id), SITE + thingPath(kind, id, 'pt-BR')];
   const index = readFileSync(join(outDir, 'index.html'), 'utf8');
   let bytes = 0;
+  /** A title with no poster yet: its own entry draws nothing; any other
+   *  picture that needs its poster is an error. */
+  const noArt = (e) => e.kind === 'title' && awaiting.has(e.id);
+  const defaultAlt = (list) => list.find((x) => x.kind === 'default').alt;
+  for (const e of [...entries, ...ptEntries]) {
+    if (!noArt(e) && JSON.stringify(e.input).includes('"src":""')) throw new Error('link previews: ' + e.kind + ' ' + e.id + ' needs the poster of a title that has none yet');
+  }
   for (const e of entries) {
+    if (noArt(e)) {
+      writeFileSync(join(outDir, 'og', e.kind, e.id + '.html'), finish(applyPreviewTags(index, {
+        title: e.title, description: e.description, alt: defaultAlt(entries),
+        url: SITE + thingPath(e.kind, e.id),
+        image: `${SITE}/og/default.jpg`,
+      }), e.kind + '/' + e.id, pairFor(e.kind, e.id)));
+      continue;
+    }
     const svg = await satori(linkCard(e.input, colors, brand), { ...LINK, fonts });
     // The text is already outlines, so resvg needs no fonts: without this it
     // scans the machine's system fonts for every image (about a second each).
@@ -249,9 +271,9 @@ export async function buildPreviews({ root, outDir }) {
     const dir = join(outDir, 'og', 'pt', e.kind);
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, ptSlug(e.kind, e.id) + '.html'), finish(applyPreviewTags(ptIndex, {
-      title: e.title, description: e.description, alt: e.alt,
+      title: e.title, description: e.description, alt: noArt(e) ? defaultAlt(ptEntries) : e.alt,
       url: SITE + thingPath(e.kind, e.id, 'pt-BR'),
-      image: `${SITE}/og/${e.kind}/${e.id}.jpg`,
+      image: noArt(e) ? `${SITE}/og/default.jpg` : `${SITE}/og/${e.kind}/${e.id}.jpg`,
     }), e.kind + '/' + e.id, pairFor(e.kind, e.id), 'pt-BR'));
   }
   // The index pages (Findability 4), with the app-wide card as their preview,

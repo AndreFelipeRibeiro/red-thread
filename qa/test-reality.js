@@ -11,7 +11,11 @@ const QA_PORT = +process.env.PORT || 8433; // regress/quick give each check its 
 //     Sacred Timeline, and read it aloud as "… · Reality: Earth-828"; no year
 //     in the eyebrow, the runtime under the release, the release 6 px under
 //     the title, the hourglass on the line's middle.
-//   - Page text: every /titles/<id> page and its Portuguese twin carry the line.
+//   - Page text: every /titles/<id> page and its Portuguese twin carry the line;
+//     the Sacred Timeline's adds its Earth number, "Reality: Sacred Timeline
+//     (Earth-616)" / "Realidade: Linha do Tempo Sagrada (Terra-616)", and the
+//     Details tooltip on a Sacred Timeline title adds it as a second line
+//     (Notion "Earth-616", 2026-12-06).
 const { chromium } = require('playwright');
 const path = require('path');
 const fs = require('fs');
@@ -133,11 +137,19 @@ function loadLocales() {
         const file = lang === 'en' ? path.join(OG, 'title', t.id + '.html') : path.join(OG, 'pt', 'title', PT_SLUGS.title[t.id] + '.html');
         const text = pageText(file);
         if (text == null) { errors.push(`${lang} page for ${t.id}: no page text`); continue; }
-        const want = loc[lang].strings['reality.line'].replace('{reality}', loc[lang].strings['reality.' + t.reality]);
+        const st = loc[lang].strings;
+        const name = st['reality.' + t.reality] + (t.reality === '616' ? ` (${st['lanes.sub.616']})` : '');
+        const want = st['reality.line'].replace('{reality}', name);
         const lines = [...text.matchAll(/<p>([^<]*)<\/p>/g)].map(m => unesc(m[1]));
-        // Every page carries its reality line.
+        // Every page carries its reality line, the Sacred Timeline's with its
+        // Earth number.
         if (!lines.includes(want)) errors.push(`${lang} page for ${t.id}: no "${want}"`);
         else R.pages += 1;
+        if (t.reality === '616') {
+          R.pages616 = R.pages616 || {};
+          if (!R.pages616[lang]) R.pages616[lang] = want;
+          if (!/\((Earth|Terra)-616\)$/.test(want)) errors.push(`${lang} page for ${t.id}: "${want}" has no Earth-616`);
+        }
       }
     }
   }
@@ -202,7 +214,13 @@ function loadLocales() {
         const want = EXPECT[id](lang);
         if (got.shown !== want.shown) errors.push(`${where}: shows "${got.shown}", expected "${want.shown}"`);
         if (want.spoken && got.spoken !== want.spoken) errors.push(`${where}: read aloud as "${got.spoken}", expected "${want.spoken}"`);
-        if (got.tooltip !== got.spoken) errors.push(`${where}: the tooltip "${got.tooltip}" differs from what is read aloud`);
+        // The tooltip says what is read aloud; on the Sacred Timeline it adds
+        // the Earth number as a second line (Notion "Earth-616").
+        const home616 = (AGREED[id] || '616') === '616';
+        const wantTip = home616 ? got.spoken + '\n' + S(lang, 'lanes.sub.616') : got.spoken;
+        if (got.tooltip !== wantTip) errors.push(`${where}: the tooltip is ${JSON.stringify(got.tooltip)}, expected ${JSON.stringify(wantTip)}`);
+        if (home616 && !/\n(Earth|Terra)-616$/.test(got.tooltip || '')) errors.push(`${where}: the tooltip has no Earth-616 line`);
+        if (!home616 && /616/.test(got.tooltip || '')) errors.push(`${where}: the tooltip names Earth-616 outside the Sacred Timeline`);
         if (!LINE[lang].test((got.spoken || '').split(' · ').pop())) errors.push(`${where}: the reality is not read aloud in ${lang}`);
         const home = AGREED[id] || '616';
         if (home === '616' && got.realityShown) errors.push(`${where}: shows the Sacred Timeline ("${got.realityShown}")`);

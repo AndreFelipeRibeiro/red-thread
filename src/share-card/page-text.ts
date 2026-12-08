@@ -45,7 +45,7 @@ export function pageTexts(cat: Catalog, loc: LocaleTables, lang: AddressLang = '
   const prime = (id: string) => (cat.characters[id] && cat.characters[id].prime) || id;
   const byId = new Map(cat.titles.map((t) => [t.id, t]));
   const byRelease = [...cat.titles].sort((a, b) => (a.release < b.release ? -1 : a.release > b.release ? 1 : 0));
-  const kindWord = (t: Title) => tr(t.type === 'film' ? 'type.film.one' : 'type.series.one');
+  const kindWord = (t: Title) => tr('type.' + t.type + '.one');
   const hm = (min: number) => {
     const h = Math.floor(min / 60), m = min % 60;
     return h ? (m ? tr('runtime.hm', { h, m }) : tr('runtime.h', { h })) : tr('runtime.m', { m });
@@ -153,8 +153,11 @@ export function pageTexts(cat: Catalog, loc: LocaleTables, lang: AddressLang = '
       : '';
     out.set('title/' + t.id, wrap(
       `<h1>${esc(titleName(t))} (${t.year})</h1><p>${esc(facts.join(' · '))}</p>`
-      // The reality line, as the details show it (Notion "Reality tag").
-      + `<p>${esc(tr('reality.line', { reality: tr('reality.' + t.reality) }))}</p>`
+      // The reality line, as the details show it (Notion "Reality tag"). The
+      // Sacred Timeline adds its Earth number, the lane header's secondary
+      // line, so searches for "Earth-616" find it (Notion "Earth-616",
+      // Andre, 2026-12-06): "Reality: Sacred Timeline (Earth-616)".
+      + `<p>${esc(tr('reality.line', { reality: tr('reality.' + t.reality) + (t.reality === '616' ? ` (${tr('lanes.sub.616')})` : '') }))}</p>`
       // Its English name, where Brazil's differs, so searches for it still
       // find the Portuguese page ("Título original: Avengers: Doomsday").
       + (pt && titleName(t) !== t.title ? `<p>${esc(tr('page.originalTitle', { name: t.title }))}</p>` : '')

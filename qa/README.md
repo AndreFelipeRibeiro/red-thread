@@ -183,6 +183,28 @@ relative to `qa/`, and build it yourself first:
   with reduced motion; the phone sheet and Back, List rows, the optional
   switch, the pill's ×, Grid cards, the Up next chip clear of the pill, the
   character pill's button; 320px and Portuguese),
+  `test-charlens` (Character lens on desktop, 2026-12-07: a search pick, a
+  cast row and a `/characters` link each pin the character and open their
+  Character panel, never the trail; the card has no ⋯ and no Show all
+  titles, and nothing is dimmed; × on the panel keeps the pin, the card's
+  name and photo open the panel again, × on the card unpins; Share in the
+  desktop panel; the Watchlist lens keeps one row per reality in the
+  Multiverse and one row with Phase labels in Release order; Portuguese.
+  Waits with `settled` rather than fixed delays),
+  `test-timebarsettle` (the desktop time bar, Batch 9, 2026-12-07: let go of
+  the window over an empty stretch, or with only a card cut at an edge, and
+  after about 300 ms the canvas glides about 400 ms along the time to the
+  lane's nearest titles, landing with a whole card on screen; a new press
+  during the wait or the glide stops it; with a whole card already on screen
+  nothing moves; Portuguese. The phone bar's settle is in
+  `test-phonetimebar`),
+  `test-guidesearch` (search inside a guide or a title's ring, Batch 9,
+  2026-12-07: typing leaves the guide's stops and the ring as they were, with
+  no line to a hidden card; picking a title, a stop of the same guide or a
+  character, or Enter, closes the guide and lands on the pick in the full
+  view, the typed text kept, with the "Left Before Doomsday" toast; its "Back
+  to the guide" reopens the guide at the same stop; on the ring a pick
+  selects the new title; phone toast above the bottom bar; Portuguese),
   `test-picker` ("What have you seen?": a new guest opens it from the
   welcome; released titles only, by phase in release order; Select all /
   Clear, picks, the live count, Space and Enter on a poster; saving marks

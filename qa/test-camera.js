@@ -348,10 +348,17 @@ const pickView = (page, n) => phoneView(page, ['list', 'list', 'spatial'][n]);
   await page.waitForTimeout(500);
   out.mobileEnterZoom = await page.locator('.zoom-val').first().textContent();
   const mStart = parse(await T(page));
-  const mc = await page.evaluate(() => { const r = document.querySelector('.card').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + 60 }; });
+  // A card on screen (phones open on the Multiverse, where the first card in
+  // the page can be off to the side), whole across and with room to tap.
+  const mc = await page.evaluate(() => {
+    const vp = document.querySelector('.viewport').getBoundingClientRect();
+    const r = [...document.querySelectorAll('.card')].map(c => c.getBoundingClientRect()).find(b => b.left >= vp.left && b.right <= vp.right && b.top + 60 > vp.top + 48 && b.top + 60 < vp.bottom - 20);
+    return r ? { x: r.left + r.width / 2, y: r.top + 60 } : null;
+  });
+  if (!mc) out.assertErrors.push('mobile: no card on screen to tap');
   // A tap opens the details sheet with no ring (Notion "Explore E 5/5"); a
   // card the sheet would cover glides up, and closing puts the canvas back.
-  await page.touchscreen.tap(mc.x, mc.y);
+  if (mc) await page.touchscreen.tap(mc.x, mc.y);
   await page.waitForTimeout(800);
   out.mobileSelectedMoved = !near(parse(await T(page)), mStart);
   out.mobileSheet = await page.locator('.m-sheet').count();

@@ -1,11 +1,9 @@
 import React from 'react';
+import { XIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import {
-  DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem,
-  DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import * as B from './banners';
 import { appearancesOf, charIntro, sharesMost } from '../share-card/char-intro';
+import type { SharePayload } from './share';
 
 // The pinned character's card (Notion "Connections with a character pinned:
 // bring the banner and the selected card in line with the new widgets",
@@ -15,49 +13,53 @@ import { appearancesOf, charIntro, sharesMost } from '../share-card/char-intro';
 // full-width banner (desktop) and the pill (phones).
 //
 // - Row: the current title's poster with the character's photo as a badge on
-//   its corner, "Thor · 2 of 11" over the title's name, ⋯ and × in the corner.
+//   its corner, "Thor · 2 of 11" over the title's name, and × in the corner.
 //   Before the first step it reads "Thor · 11 titles" over the first title in
 //   the current order, so › starts the walk.
 // - Foot: one segment per title in their run (seen ones filled, the current
 //   one outlined) with ‹ › at its end; a segment pressed jumps to its title.
-// - The photo badge opens their trail (the timeline) in the panel or sheet;
-//   the poster and name open the title's details.
-// - ⋯ holds the rest: the performer line as its header, See the curated
-//   path, Show all titles (desktop) and Share.
+// - The poster and the title open the title's details.
+// - No ⋯ on either platform (Notion "Character lens on desktop", approved
+//   2026-12-07, after Multiverse (Mobile) on phones). On desktop the photo
+//   and the character's name open their Character panel in the drawer, which
+//   holds the performer line, their guides and Share; Show all titles is
+//   gone, so a pin always narrows. On phones the photo opens their trail.
 //
 // Hook classes kept for the app and the QA checks: `char-card`, `pinned`,
-// `cb-step`, `cb-pos` (the kicker's count), `cb-close`, `cb-photo`,
-// `cb-guide`, `cb-mode`, `cb-share`, `cb-more`.
+// `cb-step`, `cb-pos` (the kicker's count), `cb-close`, `cb-photo`.
 
 type Title = import('../types/catalog').Title;
 
 const THUMB = 'overflow-hidden bg-muted [&>:first-child]:block [&>:first-child]:size-full [&>:first-child_svg]:size-full [&>:first-child_img]:size-full [&>:first-child_img]:object-cover';
 const FOCUS = 'outline-none focus-visible:ring-3 focus-visible:ring-ring/50';
 
-export function CharCard({ touch, inList = false, color, photo, initials, name, performer, titles, stepIndex, guideLabel = null, onGuide = null,
-  charOnly = null, setCharOnly = null, sharePayload, shareLabel, onPrev, onNext, onJump, onOpen, onTrail, onClose, grabber = null }: {
+export function CharCard({ touch, inList = false, color, photo, initials, name, performer, titles, stepIndex,
+  onPrev, onNext, onJump, onOpen, onTrail, onClose, grabber = null, compact = false }: {
   touch: boolean;
   /** Desktop Titles: the list places the card itself. */
   inList?: boolean;
   color: string; photo: string | null; initials: string;
   /** The kicker's name: the character, or the performer for a performer pin. */
   name: string;
-  /** The menu's header: who plays them here, or the performer's characters. */
+  /** Who plays them here, or the performer's characters: screen readers hear
+   *  it with the name. */
   performer: string;
   /** Their titles in the current order, which the stepper walks. */
   titles: Title[];
   stepIndex: number;
-  guideLabel?: string | null; onGuide?: (() => void) | null;
-  /** Desktop only: Their titles (true) or All titles on the canvas. */
-  charOnly?: boolean | null; setCharOnly?: ((v: boolean) => void) | null;
-  sharePayload: () => { params: Record<string, string>; text: string };
-  shareLabel: string;
   onPrev: () => void; onNext: () => void;
   /** A dash pressed: step straight to that title. */
   onJump: (id: string) => void;
+  /** onTrail: the photo (and, on desktop, the name): the Character panel on
+   *  desktop, their trail on phones. */
   onOpen: (id: string) => void; onTrail: () => void; onClose: () => void;
   /** Phones (Findability 18): the card is the character's sheet folded down. */
   grabber?: React.ReactNode;
+  /** Short phones with the time bar (Andre, 2026-12-07): one row, the
+   *  poster, the kicker over the title (up to two lines), ‹ › under × in the
+   *  corner; no reality line and no dashes (the bar's dots are the same
+   *  titles). */
+  compact?: boolean;
 }) {
   const { tr } = window.useI18n();
   // tracking.tsx is not typed yet: the part of the collection used here.
@@ -91,72 +93,96 @@ export function CharCard({ touch, inList = false, color, photo, initials, name, 
   return (
     <section ref={ref} aria-label={tr('charcard.region', { name })} onMouseDown={stop} onClick={stop} onWheel={stop} onTouchStart={stop} onTouchEnd={stop}
       style={{ '--char-color': color } as React.CSSProperties}
-      className={cn('char-card pinned pointer-events-auto z-40 cursor-default', B.WIDGET,
+      className={cn('char-card pinned pointer-events-auto z-40 cursor-default',
+        // Phones: the dock card (Multiverse (Mobile)), as Up next and a guide.
         touch
-          ? 'docked absolute bottom-3 left-1/2 w-[min(420px,calc(100%-24px))] -translate-x-1/2 animate-[mrise_220ms_cubic-bezier(.2,.8,.2,1)] bg-background motion-reduce:animate-none'
-          : inList ? 'w-[340px]'
-          : 'absolute top-3.5 right-[18px] w-[340px] max-w-[calc(100%-36px)] in-[.app:not(.touch).drawer-open]:right-[calc(var(--drawer-w)+18px)]',
-        grabber && 'pt-5')}>
+          ? cn(B.DOCK, 'animate-[mrise_220ms_cubic-bezier(.2,.8,.2,1)] motion-reduce:animate-none')
+          : cn(B.WIDGET, inList ? 'w-[340px]'
+          : 'absolute top-3.5 right-[18px] w-[340px] max-w-[calc(100%-36px)] in-[.app:not(.touch).drawer-open]:right-[calc(var(--drawer-w)+18px)]'),
+        !touch && grabber && 'pt-5')}>
       {grabber}
-      <div className={B.W_ROW}>
+      {touch && compact ? (
+        // Dock titles B v2 (Andre, 2026-12-07; Figma Explorations 24): the
+        // kicker (who, and where you are) over the title, which gets two
+        // lines between the poster and ‹ ›; the arrows sit at the bottom
+        // right under × in the card's corner, with no number between them
+        // (as in every other stepper). ‹ › reach into the gap and the card's
+        // padding (their glyphs keep their place) to give the title room.
+        <div className="dock-head dock-compact flex min-h-11 min-w-0 items-center gap-2.5">
+          <span className="relative flex-none">
+            {shown
+              ? <button type="button" tabIndex={-1} aria-hidden="true" className={cn('cc-poster block h-[2.625rem] w-7 flex-[0_0_1.75rem] cursor-pointer rounded-xs', THUMB)} onClick={open}><window.PosterArt title={shown}/></button>
+              : <span className="block h-[2.625rem] w-7 rounded-xs bg-muted"/>}
+            <button type="button" className={cn(B.PHOTO, 'cc-badge absolute -right-1.5 -bottom-1 size-[18px] cursor-pointer', FOCUS)}
+              style={{ background: color }} onClick={onTrail}
+              aria-label={tr('charcard.trail', { name })} title={tr('charcard.trail', { name })}>
+              <window.Portrait url={photo} alt="" initials={initials}/>
+            </button>
+          </span>
+          <div className="flex min-w-0 flex-1 flex-col text-left">
+            <span className={cn(B.W_KICKER, 'flex min-w-0 items-baseline gap-1')}>
+              <span className="cb-who cc-name min-w-0 truncate"><b className="font-medium">{name}</b><span className="story-sr">, </span><span className="cb-sub story-sr">{performer}</span></span>
+              <span aria-hidden="true">·</span>
+              <span className={cn('cb-pos flex-none whitespace-nowrap tabular-nums', stepping && 'text-foreground')} aria-live="polite">{where}</span>
+            </span>
+            {shown && (
+              <button type="button" className={cn('cc-title max-w-full cursor-pointer self-start rounded-sm text-left', FOCUS)} onClick={open}
+                aria-label={tr('details.openTitle', { title: I18N.titleName(shown) })} title={I18N.titleName(shown)}><span className={B.DOCK_TITLE_2}>{I18N.titleName(shown)}</span></button>
+            )}
+            <span className="story-sr">{tr('charcard.seen', { seen: titles.filter(t => statusOf(t.id) === 'seen').length, n })}</span>
+          </div>
+          <div className={cn(B.DOCK_STEP, '-mr-1 -ml-1.5 self-end')}>
+            <button type="button" className={cn(B.DOCK_STEP_BTN, 'size-8')} onClick={onPrev} aria-label={tr('highlight.prev')} disabled={!n}>‹</button>
+            <button type="button" className={cn(B.DOCK_STEP_BTN, 'size-8')} onClick={onNext} aria-label={tr('highlight.next')} disabled={!n}>›</button>
+          </div>
+          <button type="button" className={cn(B.DOCK_CLOSE, 'absolute top-1 right-0.5')} aria-label={tr('highlight.clear')} title={tr('highlight.clear')} onClick={onClose}><XIcon aria-hidden="true"/></button>
+        </div>
+      ) : <>
+      <div className={touch ? B.DOCK_HEAD : B.W_ROW}>
         {/* The poster opens the title; the photo on its corner opens the
             character's trail. */}
         <span className="relative flex-none">
           {shown
-            ? <button type="button" tabIndex={-1} aria-hidden="true" className={cn('cc-poster block cursor-pointer', B.W_POSTER, THUMB)} onClick={open}><window.PosterArt title={shown}/></button>
-            : <span className={cn('block', B.W_POSTER, 'bg-muted')}/>}
+            ? <button type="button" tabIndex={-1} aria-hidden="true" className={cn('cc-poster block cursor-pointer', touch ? B.DOCK_POSTER : B.W_POSTER, THUMB)} onClick={open}><window.PosterArt title={shown}/></button>
+            : <span className={cn('block', touch ? B.DOCK_POSTER : B.W_POSTER, 'bg-muted')}/>}
           <button type="button" className={cn(B.PHOTO, 'cc-badge absolute -right-1.5 -bottom-1 size-[22px] cursor-pointer', FOCUS)}
             style={{ background: color }} onClick={onTrail}
-            aria-label={tr('charcard.trail', { name })} title={tr('charcard.trail', { name })}>
+            aria-label={tr(touch ? 'charcard.trail' : 'charcard.sheetOpen', { name })} title={tr(touch ? 'charcard.trail' : 'charcard.sheetOpen', { name })}>
             <window.Portrait url={photo} alt="" initials={initials}/>
           </button>
         </span>
-        <div className={B.W_TEXT}>
+        <div className={touch ? B.DOCK_TEXT : B.W_TEXT}>
           <span className={cn(B.W_KICKER, 'flex min-w-0 items-baseline gap-1')}>
-            {/* Who plays them stays in the menu on screen; screen readers
-                hear it with the name. */}
-            <span className="cb-who cc-name min-w-0 truncate"><b className="font-medium">{name}</b><span className="story-sr">, </span><span className="cb-sub story-sr">{performer}</span></span>
+            {/* Who plays them is in the Character panel on screen; screen
+                readers hear it with the name. On desktop the name opens the
+                panel, as the photo does. */}
+            {touch
+              ? <span className="cb-who cc-name min-w-0 truncate"><b className="font-medium">{name}</b><span className="story-sr">, </span><span className="cb-sub story-sr">{performer}</span></span>
+              : <button type="button" className={cn('cb-who cc-name min-w-0 cursor-pointer truncate rounded-sm text-left', FOCUS)} onClick={onTrail}
+                  title={tr('charcard.sheetOpen', { name })}><b className="font-medium">{name}</b><span className="story-sr">, </span><span className="cb-sub story-sr">{performer}</span></button>}
             <span aria-hidden="true">·</span>
             <span className={cn('cb-pos flex-none whitespace-nowrap tabular-nums', stepping && 'text-foreground')} aria-live="polite">{where}</span>
           </span>
           {shown && (
             <button type="button" className={cn('cc-title max-w-full cursor-pointer self-start rounded-sm text-left', FOCUS)} onClick={open}
-              aria-label={tr('details.openTitle', { title: I18N.titleName(shown) })} title={I18N.titleName(shown)}><span className={B.W_TITLE_2}>{I18N.titleName(shown)}</span></button>
+              aria-label={tr('details.openTitle', { title: I18N.titleName(shown) })} title={I18N.titleName(shown)}><span className={touch ? B.DOCK_TITLE_2 : B.W_TITLE_2}>{I18N.titleName(shown)}</span></button>
           )}
           {/* Under the title, where there is room (the kicker has none): how
               many realities their titles cross, and this one's reality. */}
           {shown && (realityCount > 1 || otherReality(shown)) && (
-            <span className="cc-reality-row flex min-w-0 items-center gap-1.5 text-label text-muted-foreground">
+            <span className={cn('cc-reality-row flex min-w-0 items-center gap-1.5 text-label text-muted-foreground', touch && 'font-medium')}>
               {realityCount > 1 && <span className="cc-realities flex-none font-semibold text-foreground">{tr('reality.count', { n: realityCount })}</span>}
               <window.RealityTag title={shown} className="cc-reality"/>
             </span>
           )}
         </div>
-        <DropdownMenu>
-          <DropdownMenuTrigger className={B.W_MORE} aria-label={tr('charcard.more', { name })} title={tr('charcard.more', { name })}>
-            <svg viewBox="0 0 24 24" className="size-4" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" side={touch ? 'top' : 'bottom'} sideOffset={8} className="cc-menu w-auto min-w-56 max-w-[min(320px,calc(100vw-24px))]">
-            <DropdownMenuGroup>
-              <DropdownMenuLabel className="cc-who truncate px-2 py-1.5 text-label text-muted-foreground">{performer}</DropdownMenuLabel>
-            </DropdownMenuGroup>
-            <DropdownMenuSeparator/>
-            <DropdownMenuGroup>
-              {guideLabel && onGuide && (
-                <DropdownMenuItem className="cb-guide" onClick={onGuide}><window.GuideIcon size={14}/>{guideLabel}</DropdownMenuItem>
-              )}
-              {charOnly !== null && setCharOnly && (
-                <DropdownMenuCheckboxItem className="cb-mode" checked={!charOnly} onCheckedChange={(v) => setCharOnly(!v)}>{tr('charcard.showAll')}</DropdownMenuCheckboxItem>
-              )}
-              <DropdownMenuItem className="cb-share" onClick={() => window.MCU_SHARE.share(sharePayload())} aria-label={shareLabel}>
-                <window.ShareIcon size={14}/>{tr('share.button')}
-              </DropdownMenuItem>
-            </DropdownMenuGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <button type="button" className={cn(B.W_CLOSE, '-ml-1.5')} aria-label={tr('highlight.clear')} title={tr('highlight.clear')} onClick={onClose}>×</button>
+        {/* No ⋯ (Multiverse (Mobile) on phones; Character lens on desktop):
+            Share and the character's guides are in their panel or sheet. */}
+        {touch
+          ? <button type="button" className={B.DOCK_CLOSE} aria-label={tr('highlight.clear')} title={tr('highlight.clear')} onClick={onClose}><XIcon aria-hidden="true"/></button>
+          : <button type="button" className={cn(B.W_CLOSE, '-ml-1.5')} aria-label={tr('highlight.clear')} title={tr('highlight.clear')} onClick={onClose}><XIcon aria-hidden="true"/></button>}
       </div>
-      <div className={B.W_FOOT}>
+      <div className={touch ? B.DOCK_FOOT : B.W_FOOT}>
         {/* The meter speaks as one line ("3 of 10 seen"); its dashes are
             press targets, so it can't be one image (nested controls). */}
         <span className="cc-meter min-w-0 flex-1">
@@ -173,11 +199,12 @@ export function CharCard({ touch, inList = false, color, photo, initials, name, 
             ))}
           </span>
         </span>
-        <div className={touch ? cn(B.W_STEP, 'gap-1') : B.W_STEP}>
-          <button type="button" className={touch ? cn(B.W_STEP_BTN, 'size-9 after:-inset-1') : B.W_STEP_BTN} onClick={onPrev} aria-label={tr('highlight.prev')} disabled={!n}>‹</button>
-          <button type="button" className={touch ? cn(B.W_STEP_BTN, 'size-9 after:-inset-1') : B.W_STEP_BTN} onClick={onNext} aria-label={tr('highlight.next')} disabled={!n}>›</button>
+        <div className={touch ? B.DOCK_STEP : B.W_STEP}>
+          <button type="button" className={touch ? B.DOCK_STEP_BTN : B.W_STEP_BTN} onClick={onPrev} aria-label={tr('highlight.prev')} disabled={!n}>‹</button>
+          <button type="button" className={touch ? B.DOCK_STEP_BTN : B.W_STEP_BTN} onClick={onNext} aria-label={tr('highlight.next')} disabled={!n}>›</button>
         </div>
       </div>
+      </>}
     </section>
   );
 }
@@ -189,10 +216,14 @@ export function CharCard({ touch, inList = false, color, photo, initials, name, 
 // also says, share-card/char-intro.ts), every appearance in release order,
 // who they share the most titles with, and their guides. A title opens in the
 // drawer; a person pins that person; a guide opens.
-export function CharPanel({ id, actor, photo, headingRef = null, headingId = 'drawer-title', onOpenTitle, onPin, onOpenGuide }: {
+export function CharPanel({ id, actor, photo, headingRef = null, headingId = 'drawer-title', onOpenTitle, onPin, onOpenGuide, sharePayload, shareLabel }: {
   id: string; actor: string; photo: string | null;
   headingRef?: React.Ref<HTMLHeadingElement> | null; headingId?: string;
   onOpenTitle: (id: string) => void; onPin: (id: string) => void; onOpenGuide: (id: string) => void;
+  /** The phone sheet (no layout difference since Share shows on desktop too). */
+  phone?: boolean;
+  /** Share under About, on both platforms. */
+  sharePayload?: () => SharePayload; shareLabel?: string;
 }) {
   const I = window.useI18n();
   const { tr } = I;
@@ -234,6 +265,13 @@ export function CharPanel({ id, actor, photo, headingRef = null, headingId = 'dr
           <h3 id="c-panel-about" className={h3}>{tr('char.about', { name })}</h3>
           <p className="m-0 text-body leading-[1.5] text-foreground">{intro}</p>
         </section>
+      )}
+      {/* Share under About, full width (Multiverse (Mobile), approved
+          2026-12-06, on phones; Character lens, approved 2026-12-07, on
+          desktop; library: Character panel, both platforms). The card has
+          no ⋯ menu, so this is where Share lives. */}
+      {sharePayload && (
+        <window.ShareButton className="c-share h-10 w-full px-2.5" label={shareLabel || tr('share.button')} payload={sharePayload}/>
       )}
       <section className="flex flex-col gap-1" aria-labelledby="c-panel-titles">
         <h3 id="c-panel-titles" className={cn(h3, 'mb-2')}>{tr('char.appearances')}</h3>

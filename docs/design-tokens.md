@@ -191,6 +191,30 @@ them already gives (2026-11-26, Notion "Tokens: second consolidation pass").
   Phone components in Figma are drawn at 112.5%, so their radii are the
   scaled values (4.5, 9, 11.25, 15.75) and aren't bound to the one-mode
   radius variables; desktop components bind them.
+- **Which corner: three steps, by role** (Andre, 2026-12-06: "please go
+  ahead and incorporate those rule onto the design system"; drawn on
+  Foundations › Layout, Corners). Pick the step by what the thing is, not
+  by its size (desktop / phone):
+  - **Detail**, `radius-xs`, 4 / 4.5: things inside a card (posters in rows
+    and cards, chips, small marks).
+  - **Object**, `radius-md`, 8 / 9: controls, and anything that floats over
+    the canvas (buttons, Up next, the Character card, the Guide dock, the
+    count pill, Minimap tip and other tooltips, the time bar's window).
+  - **Surface**, `radius-xl`, 14 / 15.75: sheets, dialogs, menus, panels
+    and the Guides page's cards.
+  - **Full**, `rounded-full`: round things only (circular icon buttons,
+    photos, dots).
+  - Nesting: an inner corner is the outer one minus the inset, never below
+    xs. `radius-lg` stays on the Spatial title cards only; `radius-sm`,
+    `2xl`, `3xl` and `4xl` aren't used for new work.
+  - The library moved to it in DS · 2026-12-06 · Corners and the phone
+    count pill (Up next, Phone Up next, Character card and Guide dock were
+    `lg`; Minimap tip was `xl`; the phone count pill was full). The code
+    still draws the old corners until a build ticket moves it, except the
+    count pill: `radius-md` on desktop and phones since Multiverse (Mobile)
+    build 5/5 (Andre, 2026-12-07: "Let's follow the desktop closer"), and
+    since DS · 2026-12-07 · Count pill follows desktop the phone variants
+    bind it too (8, drawn at 9 on phones' 18px root).
 - `spacing`, the 4px unit every padding and gap multiplies, plus Figma-only
   steps for binding (`spacing-0_5` … `spacing-16`; a dot can't go in a Figma
   name) whose code syntax is the real expression, `calc(var(--spacing) * 2.5)`.

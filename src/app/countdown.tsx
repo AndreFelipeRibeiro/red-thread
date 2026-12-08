@@ -10,7 +10,9 @@
 // guide's state: brand-text while it is in progress, seen-text once every
 // stop is seen. The last 24 hours drop the days; on the release day itself
 // "In theaters today" (a series: "Streaming today") replaces the numbers, and
-// the day after the countdown is gone.
+// the day after the countdown is gone, unless the guide is in its dated 'now'
+// state (src/data/guides.ts `phases`; Explorations 18, A v1): then "In
+// theaters now" (a series: "Streaming now") stays until the state ends.
 //
 // - One timer, here, ticking on the second and paused while the tab is
 //   hidden, so the guide around it never re-renders each second.
@@ -38,19 +40,20 @@ function releaseStart(title: Title | null): Date | null {
 export type TickerMoment =
   | { kind: 'count'; ms: number; days: number }
   | { kind: 'today' }
+  | { kind: 'now' }
   | null;
 
 /** Where `now` stands against the release: counting down (with the whole
- *  calendar days left, for the screen-reader line), the day itself, or past
- *  it (null). */
-export function tickerMoment(title: Title | null, now: number): TickerMoment {
+ *  calendar days left, for the screen-reader line), the day itself, out and
+ *  still in its guide's 'now' state (`out`), or past it (null). */
+export function tickerMoment(title: Title | null, now: number, out = false): TickerMoment {
   const start = releaseStart(title);
   if (!start) return null;
   const ms = start.getTime() - now;
   const today = new Date(now); today.setHours(0, 0, 0, 0);
   const days = Math.round((start.getTime() - today.getTime()) / DAY);
   if (ms > 0) return { kind: 'count', ms, days };
-  return days === 0 ? { kind: 'today' } : null;
+  return days === 0 ? { kind: 'today' } : out ? { kind: 'now' } : null;
 }
 
 /** The time now, refreshed on each second while the tab is visible. */
@@ -110,6 +113,9 @@ function shortDate(title: Title): string {
 export interface GuideTickerProps {
   /** The release it counts to (the guide's target, or what it prepares for). */
   title: Title | null;
+  /** The guide is in its dated 'now' state: past the release day, "In
+   *  theaters now" instead of nothing. */
+  now?: boolean;
   /** Every essential stop seen: the accent turns from brand-text to seen-text. */
   complete: boolean;
   /** Phones: "Until {title} · {date}" over the numbers. */
@@ -120,20 +126,24 @@ export interface GuideTickerProps {
   className?: string;
 }
 
-export function GuideTicker({ title, complete, label = false, divider = false, className = '' }: GuideTickerProps) {
+export function GuideTicker({ title, now: out = false, complete, label = false, divider = false, className = '' }: GuideTickerProps) {
   const now = useSecondClock();
-  const moment = tickerMoment(title, now);
+  const moment = tickerMoment(title, now, out);
   if (!title || !moment) return null;
   const motion = !window.MCU_MOTION.reduced();
   const name = window.MCU_I18N.titleName(title);
   const date = shortDate(title);
   const accent = complete ? 'text-(--seen-text)' : 'text-(--brand-text)';
-  const kind = title.type === 'series' ? 'series' : 'film';
+  // Films open in theaters; series and specials stream.
+  const kind = title.type === 'film' ? 'film' : 'series';
   let face: React.ReactNode;
   let said: string;
   if (moment.kind === 'today') {
     face = <span className={cn('g-ticker-today', accent)}>{tr('ticker.today.' + kind)}</span>;
     said = tr('ticker.srToday.' + kind, { title: name });
+  } else if (moment.kind === 'now') {
+    face = <span className={cn('g-ticker-now', accent)}>{tr('ticker.now.' + kind)}</span>;
+    said = tr('ticker.srNow.' + kind, { title: name });
   } else {
     const total = Math.floor(moment.ms / 1000);
     const d = Math.floor(total / 86400), h = Math.floor(total / 3600) % 24, m = Math.floor(total / 60) % 60, s = total % 60;
@@ -151,7 +161,7 @@ export function GuideTicker({ title, complete, label = false, divider = false, c
       <div className={cn('g-ticker flex flex-col items-start gap-2 group-data-[fit=1]/acts:basis-full', complete && 'done', className)} data-moment={moment.kind}>
         {label && (
           <p aria-hidden="true" className="g-ticker-label m-0 text-label font-semibold text-foreground">
-            {tr(moment.kind === 'today' ? 'ticker.labelToday' : 'ticker.until', { title: name, date })}
+            {moment.kind === 'now' ? tr('ticker.labelNow.' + kind, { title: name, date }) : tr(moment.kind === 'today' ? 'ticker.labelToday' : 'ticker.until', { title: name, date })}
           </p>
         )}
         <p aria-hidden="true" className="g-ticker-face m-0 flex items-baseline gap-3 text-ticker font-semibold whitespace-nowrap text-foreground tabular-nums">{face}</p>

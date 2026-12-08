@@ -421,11 +421,14 @@ const labelsOverlap = (page) => page.evaluate(() => {
 
   // Every guide finished with no guide's release in the next 60 days: the
   // caught-up moment still comes, naming the next release, or none.
-  // Since Guides 4/4, "Before Secret Wars" dates the next release in 2027; the
-  // no-release case is after its date (the last dated release).
+  // Since Guides 4/4, "Before Secret Wars" dates the next release in 2027;
+  // since "Every official release" (2026-12-06), Black Panther prepares for
+  // Black Panther 3 (2028-12-15). The no-release case is after that, the
+  // last release a guide prepares for.
   for (const [date, want] of [['2026-10-01', "You've finished every guide. Get ready for Avengers: Doomsday."],
                               ['2027-02-01', "You've finished every guide. Get ready for Avengers: Secret Wars."],
-                              ['2028-01-15', "You've finished every guide. We'll have a new one for the next release."]]) {
+                              ['2028-01-15', "You've finished every guide. Get ready for Black Panther 3."],
+                              ['2029-01-15', "You've finished every guide. We'll have a new one for the next release."]]) {
     const { ctx, page, errors: e } = await ctxPage(browser, DESK, date);
     await seed(page, storage());
     await page.goto(URL); await require('./ready').appReady(page, 0);

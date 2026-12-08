@@ -10,10 +10,11 @@
 //          back); on desktop, hovering a poster marks its card on the canvas.
 //   E 4/5  Follow the thread: the button counts the connected titles; a row
 //          opens that title's details and ‹ comes back to the thread; Escape
-//          or ‹ leaves; the desktop canvas follows. A person opens their
-//          trail (7 titles for Pepper Potts, the title you came from marked),
-//          a row opens its details (‹ back to the trail), and the pin pins
-//          them.
+//          or ‹ leaves; the desktop canvas follows. On the phone a person
+//          opens their trail (7 titles for Pepper Potts, the title you came
+//          from marked), a row opens its details (‹ back to the trail), and
+//          the pin pins them; on desktop a person pins them and opens their
+//          Character panel (Character lens, 2026-12-07).
 // Every failed expectation lands in `errors`, which is what regress.sh gates on.
 const QA_PORT = +process.env.PORT || 8401;
 const { chromium } = require('playwright');
@@ -182,24 +183,24 @@ const SURFACES = [
 
     // The trail: a person opens it.
     await page.locator(`${root} [data-char="pepper"]`).click(); await page.waitForTimeout(800);
-    // Desktop Connections pins her straight away and keeps Iron Man's details;
-    // the photo on her card opens the trail (Notion "Connections with a
-    // character pinned", 2026-11-18).
+    // Desktop pins her straight away and opens her Character panel; the
+    // trail no longer opens on desktop (Notion "Character lens on desktop",
+    // approved 2026-12-07). The trail below is the phone sheet's.
     if (label === 'desktop') {
-      const kept = out.pinKeepsDetails = await page.evaluate(() => ({ char: new URLSearchParams((location.search + ((p) => ({ titles: 'title', guides: 'guide', characters: 'char' })[p[1]] && p[2] ? (location.search ? '&' : '?') + ({ titles: 'title', guides: 'guide', characters: 'char' })[p[1]] + '=' + p[2] : ({ titles: 'list', guides: 'guides' })[p[1]] && !p[2] ? (location.search ? '&' : '?') + 'view=' + ({ titles: 'list', guides: 'guides' })[p[1]] : '')(location.pathname.split('/')))).get('char'), title: (document.querySelector('.drawer.open h2') || {}).textContent || null, trail: !!document.querySelector('.drawer .ex-trail') }));
-      expect(kept.char === 'pepper' && kept.title === 'Iron Man' && !kept.trail, `desktop: picking Pepper Potts should pin her and keep Iron Man's details: ${JSON.stringify(kept)}`);
+      const kept = out.pinOpensPanel = await page.evaluate(() => ({ path: location.pathname, search: location.search, panel: (document.querySelector('.drawer.open .c-panel h2') || {}).textContent || null, trail: !!document.querySelector('.drawer .ex-trail') }));
+      expect(/char=pepper|characters\/pepper/.test(kept.path + kept.search) && kept.panel === 'Pepper Potts' && !kept.trail, `desktop: picking Pepper Potts should pin her and open her Character panel: ${JSON.stringify(kept)}`);
       await page.locator('.char-card .cc-badge').click(); await page.waitForTimeout(800);
+      const again = out.photoOpensPanel = await page.evaluate(() => ({ panel: (document.querySelector('.drawer.open .c-panel h2') || {}).textContent || null, trail: !!document.querySelector('.drawer .ex-trail') }));
+      expect(again.panel === 'Pepper Potts' && !again.trail, `desktop: the card's photo should keep her Character panel, not the trail: ${JSON.stringify(again)}`);
+      await ctx.close();
+      continue;
     }
     const tr0 = out[label].trail = await ex();
     expect(tr0 && tr0.view === 'trail' && tr0.title === 'Pepper Potts' && /^Gwyneth Paltrow · 7 titles · 2008–2019$/.test(tr0.meta || '') && tr0.rows === 7 && tr0.here === 'iron-man' && tr0.backLabel === 'Iron Man',
       `${label}: Pepper Potts's trail: ${JSON.stringify(tr0)}`);
     // Desktop Connections is the character view: already pinned, no pin
     // button (Notion "Character view: one view", 2026-11-18).
-    expect(tr0 && tr0.pin === (label === 'desktop' ? null : 'Highlight in Titles'), `${label}: the trail's pin reads ${tr0 && tr0.pin}`);
-    if (label === 'desktop') {
-      const lit = out.trailLit = await page.evaluate(() => !!document.querySelector('path[data-ch="pepper"][data-em="1"]'));
-      expect(lit, 'desktop: the trail should keep Pepper Potts lit on the canvas');
-    }
+    expect(tr0 && tr0.pin === 'Highlight in Titles', `${label}: the trail's pin reads ${tr0 && tr0.pin}`);
     // A row opens that title's details; ‹ (naming Pepper Potts) comes back to the trail.
     await page.locator(`${root} .ex-row[data-title="iron-man-2"]`).click(); await page.waitForTimeout(900);
     const tr1 = await ex();

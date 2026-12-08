@@ -80,7 +80,10 @@ export function StoryYear({ title, detail = false, className = '' }: { title: Ti
  *  - "Set in 2018–2023 · Opens in 2018, then jumps five years": on the Sacred
  *    Timeline the note stays, and the reality isn't shown.
  *  Read aloud, and as the tooltip, the reality is always named ("Set in 2008 ·
- *  Reality: Sacred Timeline"). The hourglass sits on the first line's middle. */
+ *  Reality: Sacred Timeline"). On the Sacred Timeline the tooltip adds its
+ *  Earth number as a second line, as the lane header does ("Earth-616";
+ *  Notion "Earth-616", Andre, 2026-12-06). The hourglass sits on the first
+ *  line's middle. */
 function StoryLine({ title, className = '' }: { title: Title | null | undefined; className?: string }) {
   if (!title) return null;
   const other = isOtherReality(title);
@@ -94,6 +97,7 @@ function StoryLine({ title, className = '' }: { title: Title | null | undefined;
   const main = when || (other ? realityName : I18N().storyLabel(title.story));
   const second = when && other ? realityName : note;
   const spoken = [when || (!other && main), note, realityFull].filter(Boolean).join(' · ');
+  const tooltip = title.reality === '616' ? spoken + '\n' + tr('lanes.sub.616') : spoken;
   // The reality as the Reality tag draws it everywhere else (the Titles list,
   // the cards, search): a dot and the name in the reality's color (Notion
   // "Details: the story line names the reality in its color", Andre,
@@ -110,7 +114,7 @@ function StoryLine({ title, className = '' }: { title: Title | null | undefined;
   return (
     <span className={cn('story-year detail flex min-w-0 items-start gap-1 text-label leading-[1.3] tabular-nums', DIM,
       '[&>svg]:mt-[calc((1.3em-11px)/2)] [&>svg]:flex-none [&>svg]:opacity-75', className)}
-      data-reality={title.reality} title={spoken}>
+      data-reality={title.reality} title={tooltip}>
       <Hourglass/>
       <span className="sr-only">{spoken}</span>
       <span aria-hidden="true">
@@ -216,10 +220,14 @@ const RELEASE_DOT: Record<string, string> = {
   upcoming: 'bg-primary',
   expected: 'bg-transparent shadow-[inset_0_0_0_1.5px_var(--muted-foreground)]',
 };
-export function ReleaseLine({ title, className = '' }: { title: Title | null | undefined; className?: string }) {
+// `now`: its guide is in its dated 'now' state (Explorations 18, A v1), so a
+// released title reads "In theaters now · since December 18, 2026".
+export function ReleaseLine({ title, now = false, className = '' }: { title: Title | null | undefined; now?: boolean; className?: string }) {
   if (!title) return null;
   const r = I18N().release(title);
-  const text = r.date ? tr('release.' + r.status, { date: r.date }) : tr('release.tba');
+  const text = !r.date ? tr('release.tba')
+    : now && r.status === 'released' ? tr('release.now.' + (title.type === 'series' ? 'series' : 'film'), { date: r.date })
+    : tr('release.' + r.status, { date: r.date });
   return (
     <span className={cn('release-line inline-flex items-center gap-[7px] text-label', DIM, r.status, className)}>
       <span className={cn('release-dot size-[7px] flex-[0_0_7px] rounded-full', RELEASE_DOT[r.status] || 'bg-muted-foreground')} aria-hidden="true"/>
@@ -457,7 +465,7 @@ export function TitleDetailsBody({ title, surface, search, headingRef, headingId
   const Highlight = window.Highlight as unknown as React.FC<{ text: string; query?: string }>;
   const c = TD_SURFACE[surface];
   const phase = tr('phase.label', { n: title.phase });
-  const type = tr(title.type === 'film' ? 'type.film.one' : 'type.series.one');
+  const type = tr('type.' + title.type + '.one');
   return (
     <>
       <div className={cn('td-head', `td-${surface}`, c.head)}>
@@ -711,7 +719,7 @@ export function threadOf(title: Title): { title: Title; via: string[] }[] {
 const BACK_BTN = 'inline-flex h-9 min-w-9 max-w-full cursor-pointer items-center gap-1 rounded-md px-1.5 text-body font-medium text-foreground outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 [&_svg]:size-4 [&_svg]:flex-none';
 const Chevron = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>;
 /** "2012 · Film · Phase 1" */
-const metaLine = (t: Title) => `${t.year} · ${tr(t.type === 'film' ? 'type.film.one' : 'type.series.one')} · ${tr('phase.label', { n: t.phase })}`;
+const metaLine = (t: Title) => `${t.year} · ${tr('type.' + t.type + '.one')} · ${tr('phase.label', { n: t.phase })}`;
 
 /** The top row both views share: ‹ (with what it goes back to, or the
  *  view's name), and room on the right for the frame's own ✕. */
@@ -867,7 +875,7 @@ export function TrailView({ char, from, current, pinned = false, surface, headin
                 <span className="min-w-0 flex-1">
                   <span className="line-clamp-2 text-body font-semibold text-foreground [overflow-wrap:anywhere]" title={I18N().titleName(t)}>{I18N().titleName(t)}</span>
                   <span className={cn('mt-0.5 block truncate text-label', here ? 'text-(--brand)' : 'text-muted-foreground')}>
-                    {tr(t.type === 'film' ? 'type.film.one' : 'type.series.one')} · {tr('phase.label', { n: t.phase })}{here && <> · {tr('trail.here')}</>}
+                    {tr('type.' + t.type + '.one')} · {tr('phase.label', { n: t.phase })}{here && <> · {tr('trail.here')}</>}
                   </span>
                 </span>
               </button>

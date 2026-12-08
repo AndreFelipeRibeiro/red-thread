@@ -163,7 +163,7 @@ const NOWELCOME = "try { localStorage.setItem('mcu.welcome.v1', 'test'); localSt
 
   // A new layout clears the history.
   await drag(id, 100, 60);
-  await page.keyboard.press('c'); await settle();
+  await page.keyboard.press('m'); await settle();
   await page.keyboard.press('r'); await settle();
   const afterSort = await tf(id);
   await page.keyboard.press('Control+z'); await settle();

@@ -335,11 +335,12 @@ function GoogleMark() {
 
 // The body shared by the desktop popover and the mobile sheet, so the two can
 // never drift apart in what they say about the same account.
-// The picker's icon: a grid of posters with a check.
+// The picker's icon, as in the desktop header's "Mark what you've seen": a
+// stack with a check (many titles marked at once).
 function PickIcon() {
   return (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><path d="m14 17.2 2.2 2.2 4-4.4"/>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="m12 15 2 2 4-4"/><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
     </svg>
   );
 }
@@ -396,9 +397,19 @@ function AccountPanel({ onClose, onAbout }) {
         </div>
       </div>
       )}
+      {/* Mark what you've seen (the picker), above Share: on phones it left
+          the app bar for here, and the desktop menu has it too (Notion
+          "Multiverse (Mobile) build 1/5", Andre, 2026-12-06). Mark, Share and
+          Sign in share one height. */}
+      {window.MCU_openPicker && (
+        <Button variant="outline" className={cn(ACTION, 'acct-pick gap-2 text-(--seen-text) hover:text-(--seen-text) [&>span]:text-foreground')}
+          onClick={() => { if (onClose) onClose(); if (window.MCU_openPicker) window.MCU_openPicker(); }}>
+          <PickIcon/><span>{tr('picker.open')}</span>
+        </Button>
+      )}
       {/* Share my progress (Notion "Share 1/3"): only once there is some. */}
       {!collectionLoading && progress.seenReleased > 0 && (
-        <window.ShareButton className="acct-share -mt-0.5 h-auto min-h-[max(36px,2.25rem)] w-full py-1.5 leading-[1.25]" text={tr('share.progressLabel')} label={tr('share.progressLabel')}
+        <window.ShareButton className="acct-share h-9 w-full text-label in-[.m-sheet]:h-auto in-[.m-sheet]:min-h-[max(46px,2.875rem)] in-[.m-sheet]:text-body" text={tr('share.progressLabel')} label={tr('share.progressLabel')}
           payload={() => ({ text: tr('share.progressText', { n: progress.seenReleased, total: progress.releasedTotal }) })}
           onShare={() => { if (onClose) onClose(); window.MCU_SHARE_IMAGE.progress(progress.seenReleased, progress.releasedTotal); }}/>
       )}

@@ -173,32 +173,33 @@ function SearchInput({ value, onChange, onPickTitle, onPickPerson, onSubmit, pla
   React.useEffect(() => { setActive(-1); }, [value]);
 
   const pick = (item, viaKeyboard = false) => {
+    // Guides and characters keep the typed text too, like titles (Andre,
+    // 2026-12-07: "The search field is still clearing out here when I select
+    // a result from its dropdown").
     if (item.kind === 'guide' && window.MCU_openGuide) {
-      onChange('');
       if (inputRef.current) inputRef.current.blur();
       setDismissed(true);
       setActive(-1);
-      window.MCU_openGuide(item.id);
+      // From search: an open guide is left with the toast's way back (app.tsx).
+      window.MCU_openGuide(item.id, null, { fromSearch: true });
       return;
     }
     // A character (or an actor who plays one) opens the character view, with
-    // its stepper, instead of becoming a text search; the box is cleared.
+    // its stepper, instead of becoming a text search; the box keeps the text.
     if ((item.kind === 'actor' || item.kind === 'character') && onPickPerson && onPickPerson(item, { viaKeyboard })) {
-      onChange('');
       if (inputRef.current) inputRef.current.blur();
       setDismissed(true);
       setActive(-1);
       return;
     }
-    // Picking a title NAVIGATES to it rather than filtering by its name.
-    // Putting the name in the box left a text filter behind, which narrowed the
-    // canvas to that one title and stranded it with nothing to connect to —
-    // the one thing the Spatial view is for. Opening it selected also brings
-    // up its rings, so it lands among its neighbours.
+    // Picking a title NAVIGATES to it rather than filtering by its name: the
+    // box keeps what was typed, never the title's name, which would narrow
+    // the canvas to that one title. The search stays (Andre, 2026-12-07: "I
+    // don't think the search bar should clear"), and the title opens
+    // selected.
     // Typing text and not picking still filters, exactly as before, and the
     // phase, type and collection filters are left alone either way.
     if (item.kind === 'title' && onPickTitle) {
-      onChange('');
       onPickTitle(item.id);
       // Details open now: let go of the box (and the phone keyboard).
       if (inputRef.current) inputRef.current.blur();
@@ -243,7 +244,7 @@ function SearchInput({ value, onChange, onPickTitle, onPickPerson, onSubmit, pla
       return item.reality ? <><span className="truncate">{who}</span><window.RealityTag reality={item.reality} always muted className="flex-none"/></> : who;
     }
     // A title from another reality names it (and nothing on the Sacred Timeline).
-    return <><span className="truncate">{`${tr(item.title.type === 'film' ? 'type.film.one' : 'type.series.one')} · ${item.year}`}</span><window.RealityTag title={item.title} className="flex-none"/></>;
+    return <><span className="truncate">{`${tr('type.' + item.title.type + '.one')} · ${item.year}`}</span><window.RealityTag title={item.title} className="flex-none"/></>;
   };
 
   let lastKind = null;

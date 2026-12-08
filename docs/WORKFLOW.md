@@ -47,7 +47,7 @@ Reconcile catches whatever slipped through.
 | Library | The design as a component, variant or property in the Design System, then in the App Screens frames that show it; Andre publishes; each changed asset reads Current | Figma Design System, App Screens | Publish checked; the ticket's "Figma: library + App Screens updated" item is ticked | Design approved |
 | Build | Code that follows the library and tokens (when the design changed a variable, the Figma ⇄ code check brings it into the code first); the ticket's QA check; Awaiting review with what was verified | `red-thread-wip`, uncommitted | Andre approves that revision | Awaiting review, then **Ship approved** |
 | Ship | A commit, the batch pushed to V5 staging after the Figma gate (library and App Screens updated and published, each changed asset Current, tokens in sync), regression and smoke test, Andre's review on staging, the merge to `main` with his approval | GitHub, Vercel | Pushed (staging) or merged (production) | Ship approved |
-| Reconcile | The Figma ⇄ code check's report (tokens, components and App Screens), each difference fixed or ticketed; explorations archived (a named version, pages under the Archive divider, a note naming the choice) | Figma, Notion | Nothing drifts that isn't ticketed | — |
+| Reconcile | The Figma ⇄ code check's report (tokens, components and App Screens), each difference fixed or ticketed; explorations archived on their own page (every earlier round inside Iterations, a named version, a `Shipped` note naming the choice; the page keeps its number and ✅) | Figma, Notion | Nothing drifts that isn't ticketed | — |
 | Log | The CHANGELOG entry, the ticket closed (Completed, ✅, Completed on, Completion order, commits), the calendar event, the recap in chat | Repo, Notion, Google Calendar | Done | Completed |
 
 Explore and Design are skipped when there's nothing to design: a bug fix
@@ -84,12 +84,13 @@ ticket's Idea line names a longer one ("Library states").
 | What | Where | Name |
 | --- | --- | --- |
 | Claude Design prototype | claude.ai | `<short name> · explore v1`, then `v2`… for each round |
-| Explorations page | Figma Explorations (HI-FI), one page per ticket, the newest at the top of the page list | `NN · <short name>`: the next two-digit number (`07 · Fewer labels`; [STANDARDS.md](STANDARDS.md), "Figma") |
+| Explorations page | Figma Explorations (HI-FI), one page per ticket, the newest at the top of the page list | `🚧 NN · <short name>` while its rounds are open, `✅ NN · <short name>` once the page has its approved board: the next two-digit number (`✅ 07 · Fewer labels`; [STANDARDS.md](STANDARDS.md), "Figma"; see "The page's mark" below) |
 | Exploration frames | On that page | `A · v1`, `B · v1`…; a new round of the same option is `A · v2` |
 | State frames | A ticket that draws several states, each with no alternatives | `<component> · <state> · v1` (`Guide card · not followed · v1`) |
 | The approved board | On that page, on top: one section holding every approved state, from every round and direction | `✅ <short name> · approved` (`✅ Fewer labels · approved`); the frames inside keep their round names (`B · v2`) |
 | Approved version | Figma's version history of the Explorations file | `<short name> · approved YYYY-MM-DD` |
-| Archived page | Below the Archive divider, once it ships | `Archive · <short name> · approved YYYY-MM-DD` |
+| Shipped page | Where it was in the page list, once its design ships: an approved page is never moved under the Archive divider | Unchanged (`✅ NN · <short name>`), with a `Shipped` note on the page |
+| Archived page | Below the Archive divider: only a page with no approved direction (dropped explorations, a page before a reboot) | `Archive · <short name> · <date>` |
 
 **One approved board per page** (Andre, 2026-11-30: "Only one section per
 page should be marked as approved, with only the exception in cases
@@ -97,18 +98,34 @@ explicitly discussed … Before moving anything into build a consolidated
 board with all states approved across multiple directions need to be
 created"). It applies to every Figma file with rounds, Explorations first:
 
-1. **✅ marks approval, on the section only.** The section that holds the
+1. **✅ marks approval: the section, and the page's name.** The section that holds the
    approved design starts its name with `✅ `, and it is the only ✅
    section on the page. A second one needs Andre's explicit OK, recorded on
-   the ticket's Trail. Frames no longer get ` · ✓ Selected` (the suffix
+   the ticket's Trail. ✅ appears in two places only: that board's name and
+   the page's name (Andre, 2026-12-06: "we should avoid using that
+   prominent green check anywhere else beyond the final selection /
+   Section"). Rounds, notes and captions say it in words: a round whose
+   states went to the board reads `approved, moved to the approved board`. Frames no longer get ` · ✓ Selected` (the suffix
    used before 2026-11-30); where an older page still has it, the frame
    moves to the board and loses the suffix.
 2. **Consolidate before Build.** Before a design goes to Build, every state
-   approved so far, from every round and direction, is copied into that one
+   approved so far, from every round and direction, goes into that one
    board on top of the page: the full approved set in one place. Earlier
    rounds keep their frames and lose their ✅. The ticket's **Figma** field
    and the Trail's Design line link the board, and Design approved names
-   the Figma version saved with it.
+   the Figma version saved with it. Two more rules for the board (Andre,
+   2026-12-06: "we should always create a new board with all the screens
+   that were approved that may be spread out throughout different rounds
+   of iteration, and any other screens that may be needed for the full
+   implementation of a given feature. On that board we should also only
+   have the layouts of the desired implementation, nothing showing the
+   as-is/Today state"):
+   - **Complete for Build.** Besides the approved frames, the board draws
+     every other screen the build needs: the states, sizes and orders the
+     rounds only described in notes. A screen added this way is labeled
+     as added at consolidation, so Andre sees what he hasn't reviewed.
+   - **Only the design to build.** No Today, as-is or as-built frames on
+     the board. They stay in the rounds below.
 3. **Keep it whole.** A later round that approves more states adds them to
    the board, replacing what they supersede, so the board is always the
    whole approved design and the only place Build reads from.
@@ -117,6 +134,59 @@ created"). It applies to every Figma file with rounds, Explorations first:
    implementation. Same thing for the ones with multiple 'approved'"). A
    page with no findable ticket, or with more than one round that reads
    approved, gets a board that matches what the app does today.
+5. **The board, then the history** (Andre, 2026-12-06: "I do like having
+   access in one place to both the final designs and the past iterations
+   … perhaps we find a way of better delineating within that page what
+   was approved, versus the iteration 'playground'"). Once a page has its
+   ✅ board, everything else on the page goes into one gray section below
+   it, `Iterations · history, not for build` (fill `#E4E4E7`, 240 px
+   padding, about 1,000 px under the board): every round, its Today and
+   as-built frames, notes, `Parts · …` and the page's `Archive · …`
+   options. The board stays on white, on top, and on top of the layer
+   list. A page header frame and loose components stay outside. A later
+   round on an approved page is drawn inside Iterations, on top of it.
+   Pages still marked 🚧 keep their rounds loose until the board exists.
+6. **Changed in build** (Andre, 2026-12-07, approving the orchestrator's
+   proposal: how to tell what was approved in concepting from what was
+   refined during the build). The board is never redrawn to match the
+   build: it stays the record of what Andre approved, with the Figma
+   version saved at Design approved. What shipped lives in the library
+   and App Screens. A design that changes after approval (a review note,
+   a rule decided in chat, a fix found in Build) gets one line on a text
+   card beside the board, `Changed in build`, on white just right of the
+   board and outside Iterations. Its lines are numbered, and each says:
+   - what changed, in a few words;
+   - who decided it and when, with their words where there are any
+     (Andre, 2026-12-07: "Let's follow the desktop closer");
+   - the ticket, and the App Screens frame or library component that now
+     shows it, or "in code only, not in App Screens yet".
+
+   Three more pieces make a change visible where people look (Andre,
+   2026-12-07, after the pilot on ✅ 19 · Multiverse (Mobile): "Keep this
+   format"):
+   - **A tag on each outdated frame.** Above the heading of every board
+     frame the change makes out of date: `Changed in build · N — <what>`,
+     amber text, no ✅. The frame itself is not touched.
+   - **A Read me line.** The board's Read me opens with "Approved <date>.
+     This board is the record of that approval, not the app today: what
+     ships is App Screens and the Design System. Changes since: the
+     Changed in build card."
+   - **"Today, from the library."** Beside the card, in the same white
+     `Changed in build` section, a few numbered visuals of the changes
+     you can see (about 4 to 6; behavior and timings stay text). Andre,
+     2026-12-07: a quick visual cue, "not meant to be a exhaustive and
+     full representation of the up-to-date state". Use library instances
+     where the library has the change, App Screens frames where only App
+     Screens draws it, and a dated screenshot of the app, captioned "not
+     in the library yet", where it is in code only.
+
+   The card and the tags are text. Neither the section nor the tags carry
+   ✅, and nothing goes inside the board. Whoever updates the library and App
+   Screens for the change writes the line in the same step, at the latest
+   at the Figma gate before the push. The ticket's Trail keeps the long
+   version. When the design ships, the card stays beside the board, and
+   the page's `Shipped` note says whether anything changed in build. The
+   first one: ✅ 19 · Multiverse (Mobile), section `649:3105`.
 
 **Link to the picked option, not just the canvas.** A Claude Design canvas
 opens on one artboard when its link ends in `#artboard-<file name without
@@ -139,6 +209,26 @@ app is caught at Design, not after. At the Library stage each draft becomes
 a variant (a new node) and the draft page is removed, so the Trail's Design
 line keeps the drafts' names and says they were promoted, and the Library
 line links the variants.
+
+**The page's mark** (Andre, 2026-12-06: "For the design explorations
+approved, can we please add a check mark in the front on the page name?
+That way it's easier to see which ones I've already looked/approved";
+"For the ones still in progress let's add 🚧"). Every Explorations page
+name starts with its state:
+
+- `🚧 ` from the page's first round until Andre approves a direction.
+- `✅ ` once the page holds its `✅ <short name> · approved` board. Whoever
+  builds that board renames the page in the same step.
+- A later round on an approved page (a follow-up, a tweak) leaves the `✅`.
+- The `✅` stays after the design ships: the page stays in the list with its
+  number. Only pages under the Archive divider, which were never approved,
+  drop the mark; their `Archive · …` name already says it.
+- `🗃️ ` when Andre parks the work after approval: the design isn't built, or
+  its build is taken out before it ships (Andre, 2026-12-07: "Let's use this
+  icon 🗃️ in Figma for a page that was parked"; `🗃️ 20 · Connections lens`).
+  The page keeps its place, its number and its approved board; a "Changed in
+  build" card beside the board says what was parked, with Andre's words, and
+  the ticket goes to Deferred.
 
 **Previews of the design system** (Andre, 2026-11-30). Explorations holds
 UI and interaction work only. A board that shows the system itself, such as
@@ -190,7 +280,11 @@ A Development ticket that needs design keeps that design on the same ticket. It
 goes through Design approved and then on to Build (decision, 2026-11-20). A
 Design ticket is for design that isn't built on that ticket. When its
 outcome needs code, the build is written as Development tickets under it, as
-the Phone Explore direction was.
+the Phone Explore direction was. Such a ticket closes in the push that ships its last build
+ticket (staging or production, whichever comes first), once its
+explorations are archived; Ship approved counts as Andre's approval of a
+Design ticket as well as Design approved (Andre, 2026-12-07; the
+`close-ticket` skill).
 
 ### Batches
 
@@ -201,7 +295,9 @@ Batch, and neither do Notion-only Ops tickets. They have their own
 definitions of done, so design work is never held to a release's timing.
 
 The rest of the batch rule stands (AGENTS.md, "Backlog workflow"). The
-current batch is the one after the highest Batch on a Completed ticket.
+current batch is the one after the highest Batch on a Completed ticket of
+this version, counting only that version's own batches (the `close-ticket`
+skill, "Choosing the Batch").
 Every ticket that ships in the next push joins it, however late, and a new
 batch starts only after the current one ships. Every ticket, whatever its
 track, takes a **Version** once it is scheduled.
@@ -226,6 +322,13 @@ regression runs once.
   these rules. Since the split (2026-12-03, Andre: "V6 orchestrator"), the V6
   orchestrator does all of it: pushes, merges to `main`, tags and these
   rules. V6 Batch 1 was the V5 orchestrator's last push.
+- **One session per feature, idea to build** (Andre, 2026-12-07: "each
+  sub thread handles it's design explorations, DS/library/App screen/build"):
+  the session that explores a feature also does its library and App Screens
+  step and its build. The orchestrator files the tickets, sets the file
+  hand-offs, and runs the push. When two features share code, the second one
+  builds on the first one's pieces (Character lens on the Connections lens's
+  shared filter) and doesn't write its own.
 - **One owner per set of files:** sessions share the `red-thread-wip`
   worktree, so a session says which files it holds, and no other session
   edits them until that session commits.
@@ -361,9 +464,24 @@ the same session as the change.
    override their component's (a token at a hand-set opacity renders solid
    outside the library), and save a named version there too.
 
-Archived pages (explorations, drafts, a page before a reboot) go below the
-"--- Archive ---" divider of their file, named `Archive · <short name> ·
-<date>`, with a note saying what they are and which ticket moved them. Nothing
+Agents don't publish or accept updates in the Figma app. It was tried on
+2026-12-07 and ended the same day (Andre: "Let's go back to our previous
+workflow, this one in which Claude tries to take over and publish in Figma
+directly doesn't seem to be working"): Figma reported updates as accepted
+that never applied, and the Publish dialog and the Updates list mix in other
+sessions' pending changes. When an agent checks what waits in App Screens,
+it turns on "Show updates for all pages"; the default view lists only the
+current page.
+
+Archiving a shipped direction happens on its own page (Andre, 2026-12-07: "These should've stayed on that list of pages above, with their numbers and green check mark and all"): the approved
+board stays on white on top, with Changed in build beside it; every earlier
+round goes inside the gray Iterations section (rule 5); a named version is
+saved; a `Shipped` note names the choice, the ticket, the commit and the
+library components. The page keeps its number and ✅ in the page list. Only
+pages with no approved direction (dropped explorations, drafts, a page
+before a reboot) go below the "--- Archive ---" divider of their file,
+named `Archive · <short name> · <date>`, with a note saying what they are
+and which ticket moved them. Nothing
 is deleted that a named version or an archive page doesn't keep.
 
 The Figma gate in the `ship-batch` skill checks that every ticket that

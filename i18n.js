@@ -89,6 +89,12 @@
       if (lang !== BASE) warn(key, 'missing translation');
     }
     if (v && typeof v === 'object') {
+      // An exact form first ("=7", as in ICU), then the plural form: the
+      // band after Secret Wars is phase 7 in the data but has a name of its
+      // own until Marvel numbers it.
+      if (vars && vars.n != null && v['=' + vars.n] != null) v = v['=' + vars.n];
+    }
+    if (v && typeof v === 'object') {
       const n = vars && typeof vars.n === 'number' ? vars.n : 0;
       let form = 'other';
       try { form = new Intl.PluralRules(tag(lang)).select(n); } catch (e) { /* default */ }

@@ -73,7 +73,10 @@ It is switched on in the Vercel project's Analytics tab.
   draws only its own lines, one per title ("Tony Stark +3"). On phones a tap
   opens the details with no ring (the canvas dims what isn't connected
   behind them), a double-tap on empty canvas switches to a zoomed-out
-  overview where cards show their titles alone, and the All titles widget
+  overview where cards show their titles alone (there, a tap on a card also
+  eases the canvas in toward it as the sheet opens: twice the zoom, at most
+  halfway to the reading zoom, and closing keeps that view; Reduce Motion
+  jumps, and a guide keeps its own camera), and the All titles widget
   points "↖ off screen" when Up next is panned away. Every phone sheet opens
   up to the same height, 32px below the top.
 - A context summary shows what the controls don't: how many titles match and
@@ -153,7 +156,7 @@ It is switched on in the Vercel project's Analytics tab.
   and search matches titles and characters in either language, with or without
   accents ("Capitao" finds "Capitão").
 - Share: a title (details), a character's timeline (the ⋯ menu on their
-  card), a guide (its card, or once it is finished), your progress
+  card on desktop; their sheet on phones), a guide (its card, or once it is finished), your progress
   (account), the app (About, Settings) and a finished phase (the celebration
   toast). Phones open the system share sheet with a short message; desktop
   copies the link and says "Link copied". Links always point at
@@ -255,8 +258,9 @@ It is switched on in the Vercel project's Analytics tab.
   visitors' settings sync to their account; signed out, they stay on the device.
   With a keyboard, D and L switch to the dark and light themes (not while
   typing or in a menu; the phone layout too, for a tablet or phone with a
-  keyboard). The other single keys (V5 Batch 17): 1 2 3 the sections; R C P A
-  I T the sorts (again flips the order; the Sort menu shows each key); U S W 0
+  keyboard). The other single keys (V5 Batch 17): 1 2 3 the sections; R M P A
+  I T the sorts (again flips the order; the Sort menu shows each key; M,
+  for the Multiverse, is Story order, and C still works unlisted); U S W 0
   what's shown (again shows all); F Filters; / search; ? the list of keys.
   Settings → Keyboard shortcuts turns every single key off (WCAG 2.1.4). and opening a title closes Settings so its details show (Settings
   slides out, then the details slide in).
@@ -343,8 +347,8 @@ It is switched on in the Vercel project's Analytics tab.
   guides"); event guides other than the hero sit with the stories until
   there are 4.
 - Phone Spatial opens on your Up next title once you've marked anything
-  seen: each order (and Recenter) centres it at a readable zoom above the
-  docked card, at one card size in every order. A first visit, or one with everything
+  seen: each order (and Recenter) centres it at a readable zoom, at one card
+  size in every order. A first visit, or one with everything
   seen, opens on the start of the order instead; a Seen, Unseen or Watchlist
   filter frames its matches.
 - Where to watch: a section of the details, closed until you open it (the
@@ -464,14 +468,20 @@ It is switched on in the Vercel project's Analytics tab.
 - Picking a character in the details highlights them: their titles are laid out
   in the current order (the rings belong to a selected title), with a Their
   titles / All titles switch (only their titles, or everything with the rest
-  dimmed) and a stepper (‹ ›, or the arrow keys) that starts on the title you
+  dimmed; in the Multiverse's lanes "their titles" keeps the lanes, a lane
+  without them folds away, and the time bar counts only theirs; phones always
+  show only their titles) and a stepper (‹ ›, or the arrow keys) that starts on the title you
   came from and visits each of their titles. The pinned character gets the
   same floating card as All titles and a guide (top right on desktop, left of
   the details panel; docked above the bottom bar on phones): the current
   title's poster with the character's photo on its corner, "Thor · 2 of 11"
-  over its name, the progress through their titles with ‹ › at its end, and a
-  ⋯ menu with who plays them, See the curated path, Show all titles (desktop)
-  and Share. Hovering a character in a cast only lights their thread; the
+  over its name, the progress through their titles with ‹ › at its end, and,
+  on desktop, a ⋯ menu with who plays them, See the curated path, Show all
+  titles and Share. On phones Up next (on Titles), the pinned character and
+  an open guide share one dock card (122 tall: a grabber that opens the sheet, the
+  title on one line over its meta line, × at the top right, the progress
+  with the seen count or ‹ ›) and have no ⋯: Share and the character's
+  guides are in their sheet. Hovering a character in a cast only lights their thread; the
   card comes with the pin. Phones always show only that character's titles;
   stepping in List or Grid scrolls the current title fully into view, clear
   of the card and the top edge. Recast characters (Bruce Banner, James
@@ -518,6 +528,103 @@ It is switched on in the Vercel project's Analytics tab.
 - On phones, Spatial's grid layouts (Phase, A–Z, IMDb, RT) open with three
   whole columns and the next column and row peeking past the right and bottom
   edges, so it's clear the canvas pans; the first row sits below the count pill.
+- Story order on Connections is the Multiverse on phones too (Multiverse
+  (Mobile) build 4/5): one lane per reality, named with its count ("Sacred
+  Timeline 54 titles · Earth-616"), the name staying at the left edge as the
+  canvas pans both ways. A lane's track runs from its first title to its last
+  (a lane of one title has none), the Sacred Timeline at 30% and the others at
+  55%; desktop's bridges and notes stay on desktop. Connection lines are 1.25
+  on screen, and a pan never snaps. The Sort button and sheet call it "The
+  Multiverse" (Portuguese "Multiverso") there, first in the list; Titles keeps
+  "Story order". Phones open on Connections in the Multiverse, as desktop
+  does (Andre, 2026-12-07); a returning visitor keeps their view (Titles,
+  where phones opened before, if none was saved), and a link to a title, a
+  guide or a character opens on Titles, as always. The lanes draw the
+  Multiverse's quiet gray lines, as desktop does. A lane's name keeps its
+  screen size, so zoomed out the lanes spread apart: once the zoom rests
+  below the reading zoom, the gap between lanes grows to keep the reading
+  zoom's spacing on screen (each name about 35 points under the cards above
+  and 10 over its own, so it reads as its own lane's; held, about 25 and
+  10), and the camera glides so the middle of the screen stays put;
+  zooming back in closes it again. It waits while a
+  finger is down or the time bar is held (Andre, 2026-12-07: "Spread lanes
+  apart"). A visit mark that a lane's name still covers fades out (150 ms,
+  none with Reduce Motion) and comes back once a pan or a zoom parts them.
+- Under them, the phone's time bar (Multiverse (Mobile) build 5/5): 96 tall
+  above the tab bar, with a dot per title on its reality's lane, the window
+  on the part of the story on screen with its year, Doomsday and the eras;
+  a pinned character's or a guide's card docks on it. A tap moves the canvas
+  there, onto the lane tapped; a tap on a dot lands that title. A drag
+  carries the window along the small bar, sideways or up and down (a lane
+  every 7, the bar's own, once the finger has gone 6 up or down), the
+  window under the finger and the canvas following at once, with no glide
+  behind it (Andre, 2026-12-07); the nearest dot only lights while dragging
+  and lands on letting go. A pause
+  (1 s into the press, the finger still for 0.6 s) grows the bar to its
+  lanes (36 to the first, 18 apart, 14 under the last: 140 with six at the
+  least, so a Pro Max keeps a lane row and more above it; Andre,
+  2026-12-07), the canvas staying put: one bar that grows (the dots spread ×3, the lanes part, the names column slides
+  in from the left edge as one panel, the eras fade first where they are,
+  the tab bar's buttons step aside; the window's year is the only axis)
+  and shrinks back the same way, the year keeping the held label until it
+  is small again. It grows by its height and top alone, never a transform,
+  so on a phone its top cannot dip while the page is busy (Andre,
+  2026-12-07, filmed: "a grey line above moving across the white area").
+  Held, the bar grows down over the tab bar, covering it whole to
+  the screen's bottom, and its lanes spread to fill it, 18 to 32 apart,
+  clear of the home indicator, rising just enough to keep the window's row
+  under the finger. Only on the full timeline: with a character pinned or
+  a guide open, the bar drags as usual but a hold never grows it, nor
+  zooms the canvas or moves the chrome (Andre, 2026-12-07: "save the
+  expandable effect just on the full timeline, and on pinned character
+  leave the time bar still dragable but not expandable"; a guide too).
+  The chrome steps aside: the count pill fades; and from the moment the press settles
+  (0.35 s, the finger still), before the bar grows, the app bar's second
+  row folds away and the canvas zooms out to 85% around the lane's landing
+  line, moving down by the row's room so the cards stay where they are on
+  screen, and 375 × 667 keeps a whole lane row and the next lane's name;
+  all of it comes back on letting go (Andre, 2026-12-07; not the zoom, and
+  the fold without easing, with Reduce Motion). Held, sideways and up and
+  down both move the canvas freely (a lane every lane's spacing), and the edges scroll the track (the left zone starts 16 points past the lane names and is at full speed 32 points into them, so a finger touching their edge scrolls back; Andre, 2026-12-07: "some finger overlapping over the lane labels is still fine"); once
+  the finger has moved 3 points from where it opened the bar, the window
+  follows it at once, even while the bar is still growing (up and down is
+  measured from the bar's bottom, which stays put). Less is a held finger's
+  tremble: nothing moves, and the window and its year glide on to their
+  held places (Andre, 2026-12-07: "the year jumps around").
+  While dragging, the dot nearest the window on any lane (within 12, or 18
+  held) grows: letting go there lands that title in the middle of the
+  screen. Otherwise letting go leaves the canvas where it is, unless the
+  window is between two lanes (it settles on the nearer). Then, if no card
+  of that lane is whole on screen (none there, or one cut at an edge), it
+  waits 300 ms and glides 400 ms along the same lane to its nearest titles,
+  centering the nearest one or the cluster around it that fits; a new press
+  stops it (Andre, 2026-12-07: "only trigger after release, maybe with a
+  slight delay"). Phone Connections has no Up
+  next card at any height (Andre, 2026-12-07: it felt crowded on landing);
+  Titles keeps it. Phones under 740 tall keep the canvas clear while the bar
+  shows: a bar with no eras
+  row (its lanes and the year, 60 tall with three lanes), and a pinned
+  character's card in one row (poster, name and position over the title,
+  ‹ ›, ×). A lane of one or two titles
+  (Earth-828, Outside time, Earth-10005, Earth-86445) lands its title in the
+  middle of the screen instead, its name centered over it, as in the
+  promo's reality views. Phones have no tip over the window: the cards are
+  right there. Screen readers get two sliders, Year (by title) and
+  Reality (by lane); Reduce Motion makes every move a jump.
+- The desktop time bar settles the same way: letting go of its window (a
+  drop, or the end of a throw) looks at the lane the window is on, the one
+  with a title inside the window (dropped across two lanes, the one with
+  nothing there is ignored; Andre, 2026-12-07: "even when one of them
+  doesn't have any title showing"). If no card of that lane is whole on
+  screen, clear of the bar and of the chrome floating over the canvas, it
+  waits 300 ms, then glides 400 ms along the time to its nearest titles,
+  centering the nearest one or the cluster around it that fits, so a card
+  cut at an edge ends up whole; a card cut at the top or bottom (behind the
+  bar, say) lands its lane, as the lane's chip does. A new press on the bar
+  stops it; with Reduce Motion it jumps. Panning the canvas itself never
+  settles: that stays free for exploring (Andre, 2026-12-07: "the direct in
+  canvas interaction and two finger trackpad control should give this fine
+  tuned navigation mode").
 - Marking a title seen or adding it to the watchlist pops the button and shows a
   toast with Undo; completing every released title in a phase (or the whole MCU)
   adds confetti. The confetti is a Lottie animation ("A · Flutter", made in
@@ -568,7 +675,8 @@ It is switched on in the Vercel project's Analytics tab.
   among its neighbours; a pinned character steps aside first. A recast
   character offers one row per performer, each naming who played the part.
   Arrow keys, Enter and Escape work; free-text search is unchanged.
-  Mobile opens in List; each device then remembers its last view, sort mode and order.
+  Every screen opens on Connections in Story order (the Multiverse); each
+  device then remembers its last view, sort mode and order.
 - Seen and watchlist controls on cards and details. Marking a watchlisted title
   seen moves it to seen; un-seeing returns it to untracked.
 - Marking many at once. On desktop, "Mark what you've seen" opens the poster
@@ -606,8 +714,9 @@ It is switched on in the Vercel project's Analytics tab.
 
 ## The data
 
-- **64 titles** spanning Phases 1–6, 2008–2027 (40 films, 24 series)
-- **102 characters**, connecting titles through shared character identities
+- **72 titles** spanning Phases 1–6 and the titles after Secret Wars, 2008–2028
+  (43 films, 26 series, 3 specials)
+- **117 characters**, connecting titles through shared character identities
 - Posters and actor portraits sourced from TMDB (credited in About with TMDB's
   notice; TMDB also asks for its logo there, not added yet)
 - A poster that is missing or fails to load falls back to a monogram: a

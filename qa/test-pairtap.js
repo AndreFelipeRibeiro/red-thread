@@ -60,12 +60,18 @@ const SMALL = { viewport: { width: 375, height: 667 }, hasTouch: true, isMobile:
   const browser = await chromium.launch();
   const errors = [], R = {};
   const { ctx, page, errors: pageErrors } = await ctxPage(browser, SMALL, "localStorage.setItem('mcu.welcome.v1','test');");
-  await page.goto(URL + '?view=spatial'); await settle(page); await page.waitForTimeout(900);
+  // Release order: phones open in Story order (the Multiverse) since
+  // 2026-12-07, whose lanes have no line to tap on screen at first; this
+  // check is about tapping a line, as in Release date's layout.
+  await page.goto(URL + '?view=spatial&sort=release'); await settle(page); await page.waitForTimeout(900);
   const pos = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.card[data-id]')].map(c => [c.dataset.id, c.style.transform])));
   const before = await pos();
   // A point on a line that a tap reaches (no card or chrome over it).
   const pt = R.line = await page.evaluate(() => {
-    for (const h of document.querySelectorAll('path[data-hit]')) for (const t of [0.5, 0.35, 0.65, 0.25, 0.75]) {
+    // The middle of a line first, then every 5% of it: at rest most lines run
+    // under cards, and the one bare stretch moves with the header's height.
+    const ts = [0.5, 0.35, 0.65, 0.25, 0.75, ...Array.from({ length: 19 }, (_, i) => (i + 1) / 20)];
+    for (const h of document.querySelectorAll('path[data-hit]')) for (const t of ts) {
       const q = h.getPointAtLength(h.getTotalLength() * t), m = h.getScreenCTM();
       const x = m.a * q.x + m.c * q.y + m.e, y = m.b * q.x + m.d * q.y + m.f, el = document.elementFromPoint(x, y);
       if (x > 20 && x < innerWidth - 20 && y > 120 && y < innerHeight - 40 && el && el.getAttribute && el.getAttribute('data-hit')) return [x, y, h.dataset.a, h.dataset.b];

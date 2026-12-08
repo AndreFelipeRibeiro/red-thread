@@ -25,6 +25,7 @@ type PhoneHeader = typeof import('../app/phone-header');
 type SpatialCardModule = typeof import('../app/spatial-card');
 type StatusActions = typeof import('../app/status-actions');
 type SpatialChrome = typeof import('../app/spatial-chrome');
+type PhoneTimeBarModule = typeof import('../app/phone-timebar');
 type TitleDetails = typeof import('../app/title-details');
 type Tracking = typeof import('../app/tracking');
 type Celebrate = typeof import('../app/celebrate');
@@ -114,6 +115,9 @@ declare global {
     RT_SCORES: Record<string, number>;
     IMDB_RATINGS: Record<string, number>;
     GUIDES: Guide[];
+    /** A guide's dated state: 'now' from its target's release day, 'after'
+     *  from `phases.after.from`, else null (src/data/guides.ts). */
+    MCU_guidePhase(g: Pick<Guide, 'target' | 'phases'>, now?: number): 'now' | 'after' | null;
     CONTINUITY: Record<string, ContinuityMark>;
     MEDIA: Media;
     mediaURL(kind: string, key: string, fallback?: string): string | undefined;
@@ -181,6 +185,7 @@ declare global {
     EdgeCues: SpatialChrome['EdgeCues'];
     VisitMark: SpatialChrome['VisitMark'];
     TimeBar: SpatialChrome['TimeBar'];
+    PhoneTimeBar: PhoneTimeBarModule['PhoneTimeBar'];
     realityColor: SpatialChrome['realityColor'];
     MCU_LANES: string[];
     /** Story order's eras (app.tsx): the canvas's era rows and the minimap's labels. */

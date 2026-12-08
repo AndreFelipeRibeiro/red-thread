@@ -113,8 +113,12 @@ type Pos = Record<string, { x: number; y: number }>;
  *  and a small mark under a title that visits an Earth with no lane of its
  *  own. No boxes and no gridlines: time lives in the minimap. Labels keep
  *  their screen size at any zoom. */
-export function LaneLayer({ bands, positions, card, view, width, height, hot = null, gaps = [], onBridgeGo = null, onLaneName = null, onLaneGo = null }: {
+export function LaneLayer({ bands, positions, card, view, width, height, hot = null, gaps = [], phone = false, onBridgeGo = null, onLaneName = null, onLaneGo = null }: {
   bands: LaneBand[]; positions: Pos; card: { w: number; h: number };
+  /** Phones (Notion "Multiverse (Mobile) build 4/5"): the tracks and names
+   *  only. A track runs from the lane's first title to its last (a lane of
+   *  one title has none), and no bridges, starts or notes. */
+  phone?: boolean;
   view: { x: number; y: number; scale: number }; width: number; height: number;
   /** A lane hovered on the time bar: its track and name stand out. */
   hot?: string | null;
@@ -151,6 +155,11 @@ export function LaneLayer({ bands, positions, card, view, width, height, hot = n
   // run on into Doomsday and bend up into it.
   bands.forEach((b) => {
     const y = trackY(b), c = realityColor(b.lane);
+    if (phone) {
+      // Same opacities as desktop: the Sacred Timeline at 30%, the rest at 55%.
+      if (b.x1 > b.x) paths.push({ key: 'track-' + b.lane, lane: b.lane, color: c, op: b.lane === '616' ? 0.3 : 0.55, d: `M ${b.x + W / 2} ${y} L ${b.x1 + W / 2} ${y}` });
+      return;
+    }
     const into = doom && (b.lane === '828' || b.lane === '10005');
     if (into) {
       const ex = doom.x + W / 2 + (b.lane === '828' ? -10 : 10), r = 40 * Math.min(4, k);
@@ -174,50 +183,65 @@ export function LaneLayer({ bands, positions, card, view, width, height, hot = n
     paths.push({ key, color, dash: true, d: vcurve(x1, y1, x2, y2), bridge: { label: text, from: nameOf(from), to: nameOf(to), ends: [from, to] } });
     labels.push({ key: key + '-l', x: (x1 + x2) / 2 + 10 * k, y: (y1 + y2) / 2, text, color });
   };
-  bridge('loki-escapes', 'endgame', 'loki-s1', tr('lanes.bridge.lokiEscapes'), realityColor('tva'));
-  bridge('multiverse', 'loki-s1', 'what-if', tr('lanes.bridge.multiverse'), realityColor('whatif'));
-  const tva = lane('tva'), dp = p('deadpool-3');
-  if (tva && dp && dp.y > trackY(tva)) {
-    const x = dp.x + W / 2;
-    paths.push({ key: 'tva-steps-in', color: realityColor('tva'), dash: true, d: `M ${x} ${trackY(tva)} L ${x} ${dp.y}`,
-      bridge: { label: tr('lanes.bridge.tvaStepsIn'), from: tr('reality.tva'), to: nameOf('deadpool-3'), ends: [(window.TITLES as TimeTitle[]).filter((t) => t.reality === 'tva').slice(-1)[0]?.id || 'loki-s2', 'deadpool-3'] } });
-    labels.push({ key: 'tva-steps-in-l', x: x + 10 * k, y: dp.y - 60 * k, text: tr('lanes.bridge.tvaStepsIn'), color: realityColor('tva') });
+  // Bridges, starts and notes are desktop's: phones draw tracks and names.
+  if (!phone) {
+    bridge('loki-escapes', 'endgame', 'loki-s1', tr('lanes.bridge.lokiEscapes'), realityColor('tva'));
+    bridge('multiverse', 'loki-s1', 'what-if', tr('lanes.bridge.multiverse'), realityColor('whatif'));
+    const tva = lane('tva'), dp = p('deadpool-3');
+    if (tva && dp && dp.y > trackY(tva)) {
+      const x = dp.x + W / 2;
+      paths.push({ key: 'tva-steps-in', color: realityColor('tva'), dash: true, d: `M ${x} ${trackY(tva)} L ${x} ${dp.y}`,
+        bridge: { label: tr('lanes.bridge.tvaStepsIn'), from: tr('reality.tva'), to: nameOf('deadpool-3'), ends: [(window.TITLES as TimeTitle[]).filter((t) => t.reality === 'tva').slice(-1)[0]?.id || 'loki-s2', 'deadpool-3'] } });
+      labels.push({ key: 'tva-steps-in-l', x: x + 10 * k, y: dp.y - 60 * k, text: tr('lanes.bridge.tvaStepsIn'), color: realityColor('tva') });
+    }
+    const xm = lane('10005'), mv = p('marvels');
+    if (xm && mv && trackY(xm) > mv.y + H) {
+      const x = mv.x + W / 2;
+      paths.push({ key: 'xmen', color: realityColor('10005'), dash: true, d: `M ${x} ${mv.y + H} L ${x} ${trackY(xm)}`,
+        bridge: { label: tr('lanes.bridge.xmenEarth'), from: nameOf('marvels'), to: tr('reality.10005'), ends: ['marvels', 'deadpool-3'] } });
+      dots.push({ key: 'xmen-dot', x, y: trackY(xm), color: realityColor('10005') });
+      labels.push({ key: 'xmen-l', x: x + 10 * k, y: trackY(xm) - 24 * k, text: tr('lanes.bridge.xmenEarth'), color: realityColor('10005') });
+    }
+    // Where a lane begins (W2): on the Sacred Timeline, a short dashed stub in
+    // that lane's color, toward it, with its name, at its first title's place.
+    // Lanes a bridge leads into (Outside time, What If…?, Earth-10005) have
+    // their bridge instead.
+    const main = lane('616');
+    if (main) {
+      const my = trackY(main);
+      bands.filter((b) => (b.lane === '828' || b.lane === '86445')).forEach((b) => {
+        const x = b.x + W / 2, down = b.y > main.y, len = 90, c = realityColor(b.lane);
+        const y2 = down ? my + len : my - len;
+        // A click on the stub or its name goes to the lane (Andre, 2026-11-30).
+        paths.push({ key: 'begins-' + b.lane, go: b.lane, color: c, dash: true, op: 0.8, d: `M ${x} ${my} L ${x} ${y2}` });
+        dots.push({ key: 'begins-dot-' + b.lane, x, y: my, color: c });
+        labels.push({ key: 'begins-l-' + b.lane, go: b.lane, x, y: down ? y2 + 6 * k : y2 - 22 * k, text: (down ? '↓ ' : '↑ ') + tr('lanes.begins', { reality: tr('reality.' + b.lane) }), color: c, center: true });
+      });
+      // The story's long jumps, named on the main track (W5).
+      const nf = new Intl.NumberFormat(document.documentElement.lang || 'en');
+      gaps.forEach((g, i) => {
+        const n = g.years >= 1000 ? Math.round(g.years / 100) * 100 : Math.round(g.years / 10) * 10;
+        labels.push({ key: 'gap-' + i, x: (g.x0 + g.x1) / 2, y: my - 26 * k, text: tr('lanes.gap', { n: nf.format(n) }), color: 'var(--muted-foreground)', center: true });
+      });
+    }
+    if (doom && (lane('828') || lane('10005'))) labels.push({ key: 'meet', x: doom.x + W / 2, y: doom.y - 34 * k, text: tr('lanes.realitiesMeet'), color: 'var(--foreground)', strong: true, center: true });
   }
-  const xm = lane('10005'), mv = p('marvels');
-  if (xm && mv && trackY(xm) > mv.y + H) {
-    const x = mv.x + W / 2;
-    paths.push({ key: 'xmen', color: realityColor('10005'), dash: true, d: `M ${x} ${mv.y + H} L ${x} ${trackY(xm)}`,
-      bridge: { label: tr('lanes.bridge.xmenEarth'), from: nameOf('marvels'), to: tr('reality.10005'), ends: ['marvels', 'deadpool-3'] } });
-    dots.push({ key: 'xmen-dot', x, y: trackY(xm), color: realityColor('10005') });
-    labels.push({ key: 'xmen-l', x: x + 10 * k, y: trackY(xm) - 24 * k, text: tr('lanes.bridge.xmenEarth'), color: realityColor('10005') });
-  }
-  // Where a lane begins (W2): on the Sacred Timeline, a short dashed stub in
-  // that lane's color, toward it, with its name, at its first title's place.
-  // Lanes a bridge leads into (Outside time, What If…?, Earth-10005) have
-  // their bridge instead.
-  const main = lane('616');
-  if (main) {
-    const my = trackY(main);
-    bands.filter((b) => (b.lane === '828' || b.lane === '86445')).forEach((b) => {
-      const x = b.x + W / 2, down = b.y > main.y, len = 90, c = realityColor(b.lane);
-      const y2 = down ? my + len : my - len;
-      // A click on the stub or its name goes to the lane (Andre, 2026-11-30).
-      paths.push({ key: 'begins-' + b.lane, go: b.lane, color: c, dash: true, op: 0.8, d: `M ${x} ${my} L ${x} ${y2}` });
-      dots.push({ key: 'begins-dot-' + b.lane, x, y: my, color: c });
-      labels.push({ key: 'begins-l-' + b.lane, go: b.lane, x, y: down ? y2 + 6 * k : y2 - 22 * k, text: (down ? '↓ ' : '↑ ') + tr('lanes.begins', { reality: tr('reality.' + b.lane) }), color: c, center: true });
-    });
-    // The story's long jumps, named on the main track (W5).
-    const nf = new Intl.NumberFormat(document.documentElement.lang || 'en');
-    gaps.forEach((g, i) => {
-      const n = g.years >= 1000 ? Math.round(g.years / 100) * 100 : Math.round(g.years / 10) * 10;
-      labels.push({ key: 'gap-' + i, x: (g.x0 + g.x1) / 2, y: my - 26 * k, text: tr('lanes.gap', { n: nf.format(n) }), color: 'var(--muted-foreground)', center: true });
-    });
-  }
-  if (doom && (lane('828') || lane('10005'))) labels.push({ key: 'meet', x: doom.x + W / 2, y: doom.y - 34 * k, text: tr('lanes.realitiesMeet'), color: 'var(--foreground)', strong: true, center: true });
   // The sticky lane names: on the track's left end, or the left edge of the
   // screen once the lane runs off it.
   const left = (16 - view.x) * k;
-  const laneX = (b: LaneBand) => Math.max(b.x, Math.min(left, b.x1));
+  // Phones: a lane of one or two titles centers its name over its title, as
+  // the promo's reality views do (Andre, 2026-12-06). Between its two titles
+  // the name keeps to the middle of the screen; it never runs past the
+  // screen's left edge, and stops at its last title as the others do.
+  const laneX = (b: LaneBand) => {
+    const w = sizes.current['lane-' + b.lane]?.w;
+    if (phone && b.count <= 2 && w) {
+      const half = (w * k) / 2, tA = b.x + W / 2 - half, tB = b.x1 + W / 2 - half;
+      const mid = left - 16 * k + (window.innerWidth / 2) * k - half;
+      return Math.min(Math.max(left, Math.max(tA, Math.min(mid, tB))), Math.max(b.x1, tB));
+    }
+    return Math.max(b.x, Math.min(left, b.x1));
+  };
   // Notes give way (Andre, 2026-11-30, at bird's-eye: "suppress some of these
   // in-canvas labels ... the ones that are getting covered by cards"). The
   // notes keep their screen size while the cards shrink, so a note that would
@@ -233,6 +257,29 @@ export function LaneLayer({ bands, positions, card, view, width, height, hot = n
   };
   const pending = React.useRef(false);
   React.useLayoutEffect(() => { if (pending.current) { pending.current = false; remeasured((n) => n + 1); } });
+  // A lane's name keeps its screen size and sticks to the left edge, so
+  // zoomed out it can sit over a visit mark under a card of the lane above
+  // (Andre, 2026-12-07, on a phone: "Depending on the zoom level some
+  // elements are overlapping, check the pill under Deadpool"). The name
+  // wins: the mark fades while a name covers it, and comes back as soon as
+  // a pan or a zoom parts them (Andre's pick). Both sit in the canvas, so
+  // they compare in canvas pixels, from where this render puts them: a
+  // screen box read while the camera still glides (a pan's throw, a step)
+  // is the glide's, and left a mark hidden once the glide moved it clear.
+  React.useLayoutEffect(() => {
+    const at = (el: HTMLElement) => {
+      let x = 0, y = 0, e: HTMLElement | null = el;
+      while (e && !e.classList.contains('canvas')) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent as HTMLElement | null; }
+      return { x, y };
+    };
+    const names = [...document.querySelectorAll<HTMLElement>('.canvas .lane-label')].map((e) => { const p = at(e); return [p.x, p.y, p.x + e.offsetWidth * k, p.y + e.offsetHeight * k]; });
+    const px = k; // a screen pixel, in canvas pixels
+    document.querySelectorAll<HTMLElement>('.canvas .visit-mark').forEach((m) => {
+      const p = at(m), b = [p.x, p.y, p.x + m.offsetWidth, p.y + m.offsetHeight];
+      const under = names.some((n) => Math.min(b[2], n[2]) - Math.max(b[0], n[0]) > px && Math.min(b[3], n[3]) - Math.max(b[1], n[1]) > px);
+      if (under) m.dataset.under = '1'; else delete m.dataset.under;
+    });
+  });
   type Box = [number, number, number, number];
   const boxOf = (key: string, x: number, y: number, center = false): Box | null => {
     const z = sizes.current[key]; if (!z || !z.w) return null;
@@ -383,7 +430,9 @@ export function EdgeCues({ cues, top, bottom, width, onGo }: {
 
 /** A light hover card over the minimap: a poster (or a stack), a heading with
  *  an optional reality dot, and a line or two (Realities, Round 6, R6-4). */
-function MinimapTip({ x, posters, dot, heading, lines, big = false }: { x: number; posters: TimeTitle[]; dot?: string; heading: string; lines: React.ReactNode[]; big?: boolean }) {
+export function MinimapTip({ x, posters, dot, heading, lines, big = false, bottom }: { x: number; posters: TimeTitle[]; dot?: string; heading: string; lines: React.ReactNode[]; big?: boolean;
+  /** From the screen's bottom, in px (the phone's bar sits higher than desktop's). */
+  bottom?: number }) {
   const ref = React.useRef<HTMLDivElement | null>(null);
   const [w, setW] = React.useState(0);
   React.useLayoutEffect(() => { if (ref.current) setW(ref.current.offsetWidth); }, [heading, lines.length]);
@@ -394,9 +443,9 @@ function MinimapTip({ x, posters, dot, heading, lines, big = false }: { x: numbe
   // one title).
   const pw = big ? 40 : 28, ph = big ? 60 : 42, step = big ? 14 : 11;
   return (
-    <div ref={ref} className={cn('minimap-tip pointer-events-none fixed bottom-[106px] z-60 flex items-center rounded-xl border border-border bg-popover text-popover-foreground shadow-md',
+    <div ref={ref} className={cn('minimap-tip pointer-events-none fixed bottom-[106px] z-60 flex w-max items-center rounded-xl border border-border bg-popover text-popover-foreground shadow-md',
       big ? 'lane max-w-[400px] gap-3.5 py-3.5 pr-5 pl-3' : 'max-w-[360px] gap-2.5 py-2.5 pr-3.5 pl-2')}
-      style={{ left }} role="tooltip">
+      style={{ left, ...(bottom != null ? { bottom } : null) }} role="tooltip">
       {posters.length > 0 && (
         <span className="relative flex-none" style={{ width: pw + Math.min(4, posters.length - 1) * step, height: ph }}>
           {posters.slice(0, 5).map((t, i) => (
@@ -496,11 +545,118 @@ export function TimeBar({ titles, places = null, rows = null, counts = null, gli
   const fling = React.useRef<number | null>(null);
   const stopFling = () => { if (fling.current != null) cancelAnimationFrame(fling.current); fling.current = null; };
   React.useEffect(() => stopFling, []);
+  // Let go over an empty stretch (or with only a card cut at an edge): after
+  // a beat (300 ms) the canvas glides (400 ms) along the time to the lane's
+  // nearest titles, the nearest one centered, or the cluster around it that
+  // fits (Andre, 2026-12-07: "only trigger after release, maybe with a slight
+  // delay"; "Even some off states like this should probably
+  // reposition/"re-center" around titles on the rail/lane"). The lane is the
+  // one the window is on (see lead), and its lane lands too when its card is
+  // cut at the top or bottom. Only when none of that lane's cards is whole
+  // on screen, clear of the bar and the floating chrome, so a drop that
+  // already shows its titles is never pulled; a new press stops it. Free
+  // panning on the canvas never settles. The phone bar does the same.
+  const settleTimer = React.useRef(0);
+  const settleRaf = React.useRef(0);
+  const winNow = React.useRef(win);
+  winNow.current = win;
+  const rowsNow = React.useRef(rows);
+  rowsNow.current = rows;
+  const stopSettle = () => { window.clearTimeout(settleTimer.current); settleTimer.current = 0; cancelAnimationFrame(settleRaf.current); settleRaf.current = 0; };
+  React.useEffect(() => stopSettle, []);
+  const settle = () => {
+    stopSettle();
+    settleTimer.current = window.setTimeout(() => {
+      settleTimer.current = 0;
+      const w0 = winNow.current, vpEl = document.querySelector('.viewport');
+      if (!w0 || !vpEl || drag.current) return;
+      const vp = vpEl.getBoundingClientRect();
+      // The lanes on screen: a lane whose dots sit inside the window as the
+      // bar draws it (4 px past the rows, about 0.57 of a row). It was a
+      // quarter row, so a drop between two lanes could leave out the one
+      // with the title, and the canvas glided off to the empty lane's
+      // nearest title, far away.
+      const rw = rowsNow.current, pad = 4 / gap;
+      const onScreen = (j: number) => !rw || (j >= rw[0] - pad && j <= rw[1] + pad);
+      // On screen means clear of the time bar below and of the chrome that
+      // floats over the canvas (the count pill, the Up next card, a docked
+      // card): a card behind them is not one you can see.
+      const barEl = ref.current ? ref.current.closest('.time-bar') : null;
+      const barTop = barEl ? barEl.getBoundingClientRect().top : vp.bottom;
+      const top = vp.top, bottom = Math.min(vp.bottom, barTop);
+      const cover = [...document.querySelectorAll('.ctx, .card.up-next, .docked, .g-dock')].map((e) => e.getBoundingClientRect()).filter((b) => b.width > 0);
+      const rect = (i: number) => { const el = document.querySelector('.canvas [data-id="' + CSS.escape(titles[i].id) + '"]'); const b = el ? el.getBoundingClientRect() : null; return b && b.width > 0 ? b : null; };
+      const inX = (b: DOMRect) => b.left >= vp.left - 1 && b.right <= vp.right + 1;
+      const inY = (b: DOMRect) => b.top >= top - 1 && b.bottom <= bottom + 1;
+      const covered = (b: DOMRect) => cover.some((c) => Math.min(b.right, c.right) - Math.max(b.left, c.left) > 4 && Math.min(b.bottom, c.bottom) - Math.max(b.top, c.top) > 4);
+      const whole = (b: DOMRect | null) => !!b && inX(b) && inY(b) && !covered(b);
+      const mid = (w0[0] + w0[1]) / 2, span = w0[1] - w0[0];
+      // The lane the window is on leads: of the lanes on screen, those with a
+      // title inside the window, the row nearer the window's middle first;
+      // dropped across two lanes, one with nothing in it no longer pulls the
+      // canvas (Andre, 2026-12-07: "if you drop the in view grey area over 2
+      // timelines, the snapping and re-aligning tries to zero out with both
+      // of those timelines in view, even when one of them doesn't have any
+      // title showing"). With none, the nearest title on any lane on screen.
+      const inWin = (i: number) => f(i) >= w0[0] && f(i) <= w0[1];
+      const rowMid = rw ? (rw[0] + rw[1]) / 2 : 0;
+      const lead = [...new Set(titles.map((t, i) => (onScreen(laneOf(t)) && inWin(i) ? laneOf(t) : -1)).filter((j) => j >= 0))]
+        .sort((a, c) => Math.abs(a - rowMid) - Math.abs(c - rowMid));
+      let near = -1;
+      titles.forEach((t, i) => {
+        const j = laneOf(t);
+        if (lead.length ? j !== lead[0] : !onScreen(j)) return;
+        if (near < 0 || Math.abs(f(i) - mid) < Math.abs(f(near) - mid)) near = i;
+      });
+      if (near < 0) return;
+      const lane = laneOf(titles[near]);
+      // A whole card of that lane on screen: leave it. Any other whole card
+      // no longer counts: the canvas used to stay with the window's own lane
+      // behind the bar because a card elsewhere was whole (Andre,
+      // 2026-12-07: "the re-centering / adjusting the view upon release could
+      // work harder and be more helpful… more supported and guided, without
+      // forcing things too much").
+      if (titles.some((t, i) => laneOf(t) === lane && whole(rect(i)))) return;
+      // Cut at a side, or under the chrome, its titles come to the middle;
+      // cut at the top or bottom (behind the bar, say), its lane lands, after
+      // that glide.
+      const nb = rect(near);
+      const cardW = nb ? nb.width : 0;
+      const moveX = !nb || !inX(nb) || covered(nb);
+      const land = () => { if (!nb || !inY(nb)) onLane(lanes[lane]); };
+      // Its lane's titles around it, while they fit on screen with a margin.
+      const fs = titles.map((t, i) => [t, i] as const).filter(([t]) => laneOf(t) === lane).map(([, i]) => f(i)).sort((a, c) => a - c);
+      const fit = span * (1 - (cardW + 64) / Math.max(1, vp.width));
+      let at0 = fs.indexOf(f(near)), lo = at0, hi = at0;
+      for (;;) {
+        const l = lo > 0 && fs[hi] - fs[lo - 1] <= fit, r = hi < fs.length - 1 && fs[hi + 1] - fs[lo] <= fit;
+        if (!l && !r) break;
+        if (l && (!r || mid - fs[lo - 1] <= fs[hi + 1] - mid)) lo--; else hi++;
+      }
+      const to = moveX ? (fs[lo] + fs[hi]) / 2 : mid;
+      if (!moveX) { land(); return; }
+      if (window.MCU_MOTION.reduced()) { onSeek(to, true); land(); return; }
+      const t0 = performance.now();
+      let last = mid;
+      const step = () => {
+        const now = winNow.current;
+        // Moved by something else (a pan, a zoom, a click): stop there.
+        if (!now || Math.abs((now[0] + now[1]) / 2 - last) > 0.02 * Math.max(span, 0.01) + 0.002) { settleRaf.current = 0; return; }
+        const t = Math.min(1, (performance.now() - t0) / 400), e = 1 - Math.pow(1 - t, 3);
+        last = mid + (to - mid) * e;
+        onSeek(last, true);
+        settleRaf.current = t < 1 ? requestAnimationFrame(step) : 0;
+        if (t >= 1) land();
+      };
+      settleRaf.current = requestAnimationFrame(step);
+    }, 300);
+  };
   const release = () => {
     const d = drag.current;
     drag.current = null;
     // A pause before letting go is a drop, not a throw.
-    if (!d || performance.now() - d.t > 80 || Math.abs(d.v) < 0.00012 || window.MCU_MOTION.reduced()) return;
+    if (!d) return;
+    if (performance.now() - d.t > 80 || Math.abs(d.v) < 0.00012 || window.MCU_MOTION.reduced()) { settle(); return; }
     let v = Math.max(-0.004, Math.min(0.004, d.v)), pos = d.last, prev = performance.now();
     const step = (now: number) => {
       const dt = Math.min(32, now - prev); prev = now;
@@ -509,6 +665,7 @@ export function TimeBar({ titles, places = null, rows = null, counts = null, gli
       pos = Math.max(0, Math.min(1, pos));
       onSeek(pos, true);
       fling.current = end || Math.abs(v) < 0.00002 ? null : requestAnimationFrame(step);
+      if (fling.current == null) settle();
     };
     fling.current = requestAnimationFrame(step);
   };
@@ -609,7 +766,7 @@ export function TimeBar({ titles, places = null, rows = null, counts = null, gli
       {doomI >= 0 && <button type="button" className="time-doom absolute top-[2px] -translate-x-1/2 cursor-pointer text-caption font-semibold whitespace-nowrap text-foreground"
         style={{ left: pct(f(doomI)) }} onMouseEnter={(e) => setHover({ kind: 'doom', x: e.clientX })} onMouseLeave={() => setHover(null)} onClick={() => onGo('doomsday')}>{tr('timebar.doomsday')}</button>}
       <div ref={ref} className="time-track absolute top-[26px] right-0 left-0 cursor-pointer" style={{ height: (lanes.length - 1) * gap + 4 }}
-        onPointerDown={(e) => { if ((e.target as HTMLElement).closest('.time-dot, .time-window')) return; stopFling(); onSeek(at(e)); }}>
+        onPointerDown={(e) => { stopSettle(); if ((e.target as HTMLElement).closest('.time-dot, .time-window')) return; stopFling(); onSeek(at(e)); }}>
         {(win || lastWin.current) && (
           <div ref={winRef} className="time-window absolute -top-1.5 cursor-grab rounded-md border-[1.25px] border-foreground/30 bg-foreground/5 hover:border-foreground/70 active:cursor-grabbing"
             // As tall as the lanes on screen, as wide as the time on screen
@@ -619,7 +776,7 @@ export function TimeBar({ titles, places = null, rows = null, counts = null, gli
               // faded out, so a glide in from there can grow out of it.
               opacity: win ? 1 : 0, pointerEvents: win ? undefined : 'none', transition: glide ? GLIDE_BOX : undefined,
               ...(rows ? { top: 2 + Math.max(-0.5, rows[0]) * gap - 4, height: Math.max(12, (Math.min(lanes.length - 0.5, rows[1]) - Math.max(-0.5, rows[0])) * gap + 8) } : { height: (lanes.length - 1) * gap + 16 }) }}
-            onPointerDown={(e) => { stopFling(); e.currentTarget.setPointerCapture(e.pointerId); const c = (w[0] + w[1]) / 2; drag.current = { off: at(e) - c, last: c, t: performance.now(), v: 0, y: e.clientY }; }}
+            onPointerDown={(e) => { stopFling(); stopSettle(); e.currentTarget.setPointerCapture(e.pointerId); const c = (w[0] + w[1]) / 2; drag.current = { off: at(e) - c, last: c, t: performance.now(), v: 0, y: e.clientY }; }}
             onPointerMove={(e) => {
               const d = drag.current; if (!d) return;
               const c = at(e) - d.off, now = performance.now(), dt = now - d.t;
@@ -665,7 +822,7 @@ export function TimeBar({ titles, places = null, rows = null, counts = null, gli
           const pin = lit ? lit.has(t.id) : false;
           const dim = (hover && hover.kind === 'lane' && hover.id !== k) || (lit && !pin);
           return (
-            <button key={t.id} type="button" className={cn('time-dot absolute -translate-1/2 cursor-pointer rounded-full after:absolute after:-inset-x-[7px] after:-inset-y-[1.5px]', cur ? 'current z-1 size-1.5 shadow-[0_0_0_1px_var(--background)]' : fromCanvas ? 'canvas-hot z-1 size-1.5 shadow-[0_0_0_1px_var(--background)]' : hot ? 'size-1.5 shadow-[0_0_0_1px_var(--background)]' : pin ? 'lit size-1.5 ring-[1.5px] ring-background' : 'size-1')}
+            <button key={t.id} data-title={t.id} type="button" className={cn('time-dot absolute -translate-1/2 cursor-pointer rounded-full after:absolute after:-inset-x-[7px] after:-inset-y-[1.5px]', cur ? 'current z-1 size-1.5 shadow-[0_0_0_1px_var(--background)]' : fromCanvas ? 'canvas-hot z-1 size-1.5 shadow-[0_0_0_1px_var(--background)]' : hot ? 'size-1.5 shadow-[0_0_0_1px_var(--background)]' : pin ? 'lit size-1.5 ring-[1.5px] ring-background' : 'size-1')}
               aria-current={cur ? 'true' : undefined}
               style={{ left: pct(f(i)), top: j * gap + 2, // Hovered or open, a dot is only a little larger (6px against 4px), solid,
               // with a 1px background ring: 7px apart, the lanes' dots never touch
@@ -697,7 +854,8 @@ export function TimeBar({ titles, places = null, rows = null, counts = null, gli
  *  Earth-838", "visitors from 2 other Earths"). Phones draw it under the era
  *  rows' cards too (direction A), where the cards sit closer: `short` says
  *  "visitors from 2 Earths", as the phone board does, and `maxW` (the card's
- *  width) keeps a long one from running into its neighbor's. */
+ *  width) keeps a long one from running into its neighbor's. It fades while
+ *  a lane's name sits over it (LaneLayer sets data-under). */
 export function VisitMark({ x, y, title, short = false, maxW }: { x: number; y: number; title: import('../types/catalog').Title; short?: boolean; maxW?: number }) {
   const lanes = ['616', 'tva', 'whatif', '828', '10005', '86445'];
   const off = (title.crossings || []).filter((c) => !lanes.includes(c.reality) && c.reality !== 'xmen');
@@ -706,7 +864,7 @@ export function VisitMark({ x, y, title, short = false, maxW }: { x: number; y: 
   const text = meets.length ? tr(short ? 'lanes.mark.meetsShort' : 'lanes.mark.meets', { n: meets.length })
     : tr('lanes.mark.visits', { reality: off.map((c) => tr('reality.' + c.reality)).join(tr('lanes.and')) });
   return (
-    <span className="visit-mark pointer-events-none absolute z-2 inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-2 py-0.5 text-caption whitespace-nowrap text-foreground/80 shadow-xs [.canvas.lines-settling_&]:opacity-0"
+    <span className="visit-mark pointer-events-none absolute z-2 inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-2 py-0.5 text-caption whitespace-nowrap text-foreground/80 shadow-xs transition-opacity duration-150 motion-reduce:transition-none data-[under]:opacity-0 [.canvas.lines-settling_&]:opacity-0"
       style={{ left: x, top: y, maxWidth: maxW }}>
       <span className="size-1.5 flex-none rounded-full" style={{ background: realityColor(off[0].reality) }}/><span className="min-w-0 truncate">{text}</span>
     </span>
@@ -825,13 +983,13 @@ export function SpatialOverall({ touch, floating = true, children }: { touch: bo
     return () => { if (ro) ro.disconnect(); main.style.removeProperty('--dock-h'); };
   }, [touch]);
   return (
-    <div ref={ref} className={cn('spatial-overall pointer-events-none z-40', B.WIDGET,
+    <div ref={ref} className={cn('spatial-overall pointer-events-none z-40',
       // Desktop: top right, on Connections and in Titles, as wide as a
       // guide's card.
-      !touch && (floating ? 'absolute top-3.5 right-4 w-[340px] max-w-[calc(100%-32px)]' : 'w-[340px]'),
-      // Phones: docked over the bottom of the main area, as wide as a
-      // guide's dock.
-      touch && 'docked absolute bottom-3 left-1/2 w-[min(420px,calc(100%-24px))] -translate-x-1/2 bg-background')}>
+      !touch && cn(B.WIDGET, floating ? 'absolute top-3.5 right-4 w-[340px] max-w-[calc(100%-32px)]' : 'w-[340px]'),
+      // Phones: the dock card over the bottom of the main area, the same
+      // card as a pinned character's and a guide's (Multiverse (Mobile)).
+      touch && B.DOCK)}>
       {children}
     </div>
   );
@@ -913,7 +1071,7 @@ export function ContextSummary({ variant, inList = false, showing, total, filter
   const query = f.search.trim();
   if (query) chips.push(['search', `“${query}”`, () => f.setSearch('')]);
   if (f.collectionFilter !== 'all') chips.push(['collection', tr('collection.' + f.collectionFilter), () => f.setCollectionFilter('all')]);
-  if (f.typeFilter !== 'all') chips.push(['type', tr(f.typeFilter === 'film' ? 'type.films' : 'type.series'), () => f.setTypeFilter('all')]);
+  if (f.typeFilter !== 'all') chips.push(['type', tr(f.typeFilter === 'film' ? 'type.films' : f.typeFilter === 'special' ? 'type.specials' : 'type.series'), () => f.setTypeFilter('all')]);
   // One chip per chosen phase (Phase is multi-select); removing one keeps
   // the others.
   if (f.phaseFilter !== 'all') {
@@ -973,7 +1131,9 @@ export function ContextSummary({ variant, inList = false, showing, total, filter
               </span>}
               <span role="status">{count}</span>
               {pillNote && <span className={cn('ctx-hidden min-w-0 max-w-[420px] truncate font-normal text-muted-foreground', pillWhere && 'ctx-where-names')}>{pillNote}</span>}
-              <ChevronDownIcon className="size-3.5 text-muted-foreground" aria-hidden="true"/>
+              {/* Filtered has no chevron, only the × (the DS's Filtered;
+                  Andre, 2026-12-07: "Let's follow the desktop closer"). */}
+              {!pillNote && <ChevronDownIcon className="size-3.5 text-muted-foreground" aria-hidden="true"/>}
             </PopoverTrigger>
             <PopoverContent align="start" sideOffset={6} className="ctx-menu w-[264px] gap-0 p-2">
               <div className="px-2 pt-1 pb-1.5 text-caption font-semibold text-muted-foreground">{tr('ctx.onCanvas')}</div>
@@ -1005,7 +1165,7 @@ export function ContextSummary({ variant, inList = false, showing, total, filter
           {pillWhere && <button type="button" className="ctx-unhide ctx-where-clear mr-1 inline-flex size-6 cursor-pointer items-center justify-center rounded-sm text-heading leading-none text-muted-foreground hover:bg-muted hover:text-foreground"
             aria-label={tr('ctx.showAll')} title={tr('ctx.showAll')} onClick={() => f.setRealityFilter!('all')}>×</button>}
           </span>
-        ) : <span className="ctx-count inline-flex h-7 items-center rounded-full border border-border bg-background px-[11px] text-label font-medium whitespace-nowrap text-foreground tabular-nums" role="status">{count}</span>}
+        ) : <span className="ctx-count inline-flex h-7 items-center rounded-md border border-border bg-background px-[11px] text-label font-medium whitespace-nowrap text-foreground tabular-nums" role="status">{count}</span>}
         {floatChips.map(([key, label, onClear]) => (
           <Button key={key} variant="outline" onClick={onClear} title={tr('context.remove', { label })} aria-label={tr('context.remove', { label })}
             className="ctx-chip h-7 gap-1.5 rounded-full pr-2 pl-[11px] text-label font-medium [&_span]:text-heading [&_span]:leading-none [&_span]:opacity-60 hover:[&_span]:opacity-100">
@@ -1022,7 +1182,8 @@ export function ContextSummary({ variant, inList = false, showing, total, filter
   // in the count pill", direction A, Andre, 2026-12-01: "Name only if Where
   // alone"): with Where the only filter, the pill names the reality, as the
   // desktop pill's Filtered state does: its dot, the count, the reality and
-  // ×, which clears it (a 44px target). A tap on the rest opens Filters,
+  // ×, which clears it (a 44px target), and no chevron (Andre, 2026-12-07:
+  // "Let's follow the desktop closer"). A tap on the rest opens Filters,
   // where Where lives; phones have no realities menu. Any other filter, alone
   // or with Where, keeps "N filters".
   const where = f.realityFilter && f.realityFilter !== 'all' ? f.realityFilter.split(',') : [];
@@ -1031,7 +1192,7 @@ export function ContextSummary({ variant, inList = false, showing, total, filter
     return (
       // It shares the top row with the zoom control (top right), stopping
       // short of the zoom's targets: the reality's names truncate first.
-      <div className={cn('ctx ctx-pill ctx-where absolute top-3 left-3.5 z-40 box-border inline-flex h-[max(26px,1.625rem)] items-center rounded-md border border-border bg-background shadow-xs transition-[max-width] duration-250 motion-reduce:transition-none',
+      <div className={cn('ctx ctx-pill ctx-where absolute top-3 left-3.5 z-40 box-border inline-flex h-[max(26px,1.625rem)] items-center rounded-md border border-border bg-background shadow-xs transition-[max-width,opacity] duration-250 motion-reduce:transition-none in-[.m-main.bar-held]:pointer-events-none in-[.m-main.bar-held]:opacity-0',
         zoomShown ? 'max-w-[calc(100%-10.75rem)]' : 'max-w-[calc(100%-1.75rem)]')} data-zoom={zoomShown ? 'shown' : 'rest'} onTouchStart={stop} onMouseDown={stop}>
         <button type="button" className="ctx-open inline-flex h-full min-w-0 cursor-pointer items-center gap-2 overflow-hidden rounded-md pr-1 pl-3 text-label outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           aria-label={tr('ctx.openFilters', { count, reality: names })} onClick={onOpen}>
@@ -1042,7 +1203,6 @@ export function ContextSummary({ variant, inList = false, showing, total, filter
           </span>
           <b className="flex-none font-semibold whitespace-nowrap text-foreground tabular-nums" role="status">{count}</b>
           <span className="ctx-reality min-w-0 truncate text-muted-foreground">{names}</span>
-          <ChevronDownIcon className="ctx-chevron size-3.5 flex-none text-muted-foreground" aria-hidden="true"/>
         </button>
         <button type="button" className="ctx-where-clear relative mr-1 inline-flex h-6 w-6 flex-none cursor-pointer items-center justify-center rounded-sm text-heading leading-none text-muted-foreground after:absolute after:top-1/2 after:left-1/2 after:size-11 after:-translate-x-1/2 after:-translate-y-1/2 hover:bg-muted hover:text-foreground"
           aria-label={tr('context.remove', { label: names })} title={tr('context.remove', { label: names })} onClick={() => f.setRealityFilter!('all')}>×</button>
@@ -1064,7 +1224,8 @@ export function ContextSummary({ variant, inList = false, showing, total, filter
   // Phones, V6 (Notion "Phone: the count pill gets a chevron and opens
   // Filters at Where", Andre, 2026-12-02): on the canvas the pill carries the
   // desktop pill's chevron, and a tap opens Filters at Where. Before, the
-  // count was only a status.
+  // count was only a status. Its corners are desktop's, radius-md (Andre,
+  // 2026-12-07: "Let's follow the desktop closer"; it was a full pill).
   const opens = pill && !!onOpen;
   const text = (
     <span className="ctx-text inline-flex min-w-0 flex-nowrap gap-x-[1ch] overflow-hidden text-label leading-[1.4] tabular-nums [&_b]:font-semibold [&_b]:text-foreground" role="status">
@@ -1073,16 +1234,22 @@ export function ContextSummary({ variant, inList = false, showing, total, filter
       {chips.length > 0 && <>{' '}<span className={cn('ctx-seg ctx-nfilters whitespace-nowrap', pill && 'max-[359px]:hidden')}>· {tr('context.filters', { n: chips.length })}</span></>}
     </span>
   );
+  // On a phone, while the time bar is held (app.tsx marks m-main bar-held),
+  // the pill fades out of the way and comes back on letting go (Andre,
+  // 2026-12-07: "the count pill could temporary fade away").
   const row = (
     <div className={cn('ctx flex items-center gap-x-2 gap-y-1.5 text-label text-muted-foreground', `ctx-${variant}`,
-      pill && 'transition-[max-width] duration-250 motion-reduce:transition-none', pill && (zoomShown ? 'max-w-[calc(100%-10.75rem)]' : 'max-w-[calc(100%-1.75rem)]'),
-      pill ? 'absolute top-3 left-3.5 z-40 box-border min-h-[max(26px,1.625rem)] rounded-full border border-border bg-background/82 px-2.5 py-0.5 backdrop-blur-[6px] has-[.ctx-clear]:pr-1'
+      pill && 'transition-[max-width,opacity] duration-250 motion-reduce:transition-none in-[.m-main.bar-held]:pointer-events-none in-[.m-main.bar-held]:opacity-0', pill && (zoomShown ? 'max-w-[calc(100%-10.75rem)]' : 'max-w-[calc(100%-1.75rem)]'),
+      pill ? 'absolute top-3 left-3.5 z-40 box-border min-h-[max(26px,1.625rem)] rounded-md border border-border bg-background/82 px-2.5 py-0.5 backdrop-blur-[6px] has-[.ctx-clear]:pr-1'
         : '-mt-0.5 mb-2.5 min-h-[22px] justify-between')} onTouchStart={stop} onMouseDown={stop}>
       {opens ? (
-        <button type="button" className="ctx-open -my-0.5 -ml-2.5 inline-flex min-h-[max(24px,1.5rem)] min-w-0 cursor-pointer items-center gap-1.5 rounded-full py-0.5 pr-1 pl-2.5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        // Even padding (Andre, 2026-12-07: "too much space on the right side
+        // after the arrow"): the pill's own 10px on both sides, less the
+        // chevron's built-in 3px on its right.
+        <button type="button" className="ctx-open -my-0.5 -ml-2.5 inline-flex min-h-[max(24px,1.5rem)] min-w-0 cursor-pointer items-center gap-1.5 rounded-md py-0.5 pr-0 pl-2.5 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           aria-label={tr('ctx.realitiesMenu', { count })} onClick={onOpen}>
           {text}
-          <ChevronDownIcon className="ctx-chevron size-3.5 flex-none text-muted-foreground" aria-hidden="true"/>
+          <ChevronDownIcon className="ctx-chevron -mr-0.5 size-3.5 flex-none text-muted-foreground" aria-hidden="true"/>
         </button>
       ) : text}
       {chips.length > 0 && <Button variant="ghost" className={cn(clear, 'h-[max(26px,1.625rem)]')} onClick={clearAll}>{tr('context.clear')}</Button>}

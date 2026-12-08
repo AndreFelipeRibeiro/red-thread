@@ -120,8 +120,10 @@ const filmsWithoutImage = (g) => {
     if (Array.isArray(x)) return x.forEach(walk);
     if (!x || typeof x !== 'object') return;
     if (x['@type'] === 'Movie' || x['@type'] === 'TVSeries') {
-      const m = typeof x.image === 'string' && x.image.match(/\/og\/title\/([a-z0-9-]+)\.jpg$/);
-      if (!m || !fs.existsSync(path.join(SITE, 'og', 'title', m[1] + '.jpg'))) bad.push(x.name);
+      // Its own card, or the app-wide one for an announced title with no
+      // poster yet (Notion "Every official release").
+      const m = typeof x.image === 'string' && x.image.match(/\/og\/(title\/[a-z0-9-]+|default)\.jpg$/);
+      if (!m || !fs.existsSync(path.join(SITE, 'og', m[1] + '.jpg'))) bad.push(x.name);
     }
     Object.values(x).forEach(walk);
   };
@@ -191,12 +193,16 @@ const tagErrors = (html, label, url) => {
   const vm = require('vm');
   const { transformWithOxc } = await import(pathToFileURL(path.join(ROOT, 'node_modules', 'vite', 'dist', 'node', 'index.js')).href);
   const win = {};
-  for (const f of ['src/data/data.ts', 'src/data/guides.ts']) {
+  for (const f of ['src/data/data.ts', 'src/data/guides.ts', 'src/data/media-data.ts']) {
     const { code } = await transformWithOxc(fs.readFileSync(path.join(ROOT, f), 'utf8'), f, { lang: 'ts' });
     vm.runInNewContext(code.replace(/^export \{\};?\s*$/m, ''), { window: win, console });
   }
   // The frozen Portuguese slugs (Findability 6), read as the data they are.
   const PT_SLUGS = JSON.parse(/= (\{[\s\S]*\});/.exec(fs.readFileSync(path.join(ROOT, 'src/share-card/pt-slugs.ts'), 'utf8'))[1]);
+  // An announced title with no poster and no exact day has a page but no
+  // card of its own: the page shares the app-wide card (scripts/og-previews.js).
+  const AWAITING = new Set(win.TITLES.filter(t => !win.MEDIA.posters[t.id] && !/^\d{4}-\d{2}-\d{2}$/.test(t.release)).map(t => t.id));
+  out.awaiting = [...AWAITING];
   const sets = {
     title: win.TITLES.map(t => [t.id, t.title]),
     char: Object.keys(win.CHARACTERS).map(id => [id, win.CHARACTERS[id].name]),
@@ -208,15 +214,16 @@ const tagErrors = (html, label, url) => {
     for (const [id, name] of sets[kind]) {
       const png = path.join(SITE, 'og', kind, id + '.jpg');
       const page = path.join(SITE, 'og', kind, id + '.html');
-      if (!fs.existsSync(png) || !fs.existsSync(page)) { errors.push(`${kind} ${id}: no preview image or page`); continue; }
-      if (String(jpgSize(png)) !== '1200,630') errors.push(`${kind} ${id}: image is ${jpgSize(png)}, not a 1200×630 JPEG`);
-      const bytes = fs.statSync(png).size;
+      const cardless = kind === 'title' && AWAITING.has(id);
+      if (cardless ? fs.existsSync(png) || !fs.existsSync(page) : !fs.existsSync(png) || !fs.existsSync(page)) { errors.push(`${kind} ${id}: ${cardless ? 'a posterless title should have a page and no card of its own' : 'no preview image or page'}`); continue; }
+      if (!cardless && String(jpgSize(png)) !== '1200,630') errors.push(`${kind} ${id}: image is ${jpgSize(png)}, not a 1200×630 JPEG`);
+      const bytes = cardless ? 0 : fs.statSync(png).size;
       biggest = Math.max(biggest, bytes);
       if (bytes >= MAX_BYTES) errors.push(`${kind} ${id}: image is ${Math.round(bytes / 1024)} KB, over 300 KB`);
       const html = fs.readFileSync(page, 'utf8');
       const q = `${PUBLIC}/${SEGMENT[kind]}/${id}`;
       if (meta(html, 'og:url') !== q) errors.push(`${kind} ${id}: og:url ${meta(html, 'og:url')}`);
-      if (meta(html, 'og:image') !== `${PUBLIC}/og/${kind}/${id}.jpg`) errors.push(`${kind} ${id}: og:image ${meta(html, 'og:image')}`);
+      if (meta(html, 'og:image') !== (cardless ? `${PUBLIC}/og/default.jpg` : `${PUBLIC}/og/${kind}/${id}.jpg`)) errors.push(`${kind} ${id}: og:image ${meta(html, 'og:image')}`);
       if (meta(html, 'og:image:type') !== 'image/jpeg') errors.push(`${kind} ${id}: og:image:type ${meta(html, 'og:image:type')}`);
       if (!(meta(html, 'og:title') || '').includes(name.replace(/&/g, '&amp;'))) errors.push(`${kind} ${id}: og:title "${meta(html, 'og:title')}" does not name ${name}`);
       if (!meta(html, 'og:description') || !meta(html, 'og:image:alt')) errors.push(`${kind} ${id}: empty description or alt`);
@@ -245,7 +252,7 @@ const tagErrors = (html, label, url) => {
       {
         const g = jsonLd(html);
         const t = kind === 'title' && win.TITLES.find(x => x.id === id);
-        const want = kind === 'title' ? (t.type === 'film' ? 'Movie' : 'TVSeries') + ',BreadcrumbList' : 'ItemList,BreadcrumbList';
+        const want = kind === 'title' ? (t.type === 'series' ? 'TVSeries' : 'Movie') + ',BreadcrumbList' : 'ItemList,BreadcrumbList';
         if (ldTypes(g) !== want) errors.push(`${kind} ${id}: structured data is [${ldTypes(g)}], not [${want}]`);
         else if (g[0].url !== q) errors.push(`${kind} ${id}: structured data url ${g[0].url}`);
         else if (kind === 'guide') {

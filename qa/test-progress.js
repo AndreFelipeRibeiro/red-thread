@@ -131,14 +131,16 @@ const checkDeskList = (sort, got, errors) => {
   const flat = sort === 'title' || sort === 'imdb' || sort === 'rt';
   const ok = flat ? got.groups === 0
     : sort === 'chrono' ? got.groups >= 5 && got.phases === 0 && got.meters === got.groups
-    : got.groups === 6 && got.phases === 6 && got.meters === 6;
+    // Phases 1–6 and After Secret Wars ("Every official release", 2026-12-06),
+    // which has nothing released yet, so no count of its own (no "0/0").
+    : got.groups === 7 && got.phases === 6 && got.meters === 6;
   if (!ok) errors.push(`desktop List in ${sort} order shows ${JSON.stringify(got)}`);
 };
 // Titles sorts from the header's Sort menu, as Connections does.
 const deskListSort = (page, key) => deskSort(page, key);
 // The phone List follows the desktop List (Notion "Titles 4/5"): the same
-// group headings with their counts, and All titles in the compact card docked
-// above the bottom bar (none in By Phase, where the headings carry it).
+// group headings with their counts. It has no compact card docked above the
+// bottom bar since 2026-12-07, so no All titles meter there.
 const readPhoneList = (page) => page.evaluate(() => ({
   groups: document.querySelectorAll('.m-scrollarea .m-ghead').length,
   meters: document.querySelectorAll('.m-scrollarea .m-ghead .dl-group-num').length,
@@ -186,7 +188,7 @@ const hit = (a, b) => !!(a && b && !(a.right < b.left || a.left > b.right || a.b
       count: (b.querySelector('.dl-group-count') || {}).textContent || null,
     })));
   R.start = await dividers();
-  if (R.start.length !== 6) errors.push(`expected 6 phase headers in By Phase, got ${R.start.length}`);
+  if (R.start.length !== 7) errors.push(`expected 7 phase headers in By Phase (1–6 and After Secret Wars), got ${R.start.length}`);
   // Nothing seen yet: an empty track and "0 of 6 seen", not a hidden header.
   if (R.start[0] && R.start[0].count !== '0 of 6 seen') errors.push(`Phase 1 opened at "${R.start[0].count}", expected 0 of 6 seen`);
   // The denominator counts released titles only: Phase 6 has unreleased ones,
@@ -265,7 +267,7 @@ const hit = (a, b) => !!(a && b && !(a.right < b.left || a.left > b.right || a.b
     if (d.sticky.length) errors.push(`still pinned in the List: ${d.sticky.join(', ')}`);
     if (!d.tabs) errors.push('the header has no Seen and Watchlist pills');
     if (d.card !== 14) errors.push(`the compact card is not in the list's top-right corner after scrolling (${d.card})`);
-    if (d.rowgroups !== 6) errors.push(`${d.rowgroups} rowgroups in By Phase; expected one per phase`);
+    if (d.rowgroups !== 7) errors.push(`${d.rowgroups} rowgroups in By Phase; expected one per phase (7)`);
   }
 
   // ---- The canvas ---------------------------------------------------------
@@ -284,6 +286,7 @@ const hit = (a, b) => !!(a && b && !(a.right < b.left || a.left > b.right || a.b
       bg: cs.backgroundColor, radius: parseFloat(cs.borderRadius),
       segs: el.querySelectorAll('.pgh-seg').length,
       count: (el.querySelector('.band-count') || {}).textContent || null,
+      label: el.textContent.trim(),
     };
   }));
   if (!R.bands.length) errors.push('no Spatial band labels in By Phase');
@@ -291,7 +294,8 @@ const hit = (a, b) => !!(a && b && !(a.right < b.left || a.left > b.right || a.b
     if (/rgba\(0, 0, 0, 0\)|transparent/.test(b.bg)) errors.push(`band ${i} has no background; the lines run straight through it`);
     if (!(b.radius > 0)) errors.push(`band ${i} is not a pill (border-radius ${b.radius})`);
     if (b.segs) errors.push(`band ${i} still draws ${b.segs} meter segments`);
-    if (!/^\d+\/\d+$/.test(b.count || '')) errors.push(`band ${i} has no "4/6" count: ${b.count}`);
+    // After Secret Wars has nothing released, so no count.
+    if (/^After Secret Wars/.test(b.label) ? b.count : !/^\d+\/\d+$/.test(b.count || '')) errors.push(`band ${i} has the wrong count ("4/6", none for After Secret Wars): ${b.count}`);
     if (b.cardW) {
       if (b.w > b.cardW * 1.5) errors.push(`band ${i} is ${b.w}px wide; a pill that hugs "Phase 1 4/6" is narrower than a card and a half`);
       if (b.gapToCards < 0) errors.push(`band ${i} overlaps the cards beneath it by ${-b.gapToCards}px`);
@@ -369,10 +373,16 @@ const hit = (a, b) => !!(a && b && !(a.right < b.left || a.left > b.right || a.b
       await phoneSort(m, PHONE_SORT[sort]);
       const got = view === 'Spatial' ? await readCanvas(m) : await readPhoneList(m);
       R.rule['phone ' + view.toLowerCase() + ' ' + sort] = got;
-      if (view === 'Spatial') checkRule('phone ' + view, sort, got, errors);
+      // Phone Connections has no Up next card, and so no All titles meter in
+      // it (Andre, 2026-12-07); the phase counts on the canvas are as before.
+      if (view === 'Spatial') {
+        if (got.phaseMeters !== expectFor(sort).phaseMeters || got.overall) errors.push(`phone Spatial in ${sort} order shows ${got.phaseMeters} phase counts and ${got.overall ? 'an' : 'no'} All titles meter; expected ${expectFor(sort).phaseMeters} and none`);
+      }
       else {
         checkDeskList(sort, got, errors);
-        if (got.overall !== expectFor(sort).overall) errors.push(`phone List in ${sort} order ${got.overall ? 'shows' : 'has no'} All titles in the docked card`);
+        // Nor does phone Titles (Andre, 2026-12-07: "I think we can remove
+        // the up next here too"), so no All titles meter docked there either.
+        if (got.overall) errors.push(`phone List in ${sort} order shows All titles in a docked card; phones have none`);
       }
     }
   }
@@ -422,9 +432,9 @@ const hit = (a, b) => !!(a && b && !(a.right < b.left || a.left > b.right || a.b
     }).concat([{ seenTotal: Object.values(st).filter(v => v === 'seen').length }]);
   });
   const heads = R.listPhase.slice(0, -1);
-  if (heads.length !== 6) errors.push(`the List in By Phase shows ${heads.length} phase headings, expected 6`);
+  if (heads.length !== 7) errors.push(`the List in By Phase shows ${heads.length} phase headings, expected 7 (1–6 and After Secret Wars)`);
   if (heads.some(h => h.sticky)) errors.push('a phone List heading is sticky again');
-  if (heads.some(h => h.marks || !/^\d+\/\d+$/.test(h.num))) errors.push(`a phase heading should read "Phase N 4/6" with no marks: ${JSON.stringify(heads)}`);
+  if (heads.some(h => h.marks || (/^After Secret Wars/.test(h.label) ? h.num : !/^\d+\/\d+$/.test(h.num)))) errors.push(`a phase heading should read "Phase N 4/6" with no marks: ${JSON.stringify(heads)}`);
 
   R.errors = errors;
   console.log(JSON.stringify(R, null, 1));

@@ -23,6 +23,235 @@ Those entries are rebuilt from CHANGELOG.md, the git history of
 Notion tickets. To see one of those states in Figma, open the file's version
 history (File → Show version history) at the entry's date.
 
+## DS · 2026-12-07 · Phone time bar and lanes
+
+Published 2026-12-07 by Andre; all five read Current, and App Screens took the update (Changelog row: Design System `724:900`). Batch 10's phone tickets, built in V6 - Multiverse (Mobile), all approved by Andre.
+
+- **Changed:** descriptions only, with no visual change:
+  - **Time bar · Phone** (`612:1198`): the hold stretches the bar on the full timeline only. With a character pinned or a guide open, the bar only drags (window, year, snap, settle), with no stretch and no canvas zoom. Notion "Phone time bar: a hold expands it only on the full timeline (pinned character and guide stay drag-only)".
+  - **Time bar · Phone · Stretch** (`613:1039`): the left edge zone is measured from the lane names' right edge. It starts 16 pt right of the names, over the track, and reaches full speed 32 pt into them. The state shows on the full timeline only. Notion "Phone time bar, held: the left edge's scroll-back starts at the lane names' edge".
+  - **Lane label** (`404:850`): on phones, once the zoom rests below the reading zoom, the lanes spread apart to keep the reading zoom's spacing: each name about 35 pt under the cards above and 10 over its own (about 25 and 10 with the time bar held), and the camera glides to hold the middle of the screen. Zooming back in closes the gap. Notion "Phone lanes, zoomed out: a lane's name runs into the cards of the lane above" (Andre: "Spread lanes apart").
+  - **Visit mark** (`405:929`): on phones, a mark fades while a lane's name covers it (150 ms; none with Reduce Motion), and comes back once they part. Notion "Phone lanes, zoomed out: a visit mark fades while a lane's name sits over it".
+  - **Count pill** (`405:871`): a note that the app's phone pill now has the even padding Style = Phone already draws (about 12 px before the count, 14 px after the chevron's ink). Notion "Phone count pill: even padding after the chevron".
+- **App Screens:** nothing to redraw; take the update after the publish. The held frames (`368:10475`, `370:13668`) are on the full timeline. The phone lanes frames show the reading zoom (cards 141 × 274, about 83%), where the spread hasn't started. No frame shows a lane name over a visit mark: the frames with visit marks are the direction A era rows, which have no lane names. The phone frames' count pills are instances of the component, which already has the even padding: at 390 wide the app now measures 12.3 px before the count and 10 px after the chevron's box, against Figma's 12 and 9.
+- **Tickets with nothing in Figma:** the phone tap-zoom ticket (a tap on a card while zoomed out eases the camera in: a camera move, with no component or frame).
+
+## DS · 2026-12-07 · Dock titles
+
+Published 2026-12-07 by Andre, in three passes the same day: the release; a description-only republish of Character card and Dock card, because App Screens had kept stale copies after two Update alls; then Dock card (× pinned right, which the short-phone frame showed) with Phone nav bar (below). All read Current. App Screens took each: its Character card, Up next and Dock card instances are on the new copies (icon ×, two-line titles), with no override holding the old look, and all 45 Connections nav bars draw the brand icon. Ticket: Notion "Condensed guide stepper: the title is cut off" (Batch 10). Approved by Andre in chat, 2026-12-07: Explorations 24, Round 2 · B v2, with his edits (no number between ‹ ›, the kicker kept, the icon sizes) and "make sure the other steppers are updated too".
+
+- **Dock card** (`611:937`):
+  - Character and Guide: the title takes up to two lines, and the card grows a line when it wraps. Up next keeps one line.
+  - All three: the × icon has a 1.25 stroke.
+  - **New variant:** Kind = Character condensed (`717:857`), the pinned character on short phones with the time bar. The kicker (name · position) sits over a two-line title. ‹ › sit under × in the corner, with no number between them. About 78 tall.
+- **Guide dock** (`490:888`): every variant's × is the 16 px icon instead of the "×" glyph. On Desktop the title takes two lines (it was drawn as one line; the app has wrapped it since 2026-11-24), and the component now uses auto layout so it grows.
+- **Character card** (`81:729`) and **Up next** (`20:51`): × is the 16 px icon instead of the glyph, as in the app now.
+- **Phone nav bar** (`295:780`): in View = Connections the active icon is `brand`, like its label (it was `muted-foreground`; Andre, 2026-12-07: "the Connections icon should be red"). Titles and Guides were already right.
+- **App Screens:** the phone frames' docks hold short titles (Thor, Iron Man), so they change only in the × stroke. New short-phone frame (375 × 667) with the condensed card. Character pinned (Titles) and Character pinned, Connections (Light and Dark) now use the Dock card instead of Character card's phone variants, which no App Screens frame uses any more.
+
+## DS · 2026-12-07 · Parents carry the 72-title Poster
+
+Published 2026-12-07 by Andre ("Done, check it"); all 10 read Current (Changelog row: Design System `707:1019`). App Screens took it in three updates the same day; the last covered Phase line, Guide promo, Guide continue card, Guide stop, Guide destination and Search suggestions. All 10 are on the new copies, and all 1,050 nested Posters are on the 72-title copy, with none left on the 64-title one (was 108). Andre, 2026-12-07: "Yes, refresh them", on getting App Screens' 108 old Posters onto the current copy.
+
+- **Changed:** the descriptions of 10 components, with no visual change: Spatial card, Phase line, Thread view, Guide promo, Guide stop, Character card, Guide continue card, Guide destination, Search suggestions and Details sheet.
+  - **Why:** in the Design System these components already nest the current Poster (`100:696`, 72 titles). App Screens' copies of them still held the older 64-title Poster: 108 nested Posters (Spatial card 32, Phase line 36, Thread view 12, Guide promo 10, Guide stop 6, Character card 4, and 2 each in the other four).
+  - **How:** Figma's Publish dialog lists only changed components, and Figma didn't count these as changed. Each one gets a dated line in its description, so it can be republished and App Screens picks up the current Poster.
+- **App Screens:** accept the update with "Show updates for all pages" turned on.
+
+## DS · 2026-12-07 · Search inside a guide
+
+Published 2026-12-07 by Claude (the Connections Lens session) from the Figma app, under the agent-publishing rule, which Andre ended later that day (Changelog rows: Design System `698:3973`, App Screens `442:44234`). Andre, 2026-12-07: "Toast C approved", then to that session: "Yes, publish all". Picker sheet and Shelf header may have gone out in the same publish or in Andre's own republish earlier that day; his version history shows which. App Screens took it with Update all, which also accepted Phone Up next, Poster and Dock card from Andre's earlier publish; those copies already matched the library (App Screens row `439:36758`). All 8 Toast instances are on the published set, with no fill or text overrides.
+
+- **New:** Toast (`676:739`): Kind = Mark, Left a guide, Left a character; Device = Desktop, Phone. Option C: a `brand-border` border and a filled primary action on its own row on phones. The Drafts · Toast page is no longer a draft.
+  - **Known difference:** the components check lists "only in code: seen-foreground" on both Left a guide rows. It reads the white dots of the guide's art as a token; the Toast's description notes it.
+- **App Screens:** new frames. Desktop › Connections: `441:36810` / `441:37269` (left Before Doomsday, Light / Dark) and `441:37728` / `441:38186` (left Thor's titles). Phone › Connections: `442:13408` / `442:13469` (left a guide) and `442:13439` / `442:13500` (left Thor's titles).
+- **Ticket:** Search inside a guide or the ring (Batch 9).
+
+## DS · 2026-12-07 · Tour card: a note on Next’s arrow
+
+Published 2026-12-07 by Claude, from the Figma app, under the agent-publishing rule (Changelog row: Design System `695:694`). Andre, 2026-12-07: "publish the Tour card description note now". Only the Tour card was ticked: Picker sheet, Toast and Shelf header, changed by other work, stayed unpublished. App Screens took the Tour card update only. Its 12 Tour cards point at the new copy with the note, and their corners are still `radius-md` (8).
+
+- **Changed:** the description of the Tour card (`300:2756`). There is no visual change.
+  - **Known difference:** a new note says Next's arrow is 12 in Figma and 14 in the code (`size-3.5`). Button's xs size sets the glyph slot, and Figma doesn't keep a resize of that glyph in an instance. The line weight matches the code at 1.17. The same gap is listed in [figma-library.md](figma-library.md), Known gaps.
+  - **Fix:** two apostrophes in the description were showing as HTML codes. They now read as apostrophes.
+
+## DS · 2026-12-07 · Even strokes on button arrows
+
+Published 2026-12-07 by Andre ("Done, check it"; Changelog row: Design System `691:6402`). Found on 2026-12-07 while checking App Screens after Andre published "Even strokes on swapped button icons".
+
+- **Fixed:** the same fault, in Button's trailing slot.
+  - `icon/arrow-right` has two strokes. It drew its shaft thin and its head at 2: 1.33 / 2 at 16 px, and 1 / 2 at 12 px.
+  - 51 instances: in Button itself (22 variants), and in everything built on it: Cover, List row, Empty state, the Guide and Character panels, Guide card, First visit (Next and Finish) and the Picker sheet.
+  - Every stroke now draws 2 × size / 24.
+  - A full walk of the Design System finds no icon with mixed strokes. The first scan missed these, because it didn't reach icons nested two instances deep.
+  - **The Tour card's Next** (the 8 variants with an arrow): both strokes draw at 1.17, the code's line weight (lucide's 2 at 14 px). They were at 2, which read heavy (Andre, 2026-12-07: "the arrow on the next cta … looks thicker"). The arrow's box stays 12 px: the code draws it at 14 (`size-3.5`), but resizing the nested icon didn't hold in Figma.
+- **Code:** no change. The app's lucide arrows draw even strokes.
+- **App Screens:** took it 2026-12-07 with Update all. No visible icon has mixed strokes; 2 hidden desktop arrows still do. Its 10 Tour card Next arrows draw 1.17 / 1.17.
+
+## DS · 2026-12-07 · Even strokes on swapped button icons
+
+Published 2026-12-07 by Andre ("Done, check it"; Changelog row: Design System `689:694`). App Screens took it: the Tour card's × draws 1 / 1, and none of its close or share icons has mixed strokes. Andre, 2026-12-07, on the Tour card in App Screens: "x button still messed up here", then "its the shape itself".
+
+- **Fixed:** 22 icons inside Icon buttons drew their strokes at different weights.
+  - **Why:** Icon button's default icon is `icon/plus`, which has one stroke, scaled to the button: 1 at 12 px, 1.33 at 16 px. Swapping in an icon with several strokes carried that weight onto its first stroke only, so the others stayed at 2.
+  - **Now:** every stroke draws 2 × size / 24, as the code's icons do.
+  - **Where:**
+    - the Tour card's × (10 variants, 12 px; was 1 / 2);
+    - First visit welcome's × (2) and First visit finish's × (1);
+    - the About dialog's × (2);
+    - the Guide panel's × (2) and share (1);
+    - the Character panel's × (2) and share (2).
+
+    The 16 px ones were 1.33 / 2.
+  - A rescan of the Design System finds no icon with mixed stroke weights.
+- **Code:** no change. The app's lucide icons already draw even strokes.
+- **App Screens:** took it 2026-12-07 with Update all.
+
+## DS · 2026-12-07 · Tour card: object corners, the × on the grid
+
+Published 2026-12-07 by Andre ("Done, check it"; Changelog rows: Design System `682:1409`, App Screens `430:34117`). The Tour card reads 8 bound in every variant, and so do App Screens' 12 instances. Andre, 2026-12-07: "the guides steps box looks really rounded … Don't love how bubbly that one feel", then "Yes, all of it" on moving it to `radius-md`, and "even the close button of that element looks off".
+
+- **Changed:** Tour card (`300:2756`), all 10 variants.
+  - **Corners:** the card takes the Object step, `radius-md` (8, bound on desktop and phone, as the count pill does). It was `radius-xl`, 14. It floats over the canvas like the Character card, so the 2026-12-06 corner rule puts it at Object, not Surface.
+  - **Drawing frame:** the desktop drawing's frame goes from `radius-lg` (10) to `radius-xs` (4), because an inner corner never exceeds the outer one.
+  - **The ×:** it moves in from the corner. The button sits 10 from the right edge, so its icon's edge is on the 16 padding line, and its center lines up with the kicker. It was 6 from the top and 6 from the right.
+  - **Unchanged:** Next, Back and × keep `radius-md`. First visit welcome and First visit finish keep `radius-xl`.
+- **Code:** in the same batch (Notion "Tour card: object corners and the × on the grid (build)"). In `src/app/first-visit.tsx`, the card is `rounded-md` and the drawing frame `rounded-xs`. The × moved into the text column, on the kicker's line, so it stays there when the desktop column is centered.
+- **App Screens:** took it 2026-12-07 with Update all. Its 12 Tour cards (10 phone, 2 desktop, in the First visit frames) read `radius-md` (8, bound), with the × 10 from the edge and the desktop drawing at `radius-xs`. None overrides its corners.
+
+## DS · 2026-12-07 · Character lens
+
+Published 2026-12-07 by Andre ("both done"; Changelog rows: Design System `668:694`, App Screens `413:19241`). Character card and Character panel read Current. Notion "Character lens on desktop: the panel holds the character, the canvas only their titles" (Design approved 2026-12-07) and its build ticket, "Character lens on desktop (build)". Approved board: Explorations, ✅ 22 · Character lens (`668:7029`). Andre, 2026-12-07: "Once those are address we can consider them as approved and move onto the build stage".
+
+- **Changed:** Character card (`81:729`), Device = Desktop (`81:689`): the ⋯ button (`cb-more`) is gone and the text takes its room. There's no All titles control: Show all titles goes on desktop, so only hover dims. Phone variants unchanged.
+- **Changed:** Character panel (`616:919`), Platform = Desktop (`551:3882`): Share under About, the Phone variant's actions row (Button, outline, lg).
+- **Unchanged:** the Watchlist lens frames use Band label, Lane label, Mini card and Spatial card as they are.
+- **App Screens** (`Screens · 2026-12-07 · Character lens`): Desktop › Titles, "Character pinned" Light and Dark, takes the Desktop card with no ⋯ (`32:6761`, `32:6799`).
+- **App Screens** (`Screens · 2026-12-07 · Character lens desktop frames`, row `419:23154`): Desktop › Connections, a new row drawn from the built app on 8126, Light and Dark: "Character lens · Thor, panel on arrival" (`419:19133`, `419:19874`), "Character lens · Watchlist lens, the Multiverse" (`419:20686`, `419:21304`, at 66% so both lanes show) and "Character lens · Watchlist lens, Release date" (`419:21922`, `419:22538`). Library instances only (Character card, Character panel, Spatial card, Lane label, Band label, Context chip, Up next); no Connections lens chip or camera.
+
+## DS · 2026-12-07 · Every official release
+
+Published 2026-12-07 by Andre ("Published"; Changelog rows: Design System `656:704`, App Screens `400:16525`). Poster, Filters panel, Filter sheet, Spatial card, Phase header, Phone phase header, Mini card, Phase line, Details panel and Details sheet read Current. Notion "Every official release" (Catalog, V6 Batch 7, `c63cfcc`, `9f44039`). Andre, 2026-12-06: "Everything that's an official marvel release and is part of the MCU SHOULD be on our site", and the band after Secret Wars is "After Secret Wars" / "Depois de Guerras Secretas", with "After" / "Depois" on the Filters button. Drawn from the code and the app on 8126 (72 titles).
+
+- **New:** Poster (`100:696`), 8 variants, one per new title: `werewolf-by-night`, `gotg-holiday`, `i-am-groot`, `i-am-groot-s2`, `punisher-one-last-kill`, `x-men`, `ghost-rider`, `black-panther-3` (`653:707`–`653:714`). Each is the TMDB w500 poster from `src/data/media-data.ts` over its own color (MEDIA.poster_color). Each new title sits at the end of its phase's row, and phase 7 starts a new row. The set has 72 variants.
+- **Changed:** Filters panel (`38:797`) and Filter sheet (`36:705`):
+  - When gets a seventh phase button, "After" (`phase.pill`). Screen readers hear "After Secret Wars". The seven buttons share the track.
+  - Type reads All · Films · Series · Specials.
+  - The match line reads "1 of 72 titles match".
+  - The descriptions say so.
+- **Changed:** Spatial card (`14:59`) gets a Type switch and a Type label (text, "Series" by default) on the released variants. They draw "· Series" or "· Special" after the year, as `CardText` does for a released title that isn't a film. On Release = coming, the hidden type text takes the label, and the release pill still replaces it.
+- **Changed:** Phase header (`16:87`) and Phone phase header (`63:642`) get a Count switch. Turn it off for "After Secret Wars", which has no progress count. Each has an example instance beside it.
+- **Changed:** Mini card (`381:775`) for seven phase lines:
+  - Size = Laptop: 44 × 66 with 4px corners (was 56 × 84, 5px; 1440 × 900).
+  - Size = Large: 58 × 87 with 5px corners (was 72 × 108, 6px; 1920 × 1080).
+  - Phase line (`377:1093`): its cards are 5 apart at Laptop, so a line of six is 289 × 92, as in the app.
+- **Changed:** descriptions only on Details panel (`19:104`) and Details sheet (`37:801`): the kicker reads "Phase N · Film / Series / Special", for example "Phase 4 · Special". After Secret Wars reads "After Secret Wars · Film".
+- **App Screens:** took it 2026-12-07. Connections overview Light (`227:14074`), Dark (`227:14323`) and the two Captain America hovered frames (`320:18783`, `320:19041`) are redrawn from the app on 8126 at 1440 × 900. They show seven phase lines, 44px Mini cards 49 apart, lines 107 apart and the 72 titles' posters, with the live captions and "72 titles". The hovered frames' 21 lines follow the live curves. Filters open (desktop `19:4050`, `19:4138`; phone `259:7187`, `259:7323`) shows "After" and Specials, with no overrides.
+
+## DS · 2026-12-07 · Guide facts beside About
+
+Published 2026-12-07 by Andre ("Published"; Changelog rows: Design System `656:698`, App Screens `400:16525`). Guide about reads Current. Notion "Guide page: the facts beside About this guide" (V6 Batch 7, `e18d40f`). Andre, 2026-12-06: the facts "sometimes break into 2, which makes the page look old". He asked for them "on the right side next to About this guide". Drawn from the code and the app on 8126.
+
+- **Changed:** Guide about (`550:1600`), Device = Desktop (`550:1598`):
+  - The facts (Stops, Time, For, Updated) move from a row under the text into a column on its right, one per line: the label (text-caption, muted), then the value (text-label), 24 apart, rows 6 apart.
+  - The column sits 64 from the text, pushed to the right edge. The text is 680 wide.
+  - The variant is the content width, 1128 (it was 680).
+  - Time reads the live value, "about 33 h 30 min (films 23 h, series 10 h 30 min)".
+  - Phone is unchanged. The description says so.
+- **App Screens:** took it 2026-12-07. In Event guide (Light `82:7456`, Dark `97:7866`), Guide about (`335:28278`, `335:28370`) fills the 1128 column, with the facts in a column on its right.
+
+## DS · 2026-12-07 · Room after the × on the phone count pill
+
+Published 2026-12-07 by Andre, in the same publish as "Character lens" (Changelog row: Design System `664:694`). Andre, 2026-12-07: "we need to add a bit more right padding on the count pill on mobile, the X is too close to the right edge".
+
+- **Changed:** Count pill (`405:871`), Style = Phone, State = Filtered.
+  - The right padding is now `spacing-2_5`, 10 px. It was 4 px and unbound.
+  - The × now sits 11 px from the edge instead of 5, and the variant is 190 px wide instead of 184.
+  - This matches the app. There, the × is a 24 px button with `mr-1`: about 10.5 px at a 16 px root, or 13 px on phones' 18 px root (measured on 8126 at 390 × 844).
+  - Desktop's Filtered is unchanged: 8 px, `spacing-2`.
+- **App Screens:** the phone Filtered count pills take it on update.
+
+## DS · 2026-12-07 · Count pill follows desktop
+
+Published 2026-12-07 by Andre ("Published"; Changelog rows: Design System `648:686`, App Screens `400:16525`). Count pill reads Current; all 34 phone count pills in App Screens draw radius-md, and none is Filtered. Andre, 2026-12-07, on the phone pill: "Let's follow the desktop closer." Routed by the V6 orchestrator.
+
+- **Changed:** Count pill (`405:871`), Style = Phone. Both variants take desktop's corners, `radius-md` bound (8; they were 9, unbound; the app draws the same token at 9 on phones' 18px root). State = Filtered (`538:5448`) drops `icon/chevron-down` before the ×, as desktop's Filtered has none; this reverses the chevron on Filtered from 2026-12-02. Default keeps its chevron, as desktop's does. The description says so.
+- **Ticket:** Multiverse (Mobile) build 5/5 (V6 Batch 7). Its code moves the app's pill from full corners to `radius-md` on both breakpoints and drops the Filtered chevron on phones and desktop.
+- **App Screens:** its 34 phone count pills are linked Style = Phone, State = Default instances (none Filtered, none overridden), so they take the new corners when the library update is accepted after the publish; no frame needs redrawing.
+- **Correction, 2026-12-07:** the phone pills hadn't taken `radius-md`. Andre found them still at 9 in App Screens. App Screens held a stale copy of the phone variant (`422:14927`, 9, unbound) beside the current one (`426:13362`). On top of that, 18 of the 32 phone pills carried a hand-set 9 override, so neither Update all nor a swap that kept overrides could fix them. The fix is recorded in App Screens Changelog row `415:32558`, "Screens · 2026-12-07 · Count pills take the published library", in its dated correction:
+  - All 32 phone and 20 desktop pills on stale copies moved to the current variants, with the 18 corner overrides cleared and their text kept.
+  - The 18 "72 titles" pills that were drawn with Title count (About, First visit, and the Avengers: Endgame hovered frames) became Count pill.
+  - Measured on each node: all 70 Count pills (40 phone, 30 desktop) read 8 on every corner, bound to `radius-md`, and every count is unchanged. App Screens had 32 phone count pills before the Title count swap, not the 34 this entry gives.
+
+## DS · 2026-12-06 · Where it leads on Watchlist
+
+Published 2026-12-06 by Andre ("Published the Design System update"; Changelog row: Design System `638:849`); Guide destination reads Current. Andre, 2026-12-06, via the V6 orchestrator ("Yes, take all ten"): the Set apart variant should draw the button on. Found while bringing Explorations 16 · Where it leads up to the board rules; checked against the app at /guides/before-doomsday with Doomsday on the Watchlist.
+
+- **New:** Guide destination › State = On Watchlist, Placement = Set apart (`637:849`): the status button filled (status-watch, "On Watchlist").
+- **Changed:** Guide destination › the old Set apart variant (`550:1570`), named On Watchlist but drawing the button off, is now State = Watchlist off. Both Set apart buttons are 40 tall and centered, as the app draws them (they filled the card at 96). The set's description says so, with 32 px under the last stop.
+- **Changed:** descriptions only, repaired where Figma had stored quotes and apostrophes as HTML codes (&#39;, &quot;): Guide dock (`490:888`), Sort sheet (`622:3984`), Phone app bar (`473:961`), Phone title row · swiped (`484:805`), Account sheet (`486:3797`).
+- **App Screens:** no change. Event guide Light `335:28294` and Dark `335:28386` were already on the latest version (Watchlist off, Set apart).
+- **Explorations:** 16's On Watchlist card (`620:5198`) swapped to the new variant.
+
+## DS · 2026-12-06 · Connections lens
+
+Published 2026-12-06 by Andre ("Published"; Changelog row: Design System `628:917`); Context chip and Multiverse line read Current. Andre, 2026-12-06: "The design exploration look got to me … We can go ahead and prepare to build it", then "Yes, promote it". The approved board is Explorations 20 · Connections lens, "✅ Connections lens · approved" ([576:3233](https://www.figma.com/design/v2yL8aeK8uyRfgUfhVm74z?node-id=576-3233)).
+
+- **New:** Context chip (`628:912`, App bar & navigation › Context chip): the removable chip beside the count pill (`.ctx-chip`), an outline button 28 tall with full corners. Kind = Filter (`628:898`) is the search and filter chip as built. Kind = Connections (`628:901`) is the lens: "Connected to" and the title, then ×, which closes the lens. Kind = Connections (short) (`628:904`) is the 320 form, with icon/connections in place of "Connected to". Label is a text property. `tools/figma/components.json` checks Kind = Filter (`?view=spatial&type=film`).
+- **Changed:** Multiverse line (`430:3859`), its description only. With the lens, a selected title's lines take Hover's look, and they run only from the selection to connected cards on screen. A click selects the far title.
+- **Not promoted:**
+  - The half-height Details sheet: Andre checks it in the built app and fills it out then.
+  - The Time bar's window, year and selected dot, and its width: the instance can't move or resize them on any frame, not only the lens's.
+  - The Phone app bar at 320: its description already gives Sort's fit steps.
+- **App Screens:** "Screens · 2026-12-06 · Connections lens" (Changelog row `382:13326`), built from the published library on 2026-12-06.
+  - Desktop › Connections: "Connections · The Avengers, the lens", Light `379:18094` and Dark `379:18592`.
+  - Phone › Connections: "Connections · Story order, the lens", Light `382:12822` and Dark `382:13078`, at 390 × 844 with the half-height Details sheet.
+  - Phone › Connections: "Connections · Lanes, the lens", Light `383:13285` and Dark `383:13720`. With the Multiverse on phones, the lens filters the phone lanes as it does on desktop (Andre, 2026-12-06: "Yes, draw it"; on the ✅ board as "A · v1 · Phone lanes: The Avengers, the lens", `611:16612`, added at consolidation).
+  - The time bar's window, year and selected dot are drawn on top of the instance, which can't move them.
+  - The character portraits the cards and the cast list use were uploaded to App Screens (the same images as in Explorations).
+- **Code:** not built yet. Build follows the publish ([Connections lens: build the lens and remove the ring](https://app.notion.com/p/42f9e188029f816f9ffacfb039411442)).
+- **Ticket:** [Connections: a selected title filters the lanes to its connections (replaces the ring)](https://app.notion.com/p/42e9e188029f81618a34d3eca7486ff5) (V6).
+
+## DS · 2026-12-06 · The Multiverse on phone Connections
+
+Published 2026-12-06 by Andre ("Published the Design System update"; Changelog rows: Design System `622:3985`, App Screens `372:30833`); Sort sheet and Sort menu read Current. Andre, 2026-12-06: "shouldn't the drop-down story order say the Multiverse instead? … The sort by drop down/panel should probably match across both break points", then "Yes, use M".
+
+- **Changed:** Sort sheet (Dialogs & sheets) becomes a set, `622:3984`. View = Default (`470:3696`, same key) is the sheet as before, for Titles. View = Connections (`622:3925`) is new: The Multiverse first ("Every Earth and timeline, in story order"), then Release date, Phase, IMDb rating, Tomatometer, Title; Order reads Start to end · End to start. It matches Sort menu view for view.
+- **Changed:** Sort menu's description: the Connections view covers phones once the lanes reach them, and the sort's key is M (C before, still working but no longer listed).
+- **App Screens:** the Sort button in the 14 "Connections · Lanes" frames (Light and Dark) reads "The Multiverse". The two "Connections · Story order, V6 (direction A)" frames keep "Story order": they draw today's phone, without lanes.
+- **Explorations:** on the approved board ([538:10374](https://www.figma.com/design/v2yL8aeK8uyRfgUfhVm74z?node-id=538-10374)), the sort buttons read "The Multiverse" / "Multiverso". At 375 in Portuguese, the count icons are off so "Multiverso" fits. The read me line on sort labels says why.
+- **Ticket:** [Multiverse (Mobile)](https://app.notion.com/p/42e9e188029f8108bd1bf1d90e706bd3). The code (`MCU_lanesView` on phones, the M key) goes in build 4/5.
+
+## DS · 2026-12-06 · Multiverse on phones
+
+Published 2026-12-06 by Andre ("Published"; Changelog rows: Design System `617:686`, App Screens `370:14778`); all eight changed assets read Current. Andre, 2026-12-06: "Multiverse on Mobile is approved", then, on the approved board's last tweaks: "Once all these tweaks are in place, please go ahead and start building it." The approved board is Explorations 19 · Multiverse (Mobile), "✅ Multiverse (Mobile) · approved" (`538:10374`).
+
+- **New:** Dock card (`611:937`, Guides & Up next › Dock card): the phone dock above the time bar on Connections, Kind = Up next, Character or Guide, all 366 × 122 (grabber, head row with poster, kicker, title, detail and ×, foot row with progress and ‹ › or the seen count). Time bar · Phone (`612:1198`, App bar & navigation › Time bar): State = Rest or Pinned × Width = 390 or 375, 96 tall, one dot per title on its reality's lane, rails at 30% (Sacred Timeline) and 55% (others) as on desktop; Pinned lights the pinned character's titles in brand at 5 px. Time bar · Phone · Stretch (`613:1039`): State = Hold, Edge scroll or Drag up, 236 tall, with a Finger property for the gesture marks; its in-view window uses `foreground` at 7% and 55% rather than black, so it holds in Dark.
+- **Changed:** Phone app bar (`473:961`): every button 45 × 45, 6.75 apart; Mark what you've seen leaves the bar; the Seen and Watchlist counts carry their icons again, behind a new Count icons property (on while the full sort label fits; off for Story order and Tomatometer). Account sheet (`486:3797`): a Mark what you've seen row above Share my progress; the three actions are all 46 tall. Account menu (`38:729`, desktop): the same row, 36 like the others. Guide panel (`616:918`) and Character panel (`616:919`) are now sets: Platform = Desktop is the Details drawer, unchanged; Platform = Phone is the bottom sheet (390), with the actions under About at size lg, Share added, and the Guide panel's primary button reading "Start guide".
+- **Not retired yet:** Phone Up next (`63:705`) and the phone use of Character card (`81:729`) and Guide dock (`490:888`) stay live until the build ships; they retire at Reconcile.
+- **App Screens:** accepted 2026-12-06. All 32 Phone app bar instances are on the new version (no Mark seen; Count icons off beside "Story order"). Phone page, Connections section: 14 new frames off the approved board, from library instances, Light (`368:9294`, `368:9944`, `368:10207`, `368:10475`, `368:10896`, `368:11009`, `368:11210`) and Dark (`370:12907`, `370:13153`, `370:13408`, `370:13668`, `370:13876`, `370:14168`, `370:14470`): "Connections · Lanes", with Up next, Character pinned, Guide, Time bar held, and the Account, Character and Guide sheets. The Story order V6 canvas and four First visit tour cards moved up 4.5 to meet the shorter app bar. The older Connections frames keep Phone Up next and Character card until the code ships.
+- **Code:** not built yet; Build follows the publish.
+- **Ticket:** [Multiverse (Mobile): what the 9:16 promo's phone design could bring to the real app](https://app.notion.com/p/42e9e188029f8108bd1bf1d90e706bd3) (V6).
+
+## DS · 2026-12-06 · Phone fits
+
+Published 2026-12-06 by Andre ("DS Pushed"; Changelog row `604:686`; App Screens row `360:2`). Andre, 2026-12-06, on the App Screens phone frames: "some dates are going beyond their box edge, etc."
+
+- **Changed:** three fixed widths now hug their text, so longer labels stay inside their box. Band label (`20:38`): was 80 wide, and "2021–2024" ran 25 past its edge. Phone app bar (`473:961`), Default and Filter on: the sort button (was 129, its ↑ ran 9 past) and both count pills (min width 23). Details sheet's Tomatometer chip `rt` (`37:711`): was 71, and "90%" and "94%" ran past. Nothing else looks different.
+- **App Screens:** accepted 2026-12-06. Connections · Story order, V6; Details sheet, Light and Dark; First visit · 3 Follow a character, Light and Dark now fit, and the Phone page's overflow scan finds nothing.
+- **Code:** not affected; the code's elements already size to their text.
+- **Ticket:** [Multiverse (Mobile): what the 9:16 promo's phone design could bring to the real app](https://app.notion.com/p/42e9e188029f8108bd1bf1d90e706bd3) (V6).
+
+## DS · 2026-12-06 · Corners and the phone count pill
+
+Published 2026-12-06 by Andre ("Published, check it went through"; Changelog row `600:720`; App Screens row `356:9375`). Andre, 2026-12-06: "the count pill shape — approved" and, on the corner system from Explorations 19 · Multiverse (Mobile), Round 3: "If not please go ahead and incorporate those rule onto the design system."
+
+- **New:** Corners (`600:686`, Foundations › Layout): three steps by role, Detail (`radius-xs`, 4 / 4.5), Object (`radius-md`, 8 / 9) and Surface (`radius-xl`, 14 / 15.75), plus full for round things, and the nesting rule. Also in docs/design-tokens.md, "Which corner".
+- **Changed:** to the Object step, `radius-md` on desktop and 9 on phones: Up next (`20:51`, was `lg`), Phone Up next (`63:705`, was 11.3), Character card (`81:729`: Desktop was `lg`, Phone 11.3), Guide dock (`490:888`, the same), Minimap tip (`405:842`, was `xl`, 14). Count pill, Style = Phone: Default (`538:5445`) from full corners to 9, Filtered (`538:5448`) from 8 to 9. Their descriptions say so.
+- **App Screens:** on the Phone page, the 14 count pills that used Style = Desktop (Connections, Follow the thread, Character pinned, First visit 2–5, Light and Dark) now use Style = Phone, keeping their counts. After the publish the update was accepted on 2026-12-06: 20 instances on the Phone page and 16 on Desktop swapped to the published versions, keeping their text.
+- **Code:** not changed; the corners and the phone count pill need a build ticket.
+- **Ticket:** [Multiverse (Mobile): what the 9:16 promo's phone design could bring to the real app](https://app.notion.com/p/42e9e188029f8108bd1bf1d90e706bd3) (V6).
+
 ## DS · 2026-12-03 · Where it leads joined
 
 Published 2026-12-03 by Andre ("Published all three", with Panel rows and After the split; Changelog row `579:686`). Andre, 2026-12-03: "Where it leads: A · v1 · poster to poster, no arrow" and "A · v1 · straight, a flag in the corner", "I changed the flag icon just a bit".
@@ -87,7 +316,7 @@ Published 2026-12-02 by Andre (Changelog row `538:5457`; App Screens row `333:93
 - **Changed:** Count pill (`405:871`) gets a Style property. The four existing variants become Style = Desktop and are otherwise unchanged. New: Style = Phone, State = Default (`538:5445`): 28 tall, full corners, background and border, no shadow, the count and `icon/chevron-down`. Style = Phone, State = Filtered (`538:5448`): the Filtered look (dots, "2 of 64", the names), then the chevron, then ×. The description and the page header are updated, and a "Phone" label sits over the new row. Title count (`20:35`): the description now says it is the switch-off look, with no chevron.
 - **App Screens:** the two V6 phone Connections frames (`305:9041`, `305:9214`) swapped Title count for Count pill Style = Phone, State = Default after the publish ("64 titles" and the chevron).
 - **Code:** `ContextSummary` in `src/app/spatial-chrome.tsx`; `FiltersPanel` (`focus`) in `src/app/header-controls.tsx`; `FilterSheet` in `src/app/phone-header.tsx`; `filtersAt` in `src/app/app.tsx`; `@keyframes f-flash` in `src/index.css`.
-- **Ticket:** "Phone: the count pill gets a chevron and opens Filters at Where" (V6), Batch 39.
+- **Ticket:** "Phone: the count pill gets a chevron and opens Filters at Where" (V6), Batch 1.
 
 ## DS · 2026-12-02 · Descriptions: escaped characters
 
@@ -103,7 +332,7 @@ Published 2026-12-02 by Andre (Changelog row `530:679`); Count menu, Count pill 
 - **Changed:** Count menu (`405:879`): an unchecked row keeps its count (no "Hidden"); the description says the menu is Where (`reality=` in the address), and that unchecking a reality takes its lane and cards out while the camera frames the rest. Count pill (`405:871`): State = Hidden removed, since it is Filtered now; the description gives "Every reality hidden" for `reality=none`. Lane label (`404:850`): the Folded property and its six Folded = true variants removed, and the page note updated. No file used any of the removed variants.
 - **App Screens:** no change. No frame showed the folded lane, the Hidden row or the Hidden pill.
 - **Code:** `ContextSummary` and `LaneLayer` in `src/app/spatial-chrome.tsx`; `realityFilter` and `computeLayout` in `src/app/app.tsx`.
-- **Ticket:** "The count pill's reality menu doesn't update the address (?reality=)" (V6), Batch 39.
+- **Ticket:** "The count pill's reality menu doesn't update the address (?reality=)" (V6), Batch 1.
 
 ## DS · 2026-12-02 · Phone sort label, short form
 

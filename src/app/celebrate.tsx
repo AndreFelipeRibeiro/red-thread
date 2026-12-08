@@ -375,6 +375,23 @@ function toastPlacement(touch) {
   return { bottom: '24px', left: (celebrationArea().width / 2) + 'px' };
 }
 
+// The toast's box, shared by the status toast and showToast's toasts.
+// A red border and a filled red action (Andre picked option C of the Toast's
+// Round 2, 2026-12-07: the toast was too easy to miss).
+const TOAST_BOX = 'mcu-toast fixed left-1/2 z-130 flex w-max max-w-[min(460px,calc(100vw-24px))] animate-[toast-in_280ms_cubic-bezier(.2,.9,.3,1.2)] items-center gap-3 rounded-xl border border-(--brand-border) bg-popover py-2.5 pr-2.5 pl-3 text-body text-popover-foreground shadow-lg [transform:translateX(-50%)] motion-reduce:animate-none';
+
+// A toast with its own words, icon and one action (Notion "Search inside a
+// guide or the ring", 2026-12-07: a search pick that closes a guide says
+// "Left Before Doomsday" with "Back to the guide"). It takes the status
+// toast's slot, life, pause on hover and place: one toast at a time, the newer
+// replaces the older.
+//   showToast({ kind, head, sub?, icon, action: { label, aria?, run } })
+// `kind` is added to .mcu-toast's classes (a hook for the checks); `icon` is a
+// node drawn in the 32 px square. On a phone the action takes its own row
+// under the head and ×, so a long label doesn't cut the head.
+const toastListeners = new Set();
+function showToast(n) { toastListeners.forEach((fn) => fn(n)); }
+
 function StatusToast({ touch }) {
   const { setStatus, undoMany, progress, states } = window.useCollection();
   const { tr } = window.useI18n();
@@ -416,6 +433,12 @@ function StatusToast({ touch }) {
     setToast({ key: Date.now(), ...e, milestone, halfway, phaseHalfway, first, latest, place: toastPlacement(touch) });
   }), [touch]);
 
+  React.useEffect(() => {
+    const fn = (n) => setToast({ key: Date.now(), notice: n, place: toastPlacement(touch) });
+    toastListeners.add(fn);
+    return () => { toastListeners.delete(fn); };
+  }, [touch]);
+
   const life = toast && (toast.milestone || toast.halfway || toast.phaseHalfway || toast.first || toast.latest) ? 6500 : 4500;
   const arm = React.useCallback((ms) => {
     clearTimeout(timer.current);
@@ -441,7 +464,22 @@ function StatusToast({ touch }) {
   };
 
   let body = null;
-  if (toast) {
+  const dismiss = <Button variant="ghost" size="icon-sm" className="mt-x size-[max(30px,1.875rem)] flex-none rounded-full text-title text-muted-foreground active:not-disabled:scale-92 motion-reduce:active:scale-100 [:root.reduce-motion_&]:active:scale-100" onClick={() => setToast(null)} aria-label={tr('toast.dismiss')} title={tr('toast.dismiss')}>×</Button>;
+  if (toast && toast.notice) {
+    const n = toast.notice;
+    const act = () => { setToast(null); n.action.run(); };
+    body = (
+      <div key={toast.key} className={cn(TOAST_BOX, 'notice', n.kind, touch && 'touch w-[calc(100vw-24px)] flex-wrap gap-y-2.5')}
+        style={toast.place} onMouseEnter={() => clearTimeout(timer.current)} onMouseLeave={() => arm(2500)}
+        onFocus={() => clearTimeout(timer.current)} onBlur={() => arm(2500)}>
+        <span aria-hidden="true" className="mt-ic inline-flex h-8 flex-[0_0_32px] items-center justify-center overflow-hidden rounded-md">{n.icon}</span>
+        <span className="mt-text flex min-w-0 flex-auto flex-col"><b className="truncate text-body font-semibold">{n.head}</b>{n.sub && <span className={cn('text-caption', TOAST_DIM)}>{n.sub}</span>}</span>
+        {n.action && <Button size="sm" className={cn('mt-action h-auto min-h-[max(32px,2rem)] flex-none px-3 text-label font-semibold', touch && 'order-last basis-full')} onClick={act}
+          aria-label={n.action.aria}>{n.action.label}</Button>}
+        {dismiss}
+      </div>
+    );
+  } else if (toast) {
     const I = window.MCU_I18N;
     const m = toast.milestone;
     const half = toast.halfway;
@@ -466,7 +504,7 @@ function StatusToast({ touch }) {
       : followed ? tr('toast.followedSub')
       : toast.bulk ? tr('toast.bulk.sub') : tr(toast.to === 'seen' ? 'toast.seen' : 'toast.watch');
     body = (
-      <div key={toast.key} className={cn('mcu-toast fixed left-1/2 z-130 flex w-max max-w-[min(460px,calc(100vw-24px))] animate-[toast-in_280ms_cubic-bezier(.2,.9,.3,1.2)] items-center gap-3 rounded-xl border bg-popover py-2.5 pr-2.5 pl-3 text-body text-popover-foreground shadow-lg [transform:translateX(-50%)] motion-reduce:animate-none',
+      <div key={toast.key} className={cn(TOAST_BOX,
         toast.to, star && 'border-[color-mix(in_oklab,#f0c34a_55%,var(--border))]', m && 'milestone', half && 'small-win halfway', phaseHalfway && 'small-win phase-halfway', first && 'small-win first-title', latest && 'small-win up-to-date', touch && 'touch w-[calc(100vw-24px)]')}
         style={toast.place} onMouseEnter={() => clearTimeout(timer.current)} onMouseLeave={() => arm(2500)}
         onFocus={() => clearTimeout(timer.current)} onBlur={() => arm(2500)}>
@@ -475,14 +513,14 @@ function StatusToast({ touch }) {
           {star ? '★' : toast.to === 'seen' || toast.to === 'mixed' ? <window.CheckIcon/> : toast.to === 'none' ? '↺' : <window.BookmarkIcon filled/>}
         </span>
         <span className="mt-text flex min-w-0 flex-auto flex-col"><b className="truncate text-body font-semibold">{head}</b><span className={cn('text-caption', TOAST_DIM)}>{sub}</span></span>
-        <Button variant="outline" size="sm" className="mt-undo h-auto min-h-[max(32px,2rem)] flex-none px-3 text-label font-semibold" onClick={undo}
+        <Button size="sm" className="mt-undo h-auto min-h-[max(32px,2rem)] flex-none px-3 text-label font-semibold" onClick={undo}
           aria-label={followed ? tr('toast.followedUndo', { name: window.MCU_GUIDE.short(followed) }) : undefined}>{tr('toast.undo')}</Button>
         {/* A milestone can be shared (Notion "Share 1/3"); Undo stays first. */}
         {m && <window.ShareButton iconOnly size={15} className="mt-share size-[max(32px,2rem)]" label={tr('share.toastLabel', { what: head })}
           payload={() => ({ text: tr(m.kind === 'all' ? 'share.allText' : 'share.phaseText', { n: m.phase }) })}
           onShare={() => window.MCU_SHARE_IMAGE.progress(progress.seenReleased, progress.releasedTotal,
             m.kind === 'all' ? { kind: 'all' } : { kind: 'phase', phase: m.phase })}/>}
-        <Button variant="ghost" size="icon-sm" className="mt-x size-[max(30px,1.875rem)] flex-none rounded-full text-title text-muted-foreground active:not-disabled:scale-92 motion-reduce:active:scale-100 [:root.reduce-motion_&]:active:scale-100" onClick={() => setToast(null)} aria-label={tr('toast.dismiss')} title={tr('toast.dismiss')}>×</Button>
+        {dismiss}
       </div>
     );
   }
@@ -616,10 +654,10 @@ function BulkConfirm({ touch }) {
   return <window.ModalDialog onClose={close} labelledBy={titleId} className="bulk-dialog">{body}</window.ModalDialog>;
 }
 
-Object.assign(window, { StatusToast, burstConfetti, SignInNudge, BulkConfirm });
+Object.assign(window, { StatusToast, burstConfetti, SignInNudge, BulkConfirm, MCU_showToast: showToast });
 
 // Exported so the shared `window` surface can be typed from the real
 // implementations rather than a second, drifting copy of their signatures
 // (src/types/globals.d.ts). The window publication above stays: it is what
 // every reader and 15 of the QA checks still use. docs/V4-PLAN.md §5.3.
-export { StatusToast, burstConfetti, SignInNudge, BulkConfirm };
+export { StatusToast, burstConfetti, SignInNudge, BulkConfirm, showToast };

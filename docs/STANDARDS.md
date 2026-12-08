@@ -266,7 +266,9 @@ once (`/mcp`, then figma, then Authenticate). Codex adds it with
     (`07 · Fewer labels`), numbered in the order the pages were made, two
     digits, and a new one takes the next number and goes to the top of the
     page list. Archived pages stay below the `--- Archive ---` divider,
-    newest first, with their `Archive · …` names. The library's own
+    newest first, with their `Archive · …` names: only pages with no
+    approved direction. An approved Explorations page keeps its number
+    and ✅ after it ships (Andre, 2026-12-07). The library's own
     structure keeps its order and its names: the Design System's
     Foundations and component pages, App Screens' Desktop and Phone, and
     each file's Changelog. A file that groups its pages into sections
@@ -276,6 +278,18 @@ once (`/mcp`, then figma, then Authenticate). Codex adds it with
     of work spread over several pages (a storyboard's 16:9 and 9:16) shares
     one number. Inside a page, rounds follow the same rule: the newest
     round's section on top, 1500 px above the one before.
+  - **Mockup frames are outlined and their text is kept clear** (Andre,
+    2026-12-06), in every exploration and design page. The rule exists so
+    the layout doesn't blend into the section's background and the text
+    stays off the mockup:
+    - Every mockup frame (a phone or desktop screen, a storyboard frame)
+      gets a 1 px stroke, solid black at 10% opacity, aligned Inside. The
+      stroke isn't bound to a variable, so it reads the same in Light and
+      Dark sections. Note cards keep their own border.
+    - A frame's title sits with its bottom 48 px above the frame's top,
+      which leaves room for Figma's own frame-name label.
+    - Its caption starts 32 px below the frame's bottom.
+    - When a title wraps to two lines, it grows upward, not into the frame.
 - Work from links, not descriptions: a design ticket's **Figma** field links
   the frame(s). Read the frame with the MCP (design context, variables, a
   screenshot) before coding, and compare the result against the frame in a

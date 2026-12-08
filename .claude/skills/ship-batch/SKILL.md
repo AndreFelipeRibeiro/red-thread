@@ -34,6 +34,11 @@ order:
    - **tokens:** "check tokens against Figma" comes back with no
      differences, or only the known, documented ones (the `figma-tokens`
      skill);
+   - **changed in build:** where the build changed the design after
+     Andre approved it, the approved board's `Changed in build` card has
+     a numbered line for each change, each outdated frame its tag, and
+     the visible changes a picture beside the card ([docs/WORKFLOW.md](../../../docs/WORKFLOW.md),
+     "One approved board per page", rule 6);
    - **release logged:** its Design System release has a row on the
      Changelog page and an entry in `docs/design-system-changelog.md`
      ([docs/WORKFLOW.md](../../../docs/WORKFLOW.md), "Design system releases").
@@ -52,8 +57,10 @@ order:
    **Completion order** numbers, **Latest commit** and every commit in the
    body. A parent closes when its last sub-item does. A ticket whose design
    shipped also has its explorations archived (Reconcile: "Explorations are
-   archived once a direction ships", the `promote-design` skill) and its Trail's Reconcile line
-   filled in.
+   archived once a direction ships", the `promote-design` skill) and its
+   Trail's Reconcile line filled in. A Design ticket whose last build
+   ticket ships in this push closes in it, archive first (the
+   `close-ticket` skill, "A Design ticket whose design is built").
 5. **Calendar**: one purple event per session of work in the batch, created
    with the Google Calendar connector (the `log-session` skill). Check the calendar
    first so a batch never gets two events, and never misses one.

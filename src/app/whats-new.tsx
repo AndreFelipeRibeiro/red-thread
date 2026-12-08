@@ -27,6 +27,8 @@ export const RELEASES: Release[] = [
       'pt-BR': 'Filtros em três partes, Quando, Onde e O quê, com cada realidade em Onde' },
     { en: "Every guide says who it's for and what it covers, and every title shows where it fits in Story order",
       'pt-BR': 'Cada guia diz para quem é e o que cobre, e cada título mostra onde se encaixa na ordem da história' },
+    { en: 'Every official release: I Am Groot, the specials from Werewolf by Night to The Punisher: One Last Kill, and what comes after Secret Wars: X-Men, Ghost Rider and Black Panther 3',
+      'pt-BR': 'Todos os lançamentos oficiais: Eu Sou Groot, os especiais de Lobisomem na Noite a O Justiceiro: Uma Última Morte, e o que vem depois de Guerras Secretas: X-Men, Motoqueiro Fantasma e Pantera Negra 3' },
   ] },
   { version: 5, month: '2026-11', items: [
     { en: 'Three places to go: Connections, Titles and Guides, with a bottom bar on phones',

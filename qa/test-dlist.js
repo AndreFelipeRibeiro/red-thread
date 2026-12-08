@@ -54,7 +54,8 @@ const T = page => page.evaluate(() => { const c = document.querySelector('.canva
   out.list = await st();
   expect(out.list.toolbarSort && out.list.toolbarFilters && !out.list.listFilters, 'Titles: Sort and Filters belong in the header, as on Connections');
   expect(out.list.chips === 'Release date · Oldest first' && out.list.activeHead === 'Released:ascending', 'Release date: chip ' + out.list.chips + ', header ' + out.list.activeHead);
-  expect(out.list.groups.length === 6 && /^Phase 1/.test(out.list.groups[0]), 'Release date is not grouped by phase: ' + out.list.groups.join(' | '));
+  // Phases 1–6 and After Secret Wars ("Every official release", 2026-12-06).
+  expect(out.list.groups.length === 7 && /^Phase 1/.test(out.list.groups[0]) && /^After Secret Wars/.test(out.list.groups[6]), 'Release date is not grouped by phase: ' + out.list.groups.join(' | '));
   out.prefs = await page.evaluate(() => localStorage.getItem('mcu.prefs.v1'));
   await page.locator('.dl-h.c-imdb button').click(); await page.waitForTimeout(400); out.imdb = await st();
   expect(out.imdb.chips === 'IMDb rating · Highest first' && out.imdb.activeHead === 'IMDb:descending' && !out.imdb.groups.length && /sort=imdb/.test(out.imdb.url), 'IMDb: ' + JSON.stringify(out.imdb));
@@ -72,10 +73,10 @@ const T = page => page.evaluate(() => { const c = document.querySelector('.canva
   await pickSort('chrono', 'asc'); out.chrono = await st();
   expect(out.chrono.chips === 'Story order · Start to end' && out.chrono.activeHead === '' && out.chrono.groups.length >= 5 && /^Before 2008/.test(out.chrono.groups[0]), 'Story order: ' + JSON.stringify(out.chrono));
   await pickSort('phase', 'desc'); out.phaseDesc = await st();
-  expect(/^Phase 6/.test(out.phaseDesc.groups[0] || '') && out.phaseDesc.chips === 'Phase · Phase 6 → 1', 'Phase 6 → 1: ' + JSON.stringify(out.phaseDesc));
+  expect(/^After Secret Wars/.test(out.phaseDesc.groups[0] || '') && /^Phase 6/.test(out.phaseDesc.groups[1] || '') && out.phaseDesc.chips === 'Phase · Phase 6 → 1', 'Phase 6 → 1: ' + JSON.stringify(out.phaseDesc));
   // Release date, newest first: the menu and the header agree.
   await pickSort('release', 'desc'); out.releaseDesc = await st();
-  expect(out.releaseDesc.chips === 'Release date · Newest first' && out.releaseDesc.activeHead === 'Released:descending' && /^Phase 6/.test(out.releaseDesc.groups[0] || ''), 'Release date, newest first: ' + JSON.stringify(out.releaseDesc));
+  expect(out.releaseDesc.chips === 'Release date · Newest first' && out.releaseDesc.activeHead === 'Released:descending' && /^After Secret Wars/.test(out.releaseDesc.groups[0] || '') && /^Phase 6/.test(out.releaseDesc.groups[1] || ''), 'Release date, newest first: ' + JSON.stringify(out.releaseDesc));
   await page.locator('.dl-h.c-release button').click(); await page.waitForTimeout(400); out.backRelease = await st();
   expect(out.backRelease.activeHead === 'Released:ascending' && out.backRelease.chips === 'Release date · Oldest first', 'the Released header did not flip back: ' + JSON.stringify(out.backRelease));
   // Andre's review (2026-11-15): groups are plain headings, not folds; seen
@@ -117,7 +118,12 @@ const T = page => page.evaluate(() => { const c = document.querySelector('.canva
   // switch to Spatial with the drawer open: that card is selected
   await page.locator('.nav-tabs button', { hasText: 'Connections' }).click(); await page.waitForTimeout(1200);
   out.toSpatial = await page.evaluate(() => ({ selected: (document.querySelector('.card.selected .card-title') || {}).textContent || null, drawer: (document.querySelector('.drawer.open .drawer-title') || {}).textContent || null }));
-  await page.locator('.drawer-close').click(); await page.waitForTimeout(1200);
+  // Since Character lens (2026-12-07) the pinned character's panel opens on
+  // Connections instead of the title's drawer: close whichever is open.
+  const closeBtn = page.locator('.drawer.open .drawer-close, .drawer-close:visible').first();
+  if (await closeBtn.count()) await closeBtn.click({ timeout: 3000 }).catch(() => page.keyboard.press('Escape'));
+  else await page.keyboard.press('Escape');
+  await page.waitForTimeout(1200);
   await page.locator('.nav-tabs button', { hasText: 'Titles' }).click(); await page.waitForTimeout(400);
   // filters
   await page.fill('.search-wrap input', 'man'); await setColl(page, 'unseen'); await page.waitForTimeout(500);

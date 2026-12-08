@@ -11,6 +11,9 @@
     {"name": "Score chip · Kind=rt", "figma": "24:24", "device": "desktop", "url": "?view=list", "selector": ".m-sc.rt", "size": "h"},
     {"name": "Zoom control", "figma": "20:32", "device": "desktop", "url": "?view=spatial", "selector": ".zoom-ctl", "size": "wh"},
     {"name": "Title count", "figma": "20:35", "device": "desktop", "url": "?view=spatial", "selector": ".ctx-float", "size": "h"},
+    {"name": "Count pill · Desktop, Default", "figma": "405:850", "device": "desktop", "url": "?view=spatial", "selector": ".ctx-pill-wrap", "size": "h"},
+    {"name": "Count pill · Phone, Default", "figma": "538:5445", "device": "phone", "url": "?view=spatial", "selector": ".ctx-pill", "size": "h"},
+    {"name": "Context chip · Kind=Filter", "figma": "628:898", "device": "desktop", "url": "?view=spatial&type=film", "selector": ".ctx-chip", "size": "h"},
     {"name": "Band label", "figma": "20:38", "device": "desktop", "url": "?view=spatial", "selector": ".band-label", "size": "h"},
     {"name": "Spatial card · Seen=yes", "figma": "14:21", "device": "desktop", "url": "?view=spatial", "selector": ".card[data-id=\"thor\"]", "size": "wh"},
     {"name": "Spatial card · Seen=no", "figma": "14:38", "device": "desktop", "url": "?view=spatial", "selector": ".card[data-id=\"thor-ragnarok\"]", "size": "wh"},
@@ -34,9 +37,17 @@
     {"name": "Phone guide header · State=Complete", "figma": "172:1008", "device": "phone", "url": "?view=guides&guide=thor", "selector": ".g-head", "size": "", "seen": ["thor-ragnarok", "infinity-war", "endgame", "thor-love"]},
     {"name": "Guide destination · State=On Watchlist", "figma": "192:1599", "device": "desktop", "url": "?view=list&guide=before-doomsday", "selector": ".g-dest", "size": "wh", "storage": {"mcu.collection.v1": "{\"version\": 1, \"states\": {\"endgame\": \"seen\", \"loki-s2\": \"seen\", \"cap-brave\": \"seen\", \"thunderbolts\": \"seen\", \"doomsday\": \"watchlist\"}}"}},
     {"name": "Phone guide destination · State=On Watchlist", "figma": "192:1615", "device": "phone", "url": "?view=list&guide=before-doomsday", "selector": ".g-dest", "size": "h", "storage": {"mcu.collection.v1": "{\"version\": 1, \"states\": {\"endgame\": \"seen\", \"loki-s2\": \"seen\", \"cap-brave\": \"seen\", \"thunderbolts\": \"seen\", \"doomsday\": \"watchlist\"}}"}},
+    {"name": "Guide about · Device=Desktop", "figma": "550:1598", "device": "desktop", "url": "?view=list&guide=before-doomsday", "selector": ".g-about", "size": "wh"},
+    {"name": "Guide destination · State=On Watchlist, Placement=Set apart", "figma": "637:849", "device": "desktop", "url": "?view=list&guide=before-doomsday", "selector": ".g-dest", "size": "", "storage": {"mcu.collection.v1": "{\"version\": 1, \"states\": {\"endgame\": \"seen\", \"loki-s2\": \"seen\", \"cap-brave\": \"seen\", \"thunderbolts\": \"seen\", \"doomsday\": \"watchlist\"}}"}},
     {"name": "First visit welcome · Device=Desktop", "figma": "300:890", "device": "desktop", "url": "?view=spatial&welcome", "selector": ".welcome-dialog", "size": "wh", "keepDialog": true},
     {"name": "First visit welcome · Device=Phone", "figma": "300:1100", "device": "phone", "url": "?view=spatial&welcome", "selector": ".welcome-sheet", "size": "wh", "keepDialog": true},
     {"name": "About dialog · Device=Desktop", "figma": "117:875", "device": "desktop", "url": "?view=spatial", "selector": ".about-dialog", "size": "wh", "click": [".acct-pill", ".acct-foot-link"]},
-    {"name": "About dialog · Device=Phone", "figma": "119:825", "device": "phone", "url": "?view=spatial", "selector": ".about-sheet", "size": "wh", "click": [".m-acct", ".acct-foot-link"]}
+    {"name": "About dialog · Device=Phone", "figma": "119:825", "device": "phone", "url": "?view=spatial", "selector": ".about-sheet", "size": "wh", "click": [".m-acct", ".acct-foot-link"]},
+    {"name": "Toast · Kind=Mark, Device=Desktop", "figma": "676:706", "device": "desktop", "url": "titles/eternals", "selector": ".mcu-toast", "size": "h", "click": [".drawer.open button.tsa-btn.seen"]},
+    {"name": "Toast · Kind=Mark, Device=Phone", "figma": "676:718", "device": "phone", "url": "titles/eternals", "selector": ".mcu-toast", "size": "h", "click": ["button[aria-label=\"Mark Eternals as seen\"]"]},
+    {"name": "Toast · Kind=Left a guide, Device=Desktop", "figma": "676:728", "device": "desktop", "url": "guides/before-doomsday", "selector": ".mcu-toast", "size": "h", "click": [".search-wrap input", {"fill": ".search-wrap input", "text": "i am groot"}, ".ss-item[data-kind=\"title\"]"]},
+    {"name": "Toast · Kind=Left a guide, Device=Phone", "figma": "676:738", "device": "phone", "url": "guides/before-doomsday", "selector": ".mcu-toast", "size": "h", "click": [".m-search-btn", {"fill": ".m-searchbar input", "text": "i am groot"}, ".ss-item[data-kind=\"title\"]"]},
+    {"name": "Toast · Kind=Left a character, Device=Desktop", "figma": "694:1215", "device": "desktop", "url": "characters/thor", "selector": ".mcu-toast", "size": "h", "click": [".search-wrap input", {"fill": ".search-wrap input", "text": "loki"}, ".ss-item[data-kind=\"title\"]"]},
+    {"name": "Toast · Kind=Left a character, Device=Phone", "figma": "694:1225", "device": "phone", "url": "characters/thor", "selector": ".mcu-toast", "size": "h", "click": [".m-search-btn", {"fill": ".m-searchbar input", "text": "loki"}, ".ss-item[data-kind=\"title\"]"]}
   ]
 }

@@ -16,9 +16,8 @@
 //
 // The index addresses (Notion "Findability 4") name a whole section:
 //   /guides  is the Guides tab (?view=guides), both ways;
-//   /titles  is the Titles list (?view=list), both ways where the list is
-//            asked for (on phones it is the default view, so the address
-//            there stays /);
+//   /titles  is the Titles list (?view=list), both ways (Connections is the
+//            default view on every screen, so the list is always asked for);
 //   /characters  opens the home view; the app has no characters section, so
 //            nothing in the app writes it. Its HTML lists every character.
 // A thing's path wins over an index: /titles/endgame?view=list.
@@ -113,6 +112,16 @@ export function parseThingPath(pathname: string): { kind: ThingKind; id: string 
  *  reads /guides/<id> the same way. */
 export function stateParams(pathname: string, search: string): URLSearchParams {
   const q = new URLSearchParams(search);
+  // A Portuguese address writes a second thing in the query by its slug too
+  // (/pt/titulos/eu-sou-groot?guide=antes-de-doutor-destino); read it back as
+  // its id. An id that isn't a slug (links written before) is kept as it is;
+  // no slug is another thing's id (pt-slugs.ts), so the two never mix up.
+  if (langOfPath(pathname) === 'pt-BR') {
+    for (const kind of THING_KINDS) {
+      const v = q.get(kind);
+      if (v !== null && PT_ID[kind][v]) q.set(kind, PT_ID[kind][v]);
+    }
+  }
   const thing = parseThingPath(pathname);
   if (thing) q.set(thing.kind, thing.id);
   const index = parseIndexPath(pathname);
@@ -130,6 +139,15 @@ export function addressFor(params: URLSearchParams, lang: AddressLang = 'en'): {
     const id = rest.get(kind);
     if (id === null || !THING_ID.test(id)) continue;
     rest.delete(kind);
+    // In Portuguese a second thing in the query takes its slug as well
+    // (Notion "Search inside a guide or the ring", 2026-12-07: the address
+    // read /pt/titulos/eu-sou-groot?guide=before-doomsday).
+    if (lang === 'pt-BR') {
+      for (const other of THING_KINDS) {
+        const v = rest.get(other);
+        if (v !== null && THING_ID.test(v)) rest.set(other, ptSlug(other, v));
+      }
+    }
     return { pathname: thingPath(kind, id, lang), search: rest };
   }
   // No thing: the Guides tab and the Titles list have index addresses.

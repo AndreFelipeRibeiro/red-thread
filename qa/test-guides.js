@@ -277,7 +277,7 @@ const DATA = () => {
   await finish('desktop-esc', ctx, errors);
 
   // Search: the guide is a suggestion under "Guides"; picking it opens it and
-  // clears the box.
+  // keeps the typed text (Andre, 2026-12-07: the search bar shouldn't clear).
   ({ ctx, page, errors } = await ctxPage(browser, DESKTOP, seedJs({})));
   await page.goto(URL + '?view=list'); await settle(page);
   // An empty, focused box lists every guide under Guides.
@@ -296,7 +296,7 @@ const DATA = () => {
   await page.locator('.ss-pop .ss-item').first().click(); await page.waitForTimeout(600);
   const picked = await page.evaluate(() => ({ banner: !!document.querySelector('.guide-banner, .g-desk .g-head'), box: document.querySelector('.toolbar input').value }));
   if (!picked.banner) err('search: picking the guide did not open it');
-  if (picked.box) err(`search: the box kept "${picked.box}" after picking a guide`);
+  if (picked.box !== plan.query) err(`search: the box reads "${picked.box}" after picking a guide, expected the typed "${plan.query}"`);
   // Keyboard: arrow down + Enter picks it too.
   await page.locator('.guide-banner .cb-close, .g-desk .g-back').first().click(); await page.waitForTimeout(300);
   await page.locator('.toolbar input').first().fill(plan.query); await page.waitForTimeout(400);
@@ -304,25 +304,23 @@ const DATA = () => {
   if (!(await page.locator('.guide-banner, .g-desk .g-head').count())) err('search: ArrowDown + Enter did not open the guide');
   await finish('search', ctx, errors);
 
-  // A character with a guide offers it from the banner; one without does not.
+  // A character with a guide offers it in their Character panel ("In these
+  // guides"); one without does not. Since Character lens (2026-12-07) the
+  // card has no ⋯ menu and a character link opens the panel.
   if (plan.charGuide) {
     ({ ctx, page, errors } = await ctxPage(browser, DESKTOP, seedJs({})));
-    await page.goto(URL + `?view=list&char=${plan.charGuide.character}`); await settle(page);
-    // It sits in the card's ⋯ menu (Notion "Connections with a character pinned").
-    await page.locator('.char-card .cb-more').click(); await page.waitForTimeout(300);
-    const has = await page.locator('.cc-menu .cb-guide').count();
-    if (has !== 1) err(`desktop: the ${plan.charGuide.character} card's menu has ${has} "See the curated path" items`);
+    await page.goto(URL + `?char=${plan.charGuide.character}`); await settle(page);
+    const has = await page.locator('.drawer.open .c-panel .c-panel-guide').count();
+    if (has !== 1) err(`desktop: the ${plan.charGuide.character} panel lists ${has} guides, expected 1`);
     if (has) {
-      await page.locator('.cc-menu .cb-guide').click(); await page.waitForTimeout(600);
+      await page.locator('.drawer.open .c-panel .c-panel-guide').click(); await page.waitForTimeout(600);
       const r = await page.evaluate(() => ({ url: new URLSearchParams((location.search + ((p) => ({ titles: 'title', guides: 'guide', characters: 'char' })[p[1]] && p[2] ? (location.search ? '&' : '?') + ({ titles: 'title', guides: 'guide', characters: 'char' })[p[1]] + '=' + p[2] : ({ titles: 'list', guides: 'guides' })[p[1]] && !p[2] ? (location.search ? '&' : '?') + 'view=' + ({ titles: 'list', guides: 'guides' })[p[1]] : '')(location.pathname.split('/')))), guide: !!document.querySelector('.guide-banner, .g-desk .g-head'), pin: !!document.querySelector('.char-card') }));
-      if (!r.guide || r.pin) err('desktop: "See the curated path" did not swap the pin for the guide');
+      if (!r.guide || r.pin) err('desktop: the guide in the panel did not swap the pin for the guide');
     }
     if (plan.plain) {
-      await page.goto(URL + `?view=list&char=${plan.plain}`); await settle(page);
-      await page.locator('.char-card .cb-more').click(); await page.waitForTimeout(300);
-      if (!(await page.locator('.cc-menu').count())) err(`desktop: ${plan.plain}'s card menu did not open`);
-      if (await page.locator('.cc-menu .cb-guide').count()) err(`desktop: ${plan.plain} has no guide but offers one`);
-      await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+      await page.goto(URL + `?char=${plan.plain}`); await settle(page);
+      if (!(await page.locator('.drawer.open .c-panel').count())) err(`desktop: ${plan.plain}'s Character panel did not open`);
+      if (await page.locator('.drawer.open .c-panel .c-panel-guide').count()) err(`desktop: ${plan.plain} has no guide but offers one`);
     }
     await finish('char', ctx, errors);
   }
@@ -465,17 +463,20 @@ const DATA = () => {
   if (nextExpected && !(chip.next && !chip.seen)) err('phone Spatial: the dock should offer the next stop, with no ✓ (it is marked in its details)');
   await finish('phone-grid', ctx, errors);
 
-  // A character with a guide: an item in the card's ⋯ menu.
+  // A character with a guide: phones have no ⋯ on the dock card
+  // (Multiverse (Mobile) build 3/5); the guide is under "In these guides" in
+  // the character's sheet, which the grabber opens.
   if (plan.charGuide) {
     ({ ctx, page, errors } = await ctxPage(browser, MOBILE, seedJs({})));
     await page.goto(URL + `?view=list&char=${plan.charGuide.character}`); await settle(page);
-    await page.locator('.char-card .cb-more').tap(); await page.waitForTimeout(300);
-    const b = page.locator('.cc-menu .cb-guide');
-    if ((await b.count()) !== 1) err('phone: the character card menu has no curated path item');
+    if (await page.locator('.char-card .cb-more').count()) err('phone: the character dock card still has a ⋯ menu');
+    await page.locator('.char-card .m-grabber').tap(); await page.waitForTimeout(700);
+    const b = page.locator('[aria-labelledby="c-sheet-title"] .c-panel-guide');
+    if (!(await b.count())) err('phone: the character sheet lists no guide');
     else {
-      if (!(await b.innerText()).trim()) err('phone: the curated path item has no name');
-      await b.click(); await page.waitForTimeout(600);
-      if (!(await page.locator('.guide-pill, .g-head').count())) err('phone: the menu item did not open the guide');
+      if (!(await b.first().innerText()).trim()) err('phone: the sheet\'s guide has no name');
+      await b.first().click(); await page.waitForTimeout(600);
+      if (!(await page.locator('.guide-pill, .g-head').count())) err('phone: the sheet\'s guide did not open the guide');
     }
     await finish('phone-char', ctx, errors);
   }

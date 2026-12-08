@@ -336,20 +336,24 @@ export function TourCard({ step, touch, count, paused = false, byAction = false,
         open={phase === 'in' ? shown > 1 : phase === 'out' ? shown > 1 && !byAction : phase === 'light' && step > 1 && !!target}/>
       <div ref={ref} role="region" aria-label={tr('tour.label')} data-tour-step={shown} data-tour-phase={phase}
         style={{ left: place ? place.x : -9999, top: place ? place.y : -9999, width: touch ? 'calc(100vw - 24px)' : def.cardWidth, filter: CARD_EDGE }}
-        className={cn('tour-card fixed z-[102] flex max-w-[calc(100vw-24px)] items-center rounded-xl bg-(--surface-raised) text-popover-foreground',
+        className={cn('tour-card fixed z-[102] flex max-w-[calc(100vw-24px)] items-center rounded-md bg-(--surface-raised) text-popover-foreground',
           touch ? 'p-4' : 'gap-4 py-3 pr-4 pl-3',
           'transition-[opacity,translate] ease-out motion-reduce:transition-none',
           visible ? 'translate-y-0 opacity-100 duration-[260ms]' : 'pointer-events-none translate-y-1.5 opacity-0 duration-200',
           paused && 'transition-none',
           !place && 'invisible')}>
-        <Button variant="ghost" size="icon-xs" className="tour-close tour-skip absolute top-1.5 right-1.5 text-muted-foreground" onClick={onSkip}
-          aria-label={tr('tour.skip')} title={tr('tour.skip')} tabIndex={visible ? 0 : -1}><XIcon/></Button>
         {/* Phones: words only, so the card leaves the map room (Andre,
             2026-11-27: the thumbnail drawings were too small). */}
-        {!touch && <div className="tour-art flex h-32 w-46 flex-none items-center justify-center overflow-hidden rounded-lg border bg-(--surface-raised)">
+        {!touch && <div className="tour-art flex h-32 w-46 flex-none items-center justify-center overflow-hidden rounded-xs border bg-(--surface-raised)">
           <Drawing name={def.drawing} width={def.widths[0]}/>
         </div>}
-        <div className={cn('tour-text flex min-w-0 flex-1 flex-col', touch ? 'gap-0.5' : 'gap-1')}>
+        <div className={cn('tour-text relative flex min-w-0 flex-1 flex-col', touch ? 'gap-0.5' : 'gap-1')}>
+          {/* The × sits on the text column's kicker line, its icon's edge on
+              the card's padding line (library: Tour card; Andre, 2026-12-07:
+              "even the close button of that element looks off"). On desktop
+              the column is centered, so a top fixed on the card would drift. */}
+          <Button variant="ghost" size="icon-xs" className="tour-close tour-skip absolute -top-1 -right-1.5 z-10 text-muted-foreground" onClick={onSkip}
+            aria-label={tr('tour.skip')} title={tr('tour.skip')} tabIndex={visible ? 0 : -1}><XIcon/></Button>
           <div aria-live="polite" className="flex flex-col gap-[inherit] pr-6">
             <span className="tour-kicker text-caption font-semibold text-(--brand-text)">{kicker}</span>
             <h2 className="tour-title text-heading font-semibold text-foreground">{t('title')}</h2>

@@ -47,7 +47,8 @@ export const DEFAULT_DIR: Record<string, 'asc' | 'desc'> = { release: 'asc', chr
 /** A sort's direction in words ("Oldest first", "Phase 1 → 6", "A–Z"). */
 export function sortDirLabel(sort: string, dir: string): string {
   if (sort === 'phase') {
-    const phases = (window.TITLES as { phase: number }[]).map((t) => t.phase);
+    // Numbered phases only (the band after Secret Wars has a name instead).
+    const phases = (window.TITLES as { phase: number }[]).map((t) => t.phase).filter((n) => tr('phase.label', { n }).indexOf(String(n)) !== -1);
     const low = Math.min(...phases), high = Math.max(...phases);
     return dir === 'desc' ? tr('sortmenu.phase', { from: high, to: low }) : tr('sortmenu.phase', { from: low, to: high });
   }
@@ -196,7 +197,7 @@ export function SortMenu({ sort, sortDir, onChange, mobile = false }: {
     // a later step drops the name altogether (Andre, 2026-12-02).
     return (
       <div className="sort-menu mobile-sort relative shrink-0">
-        <button type="button" className={triggerCls} aria-haspopup="dialog" aria-expanded={open}
+        <button type="button" className={cn(triggerCls, 'h-10')} aria-haspopup="dialog" aria-expanded={open}
           aria-label={tr('sortmenu.aria', { label: current })} title={tr('sortmenu.aria', { label: current })} onClick={() => setOpen(true)}>
           {icon}
           <span className="sort-menu-label truncate group-data-[fit=4]/toolrow:hidden">{short}</span>
@@ -264,7 +265,7 @@ export function activeFilterCount(f: Pick<FilterValues, 'collectionFilter' | 'ph
   return (f.collectionFilter && f.collectionFilter !== 'all' ? 1 : 0) + (f.phaseFilter !== 'all' ? 1 : 0) + (f.typeFilter !== 'all' ? 1 : 0) + (f.budgetFilter !== 'all' ? 1 : 0) + (f.releaseFilter !== 'all' ? 1 : 0)
     + (f.realityFilter && f.realityFilter !== 'all' ? 1 : 0);
 }
-const PHASES = ['1', '2', '3', '4', '5', '6'];
+const PHASES = ['1', '2', '3', '4', '5', '6', '7'];
 const REALITIES = ['616', 'tva', 'whatif', '828', '10005', '86445'];
 // The picked status's icon in its own color.
 const STATUS_ICON_ON: Record<string, string> = { seen: 'text-(--seen-text)', watchlist: 'text-(--status-watch)' };
@@ -381,7 +382,7 @@ export function FiltersPanel({ f, phone = false, showing, onDone, focus = null }
               <button key={p} type="button" aria-pressed={on} data-phase={p} aria-label={tr('phase.label', { n: p })}
                 className={cn('h-[max(40px,2.5rem)] flex-1 cursor-pointer rounded-lg text-label tabular-nums outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50',
                   on ? 'bg-foreground font-semibold text-background' : 'font-medium text-muted-foreground hover:text-foreground')}
-                onClick={() => togglePhase(p)}>{p}</button>
+                onClick={() => togglePhase(p)}>{tr('phase.pill', { n: p })}</button>
             );
           })}
         </div>
@@ -414,7 +415,7 @@ export function FiltersPanel({ f, phone = false, showing, onDone, focus = null }
       ), 'where')}
       {section(tr('filters.what'), tr('filters.whatHint'), <>
         <MenuSwitch label={tr('filters.type')} value={f.typeFilter} tall onChange={f.setTypeFilter}
-          options={[['all', 'type.all'], ['film', 'type.films'], ['series', 'type.series']].map(([v, k]) => ({ value: v, label: tr(k), attrs: { 'data-type': v } }))}/>
+          options={[['all', 'type.all'], ['film', 'type.films'], ['series', 'type.series'], ['special', 'type.specials']].map(([v, k]) => ({ value: v, label: tr(k), attrs: { 'data-type': v } }))}/>
         <div role="group" aria-label={tr('filters.budget')} className="flex flex-wrap gap-2">
           {BUDGETS.map((b) => {
             const on = f.budgetFilter === b;
@@ -466,10 +467,12 @@ export function StatusCounts({ value, onChange, phone = false, keepOn = false }:
           <button key={kind} type="button" data-coll={kind} aria-pressed={on} title={tr(aria, { n: n == null ? '…' : n })} aria-label={tr(aria, { n: n == null ? '…' : n })}
             className={cn(buttonVariants({ variant: 'outline' }), 'gap-1.5 px-2.5 text-label font-medium [&_svg:not([class*=\'size-\'])]:size-[13px]',
               on ? 'on border-foreground/25 bg-(--field-hover) text-foreground' : 'text-muted-foreground hover:text-foreground',
-              // The phone row's tightest steps (320px, Large text): the count
-              // pills alone; the icon stays in the name. The desktop header does
-              // the same below 1100px, where the row runs out of room.
-              phone ? 'h-11 group-data-[fit=3]/toolrow:px-1.5 group-data-[fit=4]/toolrow:px-1.5 group-data-[fit=5]/toolrow:px-1.5 group-data-[fit=6]/toolrow:px-1 [&_.sc-icon]:group-data-[fit=3]/toolrow:hidden [&_.sc-icon]:group-data-[fit=4]/toolrow:hidden [&_.sc-icon]:group-data-[fit=5]/toolrow:hidden [&_.sc-icon]:group-data-[fit=6]/toolrow:hidden' : 'h-10 max-[1100px]:px-2 max-[1100px]:[&_.sc-icon]:hidden group-data-[fit=2]/toprow:px-2 group-data-[fit=3]/toprow:px-2 group-data-[fit=4]/toprow:px-2 [&_.sc-icon]:group-data-[fit=2]/toprow:hidden [&_.sc-icon]:group-data-[fit=3]/toprow:hidden [&_.sc-icon]:group-data-[fit=4]/toprow:hidden')}
+              // The phone row drops the check and bookmark first (step 1), so
+              // a long sort label stays whole (Andre, 2026-12-06); its tightest
+              // steps (320px, Large text) narrow the pills too. The icon stays
+              // in the name. The desktop header drops them below 1100px, where
+              // the row runs out of room.
+              phone ? 'h-10 group-data-[fit=3]/toolrow:px-1.5 group-data-[fit=4]/toolrow:px-1.5 group-data-[fit=5]/toolrow:px-1.5 group-data-[fit=6]/toolrow:px-1 [&_.sc-icon]:group-data-[fit=1]/toolrow:hidden [&_.sc-icon]:group-data-[fit=2]/toolrow:hidden [&_.sc-icon]:group-data-[fit=3]/toolrow:hidden [&_.sc-icon]:group-data-[fit=4]/toolrow:hidden [&_.sc-icon]:group-data-[fit=5]/toolrow:hidden [&_.sc-icon]:group-data-[fit=6]/toolrow:hidden' : 'h-10 max-[1100px]:px-2 max-[1100px]:[&_.sc-icon]:hidden group-data-[fit=2]/toprow:px-2 group-data-[fit=3]/toprow:px-2 group-data-[fit=4]/toprow:px-2 [&_.sc-icon]:group-data-[fit=2]/toprow:hidden [&_.sc-icon]:group-data-[fit=3]/toprow:hidden [&_.sc-icon]:group-data-[fit=4]/toprow:hidden')}
             onClick={() => onChange(on && !keepOn ? 'all' : kind)}>
             <span className="sc-icon inline-flex size-[13px] flex-[0_0_13px]" aria-hidden="true"><Icon kind={kind}/></span>
             {n != null && <CountBadge n={n} kind={kind} on={on} appeared={!!before && !before[kind] && n > 0}/>}

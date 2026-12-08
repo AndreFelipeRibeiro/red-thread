@@ -22,9 +22,16 @@ Moved verbatim from AGENTS.md ("Figma", "Keeping the library whole"), 2026-11-21
   - **Retired components** move to their page's gray "Retired" section,
     never among the live ones, with the date and their replacement in the
     description. Delete them once no file uses them.
-  - **Explorations are archived once a direction ships**: save a named
-    version, then move the pages under an "Archive" divider, with one note
-    naming the chosen direction and linking the ticket and the component.
+  - **Explorations are archived once a direction ships**, on their own
+    page, which keeps its number and ✅ in the page list (Andre,
+    2026-12-07): every earlier round goes inside the gray Iterations
+    section, the approved board stays on white on top with Changed in
+    build beside it, a named version is saved (by Andre: Figma's plugin
+    API can't save versions), and one `Shipped` note names the chosen
+    direction and links the ticket, the commit and the component. Never
+    move an approved page under the Archive divider; that divider is for
+    pages with no approved direction ([docs/WORKFLOW.md](../../../docs/WORKFLOW.md),
+    "One approved board per page").
 
 Then:
 

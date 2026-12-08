@@ -130,10 +130,11 @@ const SIZES = {
     R.desktop = await page.evaluate(() => ({
       overflowY: getComputedStyle(document.body).overflowY,
       cards: document.querySelectorAll('.card').length,
+      total: window.TITLES.length,
     }));
     // The lock is width-gated; the desktop shell must keep its own behaviour.
     if (R.desktop.overflowY === 'hidden') errors.push('desktop: the phone document lock leaked past 900px');
-    if (R.desktop.cards !== 64) errors.push('desktop: ' + R.desktop.cards + ' cards, expected 64');
+    if (R.desktop.cards !== R.desktop.total) errors.push('desktop: ' + R.desktop.cards + ' cards, expected ' + R.desktop.total);
     await ctx.close();
   }
 

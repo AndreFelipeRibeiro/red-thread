@@ -79,14 +79,14 @@ surface uses them, so they have no Figma counterpart until one does.
 
 | Figma | Node | Code |
 | --- | --- | --- |
-| Spatial card (Seen × Release × Ring: None, Up next, Guide stop, Selected (2026-11-27: the selected title at its own size, a border, ring and glow in its reality's color (the phase's until 2026-11-30); the app draws no enlarged copy); one selected look since 2026-11-30: Guide stop is Selected's 1px border, 1px ring and glow in `guide-current`, and the stepper's current title takes it in the character's color (not a variant); the Multiverse's cards show "Name +N" and three faces in place of the year from 42% up (Realities Round 8); rings are token-bound spread shadows standing in for the code's outlines; Char mark and Year switches: a picked or searched character's Char mark takes the year line's place, so the card keeps its height, V5 Batch 26; the phase dot's visibility is bound to Year, so a Char mark line has no phase dot, 2026-11-28, Batch 34) | `14:59` | `src/app/spatial-card.tsx` `SpatialCard`, `CardMark`, `CardText` |
-| Mini card (Size = Laptop, Large; nested Poster, exposed): a title's whole 2:3 poster with no bar, in the overview below 40% zoom, sized to the screen (Notion "Connections: zoom levels", Round 5, 2026-11-29) | `381:775` | `spatial-chrome.tsx` `PhaseLine` (`.mini-card`) |
+| Spatial card (Seen × Release × Ring: None, Up next, Guide stop, Selected (2026-11-27: the selected title at its own size, a border, ring and glow in its reality's color (the phase's until 2026-11-30); the app draws no enlarged copy); one selected look since 2026-11-30: Guide stop is Selected's 1px border, 1px ring and glow in `guide-current`, and the stepper's current title takes it in the character's color (not a variant); the Multiverse's cards show "Name +N" and three faces in place of the year from 42% up (Realities Round 8); rings are token-bound spread shadows standing in for the code's outlines; Char mark and Year switches: a picked or searched character's Char mark takes the year line's place, so the card keeps its height, V5 Batch 26; the phase dot's visibility is bound to Year, so a Char mark line has no phase dot, 2026-11-28, Batch 34; Type switch and Type label: "· Series" / "· Special" after the year, 2026-12-07) | `14:59` | `src/app/spatial-card.tsx` `SpatialCard`, `CardMark`, `CardText` |
+| Mini card (Size = Laptop, Large; nested Poster, exposed): a title's whole 2:3 poster with no bar, in the overview below 40% zoom, sized to the screen (Notion "Connections: zoom levels", Round 5, 2026-11-29); Laptop 44 × 66 and Large 58 × 87 with seven phase lines, 2026-12-07 | `381:775` | `spatial-chrome.tsx` `PhaseLine` (`.mini-card`) |
 | Score chip (IMDb, RT) | `24:25` | `src/app/list-parts.tsx` `ScoreChip` |
 | Phase badge (1–6): retired 2026-11-30, in Cards & posters' Retired section (phases have no color; no replacement) | `24:44` | none (`PhaseBadge` removed) |
-| Poster (Title: one variant per catalog title id, 64; on the Posters page, 168 × 252, live TMDB posters at w500 over the poster's own color, checked 2026-11-19) | `100:696` | `src/app/poster.tsx` `PosterArt`; paths in `src/data/media-data.ts` |
+| Poster (Title: one variant per catalog title id, 72 (8 added 2026-12-07, Every official release); on the Posters page, 168 × 252, live TMDB posters at w500 over the poster's own color, checked 2026-11-19) | `100:696` | `src/app/poster.tsx` `PosterArt`; paths in `src/data/media-data.ts` |
 | List row (Seen × Up next; Up next is the row with the brand tint and the Up next pill; a Char mark switch shows the Char mark under the caption, V5 Batch 26); a Reality switch, the reality mark after the meta line (2026-11-29) | `16:61` | `src/app/desktop-list.tsx` (row), `status-actions.tsx` (buttons) |
 | List header | `16:82` | `desktop-list.tsx` `DlSortHeader` |
-| Phase header (no dot since 2026-11-30: phases have no color) | `16:87` | `desktop-list.tsx` `GroupHeader` |
+| Phase header (no dot since 2026-11-30: phases have no color; Count switch, off for After Secret Wars, 2026-12-07) | `16:87` | `desktop-list.tsx` `GroupHeader` |
 | Phone title row (Seen, Unseen, Up next; a Char mark switch, as on the List row); a Reality switch, the reality mark ending the meta row (2026-11-29) | `63:691` | `list-parts.tsx` (m-lrow) |
 | Phone title row · swiped: a row held at the swipe threshold, the Watchlist action showing under it; the row is an exposed instance, and its Reality switch shows the reality mark (off by default, a Sacred Timeline title) (phone design pass, 2026-12-01) | `484:805` | `src/app/status-actions.tsx` `SwipeRow` |
 | Empty state: the list's message when nothing matches, its mark, title, line and action (phone design pass, 2026-12-01) | `472:757` | `list-parts.tsx` `EmptyState` |
@@ -104,11 +104,12 @@ surface uses them, so they have no Figma counterpart until one does.
 | Lane label (Reality: 616, tva, whatif, 828, 10005, 86445): a reality's name on its lane in Story order, its dot, name and "N titles · …" (Realities, Round 6, 2026-11-29; Folded was dropped on 2026-12-02, since a reality left out by Where takes its lane out) | `404:850` | `spatial-chrome.tsx` `LaneLayer` (`.lane-label`) |
 | Time bar (State: Default, Pinned × Window: One lane, Several lanes, All lanes): Story order's minimap, 92 tall, six lanes in the realities' colors, a dot per title (a plain drawing), the window and its year (as wide as the time on screen and as tall as the lanes on screen, 14px for one lane, the lane span + 16 for all; it drags across and up or down, since 2026-11-30), Doomsday, the eras below it; the open title's dot, 6px solid ink with a 1px background ring; Pinned shows a character's titles as brand dots (Round 6, Round 8 2026-11-30; not shipped yet) | `404:1028` | `spatial-chrome.tsx` `TimeBar` |
 | Minimap tip (Kind: Title, Lane, Window, Doomsday; nested Posters, exposed): the time bar's light hover card, capped at 360 wide; Lane is a size up (400 wide, 40 × 60 posters, `text-heading`, `text-label` lines; 2026-11-30) (Round 6; not shipped yet); Kind = Title says how many titles it connects to, with icon/connections (2026-11-30) | `405:842` | `spatial-chrome.tsx` `TimeBar` (`MinimapTip`) |
-| Count pill (Style: Desktop, Phone; State: Default, Hover, Open, Filtered, phones Default and Filtered only): the canvas's count, a white pill with 8px corners and `icon/chevron-down`; Where shows in it, with the shown realities' dots and names and one × (Round 6; Hidden was dropped on 2026-12-02, when the Count menu became Where). Style = Phone (2026-12-02): 28 tall, full corners in Default, the same chevron; a tap opens the Filters sheet at Where | `405:871` | `spatial-chrome.tsx` `ContextSummary` (`.ctx-count`) |
+| Count pill (Style: Desktop, Phone; State: Default, Hover, Open, Filtered, phones Default and Filtered only): the canvas's count, a white pill with 8px corners and `icon/chevron-down`; Where shows in it, with the shown realities' dots and names and one × (Round 6; Hidden was dropped on 2026-12-02, when the Count menu became Where). Style = Phone (2026-12-02): 28 tall, the same chevron in Default; a tap opens the Filters sheet at Where. Since 2026-12-07 (Andre: "Let's follow the desktop closer") the phone variants take desktop's corners, `radius-md` bound, and Filtered has no chevron, as desktop's | `405:871` | `spatial-chrome.tsx` `ContextSummary` (`.ctx-count`) |
 | Count menu: the count pill's menu, "On the canvas" and the realities with checkbox, dot, name and count, one row unchecked; it is Filters' Where (since 2026-12-02); hovering a row shows its Reality card (Round 6) | `405:879` | `spatial-chrome.tsx` `ContextSummary` (`.ctx-menu`) |
+| Context chip (Kind: Filter, Connections, Connections (short); text property Label): the removable chip beside the count pill, one per search or filter on the canvas, an outline button 28 tall with full corners and a × at 60%. Kind = Connections is the Connections lens, "Connected to <title> ×" ('Connected to' fixed, the title in Label); × closes the lens. Connections (short) is the 320 form, icon/connections in place of "Connected to" (Notion "Connections: a selected title filters the lanes to its connections", approved 2026-12-06; Connections not built yet) | `628:912` | `spatial-chrome.tsx` `ContextSummary` (`.ctx-chip`) |
 | Visit mark: the chip under a card whose story visits an Earth with no lane ("visits Earth-838") (Round 6; not shipped yet) | `405:929` | `spatial-chrome.tsx` `VisitMark` |
 | Line tooltip (text properties Title A, Title B, Character 1–4; booleans Show character 2–4): the light card over a hovered line on Connections, the two titles and the characters they share; desktop only (promoted as built, 2026-11-30; no components.json entry, since it exists only while hovering) | `422:817` | `spatial-chrome.tsx` `LineTooltip` |
-| Multiverse line (State: Rest, Hover): the Multiverse's one line per pair of titles, `muted-foreground` at 40% (45% in Dark, code only) and 1.5 wide at rest, the pair's main character's color and 1.875 wide on hover (2.25 and 3.6 until 2026-12-01); drawn only between cards on screen, never named (Realities Round 8, 2026-11-30; not shipped yet); since the line rule (2026-12-01) also the quiet line Title, IMDb and Rotten Tomatoes draw at rest, and the timelines' gray "+N more" line past 6 lines between two titles | `430:3859` | `src/app/app.tsx` `FloatingConnections` (`merged`) |
+| Multiverse line (State: Rest, Hover): the Multiverse's one line per pair of titles, `muted-foreground` at 40% (45% in Dark, code only) and 1.5 wide at rest, the pair's main character's color and 1.875 wide on hover (2.25 and 3.6 until 2026-12-01); drawn only between cards on screen, never named (Realities Round 8, 2026-11-30; not shipped yet); since the line rule (2026-12-01) also the quiet line Title, IMDb and Rotten Tomatoes draw at rest, and the timelines' gray "+N more" line past 6 lines between two titles; with the Connections lens (approved 2026-12-06, not built yet) a selected title's lines take Hover's look, only from the selection to connected cards on screen, and a click selects the far title | `430:3859` | `src/app/app.tsx` `FloatingConnections` (`merged`) |
 | Edge cue (Side: Above, Below; Reality and Count text): in the Multiverse, a lane running above or below the screen, as a chip naming it with a 3px line in its color on that edge (wayfinding W1, 2026-11-30; V6, not shipped yet) | `446:824` | `src/app/spatial-chrome.tsx` `EdgeCues` |
 | Bridge card (Name and Leads text): a bridge between lanes, hovered, following the pointer; a click goes to its far end (wayfinding W3, 2026-11-30; V6, not shipped yet) | `446:837` | `src/app/spatial-chrome.tsx` `LaneLayer` (`bridge-card`) |
 | Thread label (Kind = Name, Count; text properties Name and Count): a name on the canvas's lines, for the title in focus (selected or hovered) and the pair view, a hovered ring card's spoke, and once under a selected title in its ring (V5 Batch 34, Notion "Connections: fewer labels") | `353:691` | `src/app/app.tsx` `FloatingConnections` (`labelEls`) |
@@ -127,7 +128,7 @@ surface uses them, so they have no Figma counterpart until one does.
 | Phone app bar (Sort, then Filters, since 2026-11-29; a set since 2026-12-01, State: Default, Guides, Search open, Filter on; the old component is its Default variant, so App Screens' instances stay linked. Since 2026-12-02 its description gives Sort's fit steps: on a 375px phone a shorter word, Story, RT, Estreia, before the label is dropped; not drawn) | `473:961` (Default `34:662`) | `src/app/phone-header.tsx` `MobileTopBar` |
 | Sort menu (View: Default, the list and phones; Connections, desktop Connections, The Multiverse first, since 2026-11-30) | `430:3847` (Default `38:699`) | `src/app/header-controls.tsx` `SortMenu`, `SortList` (desktop popover) |
 | Account menu | `38:729` | `src/app/account.tsx` `AccountPanel` |
-| Filters panel (since Realities Round 6, 2026-11-29, not shipped yet: 420 wide, Clear in the header, Status, When (phases 1–6 and All / Out now / Coming soon), every switch 40px buttons in a 46px track (2026-11-30), Where (six reality pills with an (i) each), What (type and budget), the match count at the bottom) | `38:797` | `header-controls.tsx` `FiltersPanel` (desktop popover) |
+| Filters panel (since Realities Round 6, 2026-11-29, not shipped yet: 420 wide, Clear in the header, Status, When (phases 1–6 and After, phase 7 / After Secret Wars, since 2026-12-07; All / Out now / Coming soon), every switch 40px buttons in a 46px track (2026-11-30), Where (six reality pills with an (i) each), What (type: All · Films · Series · Specials, and budget), the match count at the bottom) | `38:797` | `header-controls.tsx` `FiltersPanel` (desktop popover) |
 | Reality card (Size: Short, Long; nested Posters, exposed): the (i) card of a reality pill, its posters, what it is, its titles and who is in it (Round 6; not shipped yet) | `406:944` | `header-controls.tsx` `RealityCard` |
 | Menu switch | `36:667` | `header-controls.tsx` `MenuSwitch` |
 | Filter chip | `36:675` | `phone-header.tsx` `ChipGroup` |
@@ -140,7 +141,7 @@ surface uses them, so they have no Figma counterpart until one does.
 | Picker sheet: the Seen picker on phones, no phase dot (Neutral phases) (phone design pass, 2026-12-01) | `489:3660` | `src/app/picker.tsx` `SeenPicker` (`touch`) |
 | Search suggestion (Kind × State); a Reality switch, the reality mark after the sub line (2026-11-29) | `41:759` | `src/app/search-suggest.tsx` (one row) |
 | Search suggestions | `41:773` | `search-suggest.tsx` (the list) |
-| Character card (Device = Desktop, Phone); a Realities switch, "in 3 realities" and the title's reality under it (2026-11-29) | `81:729` | `src/app/char-card.tsx` `CharCard` (the pinned character's floating card; B.WIDGET, B.W_* in `banners.tsx`) |
+| Character card (Device = Desktop, Phone); a Realities switch, "in 3 realities" and the title's reality under it (2026-11-29); Desktop has no ⋯ since Character lens (2026-12-07) | `81:729` | `src/app/char-card.tsx` `CharCard` (the pinned character's floating card; B.WIDGET, B.W_* in `banners.tsx`) |
 | Retired / Character banner, Retired / Character pill | `42:655`, `43:656` | Replaced by the Character card (2026-11-18); kept until the Screens file no longer uses them |
 | Thread stop | `44:632` | `title-details.tsx` `ThreadView` row (also the rows of `TrailView`) |
 | Thread view (the drawer's close × at the top right, since 2026-11-29) | `44:650` | `title-details.tsx` `ThreadView` |
@@ -152,7 +153,7 @@ surface uses them, so they have no Figma counterpart until one does.
 | Card guide mark (Kind: Stop, Destination): a guide stop's mark in a Spatial card's poster corner; the destination's is a flag in a dashed ring (2026-12-03) | `578:870` | `spatial-card.tsx` `gnumClass`, `CardMark`, `DestFlag`; the badges in `app.tsx` |
 | Phone guide destination (State: Watchlist off, On Watchlist; "Then: …" after the stops) | `192:1629` | `guides-ui.tsx` `GuideDest` (phones) |
 | Phone guide stop (Up next, Default, Seen) | `64:704` | `guides-ui.tsx` (g-stop, phones) |
-| Guide panel and Character panel: a guide or a character in the Details panel's drawer, with × (Findability 18; their lists are Panel rows since 2026-12-03) | `551:3881`, `551:3882` | `guides-ui.tsx` `GuidePanel`, `char-card.tsx` `CharPanel` |
+| Guide panel and Character panel: a guide or a character in the Details panel's drawer, with × (Findability 18; their lists are Panel rows since 2026-12-03; the desktop Character panel has Share under About since Character lens, 2026-12-07) | `551:3881`, `551:3882` | `guides-ui.tsx` `GuidePanel`, `char-card.tsx` `CharPanel` |
 | Panel row (Kind: Stop, Appearance × Digits: 1, 2 × State: Default, Up next): the panels' list row, the number column as wide as the longest number, then 8 px to the poster (Notion "Guide panel and sheet: bring the poster closer to the stop number", 2026-12-03) | `577:890` | `guides-ui.tsx` (`g-panel-stop`), `char-card.tsx` (`c-panel-title`) |
 | Phone guide promo (State: Not started, Complete: every stop a small seen poster) | `167:815` | `guides-ui.tsx` `GuidesHero` (phones) |
 | Guide dock (Device: Desktop, Phone): the followed guide's bar while you step through it, its name or step, count and meter, back and next (phone design pass, 2026-12-01) | `490:888` | `guides-ui.tsx` `GuideWidget` (`g-dock`) |
@@ -194,6 +195,7 @@ Light and a Dark frame (the Dark one sets the Color collection to Dark).
 | --- | --- | --- |
 | Titles (desktop) | `16:4664` | `16:5009` |
 | Connections with a title open (desktop) | `16:6270` | `16:6661` |
+| Connections, the lens: The Avengers selected (desktop; the lanes filtered to its connections, the Context chip, lit lines from the selection, Details open; Notion "Connections: a selected title filters the lanes to its connections", approved 2026-12-06, not built yet) | `379:18094` | `379:18592` |
 | Connections overview at 15% (desktop; Phase lines with every title as a Mini card, Notion "Connections: zoom levels", 2026-11-29; the zoom isn't in the address, so it's compared by hand) | `227:14074` | `227:14323` |
 | Guides (desktop) | `17:2384` | `17:2624` |
 | Guide page, Thor (desktop) | `17:2641` | `17:2876` |
@@ -207,6 +209,8 @@ Light and a Dark frame (the Dark one sets the Color collection to Dark).
 | Character pinned, Titles (desktop): the Character card top right | `19:4270` | `19:4565` |
 | Startup screen (desktop): the Startup loader (Bounce, drawn at rest) and "Loading…" | `114:9580` | `114:9595` |
 | Titles (phone) | `17:4759` | `17:4964` |
+| Connections, the lens (phone; Story order's strip filtered to The Avengers' connections, the half-height Details sheet; not built yet) | `382:12822` | `382:13078` |
+| Connections, the lens on the phone lanes (phone; The Multiverse's lanes filtered to The Avengers' connections, the half-height Details sheet; not built yet) | `383:13285` | `383:13720` |
 | Details sheet over Titles (phone) | `17:4952` | `17:5267` |
 | Character pinned, Titles (phone): their titles, the card docked | `33:7655` | `33:7876` |
 | Startup screen (phone) | `114:9605` | `114:9615` |
@@ -312,10 +316,14 @@ The rules are the `promote-design` skill (`.claude/skills/promote-design/SKILL.m
   row). After accepting an update, scan for instances whose root fill differs
   from their component's; the Dark-mode translucent tokens differ on purpose,
   since their opacity comes from the token.
-- **Archiving explorations:** in the Explorations file, save a named version
-  ("Countdown approved 2026-11-19"), rename the pages "Archive · <topic> ·
-  approved <date>" and move them below an Archive divider page, with a note
-  naming the chosen frames, the ticket and the library component. Node ids
+- **Archiving explorations** (since 2026-12-07): the approved page stays
+  where it is, with its number and ✅. Its earlier rounds go inside the gray
+  Iterations section, Andre saves a named version ("Multiverse (Mobile)
+  shipped 2026-12-07"; the plugin API can't), and a `Shipped` note names the
+  chosen frames, the ticket and the library component. Only pages with no
+  approved direction move below the Archive divider. Before 2026-12-07,
+  approved pages were renamed "Archive · <topic> · approved <date>" and moved
+  there. Node ids
   don't change, so ticket links keep working.
 
 ## Not in the library yet
@@ -355,3 +363,16 @@ counterpart (same tools, `tools/figma/README.md`):
   a poster's own color (`docs/design-tokens.md`, "Not variables, on purpose").
 - **Sizes** are the desktop Default text size (phone components: the phone's
   Default, 112.5%).
+- **Icon sizes fixed by a button's size** (2026-12-07). A button's glyph
+  slot takes its size from the Button variant (Size = xs draws 12px), and
+  Figma doesn't hold a resize of that glyph in an instance. So the Tour
+  card's Next arrow (`300:2756`, the 8 variants with one) is 12px in Figma,
+  while `src/app/first-visit.tsx` draws it at 14 (`size-3.5`). Its line
+  weight does match: 1.17, lucide's 2 at 14px (DS · 2026-12-07 · Even
+  strokes on button arrows). Tried at the source on 2026-12-07: resizing the
+  glyph in the Tour card's variants, with fixed sizing, didn't hold.
+- **Two hidden arrows with uneven strokes.** In App Screens' desktop Titles
+  frames, two Button (Size = sm) instances keep a hidden trailing arrow at
+  1.33 / 2 (`I16:4843;141:894;318:4364`, `I16:5017;141:894;318:4364`).
+  They don't show, so they stay. Every visible icon draws even strokes
+  (checked 2026-12-07 with a walk of every node).

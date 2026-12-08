@@ -22,6 +22,7 @@
 // hooks for the QA checks; they carry no V3 styling any more. Keyframes for the slide are in src/index.css.
 
 import React from 'react';
+import { XIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import * as B from './banners';
 import type { Title, UpNextInfo } from '../types/catalog';
@@ -54,7 +55,7 @@ function UpNextHide({ info, className = '' }: { info: UpNextInfo; className?: st
   return (
     <button type="button" className={cn('un-hide', B.W_CLOSE, className)}
       onClick={(e) => { e.stopPropagation(); info.onHide(); }}
-      aria-label={untr('upnext.hideAria')} title={untr('upnext.hide')}>×</button>
+      aria-label={untr('upnext.hideAria')} title={untr('upnext.hide')}><XIcon aria-hidden="true"/></button>
   );
 }
 
@@ -112,8 +113,13 @@ function UpNextSlide({ id, className, children }: { id: string; className: strin
 // By Phase has no All titles meter (the phase pills carry it), so the card
 // is Up next alone; with everything seen it is the meter alone.
 type AllCount = { seen: number; released: number; upcoming?: number };
-function AllTitlesWidget({ info, all, label, onClose, collapsed = false, offScreen = null }: {
+function AllTitlesWidget({ info, all, label, onClose, collapsed = false, offScreen = null, dock = false, grabber = null }: {
   info: UpNextInfo | null; all: AllCount | null; label: string; onClose: () => void;
+  /** Phones: the dock card (Multiverse (Mobile)): "All titles · Up next"
+   *  over the title and its meta line, the seen count at the end of the bar. */
+  dock?: boolean;
+  /** The dock's grabber (app.tsx): a tap opens Up next's details. */
+  grabber?: React.ReactNode;
   /** Phone Connections with the Up next card on screen: the header and bar alone (E 5/5). */
   collapsed?: boolean;
   /** Panned away from the Up next card: an arrow pointing to it ("↖ off screen"). */
@@ -132,8 +138,50 @@ function AllTitlesWidget({ info, all, label, onClose, collapsed = false, offScre
   </>;
   const close = (
     <button type="button" className={cn('un-hide', B.W_CLOSE)} onClick={(e) => { e.stopPropagation(); onClose(); }}
-      aria-label={untr('upnext.hideCardAria')} title={untr('upnext.hide')}>×</button>
+      aria-label={untr('upnext.hideCardAria')} title={untr('upnext.hide')}><XIcon aria-hidden="true"/></button>
   );
+  if (dock) {
+    const pct = all && all.released > 0 ? Math.round(all.seen / all.released * 100) : 0;
+    return (
+      <>
+        {t && info && grabber && <span className="pointer-events-auto contents">{grabber}</span>}
+        <div className={cn(B.DOCK_HEAD, 'pointer-events-auto')}>
+          {t && info ? (
+            <section className="un-mrow flex min-w-0 flex-1" aria-label={untr('upnext.announce', { title: UpNI18N.titleName(t) })}>
+              <UpNextSlide id={t.id} className="un-mrow-body">
+                <button type="button" className={cn(OPEN, 'w-full items-start gap-2.5')} onClick={() => info.onOpen(t.id)}>
+                  <span className={cn('un-mposter', B.DOCK_POSTER, THUMB)} aria-hidden="true"><PosterArt title={t}/></span>
+                  <span className={cn('un-mtext', B.DOCK_TEXT)}>
+                    <span className={cn(B.W_KICKER, 'flex min-w-0')}>
+                      {all && <><span className="pgh-label min-w-0 truncate">{label}</span><span className="shrink-0 whitespace-pre"> · </span></>}
+                      <span className="un-tag shrink-0 text-foreground" title={`${info.lead} · ${info.detail}. ${untr('upnext.rule')}`}>{info.lead}</span>
+                    </span>
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <span className={cn('un-title min-w-0', B.DOCK_TITLE)} title={UpNI18N.titleName(t)}>{UpNI18N.titleName(t)}</span>
+                      {offScreen && <span className="un-off inline-flex flex-none items-center gap-0.5 rounded-full bg-(--brand)/10 px-1.5 py-px text-label font-semibold whitespace-nowrap text-(--brand)">
+                        <span aria-hidden="true">{offScreen}</span>{untr('upnext.offScreen')}</span>}
+                    </span>
+                    <window.TitleMetaLine title={t} className={cn('un-meta', B.DOCK_SUB)}/>
+                  </span>
+                </button>
+              </UpNextSlide>
+            </section>
+          ) : (
+            <span className={cn(B.W_TITLE, 'flex min-w-0 flex-1 self-center')}><span className="pgh-label min-w-0 truncate">{label}</span></span>
+          )}
+          <button type="button" className={cn('un-hide', B.DOCK_CLOSE)} onClick={(e) => { e.stopPropagation(); onClose(); }}
+            aria-label={untr('upnext.hideCardAria')} title={untr('upnext.hide')}><XIcon aria-hidden="true"/></button>
+        </div>
+        {all && all.released > 0 && (
+          <div className={cn(B.DOCK_FOOT, 'pgh pointer-events-auto', done && 'done')} role="img"
+            aria-label={untr('progress.seen', { seen: all.seen, n: all.released })}>
+            <span className={B.W_BAR}><span className={cn('pgh-fill block h-full rounded-full transition-[width] duration-600 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none', done ? 'bg-(--seen)' : 'bg-(--progress)')} style={{ width: pct + '%' }}/></span>
+            <span className={cn('pgh-count', B.DOCK_COUNT, done && 'text-(--seen-text)')} aria-hidden="true">{untr('progress.count', { seen: all.seen, n: all.released })}</span>
+          </div>
+        )}
+      </>
+    );
+  }
   return (
     <>
       {t && info && !collapsed ? (

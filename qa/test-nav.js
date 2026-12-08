@@ -17,8 +17,9 @@ const { setColl } = require('./coll');
 // - "See connections" in the details (Titles) selects the title on the
 //   canvas; ?view=guides opens the gallery; "/" puts the cursor in search;
 // - the header fits in one row from 900px, in English and Portuguese;
-// - the Account menu has no collection actions; "Mark what you've seen" is in
-//   My list (Notion "Take the collection filters out of the Account menu").
+// - the Account menu has no collection filters; it holds "Mark what you've
+//   seen" as a row (Multiverse (Mobile), 2026-12-06), and the desktop header
+//   keeps its button too.
 // Every failed expectation lands in `errors`, which is what regress.sh gates on.
 process.env.PORT = process.env.PORT || '8311';
 {
@@ -152,14 +153,16 @@ const STATE = () => ({
     s = await page.evaluate(STATE);
     out.myListClosesGuide = s;
     expect(s.tab === 'Titles' && s.myList && !/guide=/.test(s.url), `My list with a guide open: ${JSON.stringify(s)}`);
-    // The Account menu holds account things only (Notion "Take the collection
-    // filters out of the Account menu"); "Mark what you've seen" is a header
-    // button on every section with a toolbar row (Notion "Universal status pills").
+    // The Account menu holds no collection filters (Notion "Take the
+    // collection filters out of the Account menu"). "Mark what you've seen" is
+    // a header button on every section with a toolbar row on desktop (Notion
+    // "Universal status pills"), and a row in the Account menu too, the only
+    // place phones have it (Multiverse (Mobile), 2026-12-06).
     expect(await page.locator('.toolbar .ml-pick').count() === 1, 'the header has no "Mark what you\'ve seen"');
     await page.locator('.acct-pill').click(); await page.waitForTimeout(400);
-    const acct = await page.evaluate(() => { const p = document.querySelector('.acct-panel'); return p && { links: !!p.querySelector('.acct-links, .acct-pick'), text: p.innerText }; });
+    const acct = await page.evaluate(() => { const p = document.querySelector('.acct-panel'); return p && { links: !!p.querySelector('.acct-links'), pick: p.querySelectorAll('.acct-pick').length, text: p.innerText }; });
     out.account = acct;
-    expect(acct && !acct.links && !/Show unseen|Show seen|Show watchlist|Mark what you/.test(acct.text), `Account menu: ${JSON.stringify(acct)}`);
+    expect(acct && !acct.links && acct.pick === 1 && !/Show unseen|Show seen|Show watchlist/.test(acct.text), `Account menu: ${JSON.stringify(acct)}`);
     await page.keyboard.press('Escape'); await page.waitForTimeout(300);
     errors.push(...e);
     await ctx.close();

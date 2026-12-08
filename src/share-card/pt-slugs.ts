@@ -45,11 +45,15 @@ export const PT_SLUGS: Record<ThingKind, Record<string, string>> = {
     "multiverse-madness": "doutor-estranho-no-multiverso-da-loucura",
     "thor-love": "thor-amor-e-trovao",
     "moon-knight": "cavaleiro-da-lua",
+    "i-am-groot": "eu-sou-groot",
     "she-hulk": "mulher-hulk-defensora-de-herois",
+    "werewolf-by-night": "lobisomem-na-noite",
     "wakanda-forever": "pantera-negra-wakanda-para-sempre",
+    "gotg-holiday": "guardioes-da-galaxia-especial-de-festas",
     "quantumania": "homem-formiga-e-a-vespa-quantumania",
     "gotg-3": "guardioes-da-galaxia-vol-3",
     "secret-invasion": "invasao-secreta",
+    "i-am-groot-s2": "eu-sou-groot-temporada-2",
     "loki-s2": "loki-temporada-2",
     "marvels": "as-marvels",
     "what-if-s2": "what-if-temporada-2",
@@ -67,12 +71,16 @@ export const PT_SLUGS: Record<ThingKind, Record<string, string>> = {
     "marvel-zombies": "marvel-zombies",
     "wonder-man": "magnum",
     "daredevil-born-again-s2": "demolidor-renascido-temporada-2",
+    "punisher-one-last-kill": "o-justiceiro-uma-ultima-morte",
     "brand-new-day": "homem-aranha-um-novo-dia",
     "visionquest": "visionquest",
     "friendly-spidey-s2": "seu-amigao-da-vizinhanca-homem-aranha-temporada-2",
     "doomsday": "vingadores-doutor-destino",
     "daredevil-born-again-s3": "demolidor-renascido-temporada-3",
-    "secret-wars": "vingadores-guerras-secretas"
+    "secret-wars": "vingadores-guerras-secretas",
+    "x-men": "x-men",
+    "ghost-rider": "motoqueiro-fantasma",
+    "black-panther-3": "pantera-negra-3"
   },
   "guide": {
     "before-doomsday": "antes-de-doutor-destino",
@@ -210,6 +218,15 @@ export const PT_SLUGS: Record<ThingKind, Record<string, string>> = {
     "nightcrawler": "kurt-wagner",
     "mystique": "raven-darkholme",
     "cyclops": "scott-summers",
-    "gambit": "remy-lebeau"
+    "gambit": "remy-lebeau",
+    "jack": "jack-russell",
+    "elsa": "elsa-bloodstone",
+    "jean": "jean-grey",
+    "emma": "emma-frost",
+    "rogue": "vampira",
+    "storm": "ororo-munroe",
+    "sinister": "senhor-sinistro",
+    "ghost-rider": "motoqueiro-fantasma",
+    "toussaint": "toussaint-t-challa"
   }
 };

@@ -105,16 +105,29 @@ const read = () => {
     return page.evaluate(read);
   };
 
+  // The Mini card's size and corners the overview's layout gives this screen
+  // for these lines (overviewLayout in spatial-chrome.tsx): 54px with 5px
+  // corners at 1440 × 900 with six phase lines, 44px and 4px with seven since
+  // "Every official release" (2026-12-06), so the check follows the catalog.
+  const expectMini = (pg, counts) => pg.evaluate((counts) => {
+    const vp = document.querySelector('.viewport');
+    const fs = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1;
+    const o = window.overviewLayout(counts, vp.clientWidth, vp.clientHeight, fs);
+    return { w: o.w, radius: o.radius + 'px' };
+  }, counts);
   // The phase overview is Release date's (and By Phase's); desktop opens in
   // the Multiverse since 2026-11-30, so this check asks for Release date.
   await go('?sort=release');
   const c30 = out.c30 = await zoom(30);
   const total = c30.minis.reduce((a, n) => a + n, 0);
-  if (c30.phases.join() !== '1,2,3,4,5,6' || c30.minis[0] !== 6 || c30.lines || c30.cardsDrawn) errors.push('at 30%: six phase lines, Phase 1 with six Mini cards, no lines and no cards drawn: ' + JSON.stringify(c30));
+  // Seven phase lines since "Every official release" (2026-12-06): 1–6 and
+  // After Secret Wars (phase 7 in the data).
+  if (c30.phases.join() !== '1,2,3,4,5,6,7' || c30.minis[0] !== 6 || c30.lines || c30.cardsDrawn) errors.push('at 30%: seven phase lines, Phase 1 with six Mini cards, no lines and no cards drawn: ' + JSON.stringify(c30));
   if (total !== await page.evaluate(() => document.querySelectorAll('.card[data-id]').length)) errors.push('every title is a Mini card: ' + total);
   if (!c30.neutral) errors.push('the phase names are in the foreground color, not the phase colors');
   if (c30.headings[0] !== 'Phase 16 titles · 2008–2012') errors.push('Phase 1\'s heading should read "Phase 1" then "6 titles · 2008–2012": ' + JSON.stringify(c30.headings));
-  if (c30.miniW !== 54 || c30.miniRadius !== '5px' || !c30.onScreen || new Set(c30.lefts).size !== 1 || Math.abs(c30.offCenter) > 2) errors.push('at 1440 × 900: 54px Mini cards with 5px corners, left-aligned, 32px from the top and 64px from the bottom, all on screen: ' + JSON.stringify(c30));
+  const want30 = out.want30 = await expectMini(page, c30.minis);
+  if (Math.abs(c30.miniW - want30.w) > 1 || c30.miniRadius !== want30.radius || !c30.onScreen || new Set(c30.lefts).size !== 1 || Math.abs(c30.offCenter) > 2) errors.push(`at 1440 × 900: ${want30.w}px Mini cards with ${want30.radius} corners, left-aligned, 32px from the top and 64px from the bottom, all on screen: ` + JSON.stringify(c30));
   const c15 = out.c15 = await zoom(5);
   if (c15.zoom !== '15%' || JSON.stringify([c15.lefts, c15.tops, c15.miniW]) !== JSON.stringify([c30.lefts, c30.tops, c30.miniW])) errors.push('typing 5% should give 15%, the overview drawn as at 30%: ' + JSON.stringify(c15));
   if (c30.zoom !== '15%') errors.push('typing 30% from the cards settles at the 15% overview: ' + JSON.stringify(c30.zoom));
@@ -135,13 +148,14 @@ const read = () => {
     const c = document.querySelector('.canvas'), r = document.querySelector('.card[data-id="thor-ragnarok"]').getBoundingClientRect();
     return { zoom: document.querySelector('.zoom-val').textContent, scrub: c.classList.contains('zl-scrub'), clustered: c.classList.contains('clustered'),
       ragnarok: [r.left, r.top, r.width].map(Math.round), blending: document.querySelectorAll('.phase-line.blending').length,
+      phases: new Set(window.TITLES.map(t => t.phase)).size,
       miniVisible: [...document.querySelectorAll('.phase-line .mini-card')].some(m => getComputedStyle(m).visibility !== 'hidden') };
   });
-  if (!half.scrub || half.clustered || half.blending !== 6 || half.miniVisible || half.ragnarok[2] >= r43[2]) errors.push('one wheel step out from 43%: the cards on their way to the overview, its Mini cards not shown yet: ' + JSON.stringify({ half, r43 }));
+  if (!half.scrub || half.clustered || half.blending !== half.phases || half.miniVisible || half.ragnarok[2] >= r43[2]) errors.push('one wheel step out from 43%: the cards on their way to the overview, its Mini cards not shown yet: ' + JSON.stringify({ half, r43 }));
   await page.mouse.move(700, 30);
   await page.waitForTimeout(1200);
   const settled = out.settled = await page.evaluate(read);
-  if (settled.zoom !== '15%' || settled.phases.length !== 6 || settled.cardsDrawn) errors.push('stopping halfway on the way out settles into the overview at 15%: ' + JSON.stringify(settled));
+  if (settled.zoom !== '15%' || settled.phases.length !== 7 || settled.cardsDrawn) errors.push('stopping halfway on the way out settles into the overview at 15%: ' + JSON.stringify(settled));
 
   // A click on a Mini card: its title's ring and details (Andre, 2026-12-02:
   // "Yes" to the ring, not the row at 42%), that title on screen.
@@ -178,7 +192,7 @@ const read = () => {
   // By Phase takes the overview; Story order keeps its cards.
   await go('?sort=phase');
   const bp = out.byPhase = await zoom(30);
-  if (bp.phases.join() !== '1,2,3,4,5,6' || bp.minis.join() !== c30.minis.join() || bp.cardsDrawn) errors.push('By Phase at 30%: the same six phase lines: ' + JSON.stringify(bp));
+  if (bp.phases.join() !== '1,2,3,4,5,6,7' || bp.minis.join() !== c30.minis.join() || bp.cardsDrawn) errors.push('By Phase at 30%: the same seven phase lines: ' + JSON.stringify(bp));
   await go('?sort=chrono');
   const so = out.story = await zoom(30);
   if (so.phases.length || !so.cardsDrawn) errors.push('Story order at 30% keeps its cards: ' + JSON.stringify(so));
@@ -203,7 +217,8 @@ const read = () => {
   await bigPage.locator('.zoom-ctl input').fill('30');
   await bigPage.keyboard.press('Enter'); await bigPage.mouse.move(900, 30); await bigPage.waitForTimeout(1100);
   const lg = out.large = await bigPage.evaluate(read);
-  if (lg.miniW < 70 || lg.miniW > 72 || lg.miniRadius !== '6px' || !lg.onScreen || Math.abs(lg.offCenter) > 2) errors.push('at 1920 × 1080: Mini cards of about 72px with 6px corners, centered, all on screen: ' + JSON.stringify(lg));
+  const wantLg = out.wantLarge = await expectMini(bigPage, lg.minis);
+  if (Math.abs(lg.miniW - wantLg.w) > 1 || lg.miniRadius !== wantLg.radius || !(lg.miniW > c30.miniW) || !lg.onScreen || Math.abs(lg.offCenter) > 2) errors.push(`at 1920 × 1080: Mini cards of about ${wantLg.w}px with ${wantLg.radius} corners, larger than at 1440, centered, all on screen: ` + JSON.stringify(lg));
 
   // A taller window: the cards grow to fill it, still centered.
   await bigPage.setViewportSize({ width: 1920, height: 1300 });

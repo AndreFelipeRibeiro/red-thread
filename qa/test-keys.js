@@ -73,6 +73,11 @@ const ST = () => ({
   out.i = await key('i'); expect(/IMDb/.test(out.i.said), `I should sort by IMDb: ${out.i.said}`);
   out.r = await key('r'); out.r2 = await key('r');
   expect(/Oldest first/.test(out.r.said) && /Newest first/.test(out.r2.said), `R should sort by release, oldest first, and R again flip it: ${out.r.said} / ${out.r2.said}`);
+  // M is Story order's key (the Multiverse); C still works, unlisted
+  // (Notion "Multiverse (Mobile) build 4/5").
+  out.m = await key('m'); expect(/^Story order · Start to end/.test(out.m.said), `M should sort in Story order: ${out.m.said}`);
+  await key('r');
+  out.c = await key('c'); expect(/^Story order · Start to end/.test(out.c.said), `C should still sort in Story order: ${out.c.said}`);
   out.s = await key('s'); expect(out.s.said === 'Seen', `S should show Seen: ${out.s.said}`);
   out.s2 = await key('s'); expect(out.s2.said === 'All titles', `S again should show all titles: ${out.s2.said}`);
   out.q = await key('Shift+?'); expect(out.q.dialog, `? should open the list of keys`);
@@ -81,7 +86,7 @@ const ST = () => ({
   await page.locator('button[aria-label^="Sort:"], button[aria-label*="IMDb"]').first().click().catch(() => {});
   await page.waitForTimeout(400);
   out.menuKeys = await page.evaluate(() => [...document.querySelectorAll('.sort-key')].map(k => k.textContent).join(''));
-  expect(out.menuKeys.length === 6, `the Sort menu should show six keys: ${out.menuKeys}`);
+  expect(out.menuKeys.length === 6 && out.menuKeys.includes('M') && !out.menuKeys.includes('C'), `the Sort menu should show six keys, M and not C: ${out.menuKeys}`);
   await page.keyboard.press('Escape'); await page.waitForTimeout(300);
   // Typing in search is typing.
   await page.locator('.search-wrap input').first().click(); await page.keyboard.type('s1'); await page.waitForTimeout(400);

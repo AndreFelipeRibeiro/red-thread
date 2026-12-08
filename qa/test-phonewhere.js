@@ -3,8 +3,10 @@ const QA_PORT = +process.env.PORT || 8475; // regress/quick give each check its 
 // "Phone: the count pill gets a chevron and opens Filters at Where", Andre,
 // 2026-12-02). On a phone's Connections
 // canvas (375 x 812 and 320 x 640):
-//   - the pill shows the desktop pill's chevron, with no filter and with
-//     Where alone;
+//   - the pill shows the desktop pill's chevron with no filter, and with
+//     Where alone drops it, as desktop's Filtered (Andre, 2026-12-07: "Let’s
+//     follow the desktop closer"); its corners are desktop's 8px step
+//     (radius-md), not a full pill;
 //   - a tap on it opens the Filters sheet scrolled so Where is in view (its
 //     heading in the sheet's top half), the heading flashing once; When and
 //     What stay in the sheet;
@@ -73,7 +75,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     const { ctx, page, errors: pageErrors } = await ctxPage(browser, opts, INIT('en'));
     const pill = () => page.evaluate(() => {
       const p = document.querySelector('.ctx-pill');
-      return p ? { text: p.innerText.replace(/\s+/g, ' ').trim(), chevron: !!p.querySelector('.ctx-chevron'), opens: !!p.querySelector('.ctx-open') } : null;
+      return p ? { text: p.innerText.replace(/\s+/g, ' ').trim(), chevron: !!p.querySelector('.ctx-chevron'), opens: !!p.querySelector('.ctx-open'), radius: parseFloat(getComputedStyle(p).borderTopLeftRadius), h: p.getBoundingClientRect().height } : null;
     });
     const sheet = () => page.evaluate(() => {
       const d = document.querySelector('[role="dialog"]'), b = document.querySelector('.m-sheet-body'), w = document.querySelector('.f-where');
@@ -85,6 +87,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     await page.goto(URL + '?view=spatial&sort=chrono'); await settle(page); await wait(600);
     const a = R[name + ' rest'] = await pill();
     if (!a || !a.chevron || !a.opens) errors.push(`${name}: the phone pill shows the chevron and opens Filters: ` + JSON.stringify(a));
+    if (a && !(a.radius >= 8 && a.radius <= 10)) errors.push(`${name}: the phone pill has desktop's corners (radius-md), not a full pill: ` + JSON.stringify(a));
     await page.click('.ctx-pill .ctx-open'); await wait(700);
     const s = R[name + ' sheet'] = await sheet();
     if (!s) errors.push(`${name}: a tap on the pill opens the Filters sheet`);
@@ -101,7 +104,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     await page.click('.m-apply'); await wait(700);
     const b = R[name + ' after'] = await pill();
     if (await page.$('.m-sheet-body')) errors.push(`${name}: "Show N titles" closes the sheet`);
-    if (!b || !/Outside time/.test(b.text) || !/Earth-828/.test(b.text) || !b.chevron) errors.push(`${name}: the pill names the realities, with its chevron: ` + JSON.stringify(b));
+    if (!b || !/Outside time/.test(b.text) || !/Earth-828/.test(b.text) || b.chevron) errors.push(`${name}: the pill names the realities, with no chevron (desktop's Filtered): ` + JSON.stringify(b));
+    if (b && !(b.radius >= 8 && b.radius <= 10)) errors.push(`${name}: the Filtered pill keeps desktop's corners: ` + JSON.stringify(b));
     // From Where alone, the pill opens Filters at Where again.
     await page.click('.ctx-where .ctx-open'); await wait(700);
     const c = R[name + ' again'] = await sheet();

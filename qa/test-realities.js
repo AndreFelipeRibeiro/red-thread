@@ -8,7 +8,7 @@
 //     hovered on it bolds that lane's track on the canvas.
 //   - The count pill opens "On the canvas", which is Where: unchecking What
 //     If…? takes its lane and cards out, writes reality=, zooms the camera
-//     out and the pill reads "60 of 64" with the realities shown; its ×
+//     out and the pill reads "N of all" (the titles outside What If…?) with the realities shown; its ×
 //     brings it back; in Release order the same choice takes the cards out.
 //   - Filters: Where narrows to a reality; When's "Coming soon" keeps only
 //     unreleased titles; an (i) opens a reality's card.
@@ -66,6 +66,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
       y: { loki: y('loki-s1'), whatIf: y('what-if'), ironMan: y('iron-man'), endgame: y('endgame'), ff: y('fantastic-four'), deadpool: y('deadpool-3'), spidey: y('friendly-spidey') },
       dots: document.querySelectorAll('.time-bar .time-dot').length,
       plainZoom: !!document.querySelector('.zoom-ctl.plain'),
+      total: window.TITLES.length,
     };
   });
   if (lanes.labels.join() !== 'tva,whatif,616,828,10005,86445') errors.push('Story order should show six lanes, top to bottom: ' + JSON.stringify(lanes.labels));
@@ -73,7 +74,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   if (!(Y.loki < Y.whatIf && Y.whatIf < Y.ironMan && Y.ironMan === Y.endgame && Y.ironMan < Y.ff && Y.ff < Y.deadpool && Y.deadpool < Y.spidey)) errors.push('each title should sit on its reality\'s lane: ' + JSON.stringify(Y));
   for (const n of ['the 2012 Loki escapes', 'the multiverse opens', 'the TVA steps in', 'into Doomsday', 'the realities meet']) if (!lanes.notes.includes(n)) errors.push(`the lanes should say "${n}": ` + JSON.stringify(lanes.notes));
   if (!lanes.marks.some((m) => /visits Earth-838/.test(m)) || !lanes.marks.some((m) => /visitors from 2 other Earths/.test(m))) errors.push('Multiverse of Madness and No Way Home should carry their visit marks: ' + JSON.stringify(lanes.marks));
-  if (lanes.dots !== 64 || !lanes.plainZoom) errors.push('the minimap should have 64 dots and the zoom at its right end: ' + JSON.stringify({ dots: lanes.dots, plainZoom: lanes.plainZoom }));
+  if (lanes.dots !== lanes.total || !lanes.plainZoom) errors.push(`the minimap should have ${lanes.total} dots (one per title) and the zoom at its right end: ` + JSON.stringify({ dots: lanes.dots, plainZoom: lanes.plainZoom }));
 
   // ---- Wayfinding across lanes (Andre, 2026-11-30: W1 + W3, W2 at lane ------
   // starts, and room where the story jumps far) ---------------------------------
@@ -145,14 +146,36 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   // A hovered card draws a line to every title it connects to on screen, not
   // only each person's neighbors, and its dot's card says how many it has
   // (Andre, 2026-11-30).
-  await page.hover('.card[data-id="thor-dark-world"]');
-  await wait(900);
-  const hub = out.hoverHub = await page.evaluate(() => ({
-    lines: new Set([...document.querySelectorAll('path[data-em="1"]')].filter((p) => p.dataset.a === 'thor-dark-world' || p.dataset.b === 'thor-dark-world').map((p) => p.dataset.a + '>' + p.dataset.b)).size,
+  // The title hovered is the first of these well-connected ones wholly on
+  // screen: how much of the story fits at bird's-eye depends on the catalog's
+  // size (Thor: The Dark World went off the edge with "Every official
+  // release", 2026-12-06).
+  const hubId = out.hoverHubId = await page.evaluate(() => {
+    const vp = document.querySelector('.viewport').getBoundingClientRect();
+    return ['thor-dark-world', 'avengers', 'aou', 'civil-war', 'infinity-war', 'endgame'].find((id) => {
+      const c = document.querySelector('.card[data-id="' + id + '"]'); if (!c) return false;
+      const r = c.getBoundingClientRect(); return r.left >= vp.left && r.right <= vp.right && r.top >= vp.top && r.bottom <= vp.bottom;
+    }) || null;
+  });
+  if (hubId) { await page.hover('.card[data-id="' + hubId + '"]'); await wait(900); }
+  const hub = out.hoverHub = !hubId ? { id: null } : await page.evaluate((id) => ({
+    id,
+    lines: new Set([...document.querySelectorAll('path[data-em="1"]')].filter((p) => p.dataset.a === id || p.dataset.b === id).map((p) => p.dataset.a + '>' + p.dataset.b)).size,
     tip: (document.querySelector('.time-tip-conn') || {}).textContent || '',
-  }));
+    // Its connected titles whose cards are wholly on screen.
+    inView: (() => {
+      const me = window.TITLES.find((t) => t.id === id);
+      const pr = (c) => (window.CHARACTERS[c] && window.CHARACTERS[c].prime) || c;
+      const mine = new Set(me.cast.map(pr));
+      const vp = document.querySelector('.viewport').getBoundingClientRect();
+      return window.TITLES.filter((t) => t.id !== me.id && t.cast.some((c) => mine.has(pr(c)))).filter((t) => {
+        const c = document.querySelector('.card[data-id="' + t.id + '"]'); if (!c) return false;
+        const r = c.getBoundingClientRect(); return r.left >= vp.left && r.right <= vp.right && r.top >= vp.top && r.bottom <= vp.bottom;
+      }).length;
+    })(),
+  }), hubId);
   await page.mouse.move(700, 30);
-  if (!(hub.lines >= 6) || !/\d+ connections/.test(hub.tip)) errors.push('hovering Thor: The Dark World at bird\'s-eye draws its lines to every connected title on screen, and its dot\'s card counts them: ' + JSON.stringify(hub));
+  if (!hubId || !(hub.inView >= 3) || !(hub.lines >= hub.inView) || !/\d+ connections/.test(hub.tip)) errors.push('hovering a well-connected title at bird\'s-eye draws its lines to every connected title on screen, and its dot\'s card counts them: ' + JSON.stringify(hub));
 
   // ---- The minimap moves the camera ----------------------------------------
   await zoom(60);
@@ -241,6 +264,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
       lane: !!document.querySelector('.lane-label[data-lane="whatif"]'),
       whatIfCard: !!document.querySelector('.card[data-id="what-if"]'),
       url: location.search,
+      total: window.TITLES.length,
+      shown: window.TITLES.filter((t) => t.reality !== 'whatif').length,
     };
     const chip = document.querySelector('.ctx-unhide');
     if (chip) chip.click();
@@ -249,7 +274,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     return r;
   });
   if (fold.rows.join() !== '616,tva,whatif,828,10005,86445') errors.push('the count pill lists the six realities, the Sacred Timeline first: ' + JSON.stringify(fold.rows));
-  if (!/^60 of 64/.test(fold.pill) || !fold.chip || fold.lane || fold.whatIfCard || !/reality=10005,616,828,86445,tva(&|$)/.test(fold.url) || !(fold.after < fold.before * 0.9) || !fold.back) errors.push('unchecking What If…? takes its lane and cards out, writes reality=, zooms the camera out, and the pill names the rest; its × brings it back: ' + JSON.stringify(fold));
+  if (!fold.pill.startsWith(fold.shown + ' of ' + fold.total) || !fold.chip || fold.lane || fold.whatIfCard || !/reality=10005,616,828,86445,tva(&|$)/.test(fold.url) || !(fold.after < fold.before * 0.9) || !fold.back) errors.push('unchecking What If…? takes its lane and cards out, writes reality=, zooms the camera out, and the pill names the rest; its × brings it back: ' + JSON.stringify(fold));
   // Hovering a row shows that reality's light card, as the (i) in Filters does.
   if (!(await page.$('.ctx-menu'))) { await page.click('.ctx-pill'); await wait(400); }
   await page.hover('.ctx-menu [data-reality="10005"]');
@@ -271,9 +296,10 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     const chip = document.querySelector('.ctx-unhide'); if (chip) chip.click();
     await new Promise((r) => setTimeout(r, 600));
     r.back = document.querySelector('.ctx-pill').textContent;
+    r.total = window.TITLES.length;
     return r;
   });
-  if (!/^2 of 64/.test(dimCount.pill) || dimCount.note !== 'Earth-86445' || !/^64 titles/.test(dimCount.back)) errors.push('IMDb with one reality shown: the pill counts 2 of 64 and names Earth-86445; × brings them all back: ' + JSON.stringify(dimCount));
+  if (!dimCount.pill.startsWith('2 of ' + dimCount.total) || dimCount.note !== 'Earth-86445' || !dimCount.back.startsWith(dimCount.total + ' titles')) errors.push('IMDb with one reality shown: the pill counts 2 of all titles and names Earth-86445; × brings them all back: ' + JSON.stringify(dimCount));
   // Where shows in the count pill, as on the phone: the dots, the count, the
   // names and one × that clears it; its menu removes one reality at a time;
   // no reality chips, while other filters keep theirs (Andre, 2026-12-02,
@@ -359,9 +385,9 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     const tb = document.querySelector('.time-bar');
     const floor = tb ? tb.getBoundingClientRect().top : vp.bottom;
     const cards = [...document.querySelectorAll('.card[data-id]')].map((c) => { const r = c.getBoundingClientRect(); return { id: c.dataset.id, on: r.top >= vp.top && r.bottom <= floor && r.left >= vp.left && r.right <= vp.right }; });
-    return { n: cards.length, off: cards.filter((c) => !c.on).map((c) => c.id) };
+    return { n: cards.length, want: window.TITLES.filter((t) => ['828', '86445', 'whatif'].includes(t.reality || '616')).length, off: cards.filter((c) => !c.on).map((c) => c.id) };
   });
-  if (fit.n !== 7 || fit.off.length) errors.push('Where with three realities fits all their titles above the time bar: ' + JSON.stringify(fit));
+  if (fit.n !== fit.want || fit.off.length) errors.push('Where with three realities fits all their titles above the time bar: ' + JSON.stringify(fit));
 
   // ---- A pinned person: their dots red, every lane line faded to 15%, as the
   // library's Pinned variant (Andre, 2026-11-30) ------------------------------
@@ -415,12 +441,12 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     const matchComing = pop.querySelector('.f-match').textContent;
     const unreleased = window.TITLES.filter((t) => !window.MCU_isReleased(t)).length;
     pop.querySelector('[data-release="all"]').click();
-    return { sections, match828, matchComing, unreleased, phases: pop.querySelectorAll('[data-phase]').length, url: location.search };
+    return { sections, match828, matchComing, unreleased, total: window.TITLES.length, phases: pop.querySelectorAll('[data-phase]').length, url: location.search };
   });
   if (filt.sections.join() !== 'When,Where,What') errors.push('Filters has When, Where and What: ' + JSON.stringify(filt.sections));
-  if (!/^1 of 64/.test(filt.match828)) errors.push('Where: Earth-828 should match one title: ' + filt.match828);
-  if (!filt.matchComing.startsWith(filt.unreleased + ' of 64')) errors.push(`When: Coming soon should match the ${filt.unreleased} unreleased titles: ` + filt.matchComing);
-  if (filt.phases !== 6) errors.push('When has the 1–6 phase picker: ' + filt.phases);
+  if (!filt.match828.startsWith('1 of ' + filt.total)) errors.push('Where: Earth-828 should match one title: ' + filt.match828);
+  if (!filt.matchComing.startsWith(filt.unreleased + ' of ' + filt.total)) errors.push(`When: Coming soon should match the ${filt.unreleased} unreleased titles: ` + filt.matchComing);
+  if (filt.phases !== 7) errors.push('When has the phase picker, 1–6 and After Secret Wars: ' + filt.phases);
   await page.hover('.filters-pop [data-reality="828"] .f-info');
   await wait(600);
   const card = out.realityCard = await page.evaluate(() => { const c = document.querySelector('.reality-pop'); return c ? c.textContent : null; });
@@ -431,14 +457,17 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const pt = out.pt = await page.evaluate(() => [...document.querySelectorAll('.lane-label')].map((l) => l.textContent.split(/\d/)[0].trim()));
   if (!pt.includes('Linha do Tempo Sagrada') || !pt.includes('Fora do tempo')) errors.push('Portuguese names the lanes: ' + JSON.stringify(pt));
 
-  // ---- Phones keep the era rows ---------------------------------------------
+  // ---- Phones: the Multiverse's lanes --------------------------------------
   const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   await phone.addInitScript(NOWELCOME + " try { localStorage.setItem('mcu.prefs.v1', JSON.stringify({ version: 1, viewMode: 'spatial', desktopView: 'spatial', sort: 'chrono', sortDir: 'asc' })); } catch (e) {}");
   const pp = await phone.newPage();
   pp.on('pageerror', (e) => errors.push('phone page error: ' + e.message));
   await pp.goto(URL_BASE + '?sort=chrono'); await appReady(pp, 900);
-  const ph = out.phone = await pp.evaluate(() => ({ lanes: document.querySelectorAll('.lane-label').length, bar: !!document.querySelector('.time-bar') }));
-  if (ph.lanes || ph.bar) errors.push('phones keep Story order as it was, with no lanes or minimap: ' + JSON.stringify(ph));
+  // The link opens on Connections, phones' default view now (Andre,
+  // 2026-12-07): the Multiverse's lanes, one per reality, with the phone's own
+  // time bar rather than desktop's.
+  const ph = out.phone = await pp.evaluate(() => ({ lanes: document.querySelectorAll('.lane-label').length, bar: !!document.querySelector('.time-bar'), phoneBar: !!document.querySelector('.p-timebar') }));
+  if (ph.lanes !== 6 || ph.bar || !ph.phoneBar) errors.push('phones show the Multiverse as its six lanes with the phone time bar, not desktop\'s: ' + JSON.stringify(ph));
 
   // ---- The window glides with the camera (Andre, 2026-12-01) -----------------
   // The bird's-eye intro (forced: automated browsers skip it) glides in from

@@ -9,7 +9,7 @@ import { FirstHint, MCU_HINTS, useHintsVersion } from './hints'
 import { TOUR_TITLE, TOUR_CHANGE_MS } from './first-visit';
 import { CharCard, CharPanel } from './char-card';
 import { Grabber, UnfoldSheet } from './unfold-sheet';
-import { MCU_KEYS, ShortcutsDialog, SORT_BY_KEY, SECTION_BY_KEY, STATUS_BY_KEY, keyIsTaken } from './shortcuts';
+import { MCU_KEYS, ShortcutsDialog, SORT_BY_KEY, SORT_KEY_ALIASES, SECTION_BY_KEY, STATUS_BY_KEY, keyIsTaken } from './shortcuts';
 import React from 'react';
 import * as B from './banners';
 import * as S from './shell';
@@ -30,7 +30,9 @@ const { useState, useEffect, useMemo, useRef, useLayoutEffect, useCallback } = R
 const I18N = window.MCU_I18N;
 const tr = (key: string, vars?: Record<string, unknown>) => I18N.tr(key, vars);
 const phaseLabel = (n) => I18N.upper(tr('phase.label', { n }));
-const typeLabel = (type) => tr(type === 'film' ? 'type.film.one' : 'type.series.one');
+const typeLabel = (type) => tr('type.' + type + '.one');
+// Each type's plural, for the filter chips and the empty-result line.
+const TYPE_PLURAL = { film: 'type.films', series: 'type.series', special: 'type.specials' };
 // Both are read as bare names by the other files in src/app, which found them
 // in the shared global scope while every file was its own classic script.
 // Inside a module they are no longer global, so publish them as the names
@@ -143,7 +145,9 @@ function sortDirectionLabels(sort, short = false) {
   if (sort === 'release') return [tr('order.release.asc' + sfx), tr('order.release.desc' + sfx)];
   if (sort === 'chrono') return [tr('order.chrono.asc' + sfx), tr('order.chrono.desc' + sfx)];
   if (sort === 'phase') {
-    const phases = window.TITLES.map(t => t.phase);
+    // The numbered phases only: the band after Secret Wars has a name, not a
+    // number ("Phase 1 → 6", then that band).
+    const phases = window.TITLES.map(t => t.phase).filter(n => tr('phase.label', { n }).indexOf(String(n)) !== -1);
     const low = Math.min(...phases), high = Math.max(...phases);
     const key = short ? 'order.phase.rangeShort' : 'order.phase.range';
     return [tr(key, { from: low, to: high }), tr(key, { from: high, to: low })];
@@ -243,15 +247,34 @@ function chronoEras(titles) {
 // "Titles 1/5"), so its headers match the canvas's band labels.
 window.MCU_storyEras = { eraOf: chronoEras, storyYear, starts: ERA_STARTS };
 
-// Story order on desktop is one open lane per reality (Notion "Realities",
-// Round 6, Andre approved 2026-11-29): each title keeps its own slot along
-// the story, left to right, and sits on its reality's lane, top to bottom in
+// Story order on Connections is one open lane per reality (Notion
+// "Realities", Round 6, Andre approved 2026-11-29; on phones since
+// "Multiverse (Mobile) build 4/5"): each title keeps its own slot along the
+// story, left to right, and sits on its reality's lane, top to bottom in
 // this order. Only realities with titles of their own get a lane; a visited
-// Earth is a mark on the titles that visit it. Phones keep the era rows.
+// Earth is a mark on the titles that visit it.
 const LANES = ['tva', 'whatif', '616', '828', '10005', '86445'];
 const LANE_H = CARD_H + 280;
+// Phones stack the lanes closer (library "Connections · Lanes" frames: a
+// lane's name 28 above its cards, the next lane's 70 below them, on screen).
+const LANE_H_PHONE = CARD_H + 85;
+// Zoomed out, the phone's lanes spread apart (Andre, 2026-12-07, a lane's
+// name over the cards of the lane above: "What about when the lanes are
+// colliding like this?"; he picked "Spread lanes apart"). A lane's name keeps
+// its screen size and sits 30 screen px above its cards, so the gap between
+// one lane's cards and the next's keeps LANE_CLEAR_PT on screen: the reading
+// zoom's own spacing (85 canvas px at about 77 to 80%, 65 to 68 on screen),
+// which leaves the name about 35 clear of the cards above and 10 above its
+// own. Below the reading zoom the gap grows as LANE_CLEAR_PT / zoom.
+// phoneLaneGap is that extra, in canvas px. At 34 (the first cut) the name
+// sat 4 under the cards above, nearer them than its own (Andre, 2026-12-07:
+// "Earth-828 label is closer to the sacred timeline than Fantastic Four.
+// That's even worse when the time bar is expanded"); held, the bar's 85%
+// zoom keeps the name about 25 clear, as the held bar at the reading zoom.
+const LANE_CLEAR_PT = 65;
+const phoneLaneGap = (s) => Math.max(0, Math.round(LANE_CLEAR_PT / Math.max(s, 0.01) - (LANE_H_PHONE - CARD_H)));
 window.MCU_LANES = LANES;
-function computeLayout(titles, sort, dir = DEFAULT_SORT_DIR[sort], lanes = false) {
+function computeLayout(titles, sort, dir = DEFAULT_SORT_DIR[sort], lanes = false, phone = false, laneGap = 0) {
   const ordered = sortTitles(titles, sort, dir);
   const positions = {};
   let layoutBands = [];
@@ -267,8 +290,9 @@ function computeLayout(titles, sort, dir = DEFAULT_SORT_DIR[sort], lanes = false
 
   if (sort === 'phase') {
     // Group by phase into vertical lanes
-    const byPhase = {1:[],2:[],3:[],4:[],5:[],6:[]};
-    ordered.forEach(t => byPhase[t.phase].push(t));
+    // Every phase in the catalog, 7 (After Secret Wars) included.
+    const byPhase = {};
+    ordered.forEach(t => { (byPhase[t.phase] = byPhase[t.phase] || []).push(t); });
     let y = 60;
     Object.keys(byPhase).sort((a,b) => (dir === 'desc' ? -1 : 1) * (Number(a) - Number(b))).forEach(p => {
       const list = byPhase[p];
@@ -307,7 +331,7 @@ function computeLayout(titles, sort, dir = DEFAULT_SORT_DIR[sort], lanes = false
     const present = LANES.filter(k => ordered.some(t => (t.reality || '616') === k));
     const laneY = {};
     let yy = 120;
-    present.forEach(k => { laneY[k] = yy; yy += LANE_H; });
+    present.forEach(k => { laneY[k] = yy; yy += phone ? LANE_H_PHONE + laneGap : LANE_H; });
     const laneBand = {};
     // Even steps, with room where the story jumps far (Notion "The Multiverse:
     // wayfinding across lanes", Andre, 2026-11-30: Eyes of Wakanda, 1260 BC,
@@ -320,7 +344,11 @@ function computeLayout(titles, sort, dir = DEFAULT_SORT_DIR[sort], lanes = false
       const k = t.reality || '616';
       const yr = storyYear(t);
       const jump = yr !== null && lastYear !== null ? Math.abs(yr - lastYear) : 0;
-      const extra = jump >= 1000 ? 1.5 : jump >= 100 ? 1 : jump >= 30 ? 0.5 : 0;
+      // Phones keep at most half a step: a step and a half was more than a
+      // screen of empty canvas after Eyes of Wakanda, with Captain America,
+      // the first title with connections, off screen (the gap's note is
+      // desktop's; Multiverse (Mobile) build 4/5).
+      const extra = Math.min(phone ? 0.5 : 1.5, jump >= 1000 ? 1.5 : jump >= 100 ? 1 : jump >= 30 ? 0.5 : 0);
       if (extra && jump >= 100) layoutGaps.push({ x0: x + CARD_W, x1: x + STEP * (1 + extra), years: jump });
       x += STEP * (1 + extra);
       if (yr !== null) lastYear = yr;
@@ -381,6 +409,19 @@ document.addEventListener('pointerdown', () => { lastInput = 'pointer'; }, true)
 let drawerStepFocus = false;
 const stepReducedMotion = () => window.MCU_MOTION.reduced();
 let drawerStepTimer = 0;
+// Set by a step (a guide's or a character's arrows, the List's): the drawer
+// swaps to the next title at once. Any other change of what the drawer shows
+// (a search pick, a ring card, a character or guide) slides it out and back
+// in with the new content (Notion "Details panel slides out and back in when
+// its subject changes", Andre, 2026-12-07). Cleared by the swap, or after a
+// moment if the drawer never changes.
+let drawerSwapQuiet = false;
+let drawerSwapTimer = 0;
+const quietDrawerSwap = () => {
+  drawerSwapQuiet = true;
+  clearTimeout(drawerSwapTimer);
+  drawerSwapTimer = setTimeout(() => { drawerSwapQuiet = false; }, 600);
+};
 const keepFocusOnStep = () => {
   drawerStepFocus = true;
   clearTimeout(drawerStepTimer);
@@ -429,10 +470,54 @@ function CastDrawer({ title: current, subject = null, renderSubject = null, back
   useEffect(() => {
     if (headingRef.current && lastInput === 'keyboard' && open) headingRef.current.focus({ preventScroll: true });
   }, [explore && explore.kind]);
+  // The swap under way: { to, anim, live }. The effect below runs again on
+  // renders that don't change what the drawer is headed for (a camera glide
+  // re-renders every frame): those leave a swap under way alone.
+  const swapRef = useRef(null);
+  const latestRef = useRef(null);
+  latestRef.current = { current, subject };
+  const stopSwap = () => { const j = swapRef.current; if (j) { j.live = false; j.anim.cancel(); swapRef.current = null; } };
   useEffect(() => {
-    if (!shownNow) { setOpen(false); return; }
-    setTitle(current || null);
-    setSubj(current ? null : subject);
+    if (!shownNow) { stopSwap(); setOpen(false); return; }
+    const swap = () => { const l = latestRef.current; setTitle(l.current || null); setSubj(l.current ? null : l.subject); };
+    const was = title ? 't:' + title.id : subj ? subj.kind + ':' + subj.id : '';
+    const next = current ? 't:' + current.id : subjKey;
+    if (swapRef.current && swapRef.current.to === next) return;
+    const quiet = drawerSwapQuiet;
+    drawerSwapQuiet = false;
+    const aside = asideRef.current;
+    stopSwap();
+    if (open && was && next !== was && !quiet && aside && aside.animate) {
+      // Out with what it showed, then in with the new: a short slide and a
+      // fade, not the whole width (Reduce motion: the fade alone).
+      const reduced = window.MCU_MOTION.reduced();
+      const shown = reduced ? { opacity: 1 } : { opacity: 1, transform: 'translateX(0)' };
+      const gone = reduced ? { opacity: 0 } : { opacity: 0, transform: 'translateX(24px)' };
+      const outMs = reduced ? 90 : 120;
+      const out = aside.animate([shown, gone], { duration: outMs, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' });
+      const job = { to: next, anim: out, live: true, swapped: false };
+      swapRef.current = job;
+      const done = () => { if (swapRef.current === job) swapRef.current = null; };
+      // Timers as well as the animation's finish: a tab in the background
+      // runs no animation frames, and the drawer must still change.
+      const finish = () => {
+        if (!job.live || job.swapped) return;
+        job.swapped = true;
+        swap();
+        setTimeout(() => {
+          if (!job.live) return;
+          out.cancel();
+          const back = aside.animate([gone, shown], { duration: reduced ? 140 : 200, easing: 'cubic-bezier(0,0,.2,1)' });
+          job.anim = back;
+          back.onfinish = done;
+          setTimeout(done, 400);
+        }, 16);
+      };
+      out.onfinish = finish;
+      setTimeout(finish, outMs + 120);
+      return;
+    }
+    swap();
     let inner = 0;
     const outer = requestAnimationFrame(() => { inner = requestAnimationFrame(() => setOpen(true)); });
     return () => { cancelAnimationFrame(outer); cancelAnimationFrame(inner); };
@@ -605,7 +690,7 @@ const glideEase = (() => {
 const lerpGeom = (f, g, e) => ({ x1: f.x1 + (g.x1 - f.x1) * e, y1: f.y1 + (g.y1 - f.y1) * e, cx: f.cx + (g.cx - f.cx) * e, cy: f.cy + (g.cy - f.cy) * e, x2: f.x2 + (g.x2 - f.x2) * e, y2: f.y2 + (g.y2 - f.y2) * e });
 const geomPath = (c) => `M ${c.x1} ${c.y1} Q ${c.cx} ${c.cy} ${c.x2} ${c.y2}`;
 
-function FloatingConnections({ visibleTitles, positions, hoveredTitle, activeChar, activeChars, litIds, onHoverConnection, hoveredConnection, selectedId, focusId, pair, onPickConnection, shownIds, route, drawChar, spokes = null, dragId = null, glide = true, onRingAll = null, restBox = null, drawAll = null, merged = null, lineOrder = null, capBundles = false, hubBox = null, noNames = false, zoomedOut = null }) {
+function FloatingConnections({ visibleTitles, positions, hoveredTitle, activeChar, activeChars, litIds, onHoverConnection, hoveredConnection, selectedId, focusId, pair, onPickConnection, shownIds, route, drawChar, spokes = null, dragId = null, glide = true, onRingAll = null, restBox = null, drawAll = null, merged = null, lineOrder = null, capBundles = false, hubBox = null, noNames = false, zoomedOut = null, screenW = null }) {
   // `merged` (The Multiverse, Realities Round 8, Andre, 2026-11-30): one gray
   // line per pair of titles, only between cards on screen (merged is that
   // part of the canvas), named by the cards' faces rather than on the line; a
@@ -1044,7 +1129,10 @@ function FloatingConnections({ visibleTitles, positions, hoveredTitle, activeCha
       // canvas units): at 15% the canvas's own width drew a third of a pixel
       // (Andre, 2026-12-02: "the lines on that zoom level feel very thin";
       // then, at 1.5px, "feels a bit heavy, let's bring that down a bit").
-      const strokeW = zoomedOut || LINE_W;
+      // The lanes on a phone draw every line 1.25 on screen, at any zoom
+      // (Notion "Multiverse (Mobile) build 4/5"; screenW is that width in
+      // canvas units).
+      const strokeW = screenW || zoomedOut || LINE_W;
       // Zoom levels: back from the clusters, once the cards land, every line
       // draws itself in, left to right across the screen (drawAll is the
       // part of the canvas on screen), as a pinned thread does.
@@ -1284,14 +1372,20 @@ const PREFS_VERSION = 1;
 const VIEW_MODE_VALUES = ['list', 'spatial'];
 const DESKTOP_VIEW_VALUES = ['spatial', 'list'];
 
-// The order the app opens in: on desktop the Multiverse, Story order's lanes
-// (Realities Round 8, Andre, 2026-11-30: "Make it what Connections opens on");
-// phones, which have no lanes, keep Release date. A saved choice, or an
-// address with a sort, still wins.
-const defaultSort = () => (window.innerWidth < 900 ? 'release' : 'chrono');
+// The order the app opens in: the Multiverse, Story order's lanes, on desktop
+// (Realities Round 8, Andre, 2026-11-30: "Make it what Connections opens on")
+// and on phones (Andre, 2026-12-07: "Let's make Multiverse the default view on
+// mobile. Right now it seems like we are landing on Release order"). A saved
+// choice, or an address with a sort, still wins.
+const defaultSort = () => 'chrono';
+// Whether an address is about a title, a guide or a character.
+const linkedThing = (u) => !!(u.title || u.guide || u.char);
 
 function readDisplayPrefs() {
-  const prefs = { viewMode: 'list', desktopView: 'spatial', sort: defaultSort(), sortDir: DEFAULT_SORT_DIR[defaultSort()], guidesPage: false };
+  // Phones open on Connections, the Multiverse's canvas, as desktop does
+  // (Andre, 2026-12-07). A returning visitor's view still wins: the saved one,
+  // or, with none saved, Titles, where phones opened until now.
+  const prefs = { viewMode: window.MCU_RETURNING ? 'list' : 'spatial', desktopView: 'spatial', sort: defaultSort(), sortDir: DEFAULT_SORT_DIR[defaultSort()], guidesPage: false };
   let parsed = null;
   try {
     parsed = JSON.parse(window.localStorage.getItem(PREFS_KEY) || 'null');
@@ -1299,12 +1393,12 @@ function readDisplayPrefs() {
     return prefs; // Storage disabled, or not valid JSON.
   }
   if (!parsed || typeof parsed !== 'object' || parsed.version !== PREFS_VERSION) {
-    // A first visit on a phone opens on Connections, the map, rather than the
-    // list (Notion "First visit", Andre 2026-11-27: "On Connections"). Only the
-    // welcome's first visit: a shared link never reaches here (it takes the
-    // address's view). It is saved, so a reload or the next visit opens where
-    // this one did; visitors from before keep their list default.
-    if (window.MCU_WELCOME) { prefs.viewMode = 'spatial'; writeDisplayPrefs(prefs); }
+    // A first visit on a phone opens on Connections, the map (Notion "First
+    // visit", Andre 2026-11-27: "On Connections"; the default above). The
+    // welcome's first visit saves it, so a reload or the next visit opens
+    // where this one did. A shared link never reaches here (it takes the
+    // address's view).
+    if (window.MCU_WELCOME) writeDisplayPrefs(prefs);
     return prefs;
   }
   if (VIEW_MODE_VALUES.indexOf(parsed.viewMode) !== -1) prefs.viewMode = parsed.viewMode;
@@ -1336,8 +1430,8 @@ function readURLState() {
   const s = q.get('sort'); if (Object.prototype.hasOwnProperty.call(DEFAULT_SORT_DIR, s)) out.sort = s;
   const o = q.get('order'); if (o === 'asc' || o === 'desc') out.order = o;
   // One phase or several (phase=3, phase=2,3), kept in order without repeats.
-  const ph = q.get('phase'); if (/^[1-6](,[1-6])*$/.test(ph || '')) out.phase = [...new Set(ph.split(','))].sort().join(',');
-  const ty = q.get('type'); if (ty === 'film' || ty === 'series') out.type = ty;
+  const ph = q.get('phase'); if (/^[1-7](,[1-7])*$/.test(ph || '')) out.phase = [...new Set(ph.split(','))].sort().join(',');
+  const ty = q.get('type'); if (ty === 'film' || ty === 'series' || ty === 'special') out.type = ty;
   const b = q.get('budget'); if (['low', 'mid', 'high', 'mega'].indexOf(b) !== -1) out.budget = b;
   const rl = q.get('release'); if (rl === 'released' || rl === 'coming') out.release = rl;
   // One reality or several (reality=tva,828), as Filters' Where section sets.
@@ -1422,7 +1516,10 @@ function App() {
   // same to everyone. An address with none of our keys uses the saved prefs.
   const [initialPrefs] = useState(() => {
     if (!urlAtLoad.any) return readDisplayPrefs();
-    const p = { viewMode: 'list', desktopView: 'spatial', sort: defaultSort(), sortDir: DEFAULT_SORT_DIR[defaultSort()], guidesPage: urlAtLoad.view === 'guides' };
+    // On a phone a link to a title, a guide or a character opens on Titles,
+    // as it always has (the guide's page is there); any other link opens on
+    // Connections, the default. urlParams below writes the view to match.
+    const p = { viewMode: linkedThing(urlAtLoad) ? 'list' : 'spatial', desktopView: 'spatial', sort: defaultSort(), sortDir: DEFAULT_SORT_DIR[defaultSort()], guidesPage: urlAtLoad.view === 'guides' };
     if (urlAtLoad.view) {
       const v = urlAtLoad.view === 'guides' ? 'list' : urlAtLoad.view;
       p.viewMode = v; p.desktopView = v;
@@ -1695,8 +1792,6 @@ function App() {
     window.TITLES.forEach(t => { if (t.cast.some(c => primeOf(c) === prime)) s.add(t.id); });
     return s;
   }, [pinnedActor, performers, highlightedChar]);
-  // Pinned character: show only their titles (default) or everything, dimmed.
-  const [charOnly, setCharOnly] = useState(true);
   // The title the highlight stepper (‹ ›) is on.
   const [stepId, setStepId] = useState(null);
   // Set while pinning a character: the canvas glides to this title (or '*' to
@@ -1719,6 +1814,33 @@ function App() {
   // Pan + zoom
   const [view, setView] = useState({ x: 0, y: 0, scale: 1 });
   const [zoomEdit, setZoomEdit] = useState(null);
+  // The phone's time bar, pressed on its way to a hold ('press') or held:
+  // the chrome steps aside (the count pill fades) and the canvas zooms out a
+  // little, by holdZoom, until it is let go (Andre, 2026-12-07).
+  const [barHold, setBarHold] = useState(null);
+  // The phone lanes' extra gap for the zoom they last settled at
+  // (phoneLaneGap; the effect after the touch handlers).
+  const [laneGap, setLaneGap] = useState(0);
+  // Set as the gap settles, so the layout it changes doesn't reframe the
+  // canvas: the camera stays at the zoom it was left at (Andre, 2026-12-07:
+  // "Every times I try to zoom the Multiverse view on mobile below 45%, the
+  // camera zoom goes back to that").
+  const laneGapMoveRef = useRef(false);
+  const holdZoom = useRef(1);
+  // Held, the app bar's second row folds away too (PHONE_BAR_FOLD in
+  // phone-timebar.tsx): fold is { h, folded, start } while it folds, stays
+  // folded or unfolds, and foldRef is how far the canvas moved down for it.
+  const [fold, setFold] = useState(null);
+  const foldRef = useRef(0), foldTimer = useRef(0);
+  // The row starts folding from its measured height: its style is read
+  // first, so the clip has a height to ease from.
+  useLayoutEffect(() => {
+    if (!fold || !fold.start) return;
+    const row = document.querySelector('.m-appbar > .m-toolrow');
+    if (row) getComputedStyle(row).maxHeight;
+    setFold({ h: fold.h, folded: true });
+  }, [fold]);
+  useEffect(() => () => clearTimeout(foldTimer.current), []);
   // Desktop's floor rose from 5% to 15% with the phase overview (Notion
   // "Connections: zoom levels"); phones keep theirs.
   const ZOOM_MIN = isTouch ? 0.05 : 0.15;
@@ -1733,6 +1855,10 @@ function App() {
   // whole 12,000px-wide canvas is on screen at once: iOS Safari runs out of
   // memory and reloads the tab when it is panned.
   const LAYER_MIN_SCALE = 0.3;
+  // How far the canvas zooms out while the phone's time bar is held (see
+  // onHoldPhase): 85%, the least that shows the next lane's name under a
+  // whole row on 375 × 667.
+  const HOLD_ZOOM = 0.85;
 
   // Camera glide, for programmatic returns (see the selection return below).
   // Manual panning has its own, lighter glide — see the inertia below — but
@@ -1740,11 +1866,13 @@ function App() {
   // cancels them, so the canvas is never moving when you reach for it.
   const [cameraGlide, setCameraGlide] = useState(false);
   const glideTimer = useRef(null);
-  const glideTo = useCallback((next) => {
+  // ms: the glide's length (600 by default; the phone's time bar glides
+  // between lanes in 220 and snaps in 240, Multiverse (Mobile) build 5/5).
+  const glideTo = useCallback((next, ms = 600) => {
     clearTimeout(glideTimer.current);
-    setCameraGlide(true);
+    setCameraGlide(ms);
     setView(next);
-    glideTimer.current = setTimeout(() => { glideTimer.current = null; setCameraGlide(false); }, 650);
+    glideTimer.current = setTimeout(() => { glideTimer.current = null; setCameraGlide(false); }, ms + 50);
   }, []);
   const lensFlightRef = useRef(null);
   const stopGlide = useCallback(() => {
@@ -1882,7 +2010,8 @@ function App() {
   // title seen would make the card vanish and yank the viewport out from under the
   // cursor mid-click. Collection is a dimming treatment on the canvas, and a
   // separate `visible` memo downstream of `ordered` for the flat mobile lists.
-  // Story order on desktop Connections: the reality lanes (computeLayout).
+  // Story order on Connections: the reality lanes (computeLayout), on
+  // desktop and phones (Multiverse (Mobile) build 4/5).
   // The count pill's menu is Filters' Where seen from the canvas (Notion "The
   // count pill's reality menu doesn't update the address (?reality=)", Andre,
   // 2026-12-02: "I'd like for the count pill's reality menu to work exactly
@@ -1891,9 +2020,11 @@ function App() {
   // control writes. A reality left out leaves the layout, its lane and its
   // cards, and the camera frames what is left. The menu's own fold and dim
   // (R6-6, R6-7) are gone.
-  const lanesOn = !isTouch && sort === 'chrono' && desktopView === 'spatial';
-  // The sort menu calls Story order "The Multiverse" where its lanes are.
-  window.MCU_lanesView = !isTouch && desktopView === 'spatial';
+  const onCanvas = isTouch ? viewMode === 'spatial' : desktopView === 'spatial';
+  const lanesOn = sort === 'chrono' && onCanvas;
+  // The sort menu calls Story order "The Multiverse" where its lanes are:
+  // named for the view, not the device (Andre, 2026-12-06).
+  window.MCU_lanesView = onCanvas;
   // The lane hovered on the time bar: the canvas bolds its track (LaneLayer).
   const [hotLane, setHotLane] = useState(null);
   // The title hovered on the time bar (its card outlines), and a lane's name
@@ -1908,6 +2039,18 @@ function App() {
     const out = realityFilter !== 'all' && !realityMatches(st, realityFilter);
     return out ? selectedId : null;
   })();
+  // Search narrows only the full view (Notion "Search inside a guide or the
+  // ring", Andre, 2026-12-07: "if someone searches inside a guide the guide
+  // closes and you search back on the 'all' view"). Inside a guide, or around
+  // a selected title's ring on desktop Connections, typing shows the
+  // suggestions over the canvas and leaves it alone; a pick or Enter is what
+  // leaves (pickTitleFromSearch, pickPerson, submitSearch).
+  // A pinned character too: a kept search ("ruffalo") would otherwise hide
+  // part of their run (The Incredible Hulk from Banner's).
+  const searchNarrows = !guide && !highlightedChar && !(!isTouch && onCanvas && selectedId && !pair);
+  // Null with no search, so selecting or pairing doesn't rebuild `filtered`
+  // (the camera's memory and the pair view key on it).
+  const narrowBy = searchNarrows ? searchCharMatches : null;
   const filtered = useMemo(() => {
     let list = window.TITLES.slice();
     // An open guide sets the filters aside (they are kept, dimmed in the
@@ -1923,16 +2066,20 @@ function App() {
     // or hidden, with its ring of what's left (Andre, 2026-11-30: hiding the
     // Sacred Timeline with Thor: The Dark World open left an empty ring).
     if (useFilters && realityFilter !== 'all') list = list.filter(t => t.id === keepSelected || realityMatches(t, realityFilter));
-    if (searchCharMatches) list = list.filter(t => searchCharMatches[t.id] !== undefined);
+    if (narrowBy) list = list.filter(t => narrowBy[t.id] !== undefined);
     // "Their titles": a pin narrows the layout like search does. Deliberate
-    // (the visitor pins or toggles it), so re-laying out is expected.
-    // In the lanes nothing moves for a pin: the character's thread runs
-    // across them, and the other titles dim (Realities, Round 6).
-    if (pinnedTitleIds && (charOnly || isTouch) && !lanesOn) {
+    // (the visitor pins or toggles it), so re-laying out is expected. In the
+    // lanes too (the orchestrator's rule, 2026-12-07, from the Connections
+    // lens and Andre's "narrows the lanes, as search does"): the lanes stay,
+    // every title the character isn't in leaves, a lane left empty folds
+    // away, and the time bar and lane counts count only what shows. A pin
+    // never dims; dimming is for hover. "Show all titles" went with the
+    // card's ⋯ (Notion "Character lens on desktop", approved 2026-12-07).
+    if (pinnedTitleIds) {
       list = list.filter(t => pinnedTitleIds.has(t.id));
     }
     return list;
-  }, [phaseFilter, typeFilter, budgetFilter, releaseFilter, realityFilter, searchCharMatches, pinnedTitleIds, charOnly, isTouch, guide, lanesOn, keepSelected]);
+  }, [phaseFilter, typeFilter, budgetFilter, releaseFilter, realityFilter, narrowBy, pinnedTitleIds, isTouch, guide, lanesOn, keepSelected]);
 
   // How much of each phase and era has been seen. Deliberately NOT derived from
   // `visible`: the collection tab must not feed back into its own numbers, or
@@ -2024,14 +2171,14 @@ function App() {
     const who = pinnedActor || (highlightedChar ? I18N.charName(highlightedChar) : null);
     const lead = watchScope ? tr('upnext.fromWatchlist') : who ? tr('upnext.forChar', { name: who }) : tr('upnext.label');
     const parts = [tr(upNextOrderKey(sort, sortDir))];
-    if (typeFilter !== 'all') parts.push(tr(typeFilter === 'film' ? 'type.films' : 'type.series'));
+    if (typeFilter !== 'all') parts.push(tr(TYPE_PLURAL[typeFilter]));
     if (phaseFilter !== 'all') parts.push(phaseFilter.split(',').map(n => tr('phase.label', { n })).join(', '));
     if (budgetFilter !== 'all') parts.push(tr('budget.' + budgetFilter));
     const scoped = watchScope || !!pinnedTitleIds || phaseFilter !== 'all' || typeFilter !== 'all' || budgetFilter !== 'all';
     return { result, lead, detail: parts.join(' · '), scoped, watchScope };
   }, [collectionReady, search, collectionFilter, phaseFilter, typeFilter, budgetFilter, pinnedTitleIds, pinnedActor, highlightedChar, sort, sortDir, collectionStates, lang, guide, guideStepTitles, followedV, skipsVersion]);
 
-  const sortLayout = useMemo(() => computeLayout(filtered, sort, sortDir, lanesOn), [filtered, sort, sortDir, lanesOn, sort === 'title' ? lang : '']);
+  const sortLayout = useMemo(() => computeLayout(filtered, sort, sortDir, lanesOn, isTouch, isTouch ? laneGap : 0), [filtered, sort, sortDir, lanesOn, isTouch, isTouch ? laneGap : 0, sort === 'title' ? lang : '']);
   // The guide line (Notion "Guide line: an open guide lays its stops out in a
   // line on Connections"): an open guide shows only its own titles, in its
   // order, one row, the destination last, as Follow the thread does; the rest
@@ -2062,26 +2209,41 @@ function App() {
     const ids = filtered.filter(t => window.matchesCollection(collStatesRef.current[t.id] || 'none', collectionFilter, t)).map(t => t.id);
     return ids.length ? new Set(ids) : null;
   }, [lensOn, collectionFilter, collectionReady, filtered]);
-  // The grid orders pack the lens into their grid. The timelines (release,
-  // story) put it in one row in order, as the guide line does: each phase is
-  // its own row there, so a few titles from different phases became a
-  // staircase of single cards.
+  // The lens follows the view (Notion "Character lens on desktop", What 5,
+  // approved 2026-12-07, "Approve the lens"):
+  // - the grid orders pack it into their grid;
+  // - desktop's Multiverse keeps its lanes, each with only the lens's titles
+  //   in story order, a lane left empty folding away, as search and a pin do;
+  // - Release order puts it in one row, as the guide line does, with a phase
+  //   label (no count) where each phase starts and a small gap between
+  //   phases: each phase is its own row in the full layout, so a few titles
+  //   from different phases became a staircase of single cards;
+  // - phones' Story order keeps its one row.
   const lensLayout = useMemo(() => {
     if (!lensIds) return null;
     const titles = filtered.filter(t => lensIds.has(t.id));
     const grid = sort === 'phase' || sort === 'title' || sort === 'imdb' || sort === 'rt';
     if (grid) return computeLayout(titles, sort, sortDir);
+    if (lanesOn && !isTouch) return computeLayout(titles, sort, sortDir, true, false);
     const row = sortTitles(titles, sort, sortDir);
     const step = CARD_W + LINE_GAP, x0 = 240, y0 = 320;
-    const positions = {};
-    row.forEach((t, i) => { positions[t.id] = { x: x0 + i * step, y: y0 }; });
-    return { ...computeLayout(titles, sort, sortDir), positions, bands: [], width: x0 * 2 + row.length * step, height: y0 * 2 + CARD_H };
-  }, [lensIds, filtered, sort, sortDir, sort === 'title' ? lang : '']);
+    const phases = sort === 'release';
+    const gap = phases ? Math.round(step / 2) : 0;
+    const positions = {}, bands = [];
+    let x = x0 - step, last = null;
+    row.forEach((t) => {
+      x += step + (phases && last !== null && t.phase !== last ? gap : 0);
+      positions[t.id] = { x, y: y0 };
+      if (phases && t.phase !== last) bands.push({ x, y: y0, phase: t.phase });
+      last = t.phase;
+    });
+    return { ...computeLayout(titles, sort, sortDir), positions, bands, width: x0 + x + CARD_W, height: y0 * 2 + CARD_H };
+  }, [lensIds, filtered, sort, sortDir, lanesOn, isTouch, sort === 'title' ? lang : '']);
   // The character view (Notion "Character view: one view, their titles in a
   // row", 2026-11-18): a pinned character's titles (Their titles) in one row
   // in the current order, as the guide line and the filter lens do, instead
   // of each phase's row stepping down like stairs.
-  const charLine = !!pinnedTitleIds && (charOnly || isTouch) && !guide && !lanesOn && (isTouch ? viewMode === 'spatial' : desktopView === 'spatial');
+  const charLine = !!pinnedTitleIds && !guide && !lanesOn && (isTouch ? viewMode === 'spatial' : desktopView === 'spatial');
   const charLineIds = useMemo(() => charLine ? sortTitles(filtered, sort, sortDir).map(t => t.id) : null,
     [charLine, filtered, sort, sortDir, sort === 'title' ? lang : '']);
   const layout = useMemo(() => {
@@ -2105,8 +2267,11 @@ function App() {
     const extra = guideLineIds.some(apart) ? DEST_GAP : 0;
     return { ...sortLayout, positions, bands: [], width: Math.max(sortLayout.width, x0 * 2 + guideLineIds.length * step + extra), height: Math.max(sortLayout.height, y0 * 2 + CARD_H) };
   }, [sortLayout, guideLineIds, lensLayout, charLineIds, guide, guideOptional]);
-  // Story order's time bar shows only over the lanes themselves.
-  const timeBarOn = lanesOn && layout.bands.length > 0 && !!layout.bands[0].lane;
+  // Story order's time bar shows only over the lanes themselves, on
+  // desktop for now (the phone's comes with Multiverse (Mobile) build 5/5).
+  // The lanes on the canvas, phone or desktop: their quiet lines (below).
+  const lanesCanvas = lanesOn && layout.bands.length > 0 && !!layout.bands[0].lane;
+  const timeBarOn = !isTouch && lanesOn && layout.bands.length > 0 && !!layout.bands[0].lane;
   const basePositions = layout.positions;
   // A new layout (sort, order, filters, a pinned character) makes the cards
   // glide for 600ms while the lines would be drawn at their final places at
@@ -2164,7 +2329,9 @@ function App() {
   // (Andre, 2026-11-16).
   const ringIds = !isTouch && !guide && !pair && relatedIds && relatedIds.size > 1 ? relatedIds : null;
   const lineTitles = useMemo(() => {
-    if (guideLineIds && guideLineIds.length) return guideLineIds.map(id => window.TITLES.find(t => t.id === id)).filter(Boolean);
+    // Only cards on the canvas: no line or line name runs to a card that
+    // isn't shown (Notion "Search inside a guide or the ring").
+    if (guideLineIds && guideLineIds.length) return guideLineIds.map(id => filtered.find(t => t.id === id)).filter(Boolean);
     if (ringIds) return filtered.filter(t => ringIds.has(t.id));
     return lensIds ? filtered.filter(t => lensIds.has(t.id)) : filtered;
   }, [filtered, ringIds, guideLineIds, lensIds]);
@@ -2185,6 +2352,9 @@ function App() {
   // the other views' rules (Andre, 2026-11-30: "the ring view showing a
   // timeline-like interface and allowing for lateral scrolling").
   const lanesShown = timeBarOn && !pair && !threadLine && !ringIds && !(selectedId && !highlightedChar);
+  // The phone's own time bar (Notion "Multiverse (Mobile) build 5/5"), under
+  // phone Connections in the lanes on the same terms.
+  const phoneBarOn = isTouch && lanesOn && layout.bands.length > 0 && !!layout.bands[0].lane && !pair && !ringIds && !(selectedId && !highlightedChar);
   // The line rule (Notion "Connections: one line rule for every order",
   // 2026-12-01): the orders laid out in time draw their characters' threads,
   // capped; the others (Title, IMDb, Rotten Tomatoes) draw one quiet gray line
@@ -2923,6 +3093,24 @@ function App() {
   // moves the camera there smoothly; opts.dry only works the view out and
   // returns it (flyIn compares the two legs); opts.drawer keeps the desktop
   // details panel's width clear even before it has opened.
+  // Desktop: a guide's or a pinned character's row fills the room from the
+  // left (Notion "Guide and character rows fill the canvas from the left on
+  // desktop", Andre, 2026-12-07: stop 1 landed mid-canvas with half the room
+  // empty to its left). The camera still centers the current card, but never
+  // past the row's ends: the first card stops at the left margin, the last at
+  // the right one, and a row that fits starts at the margin. Phones keep
+  // centering: about one card fits across.
+  const ROW_EDGE = 48;
+  const clampToRow = (x, scale, roomW) => {
+    const strip = recenterFocusRef.current;
+    if (isTouch || !strip || !strip.size) return x;
+    let x0 = Infinity, x1 = -Infinity;
+    strip.forEach(id => { const p = basePositions[id]; if (p) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x + CARD_W); } });
+    if (!(x1 > x0)) return x;
+    const first = ROW_EDGE - x0 * scale;
+    const last = roomW - ROW_EDGE - x1 * scale;
+    return last >= first ? first : Math.min(first, Math.max(last, x));
+  };
   const resetView = useCallback((opts: { fit?: boolean; glide?: boolean; dry?: boolean; drawer?: boolean } = {}) => {
     // Every framing goes through here, so a later reframe can tell whether
     // the visitor has moved the camera since.
@@ -2981,7 +3169,7 @@ function App() {
       const scale = Math.max(land, 0.5);
       const top = chromeTop + (deskGuideRef.current ? 72 : 0), pad = 24;
       return frame({
-        x: (rect.width - side) / 2 - (gp.x + CARD_W / 2) * scale,
+        x: clampToRow((rect.width - side) / 2 - (gp.x + CARD_W / 2) * scale, scale, rect.width - side),
         y: top + (rect.height - top - pad) / 2 - (gp.y + CARD_H / 2) * scale,
         scale,
       });
@@ -3011,9 +3199,13 @@ function App() {
     const charStop = !selectedIdRef.current && !opts.fit ? charFrameRef.current : null;
     const cp = charStop && basePositions[charStop];
     if (cp) {
+      // Phones in the lanes: as Up next (below), the card under its lane's
+      // name, clear of the count pill, centered only where there is room.
+      const lanesP = isTouch && !!(layout.bands.length && layout.bands[0].lane);
+      const topP = chromeTop + 30 + 8;
       return frame({
-        x: (rect.width - side) / 2 - (cp.x + CARD_W / 2) * land,
-        y: bottom / 2 - (cp.y + CARD_H / 2) * land,
+        x: clampToRow((rect.width - side) / 2 - (cp.x + CARD_W / 2) * land, land, rect.width - side),
+        y: lanesP ? topP + Math.max(0, (bottom - topP - CARD_H * land) / 2) - cp.y * land : bottom / 2 - (cp.y + CARD_H / 2) * land,
         scale: land,
       });
     }
@@ -3033,10 +3225,15 @@ function App() {
       const card = dock && dock.querySelector('.spatial-overall.docked');
       const cr = card && card.getBoundingClientRect();
       const bottom = cr && cr.height ? cr.top - rect.top - 8 : rect.height - 14;
-      const top = chromeTop;
+      // In the lanes the card's lane name sits above it (30 on screen,
+      // LaneLayer): it stays clear of the count pill, and on a short phone
+      // (375 × 667) the card sits under it rather than centered.
+      const lanes = !!(layout.bands.length && layout.bands[0].lane);
+      const top = lanes ? chromeTop + 30 + 8 : chromeTop;
       return frame({
         x: rect.width / 2 - (up.x + CARD_W / 2) * scale,
-        y: top + (bottom - top) / 2 - (up.y + CARD_H / 2) * scale,
+        y: lanes ? top + Math.max(0, (bottom - top - CARD_H * scale) / 2) - up.y * scale
+          : top + (bottom - top) / 2 - (up.y + CARD_H / 2) * scale,
         scale,
       });
     }
@@ -3177,6 +3374,19 @@ function App() {
         const h = CARD_H * scale + labelH;
         const yLabel = h <= bottomY - top ? top + (bottomY - top - h) / 2 : top;
         return frame({ x: 14 - minX * scale, y: yLabel + labelH - main.y * scale, scale });
+      }
+      // Phones in the lanes (Multiverse (Mobile) build 5/5): the Sacred
+      // Timeline's name just under the count pill and its cards centered
+      // above the docked card, which sits on the time bar (App Screens
+      // "Connections · Lanes, Up next").
+      const phoneMain = isTouch && layout.bands.length && layout.bands[0].lane ? layout.bands.find(b => b.lane === '616') : null;
+      if (phoneMain) {
+        const dock = viewportRef.current.closest('.m-main');
+        const card = dock && dock.querySelector('.spatial-overall.docked');
+        const cr = card && card.getBoundingClientRect();
+        const bottom = cr && cr.height ? cr.top - rect.top - 8 : rect.height - 14;
+        const top = chromeTop + 30 + 8;
+        return frame({ x: 14 - minX * scale, y: top + Math.max(0, (bottom - top - CARD_H * scale) / 2) - phoneMain.y * scale, scale });
       }
       const left = minX - 14 / scale, right = left + rect.width / scale;
       let y0 = Infinity, y1 = -Infinity, leading = null;
@@ -3454,7 +3664,11 @@ function App() {
   };
 
   // Reset view whenever layout changes
-  useLayoutEffect(() => { if (!pendingStepRef.current) frameCanvas(); }, [resetView]);
+  // (not when only the phone lanes' gap settled: laneGapMoveRef).
+  useLayoutEffect(() => {
+    if (laneGapMoveRef.current) { laneGapMoveRef.current = false; return; }
+    if (!pendingStepRef.current) frameCanvas();
+  }, [resetView]);
 
   // Recentering because the user changed a filter is intentional. Recentering
   // because the *contents* of the match set changed — someone marked a title
@@ -3809,6 +4023,44 @@ function App() {
     }
   };
 
+  // The phone lanes part as the zoom settles (phoneLaneGap): once a zoom
+  // (a pinch, a double-tap, a tap on a card, a glide) has rested a moment,
+  // with no finger down and the time bar not held, the lanes glide apart or
+  // together with the cards' own 600ms glide, and the camera glides with
+  // them so the point in the middle of the canvas keeps its place between
+  // its lanes. Following every frame of a pinch would retarget the cards'
+  // glide each frame and hide the lines throughout (a new layout hides them
+  // until the cards land). Held, the bar's 85% zoom leaves the gap as it
+  // was (the bar's lane rows and landings read these lanes). Reduce Motion
+  // moves at once.
+  useEffect(() => {
+    if (!isTouch || !lanesCanvas) { if (laneGap) setLaneGap(0); return undefined; }
+    let timer = 0;
+    const settle = () => {
+      if (touchRef.current || barHold) { timer = window.setTimeout(settle, 200); return; }
+      const v = viewRef.current, want = phoneLaneGap(v.scale);
+      // Less than 2px a lane on screen: not worth a glide.
+      if (Math.abs(want - laneGap) * v.scale < 2) return;
+      const vp = viewportRef.current, bands = layout.bands.filter(b => b.lane);
+      let dy = 0;
+      if (vp && bands.length) {
+        const c = (vp.clientHeight / 2 - v.y) / v.scale;
+        // Everything in a lane moves with it, by its index times the change,
+        // so the lane under the middle (whole lanes, not a fraction) keeps its
+        // place on screen; a tapped card eased to the middle stays there.
+        const f = Math.max(0, Math.min(bands.length - 1, Math.floor((c - bands[0].y) / (LANE_H_PHONE + laneGap))));
+        dy = f * (want - laneGap) * v.scale;
+      }
+      laneGapMoveRef.current = true;
+      setLaneGap(want);
+      if (!dy) return;
+      const next = { ...v, y: v.y - dy };
+      if (window.MCU_MOTION.reduced()) setView(next); else glideTo(next);
+    };
+    timer = window.setTimeout(settle, 220);
+    return () => clearTimeout(timer);
+  }, [isTouch, lanesCanvas, view.scale, laneGap, barHold]);
+
   // Desktop Settings takes the details drawer's place, so a title opened while
   // it is up would load behind it (Notion V4 Tasks, "Close Settings when a
   // title is opened"). Clicking a title closes Settings and shows that
@@ -3828,6 +4080,27 @@ function App() {
     lastDrawerRef.current = drawerId;
   }, [drawerId]);
 
+  // Phones, zoomed out (Andre, 2026-12-07: "when you tap a card on a zoomed
+  // out view on the canvas, maybe we could zoom in a bit, while the bottom
+  // panel opens up? Not all the way"): below the overview's card style
+  // (PHONE_OVERVIEW_BELOW), a tap on a card eases the canvas in toward it as
+  // the details sheet opens. Twice the zoom, at most halfway from there to
+  // the reading zoom (about 70% on a 390-wide phone), with the card in the
+  // middle of the canvas. Closing the sheet keeps that view. At or above
+  // PHONE_OVERVIEW_BELOW nothing moves, as before. Reduce Motion jumps.
+  // A guide's stops keep the guide's own camera, so not in a guide.
+  const phoneTapZoom = (id) => {
+    if (!isTouch || viewMode !== 'spatial' || guide || !viewportRef.current) return;
+    const v = viewRef.current, p = positions[id];
+    if (!p || v.scale >= PHONE_OVERVIEW_BELOW) return;
+    const rect = viewportRef.current.getBoundingClientRect();
+    const cap = (PHONE_OVERVIEW_BELOW + phoneReadScale(rect.width)) / 2;
+    const ns = Math.max(v.scale, Math.min(cap, v.scale * 2));
+    const next = { x: rect.width / 2 - (p.x + CARD_W / 2) * ns, y: rect.height / 2 - (p.y + CARD_H / 2) * ns, scale: ns };
+    phoneZoom = ns;
+    if (window.MCU_MOTION.reduced()) setView(next); else glideTo(next, 320);
+  };
+
   const onCardTap = (id) => {
     // Step 2 of the first visit's tour: the tap ends the step; the details
     // open once the card and highlight have gone (the step 3 change below),
@@ -3839,12 +4112,18 @@ function App() {
       setSettingsOpen(false);
       if (drawerId === id) return;
     }
+    // In a guide, a click on one of its stops makes it the current stop, so
+    // the guide's stepper and arrows follow (Andre, 2026-12-07: clicking
+    // Shang-Chi in Before Doomsday left the stepper on stop 1; the arrow keys
+    // moved it).
+    if (guide && (guide.target === id || guideStepTitles.some(t => t.id === id))) setStepId(id);
     // With a character pinned the canvas keeps their layout: a tap makes the
     // title current (if it is theirs) and opens its details, without the
     // connections ring.
     if (highlightedChar) {
       if (pinnedCharIds && pinnedCharIds.has(id)) setStepId(id);
       setDrawerId(!isTouch && drawerId === id ? null : id);
+      phoneTapZoom(id);
       return;
     }
     if (!isTouch) {
@@ -3855,8 +4134,9 @@ function App() {
     }
     // Phones (E 5/5): a tap opens the details, with no focus ring; the
     // canvas dims around the title behind the sheet (phoneFocusId) and stays
-    // where it is.
+    // where it is, unless zoomed out (phoneTapZoom).
     setDrawerId(id);
+    phoneTapZoom(id);
   };
 
   // Collection has its own switch in the header, so the Filters badge skips it.
@@ -3872,6 +4152,77 @@ function App() {
   // the canvas opens on its connections; switching to List keeps the drawer.
   // A title picked from the search suggestions opens its details (and, in
   // desktop Spatial, selects its card so the canvas shows its connections).
+  // Leaving a guide from search (Notion "Search inside a guide or the ring",
+  // 2026-12-07): a pick or Enter closes the guide and lands on the pick in the
+  // full view, a stop of the same guide too. The status toast's slot says so,
+  // "Left Before Doomsday", and its "Back to the guide" reopens the guide at
+  // the stop you were on (guideReturnRef, read where the guide lands).
+  const guideReturnRef = useRef(null);
+  const leaveGuideForSearch = () => {
+    if (!guide) return;
+    const g = guide;
+    const at = stepCurrent && stepIndex >= 0 ? stepCurrent : null;
+    const name = window.MCU_GUIDE.short(g);
+    closeGuide();
+    // Closing from the Titles list would show the gallery of guides; a
+    // search lands on the full view instead.
+    setGuidesPage(false);
+    if (window.MCU_showToast) window.MCU_showToast({
+      kind: 'left-guide',
+      head: tr('toast.leftGuide', { name }),
+      icon: <window.GuideArt guide={g} size={32}/>,
+      action: {
+        label: tr('toast.backToGuide'),
+        aria: at ? tr('toast.backToGuideAria', { name, i: stepIndex + 1 }) : undefined,
+        run: () => {
+          guideReturnRef.current = at;
+          // The guide lands on its own panel and the stop, as when it opens.
+          if (!isTouch) { setDrawerId(null); setDrawerSubject(null); }
+          openGuide(g.id, at);
+        },
+      },
+    });
+  };
+  // Leaving a pinned character from search, the same way (Andre,
+  // 2026-12-07: "I think it should be both on guides and character, or not at
+  // all"): a title picked, Enter, or another character or performer unpins
+  // them, and the toast says "Left Thor's titles" with "Back to their titles",
+  // which pins them again on the title you were on. Leaving a selected
+  // title's ring has no toast: nothing is lost there.
+  const leaveCharForSearch = ({ unpin = true } = {}) => {
+    if (!highlightedChar) return;
+    const ch = highlightedChar, actor = pinnedActor;
+    const chars = actor && performers[actor] ? performers[actor].chars : [ch];
+    const at = stepCurrent && pinnedCharIds && pinnedCharIds.has(stepCurrent) ? stepCurrent : null;
+    const c = window.CHARACTERS[ch];
+    const name = actor || I18N.charName(ch);
+    const photo = window.performerPortrait(actor || c.actor, ch);
+    if (unpin) unpinCharacter();
+    if (window.MCU_showToast) window.MCU_showToast({
+      kind: 'left-char',
+      head: tr('toast.leftChar', { name }),
+      icon: <span className="block size-8 overflow-hidden rounded-full" style={{ background: c.color }}><window.Portrait url={photo} alt="" initials={c.initials}/></span>,
+      action: {
+        label: tr('toast.backToChar'),
+        aria: tr('toast.backToCharAria', { name }),
+        run: () => {
+          if (guide) closeGuide();
+          setGuidesPage(false);
+          pinSubject(chars, chars.length > 1 ? actor : null, at);
+        },
+      },
+    });
+  };
+  // Only a pick from search leaves the guide. pickTitle itself keeps it: a
+  // link with a title and a guide opens both through it (applyURLSubject, on
+  // load and on Back and Forward), and leaving there dropped the guide from
+  // the address (Notion "A link with both a title and a guide opens neither
+  // on a fresh load", 2026-12-07).
+  const pickTitleFromSearch = (id) => {
+    if (guide) leaveGuideForSearch();
+    else if (highlightedChar) leaveCharForSearch();
+    pickTitle(id);
+  };
   const pickTitle = (id) => {
     // Picking a title is navigating to it, so a pinned character steps aside:
     // its narrowed canvas would otherwise hide the very title just picked. Pin
@@ -3965,7 +4316,9 @@ function App() {
     <window.SpatialOverall touch={isTouch} floating={!inList}>
       <window.AllTitlesWidget info={upNextInMeter ? upNext : null} all={allHeader ? viewProgress.all : null}
         offScreen={!inList && upNextAt && !upNextAt.on ? upNextAt.arrow : null}
-        label={tr('progress.all')} onClose={() => setCardHidden(true)}/>
+        label={tr('progress.all')} onClose={() => setCardHidden(true)}
+        dock={isTouch}
+        grabber={isTouch && upNextInMeter ? <Grabber label={tr('details.openTitle', { title: I18N.titleName(upNext.result.title) })} onOpen={() => upNext.onOpen(upNext.result.title.id)}/> : null}/>
     </window.SpatialOverall>
   ) : null;
 
@@ -3980,13 +4333,29 @@ function App() {
     // Checked against the whole catalog: another character may be pinned (so
     // the current titles are theirs) when this one is picked.
     if (!chars.length || !window.TITLES.some(t => chars.some(c => t.cast.includes(c)))) return false;
-    setSearch('');
+    if (guide) leaveGuideForSearch();
+    // Another character or performer than the one pinned: the toast offers
+    // the way back (leaveCharForSearch); the new pin replaces the old.
+    const pickedName = item.kind === 'actor' ? item.label : item.actor;
+    const pickedSame = pickedName
+      ? pinnedActor === pickedName || (!pinnedActor && performers[pickedName] && performers[pickedName].chars.length === 1 && performers[pickedName].chars[0] === highlightedChar)
+      : !pinnedActor && highlightedChar === chars[0];
+    if (!guide && highlightedChar && !pickedSame) leaveCharForSearch({ unpin: false });
+    // The typed text stays in the box (Andre, 2026-12-07: "The search field
+    // is still clearing out here when I select a result from its dropdown");
+    // with a character pinned it no longer narrows the canvas (searchNarrows).
     // Both an actor row and a character row naming one performer go through
     // pinActor, which keeps a recast character's run whole and starts on that
     // performer's first title.
-    if (item.kind === 'actor') pinActor(item.label);
-    else if (item.actor) pinActor(item.actor);
+    // A pick never unpins: pinActor on the performer already pinned would.
+    // The character already pinned, with a title open: their Character panel
+    // takes the drawer (Notion "Search inside a guide or the ring", Andre,
+    // 2026-12-07: with Thor pinned and Age of Ultron open, picking Thor kept
+    // Age of Ultron).
+    const actorName = item.kind === 'actor' ? item.label : item.actor;
+    if (actorName) { if (pinnedActor !== actorName) pinActor(actorName); }
     else if (pinnedActor || highlightedChar !== chars[0]) pinCharacter(chars[0]);
+    else if (!isTouch) { setDrawerId(null); setDrawerSubject({ kind: 'char', id: chars[0] }); }
     // On Guides, which shows nothing of a pinned character, the pick opens
     // Titles on their titles (Notion "Search: Enter on the Guides page does
     // nothing"; Andre, 2026-11-24). Guides is already the list view and the
@@ -4056,6 +4425,10 @@ function App() {
   // nothing").
   // The text stays in the box as the filter. Elsewhere it already filters.
   const submitSearch = () => {
+    // Enter inside a guide leaves it for the full view, the text kept as the
+    // search there (Notion "Search inside a guide or the ring").
+    if (guide) { leaveGuideForSearch(); return true; }
+    if (highlightedChar) { leaveCharForSearch(); if (section === 'guides') goSection('mylist'); return true; }
     if (section !== 'guides') return false;
     goSection('mylist');
     return true;
@@ -4082,7 +4455,12 @@ function App() {
   // to follow the ring rather than keep reporting the whole filtered set.
   // "64 titles" and its chips show in Titles only when a search or a filter
   // narrows the list (Notion "Titles 1/5"); the tabs already count the rest.
-  const narrowed = !!search.trim() || phaseFilter !== 'all' || typeFilter !== 'all' || budgetFilter !== 'all' || releaseFilter !== 'all' || realityFilter !== 'all';
+  // The search counts here only when it narrows (searchNarrows): with a
+  // character pinned, or a selected title's ring, a kept search leaves the
+  // canvas alone, so the pill shows no chip for it (Andre, 2026-12-07: "11 of
+  // 72 · loki" with Thor pinned). The text stays in the box.
+  const pillSearch = searchNarrows ? search : '';
+  const narrowed = !!pillSearch.trim() || phaseFilter !== 'all' || typeFilter !== 'all' || budgetFilter !== 'all' || releaseFilter !== 'all' || realityFilter !== 'all';
   // The count pill's menu: every reality with its number of titles.
   const canvasRealities = useMemo(() => ({
     list: ['616', 'tva', 'whatif', '828', '10005', '86445'].map(id => ({ id, count: window.TITLES.filter(t => (t.reality || '616') === id).length })).filter(r => r.count),
@@ -4099,7 +4477,7 @@ function App() {
   const contextSummary = (variant, inList, showing) => (
     <ContextSummary variant={variant} inList={inList}
       showing={showing == null ? visible.length : showing} total={window.TITLES.length}
-      filters={{ search, setSearch, collectionFilter, setCollectionFilter, typeFilter, setTypeFilter,
+      filters={{ search: pillSearch, setSearch, collectionFilter, setCollectionFilter, typeFilter, setTypeFilter,
         phaseFilter, setPhaseFilter, budgetFilter, setBudgetFilter, releaseFilter, setReleaseFilter, realityFilter, setRealityFilter }}
       realities={!isTouch && desktopView === 'spatial' && !inList ? canvasRealities : null}
       onOpen={() => { setFiltersAt('where'); setSheet('filters'); }} zoomShown={!isTouch || zoomPeek || zoomEdit != null}/>
@@ -4135,6 +4513,11 @@ function App() {
     if (selectedIdRef.current) { selectionReturnRef.current = null; setSelectedId(null); }
     pendingStepRef.current = start || '*';
     if (isTouch) setDrawerId(null);
+    // Desktop (Notion "Character lens on desktop", approved 2026-12-07):
+    // arriving at one character, from a search pick, a cast row, a name or
+    // a photo, opens their Character panel in the drawer, as a guide opens
+    // its panel. A performer of several characters has no one panel.
+    else if (!actor && chars.length === 1) { setDrawerId(null); setDrawerSubject({ kind: 'char', id: chars[0] }); }
   };
   const pinCharacter = (ch) => {
     if (!pinnedActor && highlightedChar === ch) { unpinCharacter(); return; }
@@ -4185,11 +4568,14 @@ function App() {
   // for the visit without replacing the guide being followed.
   const openGuide = (id, startAt, opts) => {
     if (!window.MCU_GUIDE || !window.MCU_GUIDE.get(id)) return;
+    if (opts && opts.fromSearch && guide && guide.id !== id) leaveGuideForSearch();
     if (!(opts && opts.fromURL)) window.MCU_GUIDE.remember(id);
     setPinnedActor(null);
     setHighlightedChar(null);
     setHoveredCharacter(null);
-    setSearch('');
+    // A guide picked from search keeps the typed text (Andre, 2026-12-07);
+    // opened any other way, it clears the search as before.
+    if (!(opts && opts.fromSearch)) setSearch('');
     setPair(null);
     if (selectedIdRef.current) { selectionReturnRef.current = null; setSelectedId(null); }
     setGuideId(id);
@@ -4227,13 +4613,26 @@ function App() {
   // seen are right there (Andre, 2026-11-17). Phones select the stop as well
   // but keep the canvas clear: the details sheet would cover it.
   const guideLandedRef = useRef(null);
+  // A link's title that is a stop of its guide (applyURLSubject): the guide
+  // lands on it as a step does, centered, instead of on its next stop.
+  const urlStopRef = useRef(null);
   useEffect(() => {
     if (!guide || !spatialShown || !collectionReady) return undefined;
     const id = requestAnimationFrame(() => {
       if (selectedIdRef.current) return;
+      const at = urlStopRef.current;
+      urlStopRef.current = null;
+      if (at && at === drawerIdRef.current && guideLandedRef.current !== guideId) {
+        guideLandedRef.current = guideId;
+        stepTo(at, { details: false });
+        return;
+      }
       if (!drawerIdRef.current && guideLandedRef.current !== guideId) {
         guideLandedRef.current = guideId;
-        const first = (window.MCU_GUIDE.next(guide, guideOptional, statusOf) || {}).id || (guideStepTitles[0] && guideStepTitles[0].id);
+        // Back to the guide (leaveGuideForSearch): the stop you were on.
+        const back = guideReturnRef.current && guideStepTitles.concat(guide.target ? [{ id: guide.target }] : []).some(t => t.id === guideReturnRef.current) ? guideReturnRef.current : null;
+        guideReturnRef.current = null;
+        const first = back || (window.MCU_GUIDE.next(guide, guideOptional, statusOf) || {}).id || (guideStepTitles[0] && guideStepTitles[0].id);
         // Phones select the stop too, so the dock reads "Stop 1 of 5" and ›
         // goes on to stop 2, as on desktop, but keep the landing's frame (the
         // reading zoom, above the dock) and leave the details sheet closed
@@ -4736,19 +5135,17 @@ function App() {
   // details and the step lives in stepId.
   const urlChar = highlightedChar && !pinnedActor ? highlightedChar : null;
   const urlTitle = urlChar ? (stepId || drawerId) : drawerId;
-  // A phone opened at /titles (or /pt/titulos) keeps that address while it
-  // stays on the list it opened: there the list is the phone's default view,
-  // which the address otherwise leaves out, turning /titles into the home
-  // address as the app starts (Notion "Findability 20"; search engines crawl
-  // as a phone and read that as a redirect). Leaving the list or Home ends it.
-  const keepTitlesAddressRef = useRef(isTouch && urlAtLoad.view === 'list');
-  useEffect(() => { if (viewMode !== 'list') keepTitlesAddressRef.current = false; }, [viewMode]);
   const urlParams = () => {
     const p = {};
     const view = section === 'guides' && !guideId ? 'guides' : isTouch ? viewMode : desktopView;
-    if (view !== (isTouch ? 'list' : 'spatial')) p.view = view;
-    else if (isTouch && view === 'list' && keepTitlesAddressRef.current && !urlTitle && !urlChar && !guideId) p.view = 'list';
-    if (sort !== (isTouch ? 'release' : 'chrono')) p.sort = sort;
+    // Connections and the Multiverse are the default on every screen, so the
+    // address leaves them out, and a phone on Titles writes /titles (it stays
+    // /titles as the app starts, which search engines crawling as a phone
+    // would read as a redirect otherwise; Notion "Findability 20"). On a
+    // phone, an address about a title, a guide or a character opens on
+    // Titles, so there it is Connections that is written.
+    if (view !== (isTouch && (urlTitle || urlChar || guideId) ? 'list' : 'spatial')) p.view = view;
+    if (sort !== defaultSort()) p.sort = sort;
     if (sortDir !== DEFAULT_SORT_DIR[sort]) p.order = sortDir;
     if (phaseFilter !== 'all') p.phase = phaseFilter;
     if (typeFilter !== 'all') p.type = typeFilter;
@@ -4787,6 +5184,21 @@ function App() {
     // Opening the title restores the thread through the details' explore
     // restore (the [drawerId] effect), as ‹ does.
     if (u.title && wantThread) exploreRestoreRef.current = { kind: 'thread' };
+    // Desktop: a link's title that is a stop of its guide lands as a step of
+    // the guide does (stepTo): the stepper on it and its details open, with
+    // no selection, so no ring dims the other stops; the guide's landing
+    // centers it (urlStopRef). Andre, 2026-12-07, on
+    // /titles/loki-s1?guide=before-doomsday: "I thought we weren't going to
+    // show greyed out cards anymore".
+    const g = u.guide && !isTouch && window.MCU_GUIDE ? window.MCU_GUIDE.get(u.guide) : null;
+    if (u.title && g && (g.target === u.title || window.MCU_GUIDE.stops(g, true).some(st => st.title && st.title.id === u.title))) {
+      if (highlightedChar) unpinCharacter();
+      if (selectedIdRef.current) { selectionReturnRef.current = null; setSelectedId(null); }
+      urlStopRef.current = u.title;
+      setStepId(u.title);
+      setDrawerId(u.title);
+      return;
+    }
     if (u.title) pickTitle(u.title);
     else { setDrawerId(null); if (!isTouch) setSelectedId(null); }
   };
@@ -4807,7 +5219,6 @@ function App() {
   const homePendingRef = useRef(false);
   const goHome = (opts) => {
     const fromHistory = !!(opts && opts.fromHistory);
-    keepTitlesAddressRef.current = false;
     if (!fromHistory) {
       homeSnapRef.current = { search, phaseFilter, typeFilter, budgetFilter, releaseFilter, realityFilter, collectionFilter, sort, sortDir };
       try { window.history.pushState({ mcuHome: 1 }, '', homePath(addressLang())); } catch (e) { /* the reset still happens */ }
@@ -4830,7 +5241,7 @@ function App() {
     setSearch('');
     setPhaseFilter('all'); setTypeFilter('all'); setBudgetFilter('all'); setReleaseFilter('all');
     setCollectionFilter('all');
-    { const ds = isTouch ? 'release' : 'chrono'; setSort(ds); setSortDir(DEFAULT_SORT_DIR[ds]); }
+    { const ds = defaultSort(); setSort(ds); setSortDir(DEFAULT_SORT_DIR[ds]); }
     setSheet(null); setAboutOpen(false); setWelcome(false); setPickerOpen(false); setPromo(null);
     setCardHidden(false);
     window.dispatchEvent(new Event('mcu:home'));
@@ -4959,6 +5370,7 @@ function App() {
     const trailShown = !!explore && explore.kind === 'trail' && highlightedChar === explore.char;
     if (!isTouch && details && !trailShown) {
       if (highlightedChar && detailBack.length && id !== drawerId) hoppingRef.current = true;
+      quietDrawerSwap();
       setDrawerId(id);
     }
     // camera off: the caller frames it (a pin or a guide flying in, flyIn).
@@ -4992,7 +5404,7 @@ function App() {
       const tb = !isTouch && viewportRef.current.querySelector('.time-bar');
       const bottom = isTouch ? dockTop(viewportRef.current, rect) : tb ? tb.getBoundingClientRect().top - rect.top : rect.height;
       glideTo({
-        x: (rect.width - drawerSpace) / 2 - (p.x + CARD_W / 2) * scale,
+        x: clampToRow((rect.width - drawerSpace) / 2 - (p.x + CARD_W / 2) * scale, scale, rect.width - drawerSpace),
         y: bottom / 2 - (p.y + CARD_H / 2) * scale,
         scale,
       });
@@ -5019,10 +5431,13 @@ function App() {
     if (!highlightedChar || !pinnedTitles.length) return;
     pendingStepRef.current = null;
     // In Spatial a pin flies in over the character's row to the title it was
-    // pinned from, or their first (flyIn); desktop opens that title's details.
+    // pinned from, or their first (flyIn); desktop opens that title's details,
+    // unless the pin opened the Character panel (Character lens, 2026-12-07):
+    // then the step only moves the stepper and the panel stays.
     if (id !== '*' && pinnedTitles.some(t => t.id === id)) {
-      if (!spatialShown) { stepTo(id); return; }
-      stepTo(id, { camera: false });
+      const details = isTouch || !drawerSubject || drawerSubject.kind !== 'char';
+      if (!spatialShown) { stepTo(id, { details }); return; }
+      stepTo(id, { camera: false, details });
       flyIn({ drawer: !isTouch });
     } else if (spatialShown) flyIn();
   }, [pinnedTitles]);
@@ -5038,6 +5453,7 @@ function App() {
     const i = visible.findIndex(t => t.id === drawerId);
     const j = i < 0 ? (dir > 0 ? 0 : n - 1) : (i + dir + n) % n;
     const t = visible[j];
+    quietDrawerSwap();
     setDrawerId(t.id);
     setListAnnounce(tr('list.stepPos', { title: I18N.titleName(t), n: j + 1, total: n }));
     requestAnimationFrame(() => {
@@ -5130,9 +5546,9 @@ function App() {
       if (e.shiftKey && k !== '?') return;
       if (k === '?') { e.preventDefault(); setKeysOpen(true); return; }
       if (SECTION_BY_KEY[k]) { e.preventDefault(); K.goSection(SECTION_BY_KEY[k]); say(tr(SECTION_BY_KEY[k] === 'explore' ? 'nav.explore' : SECTION_BY_KEY[k] === 'mylist' ? 'nav.mylist' : 'nav.guides')); return; }
-      if (SORT_BY_KEY[k]) {
+      if (SORT_BY_KEY[k] || SORT_KEY_ALIASES[k]) {
         e.preventDefault();
-        const v = SORT_BY_KEY[k];
+        const v = SORT_BY_KEY[k] || SORT_KEY_ALIASES[k];
         let dir = K.sortDir;
         if (v === K.sort) { dir = K.sortDir === 'asc' ? 'desc' : 'asc'; K.setSortDir(dir); }
         else { K.changeSort(v); dir = DEFAULT_SORT_DIR[v] || 'asc'; }
@@ -5283,6 +5699,16 @@ function App() {
   // where it takes the All titles card's place; docked above the bottom bar
   // on phones. Hovering a character in a cast only lights their thread: the
   // card comes with the pin.
+  // Short phones (under 740 tall) with the time bar on Connections: the
+  // pinned character's card folds to one row and the bar drops its eras, so
+  // the canvas keeps about half the screen (Andre, 2026-12-07, on 375 × 667:
+  // "a combination of a smaller character stepper on that view, and a
+  // shorter time bar"; to try in code before the DS and App Screens).
+  const shortPhone = isTouch && window.innerHeight < 740;
+  const barShort = shortPhone && phoneBarOn && viewMode === 'spatial';
+  // The bar's height at rest, in pt: 96, or on short phones its lanes and the
+  // window's year with no eras row (60 for three lanes).
+  const barRestPt = barShort ? Math.max(56, 30 + 7 * (layout.bands.length - 1) + 16) : 96;
   const charCard = highlightedChar ? (inList) => {
     const ch = highlightedChar;
     const c = window.CHARACTERS[ch];
@@ -5303,13 +5729,15 @@ function App() {
     const performer = (pinnedActor ? tr('suggest.as', { names: pinnedChars.map(id => I18N.charName(id)).join(', ') })
       : (creditedHere || roster.length < 2) ? named
       : tr('credit.more', { name: named, n: roster.length - 1 })) + ' · ' + tr('header.count', { n: count });
-    const charGuide = window.MCU_GUIDE ? window.MCU_GUIDE.forChar(ch) : null;
     // A title from the card opens its details (the sheet on phones) and
     // becomes the current one.
     const openTitle = (id) => { stepTo(id, { details: false }); setExplore(null); setDrawerId(id); };
-    // The photo opens their trail on the current title (the first, before a
-    // step); again, it closes.
+    // The photo (and on desktop the name): on desktop their Character panel
+    // in the drawer, again after its × closed it (Notion "Character lens on
+    // desktop", approved 2026-12-07); on phones their trail on the current
+    // title (the first, before a step), and again, it closes.
     const openTrail = () => {
+      if (!isTouch) { setExplore(null); setDrawerId(null); setDrawerSubject({ kind: 'char', id: ch }); return; }
       if (charView) { setExplore(null); return; }
       const from = stepIndex >= 0 ? stepList[stepIndex].id : pinnedTitles[0] && pinnedTitles[0].id;
       if (!from) return;
@@ -5321,10 +5749,8 @@ function App() {
     return (
       <CharCard touch={isTouch} inList={inList} color={c.color} photo={photo} initials={c.initials}
         name={who} performer={performer} titles={pinnedTitles} stepIndex={stepIndex}
-        guideLabel={charGuide ? tr('guide.seeCurated') : null} onGuide={charGuide ? () => openGuide(charGuide.id) : null}
-        charOnly={isTouch ? null : charOnly} setCharOnly={isTouch ? null : setCharOnly}
-        sharePayload={() => charSharePayload(ch)} shareLabel={tr('share.charLabel', { name: who })}
         onPrev={() => stepBy(-1)} onNext={() => stepBy(1)} onJump={(id) => stepTo(id)} onOpen={openTitle} onTrail={openTrail}
+        compact={isTouch && !inList && barShort}
         grabber={isTouch && !inList ? <Grabber label={tr('charcard.sheetOpen', { name: who })} onOpen={() => setPhoneFold('char')}/> : null}
         onClose={() => { setExplore(null); unpinCharacter(); }}/>
     );
@@ -5392,7 +5818,8 @@ function App() {
       <CharPanel id={d.id} actor={c.actor} photo={window.performerPortrait(c.actor, d.id)} headingRef={headingRef}
         onOpenTitle={(id) => stepTo(id)}
         onPin={(id) => { pinCharacter(id); setDrawerSubject({ kind: 'char', id }); }}
-        onOpenGuide={(id) => openGuide(id)}/>
+        onOpenGuide={(id) => openGuide(id)}
+        sharePayload={() => charSharePayload(d.id)} shareLabel={tr('share.charLabel', { name: I18N.charName(d.id) })}/>
     );
   };
   // The desktop guide's module, in the List or over the canvas.
@@ -5445,23 +5872,23 @@ function App() {
             ? `translate3d(${view.x}px, ${view.y}px, 0) scale(${view.scale})`
             : `translate(${view.x}px, ${view.y}px) scale(${view.scale})`,
           transformOrigin: '0 0',
-          transition: cameraGlide ? 'transform 600ms cubic-bezier(.2,.8,.2,1)' : undefined,
+          transition: cameraGlide ? `transform ${cameraGlide}ms cubic-bezier(.2,.8,.2,1)` : undefined,
         }}
       >
         {/* Row labels for the Release (phase) and Chrono (era) timelines. Hidden
             while a title is selected: its connection rings move the cards. */}
         {/* Story order's lanes (Realities, Round 6): tracks, names, bridges. */}
         {!selectedId && layout.bands.length > 0 && layout.bands[0].lane && (
-          <window.LaneLayer bands={layout.bands} positions={positions} card={{ w: CARD_W, h: CARD_H }}
-            view={view} width={canvasW} height={canvasH} hot={hotLane} gaps={layout.gaps || []} onLaneName={setNameLane}
-            onLaneGo={(k) => {
+          <window.LaneLayer bands={layout.bands} positions={positions} card={{ w: CARD_W, h: CARD_H }} phone={isTouch}
+            view={view} width={canvasW} height={canvasH} hot={hotLane} gaps={layout.gaps || []} onLaneName={isTouch ? null : setNameLane}
+            onLaneGo={isTouch ? null : (k) => {
               // A lane's start on the Sacred Timeline ("Earth-828 begins")
               // goes to that lane, as its edge cue does.
               const vp = viewportRef.current, b = layout.bands.find(x => x.lane === k); if (!vp || !b) return;
               const v = viewRef.current;
               glideTo({ ...v, y: laneLandY(b, v.scale, vp.clientHeight) });
             }}
-            onBridgeGo={(ends) => {
+            onBridgeGo={isTouch ? null : (ends) => {
               // A bridge leads to whichever end is off screen (its far end), or
               // to where it goes when both are.
               const vp = viewportRef.current; if (!vp) return;
@@ -5483,7 +5910,9 @@ function App() {
           const label = b.phase ? tr('phase.label', { n: b.phase })
             : b.era === 0 ? tr('era.before', { year: ERA_STARTS[0] })
             : b.from === null ? '' : b.from === b.to ? String(b.from) : `${b.from}–${b.to}`;
-          const g = viewProgress && (b.phase
+          // The lens's phase labels carry no count (Character lens, approved
+          // 2026-12-07): the count is the phase's, not the lens's.
+          const g = viewProgress && !lensLayout && (b.phase
             ? (viewProgress.byPhase && viewProgress.byPhase[b.phase])
             : (viewProgress.byEra && viewProgress.byEra[b.era]));
           return (
@@ -5506,6 +5935,7 @@ function App() {
           // In the overview the Mini cards are too small to carry names.
           noNames={!!overviewLinePos}
           zoomedOut={overviewLinePos || ((lanesOn || !timeSort) && view.scale < CARDS_ABOVE) ? 1 / view.scale : null}
+          screenW={isTouch && lanesOn ? 1.25 / view.scale : null}
           glide={!linesSettling && !overviewLinePos}
           hoveredTitle={hoveredTitle}
           activeChar={activeChar}
@@ -5540,9 +5970,11 @@ function App() {
             const vp = viewportRef.current;
             return { x0: -view.x / view.scale, y0: -view.y / view.scale, x1: (vp.clientWidth - view.x) / view.scale, y1: (vp.clientHeight - view.y) / view.scale };
           })() : null}
-          merged={(timeBarOn || quietLines) && !highlightedChar && !pair && !guide && !ringIds && viewportRef.current ? (() => {
-            // The part of the canvas on screen.
-            const vp = viewportRef.current, m = 0;
+          merged={(lanesCanvas || quietLines) && !highlightedChar && !pair && !guide && !ringIds && viewportRef.current ? (() => {
+            // The part of the canvas on screen; in the phone's lanes, half a
+            // screen more each side, so the lines run on off the edges to the next cards
+            // as in the frames (two or three cards fit across).
+            const vp = viewportRef.current, m = isTouch && lanesCanvas ? vp.clientWidth / 2 : 0;
             return { x0: (-m - view.x) / view.scale, y0: (-m - view.y) / view.scale, x1: (vp.clientWidth + m - view.x) / view.scale, y1: (vp.clientHeight + m - view.y) / view.scale };
           })() : null}
           // A hovered title draws one line to each connected title whose card's
@@ -5557,7 +5989,7 @@ function App() {
           // LINE_CAP lines plus one gray "+N more"; the orders without time
           // (Title, IMDb, Rotten Tomatoes) draw one gray line between
           // neighboring titles, in their grid's reading order.
-          capBundles={timeSort && !timeBarOn}
+          capBundles={timeSort && !lanesCanvas}
           lineOrder={quietLines ? lineOrder : null}
         />
         {filtered.map(t => {
@@ -5709,7 +6141,7 @@ function App() {
         return (
           <>
           <window.EdgeCues cues={cues} top={cueTop} bottom={cueBottom} width={vw} onGo={goLane}/>
-          <window.TimeBar titles={order} places={at} rows={rows} glide={cameraGlide} counts={connCounts} canvasHot={hoveredTitle || null} canvasLane={nameLane} inView={inView} onTitleHover={setBarHot} lanes={layout.bands.map(b => b.lane)} window={win} year={year} lit={highlightedChar ? highlightedIds : null} current={stepCurrent || selectedId || null}
+          <window.TimeBar titles={order} places={at} rows={rows} glide={!!cameraGlide} counts={connCounts} canvasHot={hoveredTitle || null} canvasLane={nameLane} inView={inView} onTitleHover={setBarHot} lanes={layout.bands.map(b => b.lane)} window={win} year={year} lit={highlightedChar ? highlightedIds : null} current={stepCurrent || selectedId || null}
             onSeek={(f, grab) => center(first + f * span, !grab)} onPanRows={panRows}
             onGo={(id) => { const p = positions[id]; if (!p) return; const sc = Math.max(viewRef.current.scale, CARDS_ABOVE); glideTo({ x: vw / 2 - (p.x + CARD_W / 2) * sc, y: vh / 2 - (p.y + CARD_H / 2) * sc, scale: sc }); }}
             onLane={goLane}
@@ -5750,24 +6182,183 @@ function App() {
     </div>
   );
 
-  // Phones: the compact card docked above the bottom bar, on Connections and
-  // in Titles (Notion "Titles 4/5"; Andre chose the dock over the top so it is
-  // within thumb reach). A pinned character's or guide's pill takes that
-  // place, and the card stands down while a title is selected on Connections.
-  // The first visit's tour card docks in its place until the tour ends.
-  const phoneCard = isTouch && !guide && !charPill && !guidesPage && !tour && compactCard
-    && (viewMode === 'list' || (viewMode === 'spatial' && !selectedId && filtered.length > 0)) ? compactCard(false) : null;
+  // Phones: the time bar under Connections in the lanes (Notion "Multiverse
+  // (Mobile) build 5/5"; App Screens "Connections · Lanes" and "Time bar
+  // held"). It takes 96 below the canvas, above the tab bar, and the docked
+  // card rises with it (--time-bar-h); held, it stretches up over the canvas.
+  // The window is the part of the story on screen; the bar moves the camera
+  // along the story (sideways) and, held, between the lanes (up and down);
+  // letting go settles it on a lane, or lands a title when none of that
+  // lane's is on screen.
+  const phoneTimeBar = () => {
+    const vp = viewportRef.current;
+    const vw = vp ? vp.clientWidth : 390, vh = vp ? vp.clientHeight : 560;
+    const k = (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16;
+    const top = 44, landTop = top + 30 + 8;
+    // Where a lane lands now: lower by the app bar's folded row while held,
+    // so it stays at the same place on screen.
+    const landAt = () => landTop + foldRef.current;
+    const order = sortTitles(filtered, sort, sortDir);
+    const xs = order.map(t => (basePositions[t.id] ? basePositions[t.id].x + CARD_W / 2 : null));
+    const known = xs.filter(x => x !== null);
+    const first = known.length ? Math.min(...known) : 80 + CARD_W / 2, span = Math.max(1, (known.length ? Math.max(...known) : first) - first);
+    const at = xs.map((x, i) => (x === null ? (order.length > 1 ? i / (order.length - 1) : 0.5) : (x - first) / span));
+    const cx0 = -view.x / view.scale, cx1 = (vw - view.x) / view.scale;
+    const fa = Math.max(0, Math.min(1, (cx0 - first) / span)), fb = Math.max(0, Math.min(1, (cx1 - first) / span));
+    const win = fa <= 0 && fb >= 1 ? null : [fa, Math.max(fa + 0.004, fb)];
+    // The lanes on screen, in the bar's rows (as desktop's, above).
+    const ub = layout.bands;
+    const rowTop = ub.map(b => b.y - 30), rowBot = ub.map(b => b.y + CARD_H);
+    const edge = ub.map((b, j) => (j < ub.length - 1 ? (rowBot[j] + rowTop[j + 1]) / 2 : rowBot[j] + 40));
+    const rowOf = (cy) => {
+      let lo = rowTop[0] - 40;
+      if (cy <= lo) return -0.5;
+      for (let j = 0; j < ub.length; j++) {
+        if (cy <= edge[j]) return j - 0.5 + (cy - lo) / Math.max(1, edge[j] - lo);
+        lo = edge[j];
+      }
+      return ub.length - 0.5;
+    };
+    const ra = rowOf((top - view.y) / view.scale), rb = rowOf((vh - view.y) / view.scale);
+    const rows = ub.length && (ra > -0.5 || rb < ub.length - 0.5) ? [ra, rb] : null;
+    // The lane the camera is on: the one whose name and cards are nearest
+    // the top of the canvas, where a lane lands.
+    const laneNow = ub.reduce((best, b, j) => (Math.abs(view.y + b.y * view.scale - landAt()) < Math.abs(view.y + ub[best].y * view.scale - landAt()) ? j : best), 0);
+    const fm = (fa + fb) / 2;
+    let mi = -1;
+    order.forEach((t, i) => { if (mi < 0 || Math.abs(at[i] - fm) < Math.abs(at[mi] - fm)) mi = i; });
+    const year = mi >= 0 ? (order[mi].story || '') : '';
+    const reduced = window.MCU_MOTION.reduced();
+    // Each move changes only its own axis, on the camera as it is now: a
+    // seek right after a lane change keeps the lane's glide going. A live
+    // move (no ms: a drag) ends any glide first, so the canvas never eases
+    // after the finger (Andre, 2026-12-07: "as if there's some sort of
+    // elastic resistance pushing him backwards").
+    const go = (patch, ms) => {
+      // viewRef is the camera's target at once, so two moves in a row (the
+      // zoom back, then the release's snap) both count.
+      if (reduced || !ms) {
+        if (cameraGlide) stopGlide();
+        setView(v => ({ ...v, ...patch }));
+        viewRef.current = { ...viewRef.current, ...patch };
+        return;
+      }
+      glideTo({ ...viewRef.current, ...patch }, ms);
+      viewRef.current = { ...viewRef.current, ...patch };
+    };
+    // While the bar is pressed toward a hold or held, the canvas zooms out to
+    // HOLD_ZOOM around the lane's landing line, so the lane under the finger
+    // stays put and a whole row and the next lane's name show even on 375 ×
+    // 667 (Andre, 2026-12-07: "zooming out the canvas view a bit (camera)
+    // while the time bar is held could be a good idea. Let's see if the zoom
+    // should happen even earlier, when the time bar hasn't expanded yet. And
+    // I'd say this could be useful across mobile"). It starts as the press
+    // settles (the bar's 'press'), before the bar grows, and comes back on
+    // letting go, merged with the release's own move. Not with Reduce Motion.
+    //
+    // With it, the app bar's second row folds away (Andre, 2026-12-07: "the
+    // second top nav row isn't closing yet"), and the camera moves down by
+    // the row's room in the same glide, so the cards stay where they are and
+    // the canvas gains the room above them. Letting go unfolds it and moves
+    // the camera back, with the zoom.
+    const moveHold = (z, d, ay, ms) => {
+      const v = viewRef.current, ax = vw / 2;
+      go({ scale: v.scale * z, x: ax - (ax - v.x) * z, y: ay - (ay - v.y) * z + d }, ms);
+    };
+    const onHoldPhase = (ph) => {
+      // The zoom's anchor is the landing line as it is before the fold moves.
+      const ay = landAt();
+      if (ph === 'press') {
+        let z = 1, d = 0;
+        if (holdZoom.current === 1 && !reduced) {
+          const s = viewRef.current.scale;
+          z = Math.max(ZOOM_MIN, s * HOLD_ZOOM) / s;
+          if (z < 1) holdZoom.current = z; else z = 1;
+        }
+        const row = foldRef.current ? null : document.querySelector('.m-appbar > .m-toolrow');
+        if (row && row.previousElementSibling) {
+          // From the row above's bottom to this one's: the gap and the row,
+          // as much of it as shows (it may still be unfolding).
+          d = row.getBoundingClientRect().bottom - row.previousElementSibling.getBoundingClientRect().bottom;
+          if (d > 0) {
+            foldRef.current = d;
+            clearTimeout(foldTimer.current);
+            setFold({ h: row.scrollHeight, folded: false, start: true });
+          } else d = 0;
+        }
+        if (z !== 1 || d) moveHold(z, d, ay, 300);
+      }
+      if (ph === 'off') {
+        const z = 1 / holdZoom.current, d = foldRef.current;
+        holdZoom.current = 1;
+        if (d) {
+          foldRef.current = 0;
+          setFold(f => (f ? { h: f.h, folded: false } : f));
+          clearTimeout(foldTimer.current);
+          foldTimer.current = setTimeout(() => { if (!foldRef.current) setFold(null); }, 300);
+        }
+        if (z !== 1 || d) moveHold(z, -d, ay, 260);
+      }
+      setBarHold(ph === 'off' ? null : ph);
+    };
+    // A lane lands with its name just under the count pill (the Up next
+    // framing's place, above).
+    const landY = (b, sc) => landAt() - b.y * sc;
+    return (
+      <div className="relative shrink-0" style={{ height: barRestPt / 16 + 'rem' }}>
+        <window.PhoneTimeBar rest={barRestPt} growBelow={Infinity} onHoldPhase={onHoldPhase} titles={order} places={at} lanes={ub.map(b => b.lane)} window={win} rows={rows} lane={laneNow} year={year}
+          counts={connCounts} lit={highlightedChar ? highlightedIds : null} glide={cameraGlide}
+          onSeek={(f, glide) => go({ x: vw / 2 - (first + f * span) * viewRef.current.scale }, glide ? 240 : 0)}
+          onLane={(j) => { const b = ub[j]; if (b) go({ y: landY(b, viewRef.current.scale) }, 220); }}
+          onLaneAt={(jf) => {
+            // Held: between two lanes, the camera sits that far between their
+            // landing places, live.
+            const a = Math.max(0, Math.min(ub.length - 1, Math.floor(jf))), b = Math.min(ub.length - 1, a + 1), t = jf - a, sc = viewRef.current.scale;
+            if (ub[a]) go({ y: landY(ub[a], sc) + (landY(ub[b], sc) - landY(ub[a], sc)) * t }, 0);
+          }}
+          onSnap={(id, center) => {
+            const p = basePositions[id], t = order.find(x => x.id === id);
+            if (!p || !t) return;
+            const v = viewRef.current, b = ub.find(x => x.lane === (t.reality || '616'));
+            // A lane of one or two titles lands its title in the middle of
+            // the screen, its name centered over it, as in the promo's reality
+            // views (Promo Videos S13–S19; Andre, 2026-12-06): across, and
+            // down in the room between the count pill and the docked card.
+            if (b && b.count <= 2 && vp) {
+              const sc = v.scale, nameH = 30 * k * sc, cardH = CARD_H * sc;
+              const bottom = dockTop(vp, vp.getBoundingClientRect()) - 4 * k;
+              const freeTop = landAt() - nameH;
+              const cardTop = freeTop + Math.max(0, (bottom - freeTop - nameH - cardH) / 2) + nameH;
+              go({ x: vw / 2 - (p.x + CARD_W / 2) * sc, y: cardTop - b.y * sc }, 240);
+              return;
+            }
+            // A drag let go on a dot: its card in the middle across, so the
+            // bar's window stays on the dot.
+            go({ x: center ? vw / 2 - (p.x + CARD_W / 2) * v.scale : 16 * k - p.x * v.scale, y: b ? landY(b, v.scale) : v.y }, 240);
+          }}/>
+      </div>
+    );
+  };
+
+  // Phones have no Up next dock card, on Connections or in Titles (Andre,
+  // 2026-12-07, on Connections: "I am thinking about hiding the up next on
+  // mobile completely, regardless of how tall or short the device is"; then
+  // on Titles: "I think we can remove the up next here too"). Its grabber
+  // went with it: it only opened Up next's details, which read as an unfold.
+  // A pinned character's and a guide's dock stay (they do unfold), and the
+  // first visit's tour card docks in their place until the tour ends.
 
   if (isTouch) {
     return (
-      <div className={`${S.APP} touch ${device}`}>
+      <div className={`${S.APP} touch ${device} ${window.PHONE_BAR_FOLD || ''}${fold ? ' bar-fold' : ''}${fold && fold.folded ? ' bar-folded' : ''}`}
+        style={fold ? { '--fold-h': fold.h + 'px' } : undefined}>
         {upAnnouncer}
         {homeAnnouncer}
         {themeAnnouncer}
         <window.MobileTopBar
           onHome={onHomeClick}
           section={section}
-          search={search} setSearch={setSearch} onPickTitle={pickTitle} onPickPerson={pickPerson} onSubmitSearch={submitSearch}
+          search={search} setSearch={setSearch} onPickTitle={pickTitleFromSearch} onPickPerson={pickPerson} onSubmitSearch={submitSearch}
           onOpenFilters={() => { if (viewMode !== 'spatial') window.captureFlip(); setFiltersAt(null); setSheet('filters'); }}
           filterCount={filterCount}
           sort={sort} sortDir={sortDir} setSort={changeSort} setSortDir={setSortDir}
@@ -5776,8 +6367,12 @@ function App() {
           guideActive={!!guide}
           collection={collectionFilter} setCollection={pickCollection}
         />
-        <div role="main" className={`${S.M_MAIN}${charPill || (guide && viewMode === 'spatial') || phoneCard ? ' has-pill' : ''}`}
-          style={highlightedChar ? { '--cur-color': window.CHARACTERS[highlightedChar].color } : undefined}>
+        {/* Held, the time bar's chrome steps aside: bar-held fades the count
+            pill (spatial-chrome.tsx; Andre, 2026-12-07: "when the time bar is
+            expanded, that the count pill could temporary fade away"), and it
+            comes back on letting go. */}
+        <div role="main" className={`${S.M_MAIN}${charPill || (guide && viewMode === 'spatial') ? ' has-pill' : ''}${barHold && viewMode === 'spatial' ? ' bar-held' : ''}`}
+          style={highlightedChar || (phoneBarOn && viewMode === 'spatial') ? { ...(highlightedChar ? { '--cur-color': window.CHARACTERS[highlightedChar].color } : null), ...(phoneBarOn && viewMode === 'spatial' ? { '--time-bar-h': barRestPt / 16 + 'rem' } : null) } : undefined}>
           {guide && viewMode !== 'spatial' && (
             <window.GuideView guide={guide} surface="phone" includeOptional={guideOptional} setIncludeOptional={setGuideOptional}
               currentId={stepCurrent} onOpen={(id) => { setStepId(id); setDrawerId(id); }}
@@ -5788,9 +6383,9 @@ function App() {
           {viewMode === 'spatial' && (
             <div className={S.M_SPATIAL_WRAP}>
               {canvasEl}
+              {phoneBarOn && phoneTimeBar()}
             </div>
           )}
-          {phoneCard}
           {/* An open guide's dock is Connections' (Notion "Guides 3/4": in
               Guides, the header's "‹ Guides", progress and switcher do its
               job). */}
@@ -5808,7 +6403,7 @@ function App() {
             folds the sheet back into the stepper. */}
         {guide && viewMode === 'spatial' && (
           <UnfoldSheet dock=".g-dock" open={phoneFold === 'guide'} onOpen={() => setPhoneFold('guide')} onClose={() => setPhoneFold(null)} labelledBy="g-sheet-title">
-            <window.GuidePanel guide={guide} includeOptional={guideOptional} headingId="g-sheet-title"
+            <window.GuidePanel guide={guide} includeOptional={guideOptional} headingId="g-sheet-title" phone
               onOpen={(id) => { setPhoneFold(null); setStepId(id); setDrawerId(id); }}/>
           </UnfoldSheet>
         )}
@@ -5818,7 +6413,8 @@ function App() {
               photo={window.performerPortrait(window.CHARACTERS[highlightedChar].actor, highlightedChar)}
               onOpenTitle={(id) => { setPhoneFold(null); setStepId(id); setDrawerId(id); }}
               onPin={(id) => pinCharacter(id)}
-              onOpenGuide={(id) => { setPhoneFold(null); openGuide(id); }}/>
+              onOpenGuide={(id) => { setPhoneFold(null); openGuide(id); }}
+              phone sharePayload={() => charSharePayload(highlightedChar)} shareLabel={tr('share.charLabel', { name: I18N.charName(highlightedChar) })}/>
           </UnfoldSheet>
         )}
         <window.MobileNavBar section={section} onSection={(v) => goSection(v)} onReselect={(v) => { if (v !== 'guides') return false; goSection(v); return true; }}/>
@@ -5904,7 +6500,7 @@ function App() {
         onHome={onHomeClick}
         onAbout={() => setAboutOpen(true)}
         onSettings={() => setSettingsOpen(o => !o)} settingsOpen={settingsOpen}
-        onPickTitle={pickTitle} onPickPerson={pickPerson} onSubmitSearch={submitSearch}
+        onPickTitle={pickTitleFromSearch} onPickPerson={pickPerson} onSubmitSearch={submitSearch}
         section={section} onSection={(s) => goSection(s)}
         sort={sort} setSort={changeSort} sortDir={sortDir} setSortDir={setSortDir}
         phaseFilter={phaseFilter} setPhaseFilter={setPhaseFilter}
