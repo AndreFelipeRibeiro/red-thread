@@ -224,17 +224,19 @@ const CAMERA = (id) => {
     await ctx.close();
   }
 
-  // ---- Phone List: back to the row, clear of the docked card ------------------
-  // Up next is marked in its own row (Notion "Titles 4/5"). A title opened from
-  // the compact card, and one opened from the address, come back into view on
-  // closing, below the header and above the card docked over the bottom.
+  // ---- Phone List: back to the row, in view ----------------------------------
+  // Up next is marked in its own row (Notion "Titles 4/5"); phones have no Up
+  // next dock card since 2026-12-07. A title opened from the Up next row, and
+  // one opened from the address, come back into view on closing, below the
+  // header and above the bottom (and above a docked card, were one there).
   for (const [label, open] of [['upnext', null], ['address', 'iron-man-3']]) {
     const { ctx, page, errors: e } = await ctxPage(browser, PHONE, { version: 1, viewMode: 'list', desktopView: 'spatial', sort: 'release', sortDir: 'asc' }, states);
     await page.goto(URL + (open ? '?title=' + open : '')); await settle(page);
     let id = open;
     if (!open) {
-      id = await page.evaluate(() => { const t = document.querySelector('.spatial-overall .un-mrow .un-title').textContent; return window.TITLES.find(x => window.MCU_I18N.titleName(x) === t).id; });
-      await page.locator('.spatial-overall .un-open').tap(); await page.waitForTimeout(1000);
+      id = await page.evaluate(() => (document.querySelector('.m-lrow.up-next') || { dataset: {} }).dataset.rowId || null);
+      expect(id === 'she-hulk', `phone List: Up next is ${id}, expected she-hulk`);
+      await page.locator('.m-lrow.up-next .m-lrow-open').tap(); await page.waitForTimeout(1000);
     }
     await page.locator('.m-sheet .m-sheet-x').tap(); await page.waitForTimeout(1200);
     const r = await page.evaluate((id) => {

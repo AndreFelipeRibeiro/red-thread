@@ -185,13 +185,14 @@ const prefs = { version: 1, viewMode: 'list', desktopView: 'spatial', sort: 'rel
   }
 
   // ---- "Up next slides to the next title when one is marked seen" -----------
-  // The compact card's Up next row, on desktop and on the phone (docked above
-  // the bottom bar; Notion "Titles 4/5"): right after marking, the
-  // old title is on its way out (inert, hidden from screen readers) and the
-  // next one on its way in; then only the next one is left. Reduce motion:
-  // an instant swap with nothing leaving.
+  // The compact card's Up next row, on desktop: right after marking, the old
+  // title is on its way out (inert, hidden from screen readers) and the next
+  // one on its way in; then only the next one is left. Reduce motion: an
+  // instant swap with nothing leaving. Phones have no Up next card since
+  // 2026-12-07 (Andre: "I think we can remove the up next here too"); there
+  // the List's own row moves on (below).
   for (const [label, opts, extra, row] of [
-    ['desktop', DESK, '', '.un-mrow'], ['phone', PHONE, '', '.spatial-overall .un-mrow'], ['reduced', DESK, REDUCED, '.un-mrow']]) {
+    ['desktop', DESK, '', '.un-mrow'], ['reduced', DESK, REDUCED, '.un-mrow']]) {
     // The phone in Titles: on Connections the widget folds to its header
     // while the Up next card is on screen (Notion "Explore E 5/5").
     const { ctx, page, errors: e } = await ctxPage(browser, opts, opts === PHONE ? { ...prefs, viewMode: 'list' } : prefs, seenBefore('she-hulk'), extra);
@@ -239,6 +240,22 @@ const prefs = { version: 1, viewMode: 'list', desktopView: 'spatial', sort: 'rel
     }
     expect(end && !end.leaving && end.current === (mid && mid.current), `${label}: Up next did not settle: ${JSON.stringify(end)}`);
     errors.push(...e.map(x => label + ': ' + x));
+    await ctx.close();
+  }
+  // The phone List: marking the Up next title seen moves the Up next mark to
+  // the next title's row, with no card anywhere.
+  {
+    const { ctx, page, errors: e } = await ctxPage(browser, PHONE, { ...prefs, viewMode: 'list' }, seenBefore('she-hulk'));
+    await page.goto(URL); await settle(page);
+    const mark = () => page.evaluate(() => ({ row: (document.querySelector('.m-lrow.up-next') || { dataset: {} }).dataset.rowId || null, rows: document.querySelectorAll('.m-lrow.up-next').length, card: !!document.querySelector('.spatial-overall') }));
+    const before = await mark();
+    await page.evaluate((id) => window.MCU_COLLECTION.toggleSeen(id), before.row);
+    await page.waitForTimeout(950);
+    const after = await mark();
+    out['upnext phone'] = { before, after };
+    expect(before.row && before.rows === 1 && !before.card, 'phone: Up next should be marked in one List row, with no card: ' + JSON.stringify(before));
+    expect(after.row && after.row !== before.row && after.rows === 1 && !after.card, 'phone: marking Up next seen should move the mark to the next row: ' + JSON.stringify(after));
+    errors.push(...e.map(x => 'phone: ' + x));
     await ctx.close();
   }
 

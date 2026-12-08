@@ -139,8 +139,8 @@ const checkDeskList = (sort, got, errors) => {
 // Titles sorts from the header's Sort menu, as Connections does.
 const deskListSort = (page, key) => deskSort(page, key);
 // The phone List follows the desktop List (Notion "Titles 4/5"): the same
-// group headings with their counts, and All titles in the compact card docked
-// above the bottom bar (none in By Phase, where the headings carry it).
+// group headings with their counts. It has no compact card docked above the
+// bottom bar since 2026-12-07, so no All titles meter there.
 const readPhoneList = (page) => page.evaluate(() => ({
   groups: document.querySelectorAll('.m-scrollarea .m-ghead').length,
   meters: document.querySelectorAll('.m-scrollarea .m-ghead .dl-group-num').length,
@@ -380,7 +380,9 @@ const hit = (a, b) => !!(a && b && !(a.right < b.left || a.left > b.right || a.b
       }
       else {
         checkDeskList(sort, got, errors);
-        if (got.overall !== expectFor(sort).overall) errors.push(`phone List in ${sort} order ${got.overall ? 'shows' : 'has no'} All titles in the docked card`);
+        // Nor does phone Titles (Andre, 2026-12-07: "I think we can remove
+        // the up next here too"), so no All titles meter docked there either.
+        if (got.overall) errors.push(`phone List in ${sort} order shows All titles in a docked card; phones have none`);
       }
     }
   }

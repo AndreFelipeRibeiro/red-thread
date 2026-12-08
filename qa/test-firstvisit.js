@@ -92,8 +92,22 @@ const T = () => {
     navTop: (() => { const n = q('.m-navbar'); return n ? n.getBoundingClientRect().top : null; })(),
     upnext: !!q('.un-mrow'),
     title: (q('.tour-title') || {}).textContent || null, next: (q('.tour-next') || {}).textContent || null,
+    // The card takes radius-md, and the × sits on the grid: its icon's edge
+    // on the card's padding line, its center on the kicker's line (library:
+    // Tour card; Andre, 2026-12-07).
+    grid: card && (() => {
+      const x = card.querySelector('.tour-close svg'), k = card.querySelector('.tour-kicker');
+      if (!x || !k) return null;
+      const C = card.getBoundingClientRect(), S = x.getBoundingClientRect(), K = k.getBoundingClientRect();
+      const probe = document.createElement('div'); probe.className = 'rounded-md'; document.body.appendChild(probe);
+      const md = getComputedStyle(probe).borderTopLeftRadius; probe.remove();
+      return { radius: getComputedStyle(card).borderTopLeftRadius, md,
+        edge: +(C.right - S.right - parseFloat(getComputedStyle(card).paddingRight)).toFixed(1),
+        dy: +((S.top + S.bottom) / 2 - (K.top + K.bottom) / 2).toFixed(1) };
+    })(),
   };
 };
+const onGrid = (g) => !!g && g.radius === g.md && Math.abs(g.edge) <= 1 && Math.abs(g.dy) <= 1;
 
 (async () => {
   await new Promise(r => server.listen(QA_PORT, r));
@@ -151,6 +165,7 @@ const T = () => {
     await page.locator('.welcome-tour').click(); await arrive(page, 1);
     let s = out.d1 = await st(page);
     expect(s.step === 1 && s.cardInside && !s.welcome && !s.hint && !s.spot, `step 1: the card alone, inside the screen, no hint: ${JSON.stringify(s)}`);
+    expect(onGrid(s.grid), `step 1: the card at radius-md, the × on the padding line and the kicker's line: ${JSON.stringify(s.grid)}`);
     // Scrolling the map is "looking around".
     // (After the map's own nudge, which step 1 doesn't count as looking around.)
     await page.waitForTimeout(900);
@@ -327,6 +342,7 @@ const T = () => {
     let s = out.m1 = await st(page);
     expect(s.step === 1 && s.title === 'Explore o mapa' && s.card && s.navTop != null && s.card.b <= s.navTop && !s.upnext && !s.hint,
       `phone step 1: docked above the nav bar, Up next stepped aside: ${JSON.stringify(s)}`);
+    expect(onGrid(s.grid), `phone step 1: the card at radius-md, the × on the padding line and the kicker's line: ${JSON.stringify(s.grid)}`);
     await page.waitForTimeout(900);
     const row = out.mRow = await page.evaluate(() => { const c = document.querySelector('.card[data-id="iron-man"]'), t = document.querySelector('.tour-card'); return c && t ? { card: c.getBoundingClientRect().bottom, tour: t.getBoundingClientRect().top } : null; });
     expect(row && row.card <= row.tour, `phone step 1: the first row of titles whole above the tour card: ${JSON.stringify(row)}`);

@@ -6,7 +6,8 @@
 //   - The character stepper (Peter Parker, all 11 stops) on desktop and
 //     phone, in English and Portuguese: the name ends before ⋯ (or the card's
 //     edge), takes at most two lines, and its tooltip is the full name.
-//   - The phone's All titles card: the next title's name, the same rules.
+//   - The All titles card: the next title's name, the same rules, on
+//     desktop (phones have no Up next card since 2026-12-07).
 // B.W_TITLE_2 in src/app/banners.tsx; char-card.tsx, guides-ui.tsx, upnext.tsx.
 const QA_PORT = +process.env.PORT || 8194; // regress/quick give each check its own port
 const base = require('fs').readFileSync(__dirname + '/test-jit2.js', 'utf8');
@@ -59,14 +60,14 @@ eval(head + `
       out[key] = { stops: seen.length, twoLine: seen.filter(m => m.lines === 2).map(m => m.text), minRoom: Math.min(...seen.map(m => m.room)) };
       if (lang === 'pt-BR' && !seen.some(m => /Seu Amigão/.test(m.text))) errors.push(key + ': never reached Seu Amigão da Vizinhança');
       await page.screenshot({ path: path.join(S, 'shots', 'titlefit-' + form + '-' + lang + '.png') });
-      // The phone's All titles card.
-      if (form === 'phone') {
-        await page.goto(URL0 + '/'); await require('./ready').appReady(page);
-        const u = await measure(page, '.un-title', '.un-mrow');
-        out[key + ' allTitles'] = u;
-        if (!u) errors.push(key + ': no All titles card');
-        else if (u.lines > 2 || u.room < 0) errors.push(key + ': All titles card name ' + JSON.stringify(u));
-      }
+      // The All titles card: desktop's (phones have none since 2026-12-07,
+      // Andre: "I think we can remove the up next here too").
+      await page.goto(URL0 + '/'); await require('./ready').appReady(page);
+      const u = await measure(page, '.un-title', '.un-mrow');
+      out[key + ' allTitles'] = u;
+      if (form === 'phone') { if (u) errors.push(key + ': phones should have no All titles card: ' + JSON.stringify(u)); }
+      else if (!u) errors.push(key + ': no All titles card');
+      else if (u.lines > 2 || u.room < 0) errors.push(key + ': All titles card name ' + JSON.stringify(u));
       errors.push(...e.map(x => key + ': ' + x));
       await ctx.close();
     }

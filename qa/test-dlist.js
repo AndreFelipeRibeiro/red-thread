@@ -118,7 +118,12 @@ const T = page => page.evaluate(() => { const c = document.querySelector('.canva
   // switch to Spatial with the drawer open: that card is selected
   await page.locator('.nav-tabs button', { hasText: 'Connections' }).click(); await page.waitForTimeout(1200);
   out.toSpatial = await page.evaluate(() => ({ selected: (document.querySelector('.card.selected .card-title') || {}).textContent || null, drawer: (document.querySelector('.drawer.open .drawer-title') || {}).textContent || null }));
-  await page.locator('.drawer-close').click(); await page.waitForTimeout(1200);
+  // Since Character lens (2026-12-07) the pinned character's panel opens on
+  // Connections instead of the title's drawer: close whichever is open.
+  const closeBtn = page.locator('.drawer.open .drawer-close, .drawer-close:visible').first();
+  if (await closeBtn.count()) await closeBtn.click({ timeout: 3000 }).catch(() => page.keyboard.press('Escape'));
+  else await page.keyboard.press('Escape');
+  await page.waitForTimeout(1200);
   await page.locator('.nav-tabs button', { hasText: 'Titles' }).click(); await page.waitForTimeout(400);
   // filters
   await page.fill('.search-wrap input', 'man'); await setColl(page, 'unseen'); await page.waitForTimeout(500);

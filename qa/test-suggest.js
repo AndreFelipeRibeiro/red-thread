@@ -22,10 +22,11 @@ const ART = "Object.defineProperty(window, 'MEDIA', { configurable: true, set(v)
   await box.fill(''); await box.type('endg'); out.endg = await items(page);
   await page.locator('.ss-item', { hasText: 'Endgame' }).first().click(); await page.waitForTimeout(1200);
   out.titlePick = await page.evaluate(() => ({ value: document.querySelector('.search-wrap input').value, drawer: (document.querySelector('.drawer.open .drawer-title') || {}).textContent, selected: (document.querySelector('.card.selected .card-title') || {}).textContent, focus: document.activeElement.tagName, cards: document.querySelectorAll('.card').length }));
-  // Picking a title navigates to it; it must not leave a text filter behind.
-  // That used to strand the title alone on the canvas with nothing to connect to.
-  if (out.titlePick.value !== '') errors.push('picking a title left "' + out.titlePick.value + '" filtering the catalog');
-  if (out.titlePick.cards < 60) errors.push('only ' + out.titlePick.cards + ' cards left on the canvas after picking a title');
+  // Picking a title navigates to it and keeps the search (Andre, 2026-12-07:
+  // "I don't think the search bar should clear"): the box keeps what was
+  // typed, never the title's name, and the title opens selected.
+  if (out.titlePick.value !== 'endg') errors.push('picking a title changed the search to "' + out.titlePick.value + '"');
+  if (out.titlePick.cards < 1) errors.push('no cards left on the canvas after picking a title');
   if (!out.titlePick.selected) errors.push('the picked title is not selected, so its connections are not shown');
   await box.click(); await box.fill('lok'); out.escBefore = await page.locator('.ss-pop').count(); await box.press('Escape'); out.escAfter = await page.locator('.ss-pop').count();
   await box.type('i'); out.reopen = await page.locator('.ss-pop').count();
@@ -70,8 +71,9 @@ const ART = "Object.defineProperty(window, 'MEDIA', { configurable: true, set(v)
     r.before = before; r.value = await b.inputValue().catch(() => null);
     out[label + 'GuidesEnter'] = r;
     if (r.before !== '/guides') errors.push(label + ': the check did not start on Guides (' + r.before + ')');
-    // Titles is /titles on desktop; on a phone it is the default view, so /.
-    const want = label === 'phone' ? '/' : '/titles';
+    // Titles is /titles on every screen: Connections is the default view on
+    // phones too since 2026-12-07 (Batch 9), so the list is always asked for.
+    const want = '/titles';
     if (r.path !== want) errors.push(label + ': Enter on Guides left the address at ' + r.path + ', not ' + want);
     if (r.guidesPage) errors.push(label + ': the Guides page is still showing after Enter');
     if (r.value !== 'peter parker') errors.push(label + ': Enter on Guides did not keep the search as the filter (' + r.value + ')');
@@ -95,7 +97,21 @@ const ART = "Object.defineProperty(window, 'MEDIA', { configurable: true, set(v)
     if (p.address !== wantPick) errors.push(label + ': picking Peter Parker on Guides left the address at ' + p.address + ', not ' + wantPick);
     if (p.guidesPage) errors.push(label + ': the Guides page is still showing after picking Peter Parker');
     if (!p.rows) errors.push(label + ': Titles shows no rows after picking Peter Parker');
-    if (p.value) errors.push(label + ': picking a person left "' + p.value + '" in the box');
+    // The typed text stays after a person pick, as after a title (Andre,
+    // 2026-12-07: "The search field is still clearing out here when I select
+    // a result from its dropdown").
+    if (p.value !== 'peter parker') errors.push(label + ': picking a person did not keep "peter parker" in the box (' + p.value + ')');
+    // A guide picked from the suggestions opens it and keeps the text too.
+    await page.goto('http://127.0.0.1:' + QA_PORT + '/'); await require('./ready').appReady(page);
+    if (label === 'phone') { await page.locator('.m-search-btn').click().catch(() => {}); await page.waitForTimeout(150); }
+    await b.click(); await b.type('hulk'); await page.waitForTimeout(300);
+    const gItem = page.locator('.ss-item[data-kind="guide"]', { hasText: 'Hulk' }).first();
+    if (label === 'phone') await gItem.tap(); else await gItem.click();
+    await page.waitForTimeout(900);
+    const gp = { address: await page.evaluate(() => location.pathname), value: await b.inputValue().catch(() => null) };
+    out[label + 'GuidePick'] = gp;
+    if (!gp.address.endsWith('/guides/hulk')) errors.push(label + ': picking the Hulk guide left the address at ' + gp.address);
+    if (gp.value !== 'hulk') errors.push(label + ': picking a guide did not keep "hulk" in the box (' + gp.value + ')');
     out[label + 'GuidesEnterErrors'] = errors; await ctx.close();
   }
   console.log(JSON.stringify(out, null, 1));

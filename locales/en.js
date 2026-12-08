@@ -308,6 +308,13 @@ window.MCU_LOCALES.en = {
     'toast.followed': 'Following {name}',
     'toast.followedSub': 'You marked a stop seen',
     'toast.followedUndo': 'Undo: mark it unseen and stop following {name}',
+    // A search pick or Enter closed the open guide (Notion "Search inside a guide or the ring").
+    'toast.leftGuide': 'Left {name}',
+    'toast.backToGuide': 'Back to the guide',
+    'toast.backToGuideAria': 'Back to the guide: reopen {name} at stop {i}',
+    'toast.leftChar': "Left {name}'s titles",
+    'toast.backToChar': 'Back to their titles',
+    'toast.backToCharAria': "Back to {name}'s titles",
     'toast.phaseDone': "Phase {n} complete!",
     'toast.phaseDoneSub': "You've seen every released Phase {n} title.",
     'toast.allDone': "You're all caught up!",

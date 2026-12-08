@@ -522,11 +522,118 @@ export function TimeBar({ titles, places = null, rows = null, counts = null, gli
   const fling = React.useRef<number | null>(null);
   const stopFling = () => { if (fling.current != null) cancelAnimationFrame(fling.current); fling.current = null; };
   React.useEffect(() => stopFling, []);
+  // Let go over an empty stretch (or with only a card cut at an edge): after
+  // a beat (300 ms) the canvas glides (400 ms) along the time to the lane's
+  // nearest titles, the nearest one centered, or the cluster around it that
+  // fits (Andre, 2026-12-07: "only trigger after release, maybe with a slight
+  // delay"; "Even some off states like this should probably
+  // reposition/"re-center" around titles on the rail/lane"). The lane is the
+  // one the window is on (see lead), and its lane lands too when its card is
+  // cut at the top or bottom. Only when none of that lane's cards is whole
+  // on screen, clear of the bar and the floating chrome, so a drop that
+  // already shows its titles is never pulled; a new press stops it. Free
+  // panning on the canvas never settles. The phone bar does the same.
+  const settleTimer = React.useRef(0);
+  const settleRaf = React.useRef(0);
+  const winNow = React.useRef(win);
+  winNow.current = win;
+  const rowsNow = React.useRef(rows);
+  rowsNow.current = rows;
+  const stopSettle = () => { window.clearTimeout(settleTimer.current); settleTimer.current = 0; cancelAnimationFrame(settleRaf.current); settleRaf.current = 0; };
+  React.useEffect(() => stopSettle, []);
+  const settle = () => {
+    stopSettle();
+    settleTimer.current = window.setTimeout(() => {
+      settleTimer.current = 0;
+      const w0 = winNow.current, vpEl = document.querySelector('.viewport');
+      if (!w0 || !vpEl || drag.current) return;
+      const vp = vpEl.getBoundingClientRect();
+      // The lanes on screen: a lane whose dots sit inside the window as the
+      // bar draws it (4 px past the rows, about 0.57 of a row). It was a
+      // quarter row, so a drop between two lanes could leave out the one
+      // with the title, and the canvas glided off to the empty lane's
+      // nearest title, far away.
+      const rw = rowsNow.current, pad = 4 / gap;
+      const onScreen = (j: number) => !rw || (j >= rw[0] - pad && j <= rw[1] + pad);
+      // On screen means clear of the time bar below and of the chrome that
+      // floats over the canvas (the count pill, the Up next card, a docked
+      // card): a card behind them is not one you can see.
+      const barEl = ref.current ? ref.current.closest('.time-bar') : null;
+      const barTop = barEl ? barEl.getBoundingClientRect().top : vp.bottom;
+      const top = vp.top, bottom = Math.min(vp.bottom, barTop);
+      const cover = [...document.querySelectorAll('.ctx, .card.up-next, .docked, .g-dock')].map((e) => e.getBoundingClientRect()).filter((b) => b.width > 0);
+      const rect = (i: number) => { const el = document.querySelector('.canvas [data-id="' + CSS.escape(titles[i].id) + '"]'); const b = el ? el.getBoundingClientRect() : null; return b && b.width > 0 ? b : null; };
+      const inX = (b: DOMRect) => b.left >= vp.left - 1 && b.right <= vp.right + 1;
+      const inY = (b: DOMRect) => b.top >= top - 1 && b.bottom <= bottom + 1;
+      const covered = (b: DOMRect) => cover.some((c) => Math.min(b.right, c.right) - Math.max(b.left, c.left) > 4 && Math.min(b.bottom, c.bottom) - Math.max(b.top, c.top) > 4);
+      const whole = (b: DOMRect | null) => !!b && inX(b) && inY(b) && !covered(b);
+      const mid = (w0[0] + w0[1]) / 2, span = w0[1] - w0[0];
+      // The lane the window is on leads: of the lanes on screen, those with a
+      // title inside the window, the row nearer the window's middle first;
+      // dropped across two lanes, one with nothing in it no longer pulls the
+      // canvas (Andre, 2026-12-07: "if you drop the in view grey area over 2
+      // timelines, the snapping and re-aligning tries to zero out with both
+      // of those timelines in view, even when one of them doesn't have any
+      // title showing"). With none, the nearest title on any lane on screen.
+      const inWin = (i: number) => f(i) >= w0[0] && f(i) <= w0[1];
+      const rowMid = rw ? (rw[0] + rw[1]) / 2 : 0;
+      const lead = [...new Set(titles.map((t, i) => (onScreen(laneOf(t)) && inWin(i) ? laneOf(t) : -1)).filter((j) => j >= 0))]
+        .sort((a, c) => Math.abs(a - rowMid) - Math.abs(c - rowMid));
+      let near = -1;
+      titles.forEach((t, i) => {
+        const j = laneOf(t);
+        if (lead.length ? j !== lead[0] : !onScreen(j)) return;
+        if (near < 0 || Math.abs(f(i) - mid) < Math.abs(f(near) - mid)) near = i;
+      });
+      if (near < 0) return;
+      const lane = laneOf(titles[near]);
+      // A whole card of that lane on screen: leave it. Any other whole card
+      // no longer counts: the canvas used to stay with the window's own lane
+      // behind the bar because a card elsewhere was whole (Andre,
+      // 2026-12-07: "the re-centering / adjusting the view upon release could
+      // work harder and be more helpful… more supported and guided, without
+      // forcing things too much").
+      if (titles.some((t, i) => laneOf(t) === lane && whole(rect(i)))) return;
+      // Cut at a side, or under the chrome, its titles come to the middle;
+      // cut at the top or bottom (behind the bar, say), its lane lands, after
+      // that glide.
+      const nb = rect(near);
+      const cardW = nb ? nb.width : 0;
+      const moveX = !nb || !inX(nb) || covered(nb);
+      const land = () => { if (!nb || !inY(nb)) onLane(lanes[lane]); };
+      // Its lane's titles around it, while they fit on screen with a margin.
+      const fs = titles.map((t, i) => [t, i] as const).filter(([t]) => laneOf(t) === lane).map(([, i]) => f(i)).sort((a, c) => a - c);
+      const fit = span * (1 - (cardW + 64) / Math.max(1, vp.width));
+      let at0 = fs.indexOf(f(near)), lo = at0, hi = at0;
+      for (;;) {
+        const l = lo > 0 && fs[hi] - fs[lo - 1] <= fit, r = hi < fs.length - 1 && fs[hi + 1] - fs[lo] <= fit;
+        if (!l && !r) break;
+        if (l && (!r || mid - fs[lo - 1] <= fs[hi + 1] - mid)) lo--; else hi++;
+      }
+      const to = moveX ? (fs[lo] + fs[hi]) / 2 : mid;
+      if (!moveX) { land(); return; }
+      if (window.MCU_MOTION.reduced()) { onSeek(to, true); land(); return; }
+      const t0 = performance.now();
+      let last = mid;
+      const step = () => {
+        const now = winNow.current;
+        // Moved by something else (a pan, a zoom, a click): stop there.
+        if (!now || Math.abs((now[0] + now[1]) / 2 - last) > 0.02 * Math.max(span, 0.01) + 0.002) { settleRaf.current = 0; return; }
+        const t = Math.min(1, (performance.now() - t0) / 400), e = 1 - Math.pow(1 - t, 3);
+        last = mid + (to - mid) * e;
+        onSeek(last, true);
+        settleRaf.current = t < 1 ? requestAnimationFrame(step) : 0;
+        if (t >= 1) land();
+      };
+      settleRaf.current = requestAnimationFrame(step);
+    }, 300);
+  };
   const release = () => {
     const d = drag.current;
     drag.current = null;
     // A pause before letting go is a drop, not a throw.
-    if (!d || performance.now() - d.t > 80 || Math.abs(d.v) < 0.00012 || window.MCU_MOTION.reduced()) return;
+    if (!d) return;
+    if (performance.now() - d.t > 80 || Math.abs(d.v) < 0.00012 || window.MCU_MOTION.reduced()) { settle(); return; }
     let v = Math.max(-0.004, Math.min(0.004, d.v)), pos = d.last, prev = performance.now();
     const step = (now: number) => {
       const dt = Math.min(32, now - prev); prev = now;
@@ -535,6 +642,7 @@ export function TimeBar({ titles, places = null, rows = null, counts = null, gli
       pos = Math.max(0, Math.min(1, pos));
       onSeek(pos, true);
       fling.current = end || Math.abs(v) < 0.00002 ? null : requestAnimationFrame(step);
+      if (fling.current == null) settle();
     };
     fling.current = requestAnimationFrame(step);
   };
@@ -635,7 +743,7 @@ export function TimeBar({ titles, places = null, rows = null, counts = null, gli
       {doomI >= 0 && <button type="button" className="time-doom absolute top-[2px] -translate-x-1/2 cursor-pointer text-caption font-semibold whitespace-nowrap text-foreground"
         style={{ left: pct(f(doomI)) }} onMouseEnter={(e) => setHover({ kind: 'doom', x: e.clientX })} onMouseLeave={() => setHover(null)} onClick={() => onGo('doomsday')}>{tr('timebar.doomsday')}</button>}
       <div ref={ref} className="time-track absolute top-[26px] right-0 left-0 cursor-pointer" style={{ height: (lanes.length - 1) * gap + 4 }}
-        onPointerDown={(e) => { if ((e.target as HTMLElement).closest('.time-dot, .time-window')) return; stopFling(); onSeek(at(e)); }}>
+        onPointerDown={(e) => { stopSettle(); if ((e.target as HTMLElement).closest('.time-dot, .time-window')) return; stopFling(); onSeek(at(e)); }}>
         {(win || lastWin.current) && (
           <div ref={winRef} className="time-window absolute -top-1.5 cursor-grab rounded-md border-[1.25px] border-foreground/30 bg-foreground/5 hover:border-foreground/70 active:cursor-grabbing"
             // As tall as the lanes on screen, as wide as the time on screen
@@ -645,7 +753,7 @@ export function TimeBar({ titles, places = null, rows = null, counts = null, gli
               // faded out, so a glide in from there can grow out of it.
               opacity: win ? 1 : 0, pointerEvents: win ? undefined : 'none', transition: glide ? GLIDE_BOX : undefined,
               ...(rows ? { top: 2 + Math.max(-0.5, rows[0]) * gap - 4, height: Math.max(12, (Math.min(lanes.length - 0.5, rows[1]) - Math.max(-0.5, rows[0])) * gap + 8) } : { height: (lanes.length - 1) * gap + 16 }) }}
-            onPointerDown={(e) => { stopFling(); e.currentTarget.setPointerCapture(e.pointerId); const c = (w[0] + w[1]) / 2; drag.current = { off: at(e) - c, last: c, t: performance.now(), v: 0, y: e.clientY }; }}
+            onPointerDown={(e) => { stopFling(); stopSettle(); e.currentTarget.setPointerCapture(e.pointerId); const c = (w[0] + w[1]) / 2; drag.current = { off: at(e) - c, last: c, t: performance.now(), v: 0, y: e.clientY }; }}
             onPointerMove={(e) => {
               const d = drag.current; if (!d) return;
               const c = at(e) - d.off, now = performance.now(), dt = now - d.t;
@@ -691,7 +799,7 @@ export function TimeBar({ titles, places = null, rows = null, counts = null, gli
           const pin = lit ? lit.has(t.id) : false;
           const dim = (hover && hover.kind === 'lane' && hover.id !== k) || (lit && !pin);
           return (
-            <button key={t.id} type="button" className={cn('time-dot absolute -translate-1/2 cursor-pointer rounded-full after:absolute after:-inset-x-[7px] after:-inset-y-[1.5px]', cur ? 'current z-1 size-1.5 shadow-[0_0_0_1px_var(--background)]' : fromCanvas ? 'canvas-hot z-1 size-1.5 shadow-[0_0_0_1px_var(--background)]' : hot ? 'size-1.5 shadow-[0_0_0_1px_var(--background)]' : pin ? 'lit size-1.5 ring-[1.5px] ring-background' : 'size-1')}
+            <button key={t.id} data-title={t.id} type="button" className={cn('time-dot absolute -translate-1/2 cursor-pointer rounded-full after:absolute after:-inset-x-[7px] after:-inset-y-[1.5px]', cur ? 'current z-1 size-1.5 shadow-[0_0_0_1px_var(--background)]' : fromCanvas ? 'canvas-hot z-1 size-1.5 shadow-[0_0_0_1px_var(--background)]' : hot ? 'size-1.5 shadow-[0_0_0_1px_var(--background)]' : pin ? 'lit size-1.5 ring-[1.5px] ring-background' : 'size-1')}
               aria-current={cur ? 'true' : undefined}
               style={{ left: pct(f(i)), top: j * gap + 2, // Hovered or open, a dot is only a little larger (6px against 4px), solid,
               // with a 1px background ring: 7px apart, the lanes' dots never touch
@@ -1060,7 +1168,7 @@ export function ContextSummary({ variant, inList = false, showing, total, filter
     return (
       // It shares the top row with the zoom control (top right), stopping
       // short of the zoom's targets: the reality's names truncate first.
-      <div className={cn('ctx ctx-pill ctx-where absolute top-3 left-3.5 z-40 box-border inline-flex h-[max(26px,1.625rem)] items-center rounded-md border border-border bg-background shadow-xs transition-[max-width] duration-250 motion-reduce:transition-none',
+      <div className={cn('ctx ctx-pill ctx-where absolute top-3 left-3.5 z-40 box-border inline-flex h-[max(26px,1.625rem)] items-center rounded-md border border-border bg-background shadow-xs transition-[max-width,opacity] duration-250 motion-reduce:transition-none in-[.m-main.bar-held]:pointer-events-none in-[.m-main.bar-held]:opacity-0',
         zoomShown ? 'max-w-[calc(100%-10.75rem)]' : 'max-w-[calc(100%-1.75rem)]')} data-zoom={zoomShown ? 'shown' : 'rest'} onTouchStart={stop} onMouseDown={stop}>
         <button type="button" className="ctx-open inline-flex h-full min-w-0 cursor-pointer items-center gap-2 overflow-hidden rounded-md pr-1 pl-3 text-label outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           aria-label={tr('ctx.openFilters', { count, reality: names })} onClick={onOpen}>
@@ -1102,9 +1210,12 @@ export function ContextSummary({ variant, inList = false, showing, total, filter
       {chips.length > 0 && <>{' '}<span className={cn('ctx-seg ctx-nfilters whitespace-nowrap', pill && 'max-[359px]:hidden')}>· {tr('context.filters', { n: chips.length })}</span></>}
     </span>
   );
+  // On a phone, while the time bar is held (app.tsx marks m-main bar-held),
+  // the pill fades out of the way and comes back on letting go (Andre,
+  // 2026-12-07: "the count pill could temporary fade away").
   const row = (
     <div className={cn('ctx flex items-center gap-x-2 gap-y-1.5 text-label text-muted-foreground', `ctx-${variant}`,
-      pill && 'transition-[max-width] duration-250 motion-reduce:transition-none', pill && (zoomShown ? 'max-w-[calc(100%-10.75rem)]' : 'max-w-[calc(100%-1.75rem)]'),
+      pill && 'transition-[max-width,opacity] duration-250 motion-reduce:transition-none in-[.m-main.bar-held]:pointer-events-none in-[.m-main.bar-held]:opacity-0', pill && (zoomShown ? 'max-w-[calc(100%-10.75rem)]' : 'max-w-[calc(100%-1.75rem)]'),
       pill ? 'absolute top-3 left-3.5 z-40 box-border min-h-[max(26px,1.625rem)] rounded-md border border-border bg-background/82 px-2.5 py-0.5 backdrop-blur-[6px] has-[.ctx-clear]:pr-1'
         : '-mt-0.5 mb-2.5 min-h-[22px] justify-between')} onTouchStart={stop} onMouseDown={stop}>
       {opens ? (

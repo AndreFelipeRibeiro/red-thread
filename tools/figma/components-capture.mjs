@@ -54,7 +54,13 @@ try {
       // An entry that is itself a dialog (the first visit's welcome) keeps it.
       for (let i = 0; i < 2 && !e.keepDialog && (await page.$('[role=dialog]')); i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(400); }
       // An entry opened by the visitor (About, from the account menu): its clicks, in order.
-      for (const sel of e.click || []) { await page.click(sel); await page.waitForTimeout(500); }
+      // A step can also type into a field first ({ "fill": selector, "text": … }),
+      // for a state a search leaves behind (the Left toasts).
+      for (const sel of e.click || []) {
+        if (sel && typeof sel === 'object') await page.fill(sel.fill, sel.text);
+        else await page.click(sel);
+        await page.waitForTimeout(sel && typeof sel === 'object' ? 700 : 500);
+      }
       const spec = await page.evaluate(async (sel) => {
         const el = [...document.querySelectorAll(sel)].find((x) => x.getClientRects().length);
         if (!el) return { missing: true };

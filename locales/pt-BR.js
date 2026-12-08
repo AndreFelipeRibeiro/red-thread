@@ -296,6 +296,13 @@ window.MCU_LOCALES['pt-BR'] = {
     'toast.followed': 'Seguindo {name}',
     'toast.followedSub': 'Você marcou uma parada como vista',
     'toast.followedUndo': 'Desfazer: desmarcar e deixar de seguir {name}',
+    // Uma busca fechou o guia aberto (Notion "Search inside a guide or the ring").
+    'toast.leftGuide': 'Você saiu do guia {name}',
+    'toast.backToGuide': 'Voltar ao guia',
+    'toast.backToGuideAria': 'Voltar ao guia: reabrir {name} na parada {i}',
+    'toast.leftChar': 'Você saiu dos títulos de {name}',
+    'toast.backToChar': 'Voltar aos títulos',
+    'toast.backToCharAria': 'Voltar aos títulos de {name}',
     'toast.phaseDone': "Fase {n} completa!",
     'toast.phaseDoneSub': "Você viu todos os títulos lançados da Fase {n}.",
     'toast.allDone': "Você está em dia!",

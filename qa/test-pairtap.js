@@ -60,7 +60,10 @@ const SMALL = { viewport: { width: 375, height: 667 }, hasTouch: true, isMobile:
   const browser = await chromium.launch();
   const errors = [], R = {};
   const { ctx, page, errors: pageErrors } = await ctxPage(browser, SMALL, "localStorage.setItem('mcu.welcome.v1','test');");
-  await page.goto(URL + '?view=spatial'); await settle(page); await page.waitForTimeout(900);
+  // Release order: phones open in Story order (the Multiverse) since
+  // 2026-12-07, whose lanes have no line to tap on screen at first; this
+  // check is about tapping a line, as in Release date's layout.
+  await page.goto(URL + '?view=spatial&sort=release'); await settle(page); await page.waitForTimeout(900);
   const pos = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.card[data-id]')].map(c => [c.dataset.id, c.style.transform])));
   const before = await pos();
   // A point on a line that a tap reaches (no card or chrome over it).

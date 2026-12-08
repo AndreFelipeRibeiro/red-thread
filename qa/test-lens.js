@@ -135,7 +135,9 @@ const positions = () => Object.fromEntries([...document.querySelectorAll('.card'
   // ---- Phone -------------------------------------------------------------------
   {
     const { ctx, page, errors: e } = await ctxPage(browser, PHONE);
-    await page.goto(URL + '?view=spatial'); await appReady(page); await page.waitForTimeout(800);
+    // Release order, as on desktop: phones open in Story order too since
+    // 2026-12-07.
+    await page.goto(URL + '?view=spatial&sort=release'); await appReady(page); await page.waitForTimeout(800);
     await seenBtn(page).tap();
     await page.waitForTimeout(2600);
     const seen = await page.evaluate(SHOWN, LAST_SEEN);

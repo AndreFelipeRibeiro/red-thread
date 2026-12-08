@@ -103,9 +103,10 @@ const PHONE = { viewport: { width: 375, height: 812 }, isMobile: true, hasTouch:
     goodLink(await clip(), 'titles/iron-man', 'desktop title');
     expect(await page.evaluate(() => history.length) === hist, 'drawer: sharing added a history entry');
 
+    // Share is in the Character panel under About, which a character link
+    // opens (Character lens, 2026-12-07: the card has no ⋯ menu).
     await go(page, '?char=peggy');
-    await page.locator('.char-card .cb-more').click(); await page.waitForTimeout(300);
-    await reset(); await page.locator('.cc-menu .cb-share').click(); await copiedShown('banner');
+    await reset(); await page.locator('.drawer.open .c-panel .c-share').click(); await copiedShown('character panel');
     goodLink(await clip(), 'characters/peggy', 'desktop character');
 
     await go(page, '?guide=before-doomsday&view=list');

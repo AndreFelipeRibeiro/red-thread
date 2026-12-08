@@ -533,7 +533,10 @@ It is switched on in the Vercel project's Analytics tab.
   55%; desktop's bridges and notes stay on desktop. Connection lines are 1.25
   on screen, and a pan never snaps. The Sort button and sheet call it "The
   Multiverse" (Portuguese "Multiverso") there, first in the list; Titles keeps
-  "Story order". Phones still open in Release date. The lanes draw the
+  "Story order". Phones open on Connections in the Multiverse, as desktop
+  does (Andre, 2026-12-07); a returning visitor keeps their view (Titles,
+  where phones opened before, if none was saved), and a link to a title, a
+  guide or a character opens on Titles, as always. The lanes draw the
   Multiverse's quiet gray lines, as desktop does.
 - Under them, the phone's time bar (Multiverse (Mobile) build 5/5): 96 tall
   above the tab bar, with a dot per title on its reality's lane, the window
@@ -545,18 +548,44 @@ It is switched on in the Vercel project's Analytics tab.
   window under the finger and the canvas following at once, with no glide
   behind it (Andre, 2026-12-07); the nearest dot only lights while dragging
   and lands on letting go. A pause
-  (1 s into the press, the finger still for 0.6 s) grows the bar to 236 over the canvas around the
-  window, which stays put, as does the canvas: one bar that grows (the dots
-  spread ×3, the lanes part, the names slide in, the eras turn into years)
-  and shrinks back the same way. Held, sideways and up and down both move
-  the canvas freely (a lane every 26), and the edges scroll the track; the
-  window follows the finger at once, even while the bar is still growing
-  (up and down is measured from the bar's bottom, which stays put).
+  (1 s into the press, the finger still for 0.6 s) grows the bar to its
+  lanes (36 to the first, 18 apart, 14 under the last: 140 with six at the
+  least, so a Pro Max keeps a lane row and more above it; Andre,
+  2026-12-07), the canvas staying put: one bar that grows (the dots spread ×3, the lanes part, the names column slides
+  in from the left edge as one panel, the eras fade first where they are,
+  the tab bar's buttons step aside; the window's year is the only axis)
+  and shrinks back the same way, the year keeping the held label until it
+  is small again. It grows by its height and top alone, never a transform,
+  so on a phone its top cannot dip while the page is busy (Andre,
+  2026-12-07, filmed: "a grey line above moving across the white area").
+  Held, the bar grows down over the tab bar, covering it whole to
+  the screen's bottom, and its lanes spread to fill it, 18 to 32 apart,
+  clear of the home indicator. With nothing docked on it, it rises just
+  enough to keep the window's row under the finger; with a pinned
+  character's or a guide's card docked, its top stays where it was, so it
+  never runs into the card, and the window glides to its lane's row
+  (Andre, 2026-12-07). The chrome steps aside: the count pill fades; and from the moment the press settles
+  (0.35 s, the finger still), before the bar grows, the app bar's second
+  row folds away and the canvas zooms out to 85% around the lane's landing
+  line, moving down by the row's room so the cards stay where they are on
+  screen, and 375 × 667 keeps a whole lane row and the next lane's name;
+  all of it comes back on letting go (Andre, 2026-12-07; not the zoom, and
+  the fold without easing, with Reduce Motion). Held, sideways and up and
+  down both move the canvas freely (a lane every lane's spacing), and the edges scroll the track; once
+  the finger has moved 3 points from where it opened the bar, the window
+  follows it at once, even while the bar is still growing (up and down is
+  measured from the bar's bottom, which stays put). Less is a held finger's
+  tremble: nothing moves, and the window and its year glide on to their
+  held places (Andre, 2026-12-07: "the year jumps around").
   While dragging, the dot nearest the window on any lane (within 12, or 18
   held) grows: letting go there lands that title in the middle of the
   screen. Otherwise letting go leaves the canvas where it is, unless the
-  window is between two lanes (it settles on the nearer) or off that lane's
-  titles (the nearest title on any lane lands). Phone Connections has no Up
+  window is between two lanes (it settles on the nearer). Then, if no card
+  of that lane is whole on screen (none there, or one cut at an edge), it
+  waits 300 ms and glides 400 ms along the same lane to its nearest titles,
+  centering the nearest one or the cluster around it that fits; a new press
+  stops it (Andre, 2026-12-07: "only trigger after release, maybe with a
+  slight delay"). Phone Connections has no Up
   next card at any height (Andre, 2026-12-07: it felt crowded on landing);
   Titles keeps it. Phones under 740 tall keep the canvas clear while the bar
   shows: a bar with no eras
@@ -568,6 +597,20 @@ It is switched on in the Vercel project's Analytics tab.
   promo's reality views. Phones have no tip over the window: the cards are
   right there. Screen readers get two sliders, Year (by title) and
   Reality (by lane); Reduce Motion makes every move a jump.
+- The desktop time bar settles the same way: letting go of its window (a
+  drop, or the end of a throw) looks at the lane the window is on, the one
+  with a title inside the window (dropped across two lanes, the one with
+  nothing there is ignored; Andre, 2026-12-07: "even when one of them
+  doesn't have any title showing"). If no card of that lane is whole on
+  screen, clear of the bar and of the chrome floating over the canvas, it
+  waits 300 ms, then glides 400 ms along the time to its nearest titles,
+  centering the nearest one or the cluster around it that fits, so a card
+  cut at an edge ends up whole; a card cut at the top or bottom (behind the
+  bar, say) lands its lane, as the lane's chip does. A new press on the bar
+  stops it; with Reduce Motion it jumps. Panning the canvas itself never
+  settles: that stays free for exploring (Andre, 2026-12-07: "the direct in
+  canvas interaction and two finger trackpad control should give this fine
+  tuned navigation mode").
 - Marking a title seen or adding it to the watchlist pops the button and shows a
   toast with Undo; completing every released title in a phase (or the whole MCU)
   adds confetti. The confetti is a Lottie animation ("A · Flutter", made in
@@ -618,7 +661,8 @@ It is switched on in the Vercel project's Analytics tab.
   among its neighbours; a pinned character steps aside first. A recast
   character offers one row per performer, each naming who played the part.
   Arrow keys, Enter and Escape work; free-text search is unchanged.
-  Mobile opens in List; each device then remembers its last view, sort mode and order.
+  Every screen opens on Connections in Story order (the Multiverse); each
+  device then remembers its last view, sort mode and order.
 - Seen and watchlist controls on cards and details. Marking a watchlisted title
   seen moves it to seen; un-seeing returns it to untracked.
 - Marking many at once. On desktop, "Mark what you've seen" opens the poster

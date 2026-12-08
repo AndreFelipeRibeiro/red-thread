@@ -457,14 +457,17 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const pt = out.pt = await page.evaluate(() => [...document.querySelectorAll('.lane-label')].map((l) => l.textContent.split(/\d/)[0].trim()));
   if (!pt.includes('Linha do Tempo Sagrada') || !pt.includes('Fora do tempo')) errors.push('Portuguese names the lanes: ' + JSON.stringify(pt));
 
-  // ---- Phones keep the era rows ---------------------------------------------
+  // ---- Phones: the Multiverse's lanes --------------------------------------
   const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   await phone.addInitScript(NOWELCOME + " try { localStorage.setItem('mcu.prefs.v1', JSON.stringify({ version: 1, viewMode: 'spatial', desktopView: 'spatial', sort: 'chrono', sortDir: 'asc' })); } catch (e) {}");
   const pp = await phone.newPage();
   pp.on('pageerror', (e) => errors.push('phone page error: ' + e.message));
   await pp.goto(URL_BASE + '?sort=chrono'); await appReady(pp, 900);
-  const ph = out.phone = await pp.evaluate(() => ({ lanes: document.querySelectorAll('.lane-label').length, bar: !!document.querySelector('.time-bar') }));
-  if (ph.lanes || ph.bar) errors.push('phones keep Story order as it was, with no lanes or minimap: ' + JSON.stringify(ph));
+  // The link opens on Connections, phones' default view now (Andre,
+  // 2026-12-07): the Multiverse's lanes, one per reality, with the phone's own
+  // time bar rather than desktop's.
+  const ph = out.phone = await pp.evaluate(() => ({ lanes: document.querySelectorAll('.lane-label').length, bar: !!document.querySelector('.time-bar'), phoneBar: !!document.querySelector('.p-timebar') }));
+  if (ph.lanes !== 6 || ph.bar || !ph.phoneBar) errors.push('phones show the Multiverse as its six lanes with the phone time bar, not desktop\'s: ' + JSON.stringify(ph));
 
   // ---- The window glides with the camera (Andre, 2026-12-01) -----------------
   // The bird's-eye intro (forced: automated browsers skip it) glides in from

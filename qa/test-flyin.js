@@ -70,7 +70,8 @@ async function track(page, act, ms = 3200) {
   return page.evaluate(() => window.__zooms);
 }
 // Where a card sits: its centre against the room it lands in (left of the
-// details panel on desktop, above the docked card on phones).
+// details panel on desktop, above the docked card on phones), and its left
+// edge from the viewport's.
 const place = (page, id) => page.evaluate((id) => {
   const vpEl = document.querySelector('.viewport');
   const el = document.querySelector(`.card[data-id="${id}"]`);
@@ -81,12 +82,16 @@ const place = (page, id) => page.evaluate((id) => {
   const dock = document.querySelector('.char-card.docked, .g-dock');
   const bottom = dock ? dock.getBoundingClientRect().top : vp.bottom;
   const m = /scale\(([\d.]+)\)/.exec(document.querySelector('.canvas').style.transform);
-  return { scale: m ? +m[1] : null, dx: Math.round((c.left + c.right) / 2 - (vp.left + right) / 2),
+  return { scale: m ? +m[1] : null, dx: Math.round((c.left + c.right) / 2 - (vp.left + right) / 2), left: Math.round(c.left - vp.left),
     inView: c.left >= vp.left && c.right <= right && c.top >= vp.top && c.bottom <= bottom + 1, w: Math.round(c.width) };
 }, id);
 const phoneLand = (w) => Math.min(1, w / (170 * 1.15 * 2.5));
 const deskLand = (w) => Math.min(1, w / (170 * 1.15 * 7.5));
 const near = (a, b) => Math.abs(a - b) <= 0.02;
+// Desktop rows fill the room from the left (Notion "Guide and character rows
+// fill the canvas from the left on desktop", Andre, 2026-12-07): a row's first
+// card lands at the 48px margin, a card mid-row centered.
+const atMargin = (at) => at.left >= 32 && at.left <= 72;
 
 (async () => {
   await new Promise(r => server.listen(QA_PORT, r));
@@ -95,7 +100,8 @@ const near = (a, b) => Math.abs(a - b) <= 0.02;
   const expect = (ok, msg) => { if (!ok) errors.push(msg); };
 
   // Desktop: Tony Stark picked in Iron Man's cast flies out over his row,
-  // then in to Iron Man at the landing zoom, left of the details panel.
+  // then in to Iron Man at the landing zoom. Iron Man is the first of his
+  // row, so it lands at the left margin.
   {
     const { ctx, page, errors: e } = await ctxPage(browser, { viewport: { width: 1440, height: 900 } });
     await page.goto(URL + '?title=iron-man'); await appReady(page); await page.waitForTimeout(1500);
@@ -103,7 +109,7 @@ const near = (a, b) => Math.abs(a - b) <= 0.02;
     const land = deskLand(1440), at = await place(page, 'iron-man');
     out.deskPin = { min: Math.min(...z), end: at };
     expect(Math.min(...z) < land * 0.6, `desktop pin: the camera should first show Tony's whole row (lowest zoom ${Math.min(...z)})`);
-    expect(near(at.scale, land) && at.inView && Math.abs(at.dx) <= 40, `desktop pin: should land on Iron Man at the landing zoom, left of the panel: ${JSON.stringify(at)}`);
+    expect(near(at.scale, land) && at.inView && atMargin(at), `desktop pin: should land on Iron Man, the row's first card, at the landing zoom and the left margin: ${JSON.stringify(at)}`);
     // A step stays at the landing zoom.
     await page.locator('.char-card button[aria-label="Next title"]').click(); await page.waitForTimeout(1200);
     const s = await page.evaluate(() => +/scale\(([\d.]+)\)/.exec(document.querySelector('.canvas').style.transform)[1]);
@@ -113,7 +119,9 @@ const near = (a, b) => Math.abs(a - b) <= 0.02;
     await ctx.close();
   }
   // Desktop: a guide opened onto Connections flies over its route to its
-  // next stop (Infinity War, nothing seen; Endgame until 2026-11-23).
+  // next stop (Infinity War, nothing seen; Endgame until 2026-11-23). It is
+  // stop 1, so it lands at the left margin; a stop mid-route still lands
+  // centered.
   {
     const { ctx, page, errors: e } = await ctxPage(browser, { viewport: { width: 1440, height: 900 } });
     await page.goto(URL + '?view=list&guide=before-doomsday'); await appReady(page); await page.waitForTimeout(1200);
@@ -123,7 +131,16 @@ const near = (a, b) => Math.abs(a - b) <= 0.02;
     // Its route nearly fits beside the panel (about 73% at 1440px): a short
     // first leg.
     expect(Math.min(...z) < deskLand(1440) * 0.85, `desktop guide: the camera should first show the whole route (lowest zoom ${Math.min(...z)})`);
-    expect(near(at.scale, Math.max(deskLand(1440), 0.5)) && at.inView && Math.abs(at.dx) <= 40, `desktop guide: should land on Infinity War at the landing zoom, left of the panel: ${JSON.stringify(at)}`);
+    expect(near(at.scale, Math.max(deskLand(1440), 0.5)) && at.inView && atMargin(at), `desktop guide: should land on Infinity War, stop 1, at the landing zoom and the left margin: ${JSON.stringify(at)}`);
+    // On to stop 6 of 12: mid-route, centered left of the panel.
+    const label = await page.evaluate(() => window.MCU_I18N.tr('guide.next'));
+    const next = page.locator(['.g-module', '.g-dock', '.drawer.open'].map(x => x + ' button[aria-label="' + label + '"]').join(', ')).first();
+    for (let i = 0; i < 5; i++) { await next.click(); await page.waitForTimeout(700); }
+    await page.waitForTimeout(800);
+    const mid = await page.evaluate(() => { const g = window.MCU_GUIDE.get('before-doomsday'); return window.MCU_GUIDE.stops(g)[5].id; });
+    const atMid = await place(page, mid);
+    out.deskGuideMid = { id: mid, end: atMid };
+    expect(atMid.inView && Math.abs(atMid.dx) <= 40, `desktop guide: stop 6 (${mid}), mid-route, should land centered left of the panel: ${JSON.stringify(atMid)}`);
     errors.push(...e.map(x => 'desktop guide: ' + x));
     await ctx.close();
   }
