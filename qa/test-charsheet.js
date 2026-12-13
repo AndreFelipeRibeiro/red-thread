@@ -126,7 +126,7 @@ eval(head + `
     const { ctx, page, errors: e } = await ctxPage(browser, PHONE);
     await page.goto(URL0 + '/titles/black-panther'); await ready(page); await page.waitForTimeout(600);
     await page.locator('.m-crow[data-char="tchalla"]').first().click(); await page.waitForTimeout(600);
-    await page.locator('button:visible', { hasText: 'Highlight in Titles' }).first().click(); await page.waitForTimeout(900);
+    await page.locator('.m-sheet .trail-pin').first().click(); await page.waitForTimeout(900);
     const st = await page.evaluate(SHEET);
     out.inApp = st;
     expect(st.card && !st.cardHidden && !st.open, 'in the app: picking T\\'Challa should show the folded card, not the sheet: ' + JSON.stringify(st));

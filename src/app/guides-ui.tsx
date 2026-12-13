@@ -13,6 +13,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import * as B from './banners';
 import * as S from './shell';
 import { GuideTicker } from './countdown';
+import { PosterSeal } from './nexus';
 
 // On the design system since Notion "shadcn pass 6" (this file is listed with
 // `@source` in src/index.css). Same content,
@@ -1206,7 +1207,7 @@ function GuideWidget({ guide, p, next, current = null, stepIndex = -1, currentId
     <>
       <div className={cn(dock ? B.DOCK_HEAD : B.W_ROW, 'gm-next')}>
         {shown
-          ? <button type="button" tabIndex={-1} aria-hidden="true" className={cn('gm-nthumb g-dock-poster cursor-pointer', dock ? B.DOCK_POSTER : B.W_POSTER, THUMB)} onClick={open}><window.PosterArt title={shown}/></button>
+          ? <button type="button" tabIndex={-1} aria-hidden="true" className={cn('gm-nthumb g-dock-poster relative cursor-pointer', dock ? B.DOCK_POSTER : B.W_POSTER, THUMB)} onClick={open}><window.PosterArt title={shown}/><PosterSeal id={shown.id} className="right-0.5 bottom-0.5"/></button>
           : <GuideArt guide={guide} size={36} round/>}
         <div className={dock ? B.DOCK_TEXT : B.W_TEXT}>
           <span className={cn(B.W_KICKER, 'flex min-w-0 items-baseline gap-1')}>
@@ -1901,6 +1902,7 @@ function GuideView({ guide, includeOptional, setIncludeOptional, surface, curren
           <span className={cn(POSTER, 'g-thumb rounded-xs', skipped ? 'h-[42px] w-7 flex-[0_0_28px]' : desk ? 'h-(--step-poster-h) w-(--step-poster-w) flex-[0_0_var(--step-poster-w)]' : 'h-[60px] w-10 flex-[0_0_40px]')}>
             <PosterArt title={t}/>
             {seen && <PosterSeen className="top-[3px] right-[3px] bottom-auto"/>}
+            {!skipped && <PosterSeal id={t.id}/>}
           </span>
           <span className="g-text flex min-w-0 flex-col items-start">
             <span className="flex max-w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
@@ -2076,6 +2078,7 @@ function GuidePanel({ guide, includeOptional = false, headingRef = null, heading
                   <span className={cn(POSTER, 'h-12 w-8 flex-[0_0_32px] rounded-xs')}>
                     <PosterArt title={st.title}/>
                     {seen && <PosterSeen className="top-[2px] right-[2px] bottom-auto"/>}
+                    <PosterSeal id={st.id} className="right-[2px] bottom-[2px]"/>
                   </span>
                   <span className="flex min-w-0 flex-col gap-0.5">
                     <span className="text-body leading-[1.3] font-semibold text-foreground">{GI18N.titleName(st.title)}</span>

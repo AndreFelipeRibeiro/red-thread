@@ -84,10 +84,14 @@ surface uses them, so they have no Figma counterpart until one does.
 | Score chip (IMDb, RT) | `24:25` | `src/app/list-parts.tsx` `ScoreChip` |
 | Phase badge (1–6): retired 2026-11-30, in Cards & posters' Retired section (phases have no color; no replacement) | `24:44` | none (`PhaseBadge` removed) |
 | Poster (Title: one variant per catalog title id, 72 (8 added 2026-12-07, Every official release); on the Posters page, 168 × 252, live TMDB posters at w500 over the poster's own color, checked 2026-11-19) | `100:696` | `src/app/poster.tsx` `PosterArt`; paths in `src/data/media-data.ts` |
-| List row (Seen × Up next; Up next is the row with the brand tint and the Up next pill; a Char mark switch shows the Char mark under the caption, V5 Batch 26); a Reality switch, the reality mark after the meta line (2026-11-29) | `16:61` | `src/app/desktop-list.tsx` (row), `status-actions.tsx` (buttons) |
+| List row (Seen × Up next; Up next is the row with the brand tint and the Up next pill; a Char mark switch shows the Char mark under the caption, V5 Batch 26); a Reality switch, the reality mark after the meta line (2026-11-29); a Nexus switch, the 16px Nexus seal in the poster corner (2026-12-12) | `16:61` | `src/app/desktop-list.tsx` (row), `status-actions.tsx` (buttons) |
 | List header | `16:82` | `desktop-list.tsx` `DlSortHeader` |
 | Phase header (no dot since 2026-11-30: phases have no color; Count switch, off for After Secret Wars, 2026-12-07) | `16:87` | `desktop-list.tsx` `GroupHeader` |
-| Phone title row (Seen, Unseen, Up next; a Char mark switch, as on the List row); a Reality switch, the reality mark ending the meta row (2026-11-29) | `63:691` | `list-parts.tsx` (m-lrow) |
+| Era header (Label, Count, Years): an era's heading in Story order, its years on a second line (Story eras, 2026-12-12) | `779:819` | `desktop-list.tsx` `GroupHeader` (`g.years`) |
+| Phone era header | `779:824` | `desktop-list.tsx` `GroupHeader` (phone) |
+| Saga row (Name, Sub): a Saga over its Phases in Release date and Phase, a rule above (none for the first) | `779:829` | `desktop-list.tsx` `GroupHeader` (`g.saga`) |
+| Phone saga row | `779:832` | `desktop-list.tsx` `GroupHeader` (phone, `g.saga`) |
+| Phone title row (Seen, Unseen, Up next; a Char mark switch, as on the List row); a Reality switch, the reality mark ending the meta row (2026-11-29); a Nexus switch, the 16px Nexus seal in the poster corner (2026-12-12) | `63:691` | `list-parts.tsx` (m-lrow) |
 | Phone title row · swiped: a row held at the swipe threshold, the Watchlist action showing under it; the row is an exposed instance, and its Reality switch shows the reality mark (off by default, a Sacred Timeline title) (phone design pass, 2026-12-01) | `484:805` | `src/app/status-actions.tsx` `SwipeRow` |
 | Empty state: the list's message when nothing matches, its mark, title, line and action (phone design pass, 2026-12-01) | `472:757` | `list-parts.tsx` `EmptyState` |
 | Char mark (Size: Row, Phone row, Card, Phone card, Selected card × Faces: 1, 2, 3): a picked or searched character's overlapping portraits and name, quiet, under a title (V5 Batch 26, Notion "Titles: show the picked character on each of their title rows") | `224:740` | `src/app/list-parts.tsx` `CharMark` |
@@ -100,6 +104,9 @@ surface uses them, so they have no Figma counterpart until one does.
 | Zoom control: Style = Default (boxed, bottom left) or Plain (no box, at the Time bar's right end in Story order) | `414:678` | `src/app/spatial-chrome.tsx` `ZoomControl` (`plain`) |
 | Title count: the desktop Titles list's plain count, no chevron, while a search or filter narrows it; the canvas uses Count pill | `20:35` | `spatial-chrome.tsx` `ContextSummary` |
 | Band label (ink since 2026-11-30) | `20:38` | `spatial-chrome.tsx` `BandLabel` |
+| Era label (Name, Years): an era's name pinned on the desktop Multiverse; the spans and lines behind the canvas are in its description (Story eras, 2026-12-12) | `780:906` | `spatial-chrome.tsx` `EraLayer` |
+| Turning point (Label): the pill on the line where one era ends, with an (i) | `780:909` | `spatial-chrome.tsx` `EraLayer` (`era-turn`) |
+| Turning point card: the (i)'s card, the Reality card's layout at radius-md | `780:914` | `header-controls.tsx` `TurnCard` |
 | Phase line (text properties Phase and Caption; exposed Mini cards): one phase in the overview below 40% zoom, a plain heading over every title in the phase | `377:1093` | `spatial-chrome.tsx` `PhaseLine` |
 | Lane label (Reality: 616, tva, whatif, 828, 10005, 86445): a reality's name on its lane in Story order, its dot, name and "N titles · …" (Realities, Round 6, 2026-11-29; Folded was dropped on 2026-12-02, since a reality left out by Where takes its lane out) | `404:850` | `spatial-chrome.tsx` `LaneLayer` (`.lane-label`) |
 | Time bar (State: Default, Pinned × Window: One lane, Several lanes, All lanes): Story order's minimap, 92 tall, six lanes in the realities' colors, a dot per title (a plain drawing), the window and its year (as wide as the time on screen and as tall as the lanes on screen, 14px for one lane, the lane span + 16 for all; it drags across and up or down, since 2026-11-30), Doomsday, the eras below it; the open title's dot, 6px solid ink with a 1px background ring; Pinned shows a character's titles as brand dots (Round 6, Round 8 2026-11-30; not shipped yet) | `404:1028` | `spatial-chrome.tsx` `TimeBar` |
@@ -112,13 +119,14 @@ surface uses them, so they have no Figma counterpart until one does.
 | Multiverse line (State: Rest, Hover): the Multiverse's one line per pair of titles, `muted-foreground` at 40% (45% in Dark, code only) and 1.5 wide at rest, the pair's main character's color and 1.875 wide on hover (2.25 and 3.6 until 2026-12-01); drawn only between cards on screen, never named (Realities Round 8, 2026-11-30; not shipped yet); since the line rule (2026-12-01) also the quiet line Title, IMDb and Rotten Tomatoes draw at rest, and the timelines' gray "+N more" line past 6 lines between two titles; with the Connections lens (approved 2026-12-06, not built yet) a selected title's lines take Hover's look, only from the selection to connected cards on screen, and a click selects the far title | `430:3859` | `src/app/app.tsx` `FloatingConnections` (`merged`) |
 | Edge cue (Side: Above, Below; Reality and Count text): in the Multiverse, a lane running above or below the screen, as a chip naming it with a 3px line in its color on that edge (wayfinding W1, 2026-11-30; V6, not shipped yet) | `446:824` | `src/app/spatial-chrome.tsx` `EdgeCues` |
 | Bridge card (Name and Leads text): a bridge between lanes, hovered, following the pointer; a click goes to its far end (wayfinding W3, 2026-11-30; V6, not shipped yet) | `446:837` | `src/app/spatial-chrome.tsx` `LaneLayer` (`bridge-card`) |
+| Nexus glyph, Nexus seal (Size 22, 18, 16 × Lane: Outside time, What If…?), Nexus note (Lane), Nexus card (Kind: Click to follow, Tap to follow, Turning point, Lane note): a Nexus event's glyph, its seal on the card's edge (22 desktop, 18 phone) or a poster corner (16), the bridge's label, and its card (Nexus events, 2026-12-12) | `788:916`, `788:941`, `788:952`, `788:1027` | `src/app/nexus.tsx` `NexusGlyph`, `NexusSeal`, `NexusCard`, `LaneNoteCard`; `spatial-chrome.tsx` `LaneLayer` (nexus-node, nexus-note, bridge-card) |
 | Thread label (Kind = Name, Count; text properties Name and Count): a name on the canvas's lines, for the title in focus (selected or hovered) and the pair view, a hovered ring card's spoke, and once under a selected title in its ring (V5 Batch 34, Notion "Connections: fewer labels") | `353:691` | `src/app/app.tsx` `FloatingConnections` (`labelEls`) |
 | Phone nav bar (View: Titles, Connections, Guides; the current tab, since 2026-11-27; Guides since 2026-12-01) | `295:780` (Titles `22:42`) | `src/app/phone-header.tsx` `MobileNavBar` |
-| Details panel (since the Details pass, 2026-11-29: no year in the eyebrow, the runtime under the release, one story line last with the reality) | `19:104` | `src/app/title-details.tsx` `DrawerFrame`, `TitleDetailsBody` |
+| Details panel (since the Details pass, 2026-11-29: no year in the eyebrow, the runtime under the release, one story line last with the reality); a Nexus switch, the Nexus row after the synopsis (2026-12-12) | `19:104` | `src/app/title-details.tsx` `DrawerFrame`, `TitleDetailsBody` |
 | Status actions | `19:24` | `src/app/status-actions.tsx` `TitleStatusActions` (inline) |
 | Cast row | `19:14` | `title-details.tsx` `CastConnections` |
 | Follow the thread | `19:29` | `title-details.tsx` `FollowThreadButton` |
-| Up next (the list's meta line under the title, with a Reality switch, 2026-11-29) | `20:51` | `src/app/upnext.tsx` |
+| Up next (the list's meta line under the title, with a Reality switch, 2026-11-29); a Nexus switch, the 16px Nexus seal in the poster corner (2026-12-12) | `20:51` | `src/app/upnext.tsx` |
 | Guide promo (State: Following, Not started, Complete: the lead-up hero once the guide is complete, the release in the big slot) | `147:698` | `src/app/guides-ui.tsx` (Guides page hero) |
 | Countdown (State: In progress, Complete × Moment: Counting, Release day; Days on/off): the guide countdown in the guide header and the Guides hero | `104:701` | `src/app/countdown.tsx` `GuideTicker` |
 | Guide continue card | `21:67` | `guides-ui.tsx` (Continue shelf) |
@@ -133,7 +141,7 @@ surface uses them, so they have no Figma counterpart until one does.
 | Menu switch | `36:667` | `header-controls.tsx` `MenuSwitch` |
 | Filter chip | `36:675` | `phone-header.tsx` `ChipGroup` |
 | Filter sheet (the Filters panel's layout at the phone size since Realities Round 6, 2026-11-29, not shipped yet; each reality pill's (i) a 28 × 28 tap target; every switch one height, the release switch "All", 2026-11-30) | `36:705` | `phone-header.tsx` `FilterSheet` |
-| Details sheet (the same hero as the Details panel since 2026-11-29) | `37:801` | `title-details.tsx` `SheetFrame` + `TitleDetailsBody` (phones) |
+| Details sheet (the same hero as the Details panel since 2026-11-29); a Nexus switch, the Nexus row after the synopsis (2026-12-12) | `37:801` | `title-details.tsx` `SheetFrame` + `TitleDetailsBody` (phones) |
 | Settings panel | `40:810` | `src/app/settings.tsx` `SettingsPanel` (the phone sheet shows the same content) |
 | Sort sheet: the phone's sort choices in a sheet (phone design pass, 2026-12-01) | `470:3696` | `header-controls.tsx` `SortMenu` with `SortList` (`phone`) |
 | Settings sheet: Settings on phones (phone design pass, 2026-12-01) | `486:3750` | `settings.tsx` `SettingsSheet` |
@@ -141,21 +149,22 @@ surface uses them, so they have no Figma counterpart until one does.
 | Picker sheet: the Seen picker on phones, no phase dot (Neutral phases) (phone design pass, 2026-12-01) | `489:3660` | `src/app/picker.tsx` `SeenPicker` (`touch`) |
 | Search suggestion (Kind × State); a Reality switch, the reality mark after the sub line (2026-11-29) | `41:759` | `src/app/search-suggest.tsx` (one row) |
 | Search suggestions | `41:773` | `search-suggest.tsx` (the list) |
-| Character card (Device = Desktop; phones draw the Dock card, and the Phone variants were retired 2026-12-08 to Lists & rows' Retired section); a Realities switch, "in 3 realities" and the title's reality under it (2026-11-29); no ⋯ since Character lens (2026-12-07) | `81:729` | `src/app/char-card.tsx` `CharCard` (the pinned character's floating card; B.WIDGET, B.W_* in `banners.tsx`) |
+| Character card (Device = Desktop; phones draw the Dock card, and the Phone variants were retired 2026-12-08 to Lists & rows' Retired section); a Realities switch, "in 3 realities" and the title's reality under it (2026-11-29); no ⋯ since Character lens (2026-12-07); a Nexus switch, the 16px Nexus seal at the poster's bottom left (2026-12-12) | `81:729` | `src/app/char-card.tsx` `CharCard` (the pinned character's floating card; B.WIDGET, B.W_* in `banners.tsx`) |
 | Retired / Character banner, Retired / Character pill | `42:655`, `43:656` | Replaced by the Character card (2026-11-18); kept until the Screens file no longer uses them |
 | Retired / Character card · Phone, Retired / Character card · Phone, grabber | `81:728`, `550:1431` | Replaced by the Dock card (Kind = Character, Character condensed) on 2026-12-08; App Screens no longer uses them |
+| Nexus row (Kind: Event, Lane note × Device): Details' "Nexus event" row, 14px under the synopsis, "Leads to Loki ›" (Nexus events, 2026-12-12); the Details panel and sheet show it with their Nexus switch | `790:905` | `src/app/nexus.tsx` `NexusRow` (in `title-details.tsx`) |
 | Thread stop | `44:632` | `title-details.tsx` `ThreadView` row (also the rows of `TrailView`) |
 | Thread view (the drawer's close × at the top right, since 2026-11-29) | `44:650` | `title-details.tsx` `ThreadView` |
 | Guide header (State: In progress, Complete) | `172:774` | `guides-ui.tsx` (g-head) |
-| Guide stop (Up next, Default, Seen); the list's meta line, the reason on its own line, a Reality switch (2026-11-29) | `45:670` | `guides-ui.tsx` (g-stop) |
+| Guide stop (Up next, Default, Seen); the list's meta line, the reason on its own line, a Reality switch (2026-11-29); a Nexus switch, the 16px Nexus seal in the poster corner (2026-12-12) | `45:670` | `guides-ui.tsx` (g-stop) |
 | Phone guide header (State: In progress, Complete) | `172:1009` | `guides-ui.tsx` (g-head, phones) |
 | Guide destination (State: Watchlist off, On Watchlist; "Where it leads", an event guide's right column) | `192:1614` | `guides-ui.tsx` `GuideDest` |
 | Guide destination, Placement = Set apart: 32 px under the last stop, joined to its poster by the dashed thread, no route mark (since 2026-12-03, Notion "Where it leads: join the destination to the last stop") | `550:1570` | `guides-ui.tsx` `GuideDestApart`, the last row's `g-thread` |
 | Card guide mark (Kind: Stop, Destination): a guide stop's mark in a Spatial card's poster corner; the destination's is a flag in a dashed ring (2026-12-03) | `578:870` | `spatial-card.tsx` `gnumClass`, `CardMark`, `DestFlag`; the badges in `app.tsx` |
 | Phone guide destination (State: Watchlist off, On Watchlist; "Then: …" after the stops) | `192:1629` | `guides-ui.tsx` `GuideDest` (phones) |
-| Phone guide stop (Up next, Default, Seen) | `64:704` | `guides-ui.tsx` (g-stop, phones) |
+| Phone guide stop (Up next, Default, Seen); a Nexus switch, the 16px Nexus seal in the poster corner (2026-12-12) | `64:704` | `guides-ui.tsx` (g-stop, phones) |
 | Guide panel and Character panel: a guide or a character in the Details panel's drawer, with × (Findability 18; their lists are Panel rows since 2026-12-03; the desktop Character panel has Share under About since Character lens, 2026-12-07, and the kicker, count line, share chips and guide row since 2026-12-08) | `551:3881`, `551:3882` | `guides-ui.tsx` `GuidePanel`, `char-card.tsx` `CharPanel` |
-| Panel row (Kind: Stop, Appearance × Digits: 1, 2 × State: Default, Up next): the panels' list row, the number column as wide as the longest number, then 8 px to the poster (Notion "Guide panel and sheet: bring the poster closer to the stop number", 2026-12-03) | `577:890` | `guides-ui.tsx` (`g-panel-stop`), `char-card.tsx` (`c-panel-title`) |
+| Panel row (Kind: Stop, Appearance × Digits: 1, 2 × State: Default, Up next): the panels' list row, the number column as wide as the longest number, then 8 px to the poster (Notion "Guide panel and sheet: bring the poster closer to the stop number", 2026-12-03); a Nexus switch, the 16px Nexus seal in the poster corner (2026-12-12) | `577:890` | `guides-ui.tsx` (`g-panel-stop`), `char-card.tsx` (`c-panel-title`) |
 | Phone guide promo (State: Not started, Complete: every stop a small seen poster) | `167:815` | `guides-ui.tsx` `GuidesHero` (phones) |
 | Guide dock (Device: Desktop, Phone): the followed guide's bar while you step through it, its name or step, count and meter, back and next (phone design pass, 2026-12-01) | `490:888` | `guides-ui.tsx` `GuideWidget` (`g-dock`) |
 | Shelf header (Label; See all and Arrows switches): the heading of a Guides shelf, since 2026-11-29 | `368:4320` | `guides-ui.tsx` (`g-shelf-head`) |
@@ -238,6 +247,7 @@ except the short-phone frame, drawn in Light only.
 | Connections · Lanes, left Thor's titles, the toast (phone) | `442:13439` | `442:13500` |
 | Details sheet over Titles (phone) | `17:4952` | `17:5267` |
 | Character pinned, Titles (phone): their titles, the card docked | `33:7655` | `33:7876` |
+| Character trail, Titles (phone): a cast member's titles in release order, with Follow {name}'s steps (outline Button, no icon); reached from the cast, compared by hand (no URL) | `518:15667` | `518:16073` |
 | Startup screen (phone) | `114:9605` | `114:9615` |
 | Startup failed (phone) | `259:9923` | `259:9958` |
 | Filters open (phone) | `259:7187` | `259:7323` |
@@ -363,7 +373,8 @@ Built from the app as it was on 2026-11-17; these still need a Figma
 counterpart (same tools, `tools/figma/README.md`):
 
 - the phone Grid card and canvas pop card, the cast sheet on phones;
-- a character's trail header (its rows are Thread stops),
+- a character's trail header (its rows are Thread stops; drawn in the
+  phone Character trail frames, `518:15667`, from the Button and loose text),
   the share sheet, toasts and the celebration;
 - a skipped Guide stop (the seen one is State=Seen since 2026-11-21);
 - hover, focus and pressed states (rest states only today).

@@ -24,6 +24,7 @@ import { cn } from '@/lib/utils';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { InfoIcon } from 'lucide-react';
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSeparator, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const tr = (key: string, vars?: Record<string, unknown>) => window.MCU_I18N.tr(key, vars);
 
@@ -47,7 +48,8 @@ export const DEFAULT_DIR: Record<string, 'asc' | 'desc'> = { release: 'asc', chr
 /** A sort's direction in words ("Oldest first", "Phase 1 → 6", "A–Z"). */
 export function sortDirLabel(sort: string, dir: string): string {
   if (sort === 'phase') {
-    // Numbered phases only (the band after Secret Wars has a name instead).
+    // Numbered phases only. Phase 7 is numbered since Story eras
+    // (2026-12-12), so the range reads "Phase 1 → 7".
     const phases = (window.TITLES as { phase: number }[]).map((t) => t.phase).filter((n) => tr('phase.label', { n }).indexOf(String(n)) !== -1);
     const low = Math.min(...phases), high = Math.max(...phases);
     return dir === 'desc' ? tr('sortmenu.phase', { from: high, to: low }) : tr('sortmenu.phase', { from: low, to: high });
@@ -312,6 +314,45 @@ export function RealityCard({ id }: { id: string }) {
   );
 }
 
+/** A turning point's card (Story eras, approved 2026-12-12): The Snap's
+ *  (i) on the Multiverse opens it, the Reality card's look at 8px corners
+ *  (radius-md, as the Earth tips). Its titles' posters, its name and year,
+ *  what happened, its titles and who's in them. `n` is the turn (era.turn.N,
+ *  between era N-1 and era N). */
+export function TurnCard({ n, year }: { n: number; year: number }) {
+  const I18N = window.MCU_I18N;
+  const ids = (window.MCU_storyEras.turns[n] || []);
+  const titles = ids.map((id) => (window.TITLES as import('../types/catalog').Title[]).find((t) => t.id === id)).filter(Boolean) as import('../types/catalog').Title[];
+  const counts: Record<string, number> = {};
+  titles.forEach((t) => (t.cast || []).forEach((c) => { counts[c] = (counts[c] || 0) + 1; }));
+  // Ties go to who reaches the most titles overall (Thanos and Tony Stark
+  // before Wong).
+  const reach: Record<string, number> = {};
+  (window.TITLES as import('../types/catalog').Title[]).forEach((t) => (t.cast || []).forEach((c) => { reach[c] = (reach[c] || 0) + 1; }));
+  const faces = Object.keys(counts).filter((c) => window.CHARACTERS[c]).sort((a, b) => counts[b] - counts[a] || (reach[b] || 0) - (reach[a] || 0));
+  const shown = faces.slice(0, 4).map((c) => I18N.charName(c));
+  const who = faces.length > 4 ? tr('filters.where.whoMore', { names: shown.join(', '), n: faces.length - 4 }) : shown.join(', ');
+  return (
+    <div className="turn-card reality-card flex gap-3">
+      <span className="relative flex-none" style={{ width: 30 + (titles.length - 1) * 10, height: 45 }}>
+        {titles.map((t, i) => (
+          <span key={t.id} className="absolute top-0 block h-[45px] w-[30px] overflow-hidden rounded-[4px] ring-[0.75px] ring-background [&>*]:size-full [&_img]:size-full [&_img]:object-cover [&_.poster-mono-year]:hidden" style={{ left: i * 10 }}>
+            <window.PosterArt title={t}/>
+          </span>
+        ))}
+      </span>
+      <span className="flex min-w-0 flex-col gap-1.5">
+        <span className="flex items-center gap-2 text-label font-semibold text-foreground">
+          <span className="size-2 rounded-full bg-foreground"/>{tr('era.turnLabel', { name: tr('era.turn.' + n), year })}
+        </span>
+        <span className="text-label leading-[1.4] text-foreground/85">{tr('era.turnAbout.' + n)}</span>
+        <span className="text-caption leading-[1.4] text-muted-foreground">{tr('filters.where.titles', { list: titles.map((t) => I18N.titleName(t)).join(', ') })}</span>
+        {who && <span className="text-caption leading-[1.4] text-muted-foreground">{tr('filters.where.who', { list: who })}</span>}
+      </span>
+    </div>
+  );
+}
+
 export function FiltersPanel({ f, phone = false, showing, onDone, focus = null }: {
   f: FilterValues;
   phone?: boolean;
@@ -337,10 +378,23 @@ export function FiltersPanel({ f, phone = false, showing, onDone, focus = null }
   const n = activeFilterCount(f);
   const total = window.TITLES.length;
   const match = window.TITLES.filter((t) => window.MCU_filterMatches(t, { phase: f.phaseFilter, type: f.typeFilter, budget: f.budgetFilter, release: f.releaseFilter, reality: f.realityFilter || 'all' })).length;
-  const chosen = f.phaseFilter === 'all' ? [] : f.phaseFilter.split(',');
-  const togglePhase = (p: string) => {
-    const next = chosen.indexOf(p) === -1 ? chosen.concat(p) : chosen.filter((x) => x !== p);
-    f.setPhaseFilter(next.length ? next.sort().join(',') : 'all');
+  // When holds the phases and the era in one value (Story eras, approved
+  // 2026-12-12): "3,4,e3" is Phases 3 and 4 in The Blip; phases are
+  // pick-one-or-more, the era one at a time (app.tsx phaseMatches).
+  const tokens = f.phaseFilter === 'all' ? [] : f.phaseFilter.split(',');
+  const chosen = tokens.filter((x) => x[0] !== 'e');
+  const eraTok = tokens.find((x) => x[0] === 'e') || null;
+  const setWhen = (phases: string[], era: string | null) => {
+    const next = phases.slice().sort().concat(era ? [era] : []);
+    f.setPhaseFilter(next.length ? next.join(',') : 'all');
+  };
+  const SE = window.MCU_storyEras;
+  // Each phase's release years, for the menu ("2008–2012"; the last, "2028 on").
+  const phaseYears = (p: string) => {
+    const ys = window.TITLES.filter((t) => String(t.phase) === p).map((t) => t.year);
+    if (!ys.length) return '';
+    const a = Math.min(...ys), b = Math.max(...ys);
+    return p === PHASES[PHASES.length - 1] ? tr('era.on', { year: a }) : a === b ? String(a) : `${a}–${b}`;
   };
   // reality=none (every reality turned off in the count pill's menu) has
   // no reality picked here: picking one starts from it.
@@ -375,16 +429,55 @@ export function FiltersPanel({ f, phone = false, showing, onDone, focus = null }
       {section(tr('filters.when'), tr('filters.whenHint'), <>
         {/* Every switch in the panel is one height: Status's 40px buttons in 3px
             of track (Andre, 2026-11-29: they read as three sizes). */}
-        <div role="group" aria-label={tr('filters.phase')} className="f-phases flex gap-0.5 rounded-lg bg-muted p-[3px]">
-          {PHASES.map((p) => {
-            const on = chosen.indexOf(p) !== -1;
-            return (
-              <button key={p} type="button" aria-pressed={on} data-phase={p} aria-label={tr('phase.label', { n: p })}
-                className={cn('h-[max(40px,2.5rem)] flex-1 cursor-pointer rounded-lg text-label tabular-nums outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50',
-                  on ? 'bg-foreground font-semibold text-background' : 'font-medium text-muted-foreground hover:text-foreground')}
-                onClick={() => togglePhase(p)}>{tr('phase.pill', { n: p })}</button>
-            );
-          })}
+        {/* Phase and era as two menus, stacked (Story eras, approved
+            2026-12-12; they replace the row of phase buttons): Phases grouped
+            by Saga with their release years, pick one or more; the eras in
+            story order with their years, one at a time. */}
+        <div className="f-when-menus flex flex-col gap-2">
+          <Select multiple value={chosen.length ? chosen : ['any']}
+            onValueChange={(v) => {
+              const next = (Array.isArray(v) ? v : []) as string[];
+              // Any phase clears the picks; a phase picked drops Any phase.
+              const any = next.includes('any') && chosen.length > 0;
+              setWhen(any ? [] : next.filter((x) => x !== 'any'), eraTok);
+            }}>
+            <SelectTrigger className="f-phase-menu w-full rounded-lg text-label data-[size=default]:h-[max(46px,2.875rem)]" aria-label={tr('filters.phase')}>
+              <SelectValue className="min-w-0 truncate">{() => (chosen.length ? chosen.map((n) => tr('phase.label', { n })).join(', ') : tr('phase.any'))}</SelectValue>
+            </SelectTrigger>
+            <SelectContent className="f-phase-list" alignItemWithTrigger={false} align="start" sideOffset={6}>
+              <SelectGroup>
+                <SelectItem value="any" data-phase="any" className="text-label">{tr('phase.any')}</SelectItem>
+              </SelectGroup>
+              {[['1', '2', '3'], ['4', '5', '6'], ['7']].map((ps, gi) => (
+                <React.Fragment key={gi}>
+                  <SelectSeparator/>
+                  <SelectGroup>
+                    <SelectLabel className="text-caption font-semibold">{tr('saga.' + (gi + 1))}</SelectLabel>
+                    {ps.map((p) => (
+                      <SelectItem key={p} value={p} data-phase={p} className="pr-3 text-label data-selected:pr-8">
+                        <span className="flex-1">{tr('phase.label', { n: p })}</span>
+                        <span className="text-caption text-muted-foreground tabular-nums">{phaseYears(p)}</span>
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </React.Fragment>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select value={eraTok || 'any'} onValueChange={(v) => setWhen(chosen, typeof v === 'string' && v !== 'any' ? v : null)}>
+            <SelectTrigger className="f-era-menu w-full rounded-lg text-label data-[size=default]:h-[max(46px,2.875rem)]" aria-label={tr('era.label')}>
+              <SelectValue className="min-w-0 truncate">{() => (eraTok && SE ? SE.name(Number(eraTok.slice(1))) : tr('era.any'))}</SelectValue>
+            </SelectTrigger>
+            <SelectContent className="f-era-list" alignItemWithTrigger={false} align="start" sideOffset={6}>
+              <SelectItem value="any" data-era="any" className="text-label">{tr('era.any')}</SelectItem>
+              {SE && SE.eras.map((_, i) => (
+                <SelectItem key={i} value={'e' + i} data-era={i} className="pr-3 text-label data-selected:pr-8">
+                  <span className="flex-1">{SE.name(i)}</span>
+                  <span className="text-caption text-muted-foreground tabular-nums">{SE.years(i)}</span>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
         <MenuSwitch label={tr('filters.release')} value={f.releaseFilter} tall onChange={f.setReleaseFilter}
           options={[['all', 'filter.release.all'], ['released', 'filter.release.released'], ['coming', 'filter.release.coming']].map(([v, k]) => ({ value: v, label: tr(k),
@@ -531,4 +624,4 @@ function CountBadge({ n, kind, appeared, on = false }: { n: number; kind: string
   );
 }
 
-Object.assign(window, { SortMenu, sortPhrase, sortName, sortDirLabel, MenuSwitch, FiltersPanel, RealityCard, activeFilterCount, StatusCounts, PickerButton });
+Object.assign(window, { SortMenu, sortPhrase, sortName, sortDirLabel, MenuSwitch, FiltersPanel, RealityCard, TurnCard, activeFilterCount, StatusCounts, PickerButton });

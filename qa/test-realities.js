@@ -72,7 +72,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   if (lanes.labels.join() !== 'tva,whatif,616,828,10005,86445') errors.push('Story order should show six lanes, top to bottom: ' + JSON.stringify(lanes.labels));
   const Y = lanes.y;
   if (!(Y.loki < Y.whatIf && Y.whatIf < Y.ironMan && Y.ironMan === Y.endgame && Y.ironMan < Y.ff && Y.ff < Y.deadpool && Y.deadpool < Y.spidey)) errors.push('each title should sit on its reality\'s lane: ' + JSON.stringify(Y));
-  for (const n of ['the 2012 Loki escapes', 'the multiverse opens', 'the TVA steps in', 'into Doomsday', 'the realities meet']) if (!lanes.notes.includes(n)) errors.push(`the lanes should say "${n}": ` + JSON.stringify(lanes.notes));
+  // The two bridges that start a branch read "Nexus event · …" (Nexus events, 2026-12-12).
+  for (const n of ['Nexus event · the 2012 Loki escapes', 'Nexus event · the multiverse opens', 'the TVA steps in', 'into Doomsday', 'the realities meet']) if (!lanes.notes.includes(n)) errors.push(`the lanes should say "${n}": ` + JSON.stringify(lanes.notes));
   if (!lanes.marks.some((m) => /visits Earth-838/.test(m)) || !lanes.marks.some((m) => /visitors from 2 other Earths/.test(m))) errors.push('Multiverse of Madness and No Way Home should carry their visit marks: ' + JSON.stringify(lanes.marks));
   if (lanes.dots !== lanes.total || !lanes.plainZoom) errors.push(`the minimap should have ${lanes.total} dots (one per title) and the zoom at its right end: ` + JSON.stringify({ dots: lanes.dots, plainZoom: lanes.plainZoom }));
 
@@ -441,12 +442,13 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     const matchComing = pop.querySelector('.f-match').textContent;
     const unreleased = window.TITLES.filter((t) => !window.MCU_isReleased(t)).length;
     pop.querySelector('[data-release="all"]').click();
-    return { sections, match828, matchComing, unreleased, total: window.TITLES.length, phases: pop.querySelectorAll('[data-phase]').length, url: location.search };
+    return { sections, match828, matchComing, unreleased, total: window.TITLES.length, phases: pop.querySelectorAll('.f-phase-menu, .f-era-menu').length, url: location.search };
   });
   if (filt.sections.join() !== 'When,Where,What') errors.push('Filters has When, Where and What: ' + JSON.stringify(filt.sections));
   if (!filt.match828.startsWith('1 of ' + filt.total)) errors.push('Where: Earth-828 should match one title: ' + filt.match828);
   if (!filt.matchComing.startsWith(filt.unreleased + ' of ' + filt.total)) errors.push(`When: Coming soon should match the ${filt.unreleased} unreleased titles: ` + filt.matchComing);
-  if (filt.phases !== 7) errors.push('When has the phase picker, 1–6 and After Secret Wars: ' + filt.phases);
+  // Story eras (2026-12-12): When's phases and eras are two menus.
+  if (filt.phases !== 2) errors.push('When has the Phase menu and the Era menu: ' + filt.phases);
   await page.hover('.filters-pop [data-reality="828"] .f-info');
   await wait(600);
   const card = out.realityCard = await page.evaluate(() => { const c = document.querySelector('.reality-pop'); return c ? c.textContent : null; });
@@ -651,7 +653,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
         const out16 = pb.eras.filter((e) => e.l < 15 || e.r > pb.w - 15);
         if (out16.length) errors.push(tag + 'every era\'s name stays inside the 16 margin: ' + JSON.stringify(out16));
         const ends = pb.eras.length ? (order === 'desc' ? pb.eras[pb.eras.length - 1] : pb.eras[0]).t : null;
-        if (pb.eras.length && !/^(Before|Antes de) 2008$/.test(ends)) errors.push(tag + '"Before 2008" stays at its end of the bar and the eras crowding it give way: ' + JSON.stringify(pb.eras));
+        if (pb.eras.length && !/^(Before|Antes de) 2012$/.test(ends)) errors.push(tag + '"Before 2012" stays at its end of the bar and the eras crowding it give way: ' + JSON.stringify(pb.eras));
         if (pb.doom && pb.doom.shown && (order === 'desc' ? pb.doom.l > pb.w / 2 : pb.doom.r < pb.w / 2)) errors.push(tag + 'Doomsday\'s name sits on its dot\'s side of the bar: ' + JSON.stringify(pb.doom));
       }
     }

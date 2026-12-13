@@ -20,6 +20,7 @@ import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import type { Title } from '../types/catalog';
+import { PosterSeal } from './nexus';
 
 const I18N = () => window.MCU_I18N;
 const tr = (key: string, vars?: Record<string, unknown>) => window.MCU_I18N.tr(key, vars);
@@ -326,6 +327,7 @@ export function PhoneRow({ t, rank, ranked, lead, story = false, seen, watch, cu
             <span className="m-seen absolute top-[3px] right-[3px] inline-flex size-4 items-center justify-center rounded-full border border-(--seen) bg-(--seen) text-(--seen-foreground) shadow-mark [&_svg]:size-2.5"
               role="img" aria-label={tr('status.seen')}><window.CheckIcon/></span>
           )}
+          <PosterSeal id={t.id}/>
         </div>
         <div className="m-ltext flex min-w-0 flex-1 flex-col items-start">
           <div className="m-ltitle text-body leading-[1.3] font-semibold tracking-tight"><Highlight text={I.titleName(t)} query={search}/></div>

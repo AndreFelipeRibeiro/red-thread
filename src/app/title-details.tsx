@@ -23,6 +23,7 @@ import type { Title } from '../types/catalog';
 import { LEADS } from '@/data/leads';
 import { thingPath, type AddressLang } from '../share-card/addresses';
 import { whereItFits } from '../share-card/where-it-fits';
+import { NexusRow } from './nexus';
 
 const I18N = () => window.MCU_I18N;
 const tr = (key: string, vars?: Record<string, unknown>) => window.MCU_I18N.tr(key, vars);
@@ -429,7 +430,7 @@ function DetailScores({ title }: { title: Title }) {
 //   3. scores (or why there are none)
 //   4. facts: budget
 //   5. your status: Seen / Watchlist, and Share
-//   6. synopsis
+//   6. synopsis, then its Nexus event where it has one (nexus.tsx NexusRow)
 //   7. slots: Where to watch, Part of (Guides)
 //   8. cast (the surface's own list)
 //   9. surface extras (phones: See connections in Spatial)
@@ -522,6 +523,8 @@ export function TitleDetailsBody({ title, surface, search, headingRef, headingId
         )}
         {window.GuideDetailsSkip && <window.GuideDetailsSkip title={title}/>}
         <Synopsis title={title} className={cn('td-synopsis mt-3.5', c.synopsis)}/>
+        {/* Nexus events (approved 2026-12-12): where the timeline branches. */}
+        <NexusRow title={title} className="mt-3.5"/>
         <DetailSlot name="watch" title={title}/>
         <DetailSlot name="guides" title={title}/>
         <WhereItFits title={title}/>
@@ -803,17 +806,16 @@ export function ThreadView({ id, surface, headingId, headingRef, onLeave, onOpen
   );
 }
 
-/** A character's trail: everything they appear in, through the timeline on
- *  one line in their color. The title you came from is marked; a row opens
- *  that title's details. See on canvas pins their thread on the map (what
- *  tapping a person used to do). */
-export function TrailView({ char, from, current, pinned = false, surface, headingId, headingRef, inCanvas = true, onLeave, onOpen, onPin }: {
+/** A character's trail (phones): everything they appear in, through the
+ *  timeline on one line in their color. The title you came from is marked; a
+ *  row opens that title's details. Follow {name}'s steps pins them, in Titles
+ *  and Connections alike (Notion "A character from the cast opens the same
+ *  view everywhere", 2026-12-12; desktop pins on the cast click instead). */
+export function TrailView({ char, from, current, pinned = false, surface, headingId, headingRef, onLeave, onOpen, onPin }: {
   char: string; from: string; surface: 'drawer' | 'sheet'; headingId?: string; headingRef?: React.Ref<HTMLHeadingElement>;
   /** The character view (desktop canvas): the stepper's title, marked as
-   *  where you are; and `pinned` hides See on canvas, already the view. */
+   *  where you are; and `pinned` hides the pin, already the view. */
   current?: string | null; pinned?: boolean;
-  /** In Connections the pin reads See on canvas; in Titles, Highlight in Titles. */
-  inCanvas?: boolean;
   onLeave: () => void; onOpen: (id: string) => void; onPin: () => void;
 }) {
   const c = window.CHARACTERS[char];
@@ -848,10 +850,13 @@ export function TrailView({ char, from, current, pinned = false, surface, headin
             </div>
           </div>
         </div>
-        {!pinned && <Button variant="outline" className="trail-pin mt-3 h-[max(40px,2.5rem)] w-full gap-[7px] text-label [&_svg]:size-[14px]" onClick={onPin}
-          aria-label={tr(inCanvas ? 'trail.pinAria' : 'trail.pinListAria', { name })}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="8" r="2.5"/><circle cx="10" cy="18" r="2.5"/><path d="M8.4 6.5 15.6 7.5M7 8.4 9.2 15.6M16.5 10.1 11.6 16.2"/></svg>
-          {tr(inCanvas ? 'trail.pin' : 'trail.pinList')}
+        {/* One label wherever it is (it pins in both views), and no icon
+            (Andre, 2026-12-12: the words say it). A long name wraps onto a
+            second, balanced line ("Seguir os passos de Shalla-Bal / Surfista
+            Prateada") instead of running past the edges, never inside a
+            hyphenated name (a non-breaking hyphen). */}
+        {!pinned && <Button variant="outline" className="trail-pin mt-3 h-auto min-h-[max(40px,2.5rem)] w-full py-2 text-label leading-snug whitespace-normal text-balance" onClick={onPin}>
+          {tr('trail.pin', { name: name.replace(/-/g, '\u2011') })}
         </Button>}
       </div>
       <ol aria-label={tr('trail.listLabel', { name })} className={cn('ex-list relative m-0 list-none pb-6', drawer ? '' : '-mx-[18px]')}>
@@ -915,7 +920,7 @@ export function DrawerCast(props: {
 export type ExploreState = { kind: 'thread' } | { kind: 'trail'; char: string; from: string };
 export type ExploreProps = {
   explore: ExploreState | null; onThread: () => void; onTrail: (ch: string) => void; onLeave: () => void;
-  onOpen: (id: string) => void; onPin?: () => void; inCanvas?: boolean;
+  onOpen: (id: string) => void; onPin?: () => void;
   /** The character view on the desktop canvas (see TrailView). */
   charView?: boolean; current?: string | null;
 };
@@ -937,7 +942,7 @@ export function CastSheet({ title, onClose, onCharacterClick, activeChar, active
         {explore && ex && explore.kind === 'thread' ? (
           <ThreadView key="thread" id={title.id} surface="sheet" onLeave={ex.onLeave} onOpen={ex.onOpen}/>
         ) : explore && ex && explore.kind === 'trail' ? (
-          <TrailView key="trail" char={explore.char} from={explore.from} current={ex.current} pinned={ex.charView} surface="sheet" inCanvas={ex.inCanvas} onLeave={ex.onLeave} onOpen={ex.onOpen} onPin={ex.onPin || (() => {})}/>
+          <TrailView key="trail" char={explore.char} from={explore.from} current={ex.current} pinned={ex.charView} surface="sheet" onLeave={ex.onLeave} onOpen={ex.onOpen} onPin={ex.onPin || (() => {})}/>
         ) : (
         <TitleDetailsBody title={title} surface="sheet" search={search} back={back} onThread={ex ? ex.onThread : null}
           cast={<CastConnections title={title} surface="sheet" search={search} activeChar={activeChar} activeChars={activeChars} onCharacterClick={onCharacterClick}/>}

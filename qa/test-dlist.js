@@ -54,8 +54,9 @@ const T = page => page.evaluate(() => { const c = document.querySelector('.canva
   out.list = await st();
   expect(out.list.toolbarSort && out.list.toolbarFilters && !out.list.listFilters, 'Titles: Sort and Filters belong in the header, as on Connections');
   expect(out.list.chips === 'Release date · Oldest first' && out.list.activeHead === 'Released:ascending', 'Release date: chip ' + out.list.chips + ', header ' + out.list.activeHead);
-  // Phases 1–6 and After Secret Wars ("Every official release", 2026-12-06).
-  expect(out.list.groups.length === 7 && /^Phase 1/.test(out.list.groups[0]) && /^After Secret Wars/.test(out.list.groups[6]), 'Release date is not grouped by phase: ' + out.list.groups.join(' | '));
+  // Phases 1–7 ("Every official release", 2026-12-06; Phase 7 since Story
+  // eras, 2026-12-12, under its Saga, After Secret Wars).
+  expect(out.list.groups.length === 7 && /^Phase 1/.test(out.list.groups[0]) && /^Phase 7/.test(out.list.groups[6]), 'Release date is not grouped by phase: ' + out.list.groups.join(' | '));
   out.prefs = await page.evaluate(() => localStorage.getItem('mcu.prefs.v1'));
   await page.locator('.dl-h.c-imdb button').click(); await page.waitForTimeout(400); out.imdb = await st();
   expect(out.imdb.chips === 'IMDb rating · Highest first' && out.imdb.activeHead === 'IMDb:descending' && !out.imdb.groups.length && /sort=imdb/.test(out.imdb.url), 'IMDb: ' + JSON.stringify(out.imdb));
@@ -71,12 +72,12 @@ const T = page => page.evaluate(() => { const c = document.querySelector('.canva
   await page.locator('.dl-h.c-title button').click(); await page.waitForTimeout(400); out.title = await st();
   expect(out.title.chips === 'Title · A–Z' && out.title.activeHead === 'Title:ascending' && !out.title.groups.length, 'Title: ' + JSON.stringify(out.title));
   await pickSort('chrono', 'asc'); out.chrono = await st();
-  expect(out.chrono.chips === 'Story order · Start to end' && out.chrono.activeHead === '' && out.chrono.groups.length >= 5 && /^Before 2008/.test(out.chrono.groups[0]), 'Story order: ' + JSON.stringify(out.chrono));
+  expect(out.chrono.chips === 'Story order · Start to end' && out.chrono.activeHead === '' && out.chrono.groups.length >= 5 && /^First heroes/.test(out.chrono.groups[0]), 'Story order: ' + JSON.stringify(out.chrono));
   await pickSort('phase', 'desc'); out.phaseDesc = await st();
-  expect(/^After Secret Wars/.test(out.phaseDesc.groups[0] || '') && /^Phase 6/.test(out.phaseDesc.groups[1] || '') && out.phaseDesc.chips === 'Phase · Phase 6 → 1', 'Phase 6 → 1: ' + JSON.stringify(out.phaseDesc));
+  expect(/^Phase 7/.test(out.phaseDesc.groups[0] || '') && /^Phase 6/.test(out.phaseDesc.groups[1] || '') && out.phaseDesc.chips === 'Phase · Phase 7 → 1', 'Phase 7 → 1: ' + JSON.stringify(out.phaseDesc));
   // Release date, newest first: the menu and the header agree.
   await pickSort('release', 'desc'); out.releaseDesc = await st();
-  expect(out.releaseDesc.chips === 'Release date · Newest first' && out.releaseDesc.activeHead === 'Released:descending' && /^After Secret Wars/.test(out.releaseDesc.groups[0] || '') && /^Phase 6/.test(out.releaseDesc.groups[1] || ''), 'Release date, newest first: ' + JSON.stringify(out.releaseDesc));
+  expect(out.releaseDesc.chips === 'Release date · Newest first' && out.releaseDesc.activeHead === 'Released:descending' && /^Phase 7/.test(out.releaseDesc.groups[0] || '') && /^Phase 6/.test(out.releaseDesc.groups[1] || ''), 'Release date, newest first: ' + JSON.stringify(out.releaseDesc));
   await page.locator('.dl-h.c-release button').click(); await page.waitForTimeout(400); out.backRelease = await st();
   expect(out.backRelease.activeHead === 'Released:ascending' && out.backRelease.chips === 'Release date · Oldest first', 'the Released header did not flip back: ' + JSON.stringify(out.backRelease));
   // Andre's review (2026-11-15): groups are plain headings, not folds; seen
@@ -111,9 +112,12 @@ const T = page => page.evaluate(() => { const c = document.querySelector('.canva
   await page.locator('.dl-row:not(.dl-head)', { hasText: 'Thor: Ragnarok' }).first().locator('.tsa-btn').first().click(); await page.waitForTimeout(400);
   out.toggleSeen = { before, after: await page.locator('.dl-row:not(.dl-head)', { hasText: 'Thor: Ragnarok' }).first().getAttribute('class'), drawer: (await st()).drawer };
   // character highlight from drawer dims rows
-  // A person opens their trail (Notion "Explore E 4/5"); its pin pins them.
-  await page.locator('.drawer.open .cast-row').first().click().catch(() => {}); await page.waitForTimeout(300);
-  await page.locator('.drawer.open .trail-pin').click().catch(() => {}); await page.waitForTimeout(300);
+  // A person from the cast pins them, as on Connections (Notion "A character
+  // from the cast opens the same view everywhere", 2026-12-12: no trail on
+  // desktop).
+  await page.locator('.drawer.open .cast-row').first().click().catch(() => {}); await page.waitForTimeout(600);
+  out.castPins = await page.evaluate(() => ({ trail: !!document.querySelector('.drawer .ex-trail'), card: !!document.querySelector('.char-card') }));
+  expect(!out.castPins.trail && out.castPins.card, 'a cast click in Titles should pin the character, with no trail: ' + JSON.stringify(out.castPins));
   out.dimmed = await page.evaluate(() => document.querySelectorAll('.dl-row.dim').length);
   // switch to Spatial with the drawer open: that card is selected
   await page.locator('.nav-tabs button', { hasText: 'Connections' }).click(); await page.waitForTimeout(1200);

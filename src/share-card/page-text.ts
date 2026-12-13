@@ -20,6 +20,7 @@ import { makeTr, type Catalog, type LocaleTables } from './previews';
 import { homePath, indexPath, thingPath, type AddressLang } from './addresses';
 import { whereItFits, type FitsPart } from './where-it-fits';
 import { charIntro } from './char-intro';
+import { nexusOf, LANE_NOTE_TITLES } from '../data/nexus-data';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -132,6 +133,16 @@ export function pageTexts(cat: Catalog, loc: LocaleTables, lang: AddressLang = '
   const fitsWords = { lang, tr, prime, name: (f: { id: string }) => titleName(byId.get(f.id) as Title), date: (f: { release: string }) => longDate(f.release) };
   const fitsHtml = (p: FitsPart) => (typeof p === 'string' ? esc(p) : `<a href="${path('title', p.id)}">${esc(p.text)}</a>`);
 
+  const nexusText = (t: Title) => {
+    const ev = nexusOf(t.id);
+    if (ev) {
+      const to = byId.get(ev.to);
+      return `<h2>${esc(tr('nexus.row', { year: ev.year }))}</h2><p>${esc(tr(ev.about))}${ev.named ? ' ' + esc(tr(ev.named)) : ''}</p>`
+        + (to ? `<p>${esc(tr('nexus.leadsTo', { title: '' }).trim())} ${titleLink(to)}</p>` : '');
+    }
+    return LANE_NOTE_TITLES.includes(t.id) ? `<h2>${esc(tr('nexus.label'))}</h2><p>${esc(tr('nexus.lane.about'))}</p>` : '';
+  };
+
   for (const t of cat.titles) {
     const fits = whereItFits(fitsTitles, t.id, fitsWords);
     const facts = [tr('phase.label', { n: t.phase }), kindWord(t), longDate(releaseOf(t))];
@@ -162,6 +173,9 @@ export function pageTexts(cat: Catalog, loc: LocaleTables, lang: AddressLang = '
       // find the Portuguese page ("Título original: Avengers: Doomsday").
       + (pt && titleName(t) !== t.title ? `<p>${esc(tr('page.originalTitle', { name: t.title }))}</p>` : '')
       + (synopsis ? `<p>${esc(synopsis)}</p>` : '')
+      // Its Nexus event (Notion "Nexus events"), as the Details row says it,
+      // so searches for "MCU Nexus events" / "evento Nexus" find it.
+      + nexusText(t)
       + (fits ? `<h2>${esc(fits.label)}</h2><p>${fits.parts.map(fitsHtml).join('')}</p>` : '')
       + castList + threadList + guideList(guidesWith((g) => g.stops.some((s) => s.id === t.id))),
     ));

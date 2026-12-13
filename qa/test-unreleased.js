@@ -84,7 +84,9 @@ const RELEASED = () => {
   // ---- Desktop List: before, inside the window, release day ---------------
   for (const [date, seenBtn, counted] of [['2026-12-10', false, false], ['2026-12-11', true, false], ['2026-12-17', true, false], ['2026-12-18', true, true]]) {
     const { ctx, page, errors: e } = await ctxPage(browser, DESK, date);
-    await page.goto(URL + '?view=list'); await settle(page);
+    // Release date: Story order's Up next counts its title's era since
+    // Story eras (2026-12-12), not the whole catalog.
+    await page.goto(URL + '?view=list&sort=release'); await settle(page);
     const doom = await page.evaluate(BUTTONS, '.dl-row[data-row-id="doomsday"]');
     const ref = await page.evaluate(BUTTONS, '.dl-row[data-row-id="iron-man"]');
     const released = await page.evaluate(RELEASED);

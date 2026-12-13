@@ -51,6 +51,7 @@ import './data/media-data'; // window.MEDIA, window.mediaURL
 // tree rendered by the CDN UMD copy reads that copy's null dispatcher and
 // throws. docs/V4-PLAN.md §5.7.
 import './app/poster';
+import './app/nexus'; // Nexus events: the data, glyph, seal and card (V6)
 import './app/seg-pill';  // the sliding selection in segmented groups
 import './app/tracking';
 // Share (V4): the one share helper and button, used by the views below.
