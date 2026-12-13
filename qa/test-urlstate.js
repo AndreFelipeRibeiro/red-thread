@@ -164,18 +164,28 @@ const at = async (page, qs) => { await page.goto(URL + qs); await require('./rea
   // Closing a sheet is a step back in history; restoring filters on that step
   // would undo the choice. Only the title and character are restored.
   await m.goBack(); await m.waitForTimeout(1000);
-  R.filterSheet = await m.evaluate(async () => {
-    const f = document.querySelector('button[aria-label*="Filters"], button[aria-label*="Filtros"]');
-    if (!f) return { error: 'no phone Filters button' };
-    f.click(); await new Promise(r => setTimeout(r, 900));
-    const chip = document.querySelector('.m-sheet [data-phase="2"]');
-    if (!chip) return { error: 'no Phase 2 chip' };
-    chip.click(); await new Promise(r => setTimeout(r, 600));
-    const close = document.querySelector('.m-sheet .m-sheet-close, .m-sheet button[aria-label*="Close"], .m-sheet button[aria-label*="Fechar"]');
-    if (close) close.click(); else history.back();
-    await new Promise(r => setTimeout(r, 1500));
-    return { phase: ((q, m) => (m && q.set({ titles: 'title', guides: 'guide', characters: 'char' }[m[1]], m[2]), q))(new URLSearchParams(location.search), location.pathname.match(/^\/(titles|guides|characters)\/([a-z0-9-]+)\/?$/)).get('phase'), sheetOpen: !!document.querySelector('.m-sheet') };
-  });
+  // Phases are a menu since Story eras (2026-12-12): open it, pick Phase 2,
+  // close it, then close the sheet.
+  R.filterSheet = await (async () => {
+    // A title's sheet may still cover the header: the button is clicked in
+    // the page, as before.
+    const hasF = await m.evaluate(() => { const f = document.querySelector('button[aria-label*="Filters"], button[aria-label*="Filtros"]'); if (f) f.click(); return !!f; });
+    if (!hasF) return { error: 'no phone Filters button' };
+    await m.waitForTimeout(900);
+    const trig = m.locator('.m-sheet .f-phase-menu');
+    if (!(await trig.count())) return { error: 'no Phase menu' };
+    await trig.click(); await m.waitForTimeout(400);
+    const chip = m.locator('.f-phase-list [data-phase="2"]');
+    if (!(await chip.count())) return { error: 'no Phase 2 in the menu' };
+    await chip.click(); await m.waitForTimeout(400);
+    await m.keyboard.press('Escape'); await m.waitForTimeout(400);
+    return m.evaluate(async () => {
+      const close = document.querySelector('.m-sheet .m-sheet-close, .m-sheet button[aria-label*="Close"], .m-sheet button[aria-label*="Fechar"]');
+      if (close) close.click(); else history.back();
+      await new Promise(r => setTimeout(r, 1500));
+      return { phase: ((q, m) => (m && q.set({ titles: 'title', guides: 'guide', characters: 'char' }[m[1]], m[2]), q))(new URLSearchParams(location.search), location.pathname.match(/^\/(titles|guides|characters)\/([a-z0-9-]+)\/?$/)).get('phase'), sheetOpen: !!document.querySelector('.m-sheet') };
+    });
+  })();
   if (R.filterSheet.error) errors.push(R.filterSheet.error);
   else if (R.filterSheet.phase !== '2') errors.push(`closing the filter sheet reverted the phase (address has phase=${R.filterSheet.phase})`);
 

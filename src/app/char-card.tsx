@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils';
 import * as B from './banners';
 import { appearancesOf, charIntro, sharesMost } from '../share-card/char-intro';
 import type { SharePayload } from './share';
+import { PosterSeal } from './nexus';
 
 // The pinned character's card (Notion "Connections with a character pinned:
 // bring the banner and the selected card in line with the new widgets",
@@ -113,6 +114,9 @@ export function CharCard({ touch, inList = false, color, photo, initials, name, 
             {shown
               ? <button type="button" tabIndex={-1} aria-hidden="true" className={cn('cc-poster block h-[2.625rem] w-7 flex-[0_0_1.75rem] cursor-pointer rounded-xs', THUMB)} onClick={open}><window.PosterArt title={shown}/></button>
               : <span className="block h-[2.625rem] w-7 rounded-xs bg-muted"/>}
+            {/* A Nexus event's seal: bottom left, as the photo takes the
+                bottom right (Nexus events, Round 2 · v3). */}
+            {shown && <PosterSeal id={shown.id} corner="left" className="-bottom-1 -left-1.5"/>}
             <button type="button" className={cn(B.PHOTO, 'cc-badge absolute -right-1.5 -bottom-1 size-[18px] cursor-pointer', FOCUS)}
               style={{ background: color }} onClick={onTrail}
               aria-label={tr('charcard.trail', { name })} title={tr('charcard.trail', { name })}>
@@ -145,6 +149,7 @@ export function CharCard({ touch, inList = false, color, photo, initials, name, 
           {shown
             ? <button type="button" tabIndex={-1} aria-hidden="true" className={cn('cc-poster block cursor-pointer', touch ? B.DOCK_POSTER : B.W_POSTER, THUMB)} onClick={open}><window.PosterArt title={shown}/></button>
             : <span className={cn('block', touch ? B.DOCK_POSTER : B.W_POSTER, 'bg-muted')}/>}
+          {shown && <PosterSeal id={shown.id} corner="left" className="-bottom-1 -left-1.5"/>}
           <button type="button" className={cn(B.PHOTO, 'cc-badge absolute -right-1.5 -bottom-1 size-[22px] cursor-pointer', FOCUS)}
             style={{ background: color }} onClick={onTrail}
             aria-label={tr(touch ? 'charcard.trail' : 'charcard.sheetOpen', { name })} title={tr(touch ? 'charcard.trail' : 'charcard.sheetOpen', { name })}>

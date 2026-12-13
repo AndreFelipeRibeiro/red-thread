@@ -55,7 +55,8 @@ eval(head + `
       const m = await page.evaluate(() => {
         const sc = parseFloat((getComputedStyle(document.querySelector('.canvas')).transform.match(/matrix\\(([^,]+)/) || [0, 1])[1]);
         const labels = [...document.querySelectorAll('.lane-label')].map(e => ({ lane: e.dataset.lane, text: e.textContent, count: e.lastElementChild.textContent }));
-        const tracks = [...document.querySelectorAll('.lane-tracks path')].filter(p => p.getAttribute('stroke') !== 'transparent').map(p => ({ d: p.getAttribute('d'), op: p.style.strokeOpacity }));
+        // A Nexus event's stub (Nexus events, 2026-12-12) is a piece of its bridge, not a track.
+        const tracks = [...document.querySelectorAll('.lane-tracks path')].filter(p => p.getAttribute('stroke') !== 'transparent' && !p.closest('svg[data-path^="nexus-stub"]')).map(p => ({ d: p.getAttribute('d'), op: p.style.strokeOpacity }));
         // Earth-828 and Earth-10005 bend up into Doomsday, named on the way.
         const doom = document.querySelector('.card[data-id="doomsday"]'), into = [...document.querySelectorAll('.lane-note')].filter(e => !e.dataset.hidden).map(e => e.textContent);
         const cv = document.querySelector('.canvas'), doomBottom = doom ? (doom.getBoundingClientRect().bottom - cv.getBoundingClientRect().top) / new DOMMatrix(getComputedStyle(cv).transform).a : null;
@@ -107,7 +108,7 @@ eval(head + `
       await page.waitForTimeout(900);
       const lines = await page.evaluate(() => {
         const sc = parseFloat((getComputedStyle(document.querySelector('.canvas')).transform.match(/matrix\\(([^,]+)/) || [0, 1])[1]);
-        return [...new Set([...document.querySelectorAll('.canvas svg path[stroke-width]')].map(p => parseFloat(p.getAttribute('stroke-width'))).filter(x => x < 4 / sc).map(x => Math.round(x * sc * 100) / 100))];
+        return [...new Set([...document.querySelectorAll('.canvas svg:not(.nexus-glyph) path[stroke-width]')].map(p => parseFloat(p.getAttribute('stroke-width'))).filter(x => x < 4 / sc).map(x => Math.round(x * sc * 100) / 100))];
       });
       out[key + 'lines'] = lines;
       if (!lines.length || lines.some(x => Math.abs(x - 1.25) > 0.02)) fails.push(key + 'connection lines should be 1.25 on screen: ' + JSON.stringify(lines));

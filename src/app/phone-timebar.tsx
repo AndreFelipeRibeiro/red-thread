@@ -547,7 +547,25 @@ export function PhoneTimeBar({ titles, places, lanes, window: win, rows, lane, y
     titles.forEach((t, i) => { const d = Math.abs(fOf(i) - fm); if (t.story && d < bd) { bd = d; best = t.story; } });
     return best;
   })();
-  const yearText = held && p ? heldYear.current : morph === 'close' && heldYear.current ? heldYear.current : I18N.storyLabel(yearAt);
+  const yearOnly = held && p ? heldYear.current : morph === 'close' && heldYear.current ? heldYear.current : I18N.storyLabel(yearAt);
+  // Story eras (approved 2026-12-12): the era joins the year, "2018–2023 ·
+  // The Blip": the held title's era, else that of the title nearest the
+  // window's middle. The bottom row keeps each era's starting year.
+  const heldEra = React.useRef<number | null>(null);
+  const SE = window.MCU_storyEras;
+  const eraNow = (() => {
+    if (!SE || !titles.length) return null;
+    if (held && p && tipI >= 0) return SE.eraOfTitle(titles[tipI]);
+    if (!winF) return null;
+    const fm = (winF[0] + winF[1]) / 2;
+    let best = 0, bd = Infinity;
+    titles.forEach((t, i) => { const d = Math.abs(fOf(i) - fm); if (d < bd) { bd = d; best = i; } });
+    return SE.eraOfTitle(titles[best]);
+  })();
+  if (held && p) heldEra.current = eraNow;
+  const eraShown = (held && p) || (morph === 'close' && heldYear.current) ? heldEra.current : eraNow;
+  // A story year that is a word ("Multiverse", "Outside time") gives the era alone.
+  const yearText = yearOnly && eraShown != null && SE ? (/^\d/.test(String(yearOnly)) ? `${yearOnly} · ${SE.name(eraShown)}` : SE.name(eraShown)) : yearOnly;
   // Centered over the window, kept 16 from the edges (and clear of the
   // names column while held). The year's and Doomsday's widths are measured
   // after each change (an estimate until then).
@@ -649,8 +667,11 @@ export function PhoneTimeBar({ titles, places, lanes, window: win, rows, lane, y
       onTouchStart={(e) => e.stopPropagation()} onTouchMove={(e) => e.stopPropagation()} onTouchEnd={(e) => e.stopPropagation()}
       role="group" aria-label={tr('timebar.label')}>
       {/* The window's year above it, and Doomsday at the right. */}
-      {winBox && <span ref={yearRef} className="p-tb-year absolute z-1 -translate-x-1/2 text-label font-semibold whitespace-nowrap text-foreground tabular-nums"
-        style={{ left: yearX, top: (held ? 9 : 7) * k, transition: follow ? undefined : glideAll('left', 'top') || (winGlide ? `left ${camGlide}` : undefined) }}>{yearText}</span>}
+      {/* With its era the readout is a step smaller, Doomsday's size, on
+          Doomsday's line (Andre, 2026-12-12, on the board: 13, level with
+          Doomsday). */}
+      {winBox && <span ref={yearRef} className="p-tb-year absolute z-1 -translate-x-1/2 text-caption font-semibold whitespace-nowrap text-foreground tabular-nums"
+        style={{ left: yearX, top: (held ? 10 : 8) * k, transition: follow ? undefined : glideAll('left', 'top') || (winGlide ? `left ${camGlide}` : undefined) }}>{yearText}</span>}
       {doomI >= 0 && <span ref={doomRef} className={cn('p-tb-doom absolute z-1 text-caption font-medium whitespace-nowrap text-muted-foreground', doomHidden && 'invisible')}
         style={{ ...(doomLeft ? { left: 16 * k } : { right: 16 * k }), top: (held ? 10 : 8) * k, transition: glideAll('top') }}>{tr('timebar.doomsday')}</span>}
       {/* The track: rails, dots and the window. */}

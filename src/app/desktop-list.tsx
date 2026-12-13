@@ -9,6 +9,7 @@ import React from 'react';
 import { cn } from '@/lib/utils';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { EmptyState, ScoreChip, XS, THUMB } from './list-parts';
+import { PosterSeal } from './nexus';
 
 // The desktop Titles list (Notion "Titles 1/5 (desktop): the order bar,
 // sortable columns and phase groups", revised after Andre's reviews on
@@ -63,41 +64,45 @@ const DL_SORT_FOR = { title: 'title', release: 'release', imdb: 'imdb', rt: 'rt'
 // Orders that rank the whole list by one column: no groups, a clearable chip.
 const FLAT = { title: true, imdb: true, rt: true };
 
-// Groups for the current order: phases for Release date and Phase, in-story
-// eras for Story order (the canvas's bands: "Before 2008", "2008–2012"…),
-// none for the column sorts. Consecutive titles with the same key share a
-// group; every phase is one run in release order today.
-function eraInfo() {
-  const E = window.MCU_storyEras;
-  const eraOf = E.eraOf(window.TITLES);
-  const span = {};
-  window.TITLES.forEach(t => {
-    const y = E.storyYear(t);
-    if (y === null) return;
-    const s = span[eraOf[t.id]] || (span[eraOf[t.id]] = { from: y, to: y });
-    s.from = Math.min(s.from, y); s.to = Math.max(s.to, y);
-  });
-  const label = (era) => {
-    if (era === 0) return window.MCU_I18N.tr('era.before', { year: E.starts[0] });
-    const s = span[era];
-    return !s ? '' : s.from === s.to ? String(s.from) : `${s.from}–${s.to}`;
-  };
-  return { eraOf, label };
-}
+// Groups for the current order: phases for Release date and Phase, the
+// story's eras for Story order (Story eras, approved 2026-12-12: "The Blip",
+// its years on a second line), none for the column sorts. Consecutive titles
+// with the same key share a group; every phase is one run in release order
+// today. Phases carry their Saga (The Infinity Saga over Phases 1–3, The
+// Multiverse Saga over 4–6, After Secret Wars over 7), and the first phase of
+// each Saga in the order draws the Saga's row above its own heading.
+const sagaOf = (phase) => (phase <= 3 ? 1 : phase <= 6 ? 2 : 3);
 function dlGroups(titles, sort) {
   if (FLAT[sort]) return [{ key: 'flat', id: 'flat', flat: true, items: titles }];
   const I = window.MCU_I18N;
+  const E = window.MCU_storyEras;
   const chrono = sort === 'chrono';
-  const era = chrono ? eraInfo() : null;
   const groups = [];
   titles.forEach(t => {
-    const key = chrono ? 'e' + era.eraOf[t.id] : 'p' + t.phase;
+    const era = chrono ? E.eraOfTitle(t) : 0;
+    const key = chrono ? 'e' + era : 'p' + t.phase;
     const last = groups[groups.length - 1];
     if (last && last.key === key) { last.items.push(t); return; }
     groups.push(chrono
-      ? { key, era: era.eraOf[t.id], label: era.label(era.eraOf[t.id]), items: [t] }
+      ? { key, era, label: E.name(era), years: E.years(era), items: [t] }
       : { key, phase: t.phase, label: I.tr('phase.label', { n: t.phase }), items: [t] });
   });
+  // The Sagas: a row before the first phase group of each Saga, naming its
+  // phases and how many titles it holds here.
+  if (!chrono) {
+    let prev = 0;
+    groups.forEach(g => {
+      const sg = sagaOf(g.phase);
+      if (sg === prev) return;
+      prev = sg;
+      const own = groups.filter(o => sagaOf(o.phase) === sg);
+      const ps = own.map(o => o.phase);
+      const from = Math.min(...ps), to = Math.max(...ps);
+      const n = own.reduce((a, o) => a + o.items.length, 0);
+      const phases = I.tr('saga.phases', { from, to, n: from === to ? 1 : 2 });
+      g.saga = { n: sg, name: I.tr('saga.' + sg), sub: I.tr('saga.titles', { phases, n }), first: g === groups[0] };
+    });
+  }
   // A key that comes back later (a catalogue change breaking a run) gets its
   // own id, so React keys and the fold stay distinct.
   groups.forEach((g, i) => { g.id = g.key + '#' + i; });
@@ -234,15 +239,32 @@ function GroupHeader({ g, prog, phone = false }) {
   const has = !!(prog && prog.released > 0);
   const done = has && prog.seen >= prog.released;
   return (
-    <div role={phone ? undefined : 'row'} className={cn('dl-group', phone && 'm-ghead [.m-group:first-child>&]:-mt-1')}>
-      <span role={phone ? undefined : 'cell'} className={cn('dl-group-head flex items-baseline gap-2 font-semibold text-foreground',
-        phone ? 'pt-5 pb-2.5 text-heading' : 'pt-(--step-group-pt) pb-2.5 text-(length:--step-group)')}>
-        {/* "Phase 1 4/6" (Andre, 2026-11-21): see the comment above. */}
-        <span className="dl-group-label -ml-0.5 whitespace-nowrap">{g.label}</span>
-        {has && <span className={cn('dl-group-num font-normal tabular-nums text-muted-foreground', phone ? 'text-label' : 'text-(length:--step-meta)')} aria-hidden="true">{prog.seen}/{prog.released}</span>}
-        {has && <span className="dl-group-count story-sr">{done ? tr('list.groupAll', { n: prog.released }) : tr('progress.seen', { seen: prog.seen, n: prog.released })}</span>}
-      </span>
-    </div>
+    <>
+      {/* A Saga's row (Release date and Phase): its name over its phases and
+          titles, a step up from the phase heading, with a rule above it. */}
+      {g.saga && (
+        <div role={phone ? undefined : 'row'} className={cn('dl-saga', g.saga.first ? (phone ? 'pt-3' : 'pt-4') : cn('border-t', phone ? 'mt-3 pt-5' : 'mt-4 pt-6'))}>
+          <span role={phone ? undefined : 'cell'} className="flex flex-col gap-0.5">
+            <span className={'dl-saga-name text-title font-semibold text-foreground'}>{g.saga.name}</span>
+            <span className="dl-saga-sub text-label text-muted-foreground">{g.saga.sub}</span>
+          </span>
+        </div>
+      )}
+      <div role={phone ? undefined : 'row'} className={cn('dl-group', phone && 'm-ghead [.m-group:first-child>&]:-mt-1')}>
+        <span role={phone ? undefined : 'cell'} className={cn('dl-group-head flex flex-col font-semibold text-foreground',
+          phone ? 'pt-5 pb-2.5 text-heading' : 'pt-(--step-group-pt) pb-2.5 text-(length:--step-group)')}>
+          <span className="flex items-baseline gap-2">
+            {/* "Phase 1 4/6" (Andre, 2026-11-21): see the comment above. */}
+            <span className="dl-group-label -ml-0.5 whitespace-nowrap">{g.label}</span>
+            {has && <span className={cn('dl-group-num font-normal tabular-nums text-muted-foreground', phone ? 'text-label' : 'text-(length:--step-meta)')} aria-hidden="true">{prog.seen}/{prog.released}</span>}
+            {has && <span className="dl-group-count story-sr">{done ? tr('list.groupAll', { n: prog.released }) : tr('progress.seen', { seen: prog.seen, n: prog.released })}</span>}
+          </span>
+          {/* An era's years, its secondary line (as the Sacred Timeline's
+              "Earth-616"): one line with the name runs out of room at 320. */}
+          {g.years && <span className="dl-group-years -ml-0.5 text-label font-normal text-muted-foreground">{g.years}</span>}
+        </span>
+      </div>
+    </>
   );
 }
 
@@ -354,6 +376,7 @@ function DesktopList({ titles, sort, sortDir, setSort, setSortDir, search, charM
                             <span className="dl-seen absolute top-[3px] right-[3px] inline-flex size-4 items-center justify-center rounded-full border border-(--seen) bg-(--seen) text-(--seen-foreground) shadow-mark @min-[84rem]:size-5 [&_svg]:size-2.5 @min-[84rem]:[&_svg]:size-3"
                               role="img" aria-label={tr('status.seen')}><window.CheckIcon/></span>
                           )}
+                          <PosterSeal id={t.id}/>
                         </span>
                         <span className="flex min-w-0 flex-col items-start">
                           <span className="flex max-w-full min-w-0 items-center gap-2">

@@ -26,6 +26,7 @@ import { XIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import * as B from './banners';
 import type { Title, UpNextInfo } from '../types/catalog';
+import { PosterSeal } from './nexus';
 
 // A poster thumbnail: the art fills the box.
 // (Only the first child: the phone card puts its phase badge on the poster too.)
@@ -150,7 +151,7 @@ function AllTitlesWidget({ info, all, label, onClose, collapsed = false, offScre
             <section className="un-mrow flex min-w-0 flex-1" aria-label={untr('upnext.announce', { title: UpNI18N.titleName(t) })}>
               <UpNextSlide id={t.id} className="un-mrow-body">
                 <button type="button" className={cn(OPEN, 'w-full items-start gap-2.5')} onClick={() => info.onOpen(t.id)}>
-                  <span className={cn('un-mposter', B.DOCK_POSTER, THUMB)} aria-hidden="true"><PosterArt title={t}/></span>
+                  <span className={cn('un-mposter relative', B.DOCK_POSTER, THUMB)} aria-hidden="true"><PosterArt title={t}/><PosterSeal id={t.id} className="right-0.5 bottom-0.5"/></span>
                   <span className={cn('un-mtext', B.DOCK_TEXT)}>
                     <span className={cn(B.W_KICKER, 'flex min-w-0')}>
                       {all && <><span className="pgh-label min-w-0 truncate">{label}</span><span className="shrink-0 whitespace-pre"> · </span></>}
@@ -191,7 +192,7 @@ function AllTitlesWidget({ info, all, label, onClose, collapsed = false, offScre
                 kicker (Portuguese) pushes the row past the card instead of
                 truncating. */}
             <button type="button" className={cn(OPEN, B.W_OPEN, 'w-full')} onClick={() => info.onOpen(t.id)}>
-              <span className={cn('un-mposter', B.W_POSTER, THUMB)} aria-hidden="true"><PosterArt title={t}/></span>
+              <span className={cn('un-mposter relative', B.W_POSTER, THUMB)} aria-hidden="true"><PosterArt title={t}/><PosterSeal id={t.id} className="right-0.5 bottom-0.5"/></span>
               <span className={cn('un-mtext', B.W_TEXT)}>
                 <span className={cn(B.W_KICKER, 'flex min-w-0')}>
                   {count}{count && <span className="shrink-0 whitespace-pre"> · </span>}

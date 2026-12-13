@@ -38,6 +38,7 @@ type DesktopList = typeof import('../app/desktop-list');
 type ListParts = typeof import('../app/list-parts');
 type UpNext = typeof import('../app/upnext');
 type Watch = typeof import('../app/watch');
+type NexusModule = typeof import('../app/nexus');
 type GuidesUI = typeof import('../app/guides-ui');
 type Picker = typeof import('../app/picker');
 type App = typeof import('../app/app');
@@ -185,12 +186,18 @@ declare global {
     EdgeCues: SpatialChrome['EdgeCues'];
     VisitMark: SpatialChrome['VisitMark'];
     TimeBar: SpatialChrome['TimeBar'];
+    EraLayer: SpatialChrome['EraLayer'];
     PhoneTimeBar: PhoneTimeBarModule['PhoneTimeBar'];
     realityColor: SpatialChrome['realityColor'];
     CAM_FAR: SpatialChrome['CAM_FAR'];
     MCU_LANES: string[];
     /** Story order's eras (app.tsx): the canvas's era rows and the minimap's labels. */
-    MCU_storyEras: { eraOf: (titles: Title[]) => Record<string, number>; storyYear: (t: Title) => number | null; starts: number[] };
+    MCU_whenLabel?: (n: string) => string;
+    MCU_storyEras: {
+      eraOf: (titles: Title[]) => Record<string, number>; eraOfTitle: (t: Title) => number; storyYear: (t: Title) => number | null; starts: number[];
+      eras: { start?: string | null; after?: string; from: number | null; to: number | null }[]; turns: (string[] | null)[];
+      name: (i: number, short?: boolean) => string; years: (i: number) => string;
+    };
     PhaseLine: SpatialChrome['PhaseLine'];
     OVERVIEW: SpatialChrome['OVERVIEW'];
     overviewLayout: SpatialChrome['overviewLayout'];
@@ -287,6 +294,15 @@ declare global {
     SortMenu: HeaderControls['SortMenu'];
     sortPhrase: HeaderControls['sortPhrase'];
     RealityCard: HeaderControls['RealityCard'];
+    TurnCard: HeaderControls['TurnCard'];
+    /** Nexus events (nexus.tsx): the two events and What If…?'s lane note. */
+    MCU_nexus: { events: typeof NexusModule['NEXUS']; of: NexusModule['nexusOf']; laneNote: string[] };
+    /** Go to a title on Connections from a Details "Leads to" link (app.tsx). */
+    MCU_nexusGo?: (id: string) => void;
+    NexusSeal: NexusModule['NexusSeal'];
+    PosterSeal: NexusModule['PosterSeal'];
+    NexusCard: NexusModule['NexusCard'];
+    NexusRow: NexusModule['NexusRow'];
     sortName: HeaderControls['sortName'];
     MCU_lanesView?: boolean;
     /** The bird's-eye hold every flight uses, in ms (app.tsx). */

@@ -152,8 +152,8 @@ function sortDirectionLabels(sort, short = false) {
   if (sort === 'release') return [tr('order.release.asc' + sfx), tr('order.release.desc' + sfx)];
   if (sort === 'chrono') return [tr('order.chrono.asc' + sfx), tr('order.chrono.desc' + sfx)];
   if (sort === 'phase') {
-    // The numbered phases only: the band after Secret Wars has a name, not a
-    // number ("Phase 1 → 6", then that band).
+    // The numbered phases only: since Story eras (2026-12-12) Phase 7 is
+    // numbered too, so the range reads "Phase 1 → 7".
     const phases = window.TITLES.map(t => t.phase).filter(n => tr('phase.label', { n }).indexOf(String(n)) !== -1);
     const low = Math.min(...phases), high = Math.max(...phases);
     const key = short ? 'order.phase.rangeShort' : 'order.phase.range';
@@ -190,8 +190,18 @@ function sortTitles(list, sort, dir = 'asc') {
 // Phase is multi-select (Notion "Rethink the Filters menu", option A):
 // 'all', or the chosen phases joined with commas ("2,3"), which is also how
 // the address carries them (phase=2,3).
+// Since Story eras (2026-12-12) the same value carries the era too, as
+// "e<n>" ("3,4,e3": Phases 3 and 4, in The Blip): a title matches the phases
+// picked (any, when none) and the era picked (any, when none).
 function phaseMatches(t, phases) {
-  return phases === 'all' || phases.split(',').indexOf(String(t.phase)) !== -1;
+  if (phases === 'all') return true;
+  const parts = phases.split(',');
+  const ph = parts.filter(x => x[0] !== 'e'), er = parts.filter(x => x[0] === 'e');
+  return (!ph.length || ph.indexOf(String(t.phase)) !== -1) && (!er.length || er.indexOf('e' + eraOfTitle(t)) !== -1);
+}
+// A When pick's name: "Phase 3", or an era's ("The Blip").
+function whenLabel(n) {
+  return String(n)[0] === 'e' ? eraName(Number(String(n).slice(1))) : tr('phase.label', { n });
 }
 // One test for the catalog filters (phase, type, budget, released), so the
 // Filters panel's live count agrees with what the views show.
@@ -231,28 +241,86 @@ const ContextSummary = window.ContextSummary;
 // a top edge and neighbours are a constant distance apart (a per-card random
 // offset used to make gaps uneven and could make release neighbours overlap).
 // Release/chronology flow left-to-right in phase bands; the others use rows.
-// In-story eras for the Chrono rows. A title's era comes from the first year of
-// its story; titles without one (Multiverse, outside time, unannounced) stay in
-// the era of the title before them in story order, so rows only ever advance.
-const ERA_STARTS = [2008, 2013, 2016, 2019, 2025, 2027];
+// Story eras (Notion "Story eras and Sagas", approved by Andre 2026-12-12; the
+// Figma board "✅ Story eras · approved"): the story in seven named chapters.
+// An era starts at a title in story order (each boundary is a turning point,
+// not a round year), so a title's era is the last era whose first title comes
+// at or before it; After Secret Wars starts after Avengers: Secret Wars. The
+// years are each era's secondary line (era.years); `start` years feed the
+// time bars' bottom row, which names an era by the year it starts.
+const STORY_ERAS = [
+  { start: null, from: null, to: 2012 },
+  { start: 'avengers', from: 2012, to: 2015 },
+  { start: 'civil-war', from: 2016, to: 2018 },
+  // The Blip holds Avengers: Endgame alone, between The Snap and The return
+  // (Andre, 2026-12-12: the two "work better when bookending Endgame").
+  { start: 'endgame', from: 2018, to: 2023 },
+  { start: 'wandavision', from: 2023, to: 2024 },
+  // The Multiverse opens with Loki season 1, where the timeline branches
+  // (Andre, 2026-12-12).
+  { start: 'loki-s1', from: 2024, to: 2027 },
+  // After Secret Wars: renamed with Phase 7 once Marvel names what follows.
+  { after: 'secret-wars', from: 2028, to: null },
+];
+// The turning point that ends each era but the last (era.turn.N names the one
+// between era N-1 and era N), with the titles its card lists.
+const STORY_TURNS = [null, ['avengers'], ['civil-war'], ['infinity-war', 'endgame'], ['endgame'], ['loki-s1'], ['secret-wars']];
+const ERA_STARTS = STORY_ERAS.slice(1).map(e => e.from);
 function storyYear(t) {
   const m = /(\d{3,4})/.exec(t.story || '');
   if (!m) return null;
   return /BC/.test(t.story) ? -Number(m[1]) : Number(m[1]);
 }
+// Where each era begins in story order (chronOrder), from the whole catalog,
+// so a filtered set still gets every title's own era.
+let eraStartsCache = null;
+function eraStartOrders() {
+  if (eraStartsCache) return eraStartsCache;
+  const order = {};
+  (window.TITLES || []).forEach(t => { order[t.id] = t.chronOrder; });
+  eraStartsCache = STORY_ERAS.map(e => e.start ? (order[e.start] ?? Infinity) : e.after ? (order[e.after] ?? Infinity) + 0.5 : -Infinity);
+  return eraStartsCache;
+}
+function eraOfTitle(t) {
+  const starts = eraStartOrders();
+  let era = 0;
+  starts.forEach((s, i) => { if (t.chronOrder >= s) era = i; });
+  return era;
+}
 function chronoEras(titles) {
   const out = {};
-  let era = 0;
-  titles.slice().sort((a, b) => a.chronOrder - b.chronOrder).forEach(t => {
-    const y = storyYear(t);
-    if (y !== null) era = ERA_STARTS.filter(s => y >= s).length;
-    out[t.id] = era;
-  });
+  titles.forEach(t => { out[t.id] = eraOfTitle(t); });
   return out;
+}
+// Each era's span on the Multiverse's canvas (EraLayer): from halfway across
+// the gap before its first card to halfway across the gap after its last;
+// the first and last run on past the canvas's edges.
+function eraRunsFor(order, pos) {
+  const runs = [];
+  order.forEach(t => {
+    const p = pos[t.id]; if (!p) return;
+    const e = eraOfTitle(t), last = runs[runs.length - 1];
+    if (last && last.e === e) { last.lo = Math.min(last.lo, p.x); last.hi = Math.max(last.hi, p.x + CARD_W); }
+    else runs.push({ e, lo: p.x, hi: p.x + CARD_W });
+  });
+  runs.sort((a, b) => a.lo - b.lo);
+  return runs.map((r, k) => ({ e: r.e, x0: k === 0 ? -1e6 : (runs[k - 1].hi + r.lo) / 2, x1: k === runs.length - 1 ? 1e6 : (r.hi + runs[k + 1].lo) / 2 }));
+}
+// An era's name, its short form (only where a name truncates: Pós-Ultimato),
+// and its years ("Before 2012", "2012–2015", "2028 on").
+function eraName(i, short = false) {
+  return tr((short ? 'era.short.' : 'era.') + i);
+}
+function eraYears(i) {
+  const e = STORY_ERAS[i];
+  if (!e) return '';
+  if (e.from === null) return tr('era.before', { year: e.to });
+  if (e.to === null) return tr('era.on', { year: e.from });
+  return `${e.from}–${e.to}`;
 }
 // The desktop Titles list groups Story order by these same eras (Notion
 // "Titles 1/5"), so its headers match the canvas's band labels.
-window.MCU_storyEras = { eraOf: chronoEras, storyYear, starts: ERA_STARTS };
+window.MCU_storyEras = { eraOf: chronoEras, eraOfTitle, storyYear, starts: ERA_STARTS, eras: STORY_ERAS, turns: STORY_TURNS, name: eraName, years: eraYears };
 
 // Story order on Connections is one open lane per reality (Notion
 // "Realities", Round 6, Andre approved 2026-11-29; on phones since
@@ -539,7 +607,7 @@ function CastDrawer({ title: current, subject = null, renderSubject = null, back
         <window.ThreadView id={title.id} surface="drawer" headingRef={headingRef} headingId="drawer-title"
           onLeave={ex.onLeave} onOpen={ex.onOpen}/>
       ) : explore && explore.kind === 'trail' ? (
-        <window.TrailView char={explore.char} from={explore.from} current={ex.current} pinned={ex.charView} surface="drawer" headingRef={headingRef} headingId="drawer-title" inCanvas={ex.inCanvas}
+        <window.TrailView char={explore.char} from={explore.from} current={ex.current} pinned={ex.charView} surface="drawer" headingRef={headingRef} headingId="drawer-title"
           onLeave={ex.onLeave} onOpen={ex.onOpen} onPin={ex.onPin}/>
       ) : (
       <window.TitleDetailsBody title={title} surface="drawer" search={search} headingRef={headingRef} headingId="drawer-title" back={current ? back : null}
@@ -1475,7 +1543,7 @@ function readURLState() {
 // token (mobile.jsx sheetHistory), and replacing it would break their Back.
 // MCU_stateParams: an address's state as one query, in either language (the
 // QA checks read the open guide or title with it; Notion "Findability 6").
-Object.assign(window, { MCU_phaseMatches: phaseMatches, MCU_filterMatches: filterMatches, MCU_stateParams: stateParams });
+Object.assign(window, { MCU_phaseMatches: phaseMatches, MCU_whenLabel: whenLabel, MCU_filterMatches: filterMatches, MCU_stateParams: stateParams });
 
 // The language addresses are written in: the one on screen.
 function addressLang() {
@@ -2282,7 +2350,7 @@ function App() {
     const lead = watchScope ? tr('upnext.fromWatchlist') : who ? tr('upnext.forChar', { name: who }) : tr('upnext.label');
     const parts = [tr(upNextOrderKey(sort, sortDir))];
     if (typeFilter !== 'all') parts.push(tr(TYPE_PLURAL[typeFilter]));
-    if (phaseFilter !== 'all') parts.push(phaseFilter.split(',').map(n => tr('phase.label', { n })).join(', '));
+    if (phaseFilter !== 'all') parts.push(phaseFilter.split(',').map(whenLabel).join(', '));
     if (budgetFilter !== 'all') parts.push(tr('budget.' + budgetFilter));
     const scoped = watchScope || !!pinnedTitleIds || phaseFilter !== 'all' || typeFilter !== 'all' || budgetFilter !== 'all';
     return { result, lead, detail: parts.join(' · '), scoped, watchScope };
@@ -2699,10 +2767,11 @@ function App() {
     onBack: hopBack,
   } : null;
   const exploreDesk = !isTouch && desktopView === 'spatial';
-  // The character view: on the desktop canvas a character from the cast opens
-  // straight onto their titles in a row (pinned, `?char=`), with their trail
-  // in the panel; ‹ goes back to the title, unpinned. Phones and Titles keep
-  // the trail on its own, with its pin button.
+  // The character view: on desktop a character from the cast is pinned
+  // straight away, in Connections and Titles alike (`?char=`, their card and
+  // their Character panel; Notion "A character from the cast opens the same
+  // view everywhere", 2026-12-12). Phones keep the trail, with its pin
+  // button (Follow {name}'s steps).
   const charView = !!explore && explore.kind === 'trail' && !!highlightedChar && highlightedChar === explore.char;
   const exploreLeave = () => {
     // A pinned character's trail closes back to the details of the title it
@@ -2715,10 +2784,11 @@ function App() {
     onThread: () => { setHoveredCharacter(null); setPeekId(null); setExplore({ kind: 'thread' }); },
     onTrail: (ch) => {
       setHoveredCharacter(null); setPeekId(null);
-      // Desktop Connections pins them straight away: their row on the canvas,
-      // their card as the stepper, and the panel keeps this title's details
-      // as the current one. Their trail opens from the card's photo.
-      if (exploreDesk) { pinSubject([ch], null, drawerId); return; }
+      // Desktop pins them straight away, in Connections (their row on the
+      // canvas) and in Titles (the list narrowed to them): their card as the
+      // stepper and their Character panel in the drawer. Phones open the
+      // trail, whose button pins them.
+      if (!isTouch) { pinSubject([ch], null, drawerId); return; }
       setExplore({ kind: 'trail', char: ch, from: drawerId });
     },
     onLeave: exploreLeave,
@@ -4436,11 +4506,18 @@ function App() {
     const arrows = ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗'];
     return { on: false, arrow: arrows[(Math.round(ang / (Math.PI / 4)) + 8) % 8] };
   })();
+  // Story eras (approved 2026-12-12): in Story order the era of the Up next
+  // title leads the progress line, with that era's count ("The Blip · 1/1
+  // seen · Up next"); the short form where a name runs long (Pós-Ultimato).
+  // Other orders keep All titles.
+  const upNextEra = sort === 'chrono' && upNextInMeter && upNext && upNext.result && upNext.result.kind === 'next' && groupProgress
+    ? eraOfTitle(upNext.result.title) : null;
+  const eraCount = upNextEra != null ? groupProgress.byEra[upNextEra] : null;
   const compactCard = !cardHidden && (allHeader || upNextInMeter) ? (inList) => (
     <window.SpatialOverall touch={isTouch} floating={!inList}>
-      <window.AllTitlesWidget info={upNextInMeter ? upNext : null} all={allHeader ? viewProgress.all : null}
+      <window.AllTitlesWidget info={upNextInMeter ? upNext : null} all={allHeader ? (eraCount && eraCount.released ? eraCount : viewProgress.all) : null}
         offScreen={!inList && upNextAt && !upNextAt.on ? upNextAt.arrow : null}
-        label={tr('progress.all')} onClose={() => setCardHidden(true)}
+        label={eraCount && eraCount.released ? eraName(upNextEra, true) : tr('progress.all')} onClose={() => setCardHidden(true)}
         dock={isTouch}
         grabber={isTouch && upNextInMeter ? <Grabber label={tr('details.openTitle', { title: I18N.titleName(upNext.result.title) })} onOpen={() => upNext.onOpen(upNext.result.title.id)}/> : null}/>
     </window.SpatialOverall>
@@ -4537,6 +4614,14 @@ function App() {
     } else changeDesktopView(next === 'explore' ? 'spatial' : 'list');
   };
   const showInExplore = (id) => goSection('explore', { select: id, force: true });
+  // A Nexus event's "Leads to Loki ›" in Details: that title on Connections,
+  // selected (desktop: as "Show in Explore"; phones: as See connections).
+  window.MCU_nexusGo = (id) => {
+    if (!isTouch) { showInExplore(id); return; }
+    goSection('explore', { force: true });
+    setSelectedId(id);
+    setDrawerId(null);
+  };
   // The header's Seen and Watchlist pills: on Guides, where there is nothing
   // to filter, they open Titles with that status (Andre, 2026-11-16).
   const pickCollection = (v) => {
@@ -4557,10 +4642,8 @@ function App() {
     goSection('mylist');
     return true;
   };
-  // The trail's pin (See on canvas, or Highlight in Titles) pins the
-  // character's thread where you are, what tapping a person did before
-  // E 4/5; already pinned, it stays pinned.
-  exploreProps.inCanvas = spatialNow;
+  // The phone trail's pin (Follow {name}'s steps) pins the character where
+  // you are, Titles or Connections; already pinned, it stays pinned.
   // The character view: the trail marks the stepper's title, and has no pin
   // button (the canvas already shows the character).
   exploreProps.charView = charView;
@@ -5960,6 +6043,13 @@ function App() {
       onPrev={() => stepBy(-1)} onNext={() => stepBy(1)} onJump={(id) => stepTo(id)} onClose={closeGuide}/>
   );
 
+  // Story eras on the desktop Multiverse (EraLayer): spans and lines under
+  // the canvas, names and turning points over it. Not over a selection,
+  // whose rings move the cards.
+  const eraRunsNow = !isTouch && !selectedId && layout.bands.length > 0 && layout.bands[0].lane
+    ? eraRunsFor(sortTitles(filtered, sort, sortDir), basePositions) : null;
+  const vpNow = viewportRef.current;
+  const eraVw = vpNow ? vpNow.clientWidth : 1440, eraVh = vpNow ? vpNow.clientHeight : 800;
   const canvasEl = (
     <div
       className={S.VIEWPORT}
@@ -5991,6 +6081,7 @@ function App() {
       }}
     >
       <div className={S.CANVAS_BG}/>
+      {eraRunsNow && <window.EraLayer part="back" runs={eraRunsNow} view={view} vw={eraVw} vh={eraVh}/>}
       <div
         ref={canvasElRef}
         className={`${S.CANVAS}${linesSettling ? ' lines-settling' : ''}${cameraGlide && (glideZoom === 2 || (isTouch && glideZoom)) ? ' camera-zooming' : ''}${bandsReturning ? ' bands-settling' : ''}${clustered ? ' ' + S.CLUSTERED : scrubbing ? ' zl-scrub' : ''}${camFar ? ' cam-far' : ''} ${window.CAM_FAR}`}
@@ -6006,7 +6097,7 @@ function App() {
             while a title is selected: its connection rings move the cards. */}
         {/* Story order's lanes (Realities, Round 6): tracks, names, bridges. */}
         {!selectedId && layout.bands.length > 0 && layout.bands[0].lane && (
-          <window.LaneLayer bands={layout.bands} positions={positions} card={{ w: CARD_W, h: CARD_H }} phone={isTouch}
+          <window.LaneLayer bands={layout.bands} positions={positions} card={{ w: CARD_W, h: CARD_H }} phone={isTouch} eras={eraRunsNow}
             view={view} width={canvasW} height={canvasH} hot={hotLane} gaps={layout.gaps || []} onLaneName={isTouch ? null : setNameLane}
             onLaneGo={isTouch ? null : (k) => {
               // A lane's start on the Sacred Timeline ("Earth-828 begins")
@@ -6015,7 +6106,13 @@ function App() {
               const v = viewRef.current;
               glideTo({ ...v, y: laneLandY(b, v.scale, vp.clientHeight) });
             }}
-            onBridgeGo={isTouch ? null : (ends) => {
+            onBridgeGo={isTouch ? (ends) => {
+              // Phones (a Nexus event's card, "Tap to follow"): to where the
+              // branch leads, at the scale the canvas is at.
+              const vp = viewportRef.current, p = basePositions[ends[1]]; if (!vp || !p) return;
+              const v = viewRef.current;
+              glideTo({ x: vp.clientWidth / 2 - (p.x + CARD_W / 2) * v.scale, y: vp.clientHeight / 2 - (p.y + CARD_H / 2) * v.scale, scale: v.scale });
+            } : (ends) => {
               // A bridge leads to whichever end is off screen (its far end), or
               // to where it goes when both are.
               const vp = viewportRef.current; if (!vp) return;
@@ -6034,9 +6131,13 @@ function App() {
           <window.VisitMark key={'vm-' + t.id} title={t} x={positions[t.id].x} y={positions[t.id].y + CARD_H + 12} short={isTouch} maxW={isTouch ? CARD_W : undefined}/>
         ))}
         {!selectedId && layout.bands.filter(b => !b.lane).map(b => {
-          const label = b.phase ? tr('phase.label', { n: b.phase })
-            : b.era === 0 ? tr('era.before', { year: ERA_STARTS[0] })
-            : b.from === null ? '' : b.from === b.to ? String(b.from) : `${b.from}–${b.to}`;
+          // Story eras: a Story order band is its era, "The Blip · 2018–2023";
+          // in Release date (only) the first phase of each Saga names the Saga,
+          // "The Multiverse Saga · Phase 4" (approved board, 2026-12-12).
+          const sagaN = b.phase ? (b.phase <= 3 ? 1 : b.phase <= 6 ? 2 : 3) : 0;
+          const sagaFirst = sort === 'release' && !lensLayout && !!b.phase && !layout.bands.some(o => o.phase && o.phase < b.phase && (o.phase <= 3 ? 1 : o.phase <= 6 ? 2 : 3) === sagaN);
+          const label = b.phase ? (sagaFirst ? `${tr('saga.' + sagaN)} · ${tr('phase.label', { n: b.phase })}` : tr('phase.label', { n: b.phase }))
+            : `${eraName(b.era)} · ${eraYears(b.era)}`;
           // The lens's phase labels carry no count (Character lens, approved
           // 2026-12-07): the count is the phase's, not the lens's.
           const g = viewProgress && !lensLayout && (b.phase
@@ -6269,6 +6370,7 @@ function App() {
         }
         return (
           <>
+          {eraRunsNow && <window.EraLayer part="front" runs={eraRunsNow} view={view} vw={vw} vh={vh}/>}
           <window.EdgeCues cues={cues} top={cueTop} bottom={cueBottom} width={vw} onGo={goLane}/>
           <window.TimeBar titles={order} places={at} rows={rows} glide={!!cameraGlide} counts={connCounts} canvasHot={hoveredTitle || null} canvasLane={nameLane} inView={inView} onTitleHover={setBarHot} lanes={layout.bands.map(b => b.lane)} window={win} year={year} lit={highlightedChar ? highlightedIds : null} current={stepCurrent || selectedId || null}
             onSeek={(f, grab) => center(first + f * span, !grab)} onPanRows={panRows}

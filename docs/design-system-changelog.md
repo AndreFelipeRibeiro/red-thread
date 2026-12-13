@@ -23,6 +23,44 @@ Those entries are rebuilt from CHANGELOG.md, the git history of
 Notion tickets. To see one of those states in Figma, open the file's version
 history (File → Show version history) at the entry's date.
 
+## DS · 2026-12-12 · Nexus events
+
+Published 2026-12-13 by Andre; all fourteen components read Current (Changelog rows: Design System `791:4725`, App Screens `536:40600`). Ships with V6 Batch 12. The Library stage of Notion "Nexus events: build the approved design" (from the Design ticket "Nexus events"; Figma Explorations 25 · Nexus events, Round 2 · v3, `768:1528`).
+
+- **New, App bar & navigation**, section "Nexus event" (`788:907`):
+  - **Nexus glyph** (`788:916`): 12px, a line with a branch curving off it and the dot where it leaves; its parts scale with it.
+  - **Nexus seal** (`788:941`, Size 22, 18, 16 × Lane Outside time, What If…?): the lane's reality-* color, a 1.5px on-image-base ring, the glyph in on-image. 22 on the desktop canvas at the card's edge, 18 on phones (44 tap target), 16 in a poster corner.
+  - **Nexus note** (`788:952`, Lane): the bridge's label, the glyph first, text-caption in the lane's color; its description covers the clearing behind every lane name and note.
+  - **Nexus card** (`788:1027`, Kind: Click to follow, Tap to follow, Turning point, Lane note): the Turning point card's layout with the two posters 10px apart, the glyph heading, the sentence, "A → B", the naming line and the follow line.
+- **New, Details & thread**, section "Nexus row" (`790:867`): **Nexus row** (`790:905`, Kind: Event, Lane note × Device: Desktop, Phone), "Nexus event · 2012", the sentence and "Leads to Loki ›".
+- **A Nexus switch**, the 16px seal in the poster's free corner, off by default: **List row** (`16:61`), **Phone title row** (`63:691`), **Character card** (`81:729`, bottom left, over the poster's edge), **Guide stop** (`45:670`), **Phone guide stop** (`64:704`), **Up next** (`20:51`) and **Panel row** (`577:890`, 2px in).
+- **Details panel** (`19:104`) and **Details sheet** (`37:801`): a Nexus switch showing the Nexus row 14px under the synopsis. The panel's `head` and `scroll` frames are auto-layout now (scores and fact grouped 10 apart, the rest 14), so the row pushes the sections down; every position is unchanged with the switch off.
+- **App Screens** (`Screens · 2026-12-13 · Nexus events`, row `536:40600`): took the update on both pages, every top-level library instance on an outdated copy swapped to the published copy with its overrides kept. The Nexus switch is on, with the 16px seal, for the Up next with Loki in both Character lens frames (`419:22520`, `419:23136`; Lane What If…?), the seven Endgame and Loki guide stops (`17:2836`, `17:2886`, `77:7019`, `77:7449`, `101:8142`, `101:8162`, `97:7875`) and the phone Guide sheet's Endgame and Loki Panel rows (in `368:11271`, `370:14494`). The Multiverse Light and Dark (`238:14712`, `238:15085`) and its wayfinding frames (`269:15707`, `269:15926`): the 22px What If…? seal at Loki season 1's bottom, right third, the bridge leaving from it, and the Nexus note in place of the plain label; the wayfinding frames' hovered Bridge card is now the Nexus card (Click to follow) with Loki season 1's event. The Character lens Multiverse frames (`419:20686`, `419:21304`) draw no bridges, so they get no seal. No instance overrides its component's fills.
+
+## DS · 2026-12-12 · Story eras heights
+
+Published 2026-12-12 by Andre; all four components read Current (Changelog row: Design System `783:700`). Ships with V6 Batch 12. Found while App Screens took DS · 2026-12-12 · Story eras.
+
+- **Era header** (`779:819`), **Phone era header** (`779:824`), **Saga row** (`779:829`) and **Phone saga row** (`779:832`) hug their height. They were fixed at the first line's height, so the years (and a Saga's sub line) ran over the row below.
+
+## DS · 2026-12-12 · Story eras
+
+Published 2026-12-12 by Andre; all 14 components read Current (Changelog row: Design System `780:3991`). Ships with V6 Batch 12. The Library stage of Notion "Story eras: build the approved design" (from the Design ticket "Story eras and Sagas"; Figma Explorations ✅ 21 · Story eras, board `740:3063`).
+
+- **New, Lists & rows**, section "Era header · Saga row" (`779:811`):
+  - **Era header** (`779:819`) and **Phone era header** (`779:824`): an era's name and seen count, its years on a second line (Label, Count, Years).
+  - **Saga row** (`779:829`) and **Phone saga row** (`779:832`): a Saga's name over "Phases 1–3 · 23 titles", a rule above (Name, Sub). The name is text-title (20), not the board's 24, the nearest role.
+- **New, App bar & navigation**, section "Era label · Turning point" (`780:900`):
+  - **Era label** (`780:906`): an era's name and years, pinned on the Multiverse; its description covers the spans and lines behind the canvas.
+  - **Turning point** (`780:909`): "The Snap · 2018" with an (i).
+  - **Turning point card** (`780:914`): the Reality card's layout at radius-md.
+- **Time bar** (`404:1028`, all three variants): a tick at each era's start; era names where their segment holds them (First heroes, Assembled, Divided, The Multiverse), foreground 85% Medium 12 (the board's 11; the app's floor is 12); the readout "2024 · The Multiverse".
+- **Time bar · Phone** (`612:1198`): a year readout, "1943–1945 · First heroes", at Doomsday's size and line. The library had none; the build always had it. The bottom row now takes the eras' start years: Before 2012, 2016, 2018, 2024, 2028.
+- **Time bar · Phone · Stretch** (`613:1039`): the window's year takes its era ("2010 · First heroes"), 12 on Doomsday's line; Doomsday hides where the readout reaches it.
+- **Filters panel** (`38:797`) and **Filter sheet** (`36:705`): When's phase buttons become a Phase menu and an Era menu (Select trigger, stacked). The hint now reads "phase, era, and whether it's out".
+- **Phase header** (`16:87`) and **Phone phase header** (`63:642`): Phase 7 is numbered (the examples read "Phase 7").
+- **App Screens:** after the publish, the Multiverse, Titles (Story order and Release date), Filters and phone Connections frames take the update. The eras on the canvas are added as instances.
+
 ## DS · 2026-12-08 · Toast photo slot
 
 Not published yet: waiting for Andre (Changelog row: Design System `768:3981`). Ships with V6 Batch 11. Found by the Batch 11 Figma gate: the app's toast slot went square with the round photo, and the library still drew the oval.

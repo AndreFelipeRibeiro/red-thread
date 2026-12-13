@@ -218,13 +218,41 @@ window.MCU_LOCALES.en = {
     'type.series.one': 'Series',
     'type.special.one': 'Special',
 
-    // Phase 7 is the band after Avengers: Secret Wars (the 2028 films):
-    // Marvel hasn't numbered it, so it has a name until it does (Notion
-    // "Every official release"). Drop the "=7" forms when Marvel names it.
-    'phase.label': { '=7': 'After Secret Wars', other: 'Phase {n}' },
-    // The Filters panel's phase buttons: the number, or a short word.
-    'phase.pill': { '=7': 'After', other: '{n}' },
+    // Phase 7 is the band after Avengers: Secret Wars (the 2028 films). It
+    // read "After Secret Wars" until Story eras (Andre, 2026-12-12: "Add
+    // Phase 7"); its Saga, saga.3, carries that name now.
+    'phase.label': 'Phase {n}',
+    // The phase's number alone.
+    'phase.pill': '{n}',
     'era.before': 'Before {year}',
+    // Story eras (Notion "Story eras and Sagas", approved 2026-12-12): the
+    // story's seven chapters, in story order (STORY_ERAS in app.tsx). The
+    // short forms are for the places a name truncates (Up next, the dock).
+    'era.0': 'First heroes', 'era.1': 'Assembled', 'era.2': 'Divided', 'era.3': 'The Blip',
+    'era.4': 'After Endgame', 'era.5': 'The Multiverse', 'era.6': 'After Secret Wars',
+    'era.short.0': 'First heroes', 'era.short.1': 'Assembled', 'era.short.2': 'Divided', 'era.short.3': 'The Blip',
+    'era.short.4': 'After Endgame', 'era.short.5': 'The Multiverse', 'era.short.6': 'After Secret Wars',
+    'era.on': '{year} on',
+    'era.any': 'Any era',
+    'era.label': 'Era',
+    // The turning point that ends each era (era.turn.N sits between era N-1
+    // and era N), on the Multiverse's boundary lines, with its (i) card.
+    'era.turn.1': 'The Battle of New York', 'era.turn.2': 'The Sokovia Accords', 'era.turn.3': 'The Snap',
+    'era.turn.4': 'The return', 'era.turn.5': 'The multiverse opens', 'era.turn.6': 'Secret Wars',
+    'era.turnAbout.1': 'Loki brings the Chitauri to New York, and the Avengers fight as a team for the first time. First heroes ends here and Assembled begins.',
+    'era.turnAbout.2': 'The world asks the Avengers to answer to the United Nations, and they split over it. Assembled ends here and Divided begins.',
+    'era.turnAbout.3': 'Thanos uses the six Infinity Stones and half of all life turns to dust. Divided ends here and The Blip begins.',
+    'era.turnAbout.4': 'Five years on, Bruce Banner brings back everyone the Snap took. The Blip ends here and After Endgame begins.',
+    'era.turnAbout.5': 'At the end of the season, the Sacred Timeline branches without limit. After Endgame ends here and The Multiverse begins.',
+    'era.turnAbout.6': 'The incursions between realities come to a head. The Multiverse ends here and After Secret Wars begins.',
+    'era.turnInfo': 'About {name}',
+    'era.turnLabel': '{name} · {year}',
+    'era.titles': { one: '{years} · {n} title', other: '{years} · {n} titles' },
+    // Release order's Sagas: the level above the Phases.
+    'saga.1': 'The Infinity Saga', 'saga.2': 'The Multiverse Saga', 'saga.3': 'After Secret Wars',
+    'saga.phases': { '=1': 'Phase {from}', other: 'Phases {from}–{to}' },
+    'saga.titles': { one: '{phases} · {n} title', other: '{phases} · {n} titles' },
+    'phase.any': 'Any phase',
 
     'filters.title': 'Filters',
     'filters.aria': 'Filters, {n} active',
@@ -248,7 +276,7 @@ window.MCU_LOCALES.en = {
     // Filters: When, Where, What (Realities, Round 6).
     'filters.clear': 'Clear',
     'filters.when': 'When',
-    'filters.whenHint': "phase, and whether it's out",
+    'filters.whenHint': "phase, era, and whether it's out",
     'filters.release': 'Release',
     'filters.where': 'Where',
     'filters.whereHint': 'the reality it happens in',
@@ -382,11 +410,8 @@ window.MCU_LOCALES.en = {
     'thread.hopTo': '{title}, via {names}',
     'trail.meta': { one: '{actor} · {n} title · {years}', other: '{actor} · {n} titles · {years}' },
     'trail.here': "you're here",
-    'trail.pin': 'See on canvas',
-    'trail.pinAria': "See {name}'s thread on the canvas",
+    'trail.pin': "Follow {name}'s steps",
     'trail.listLabel': "{name}'s titles",
-    'trail.pinList': 'Highlight in Titles',
-    'trail.pinListAria': "Highlight {name}'s titles in Titles",
     'details.noCast': 'No major recurring cast tracked.',
     'details.goSpatial': 'See connections',
     'card.connections': { one: '{n} connection', other: '{n} connections' },
@@ -459,6 +484,19 @@ window.MCU_LOCALES.en = {
     'lanes.begins': '{reality} begins',
     'lanes.gap': '≈ {n} years',
     'lanes.bridgeGo': 'Click to follow',
+    // Nexus events (approved 2026-12-12): where the timeline branches.
+    'nexus.label': 'Nexus event',
+    'nexus.head': 'Nexus event · {label}',
+    'nexus.row': 'Nexus event · {year}',
+    'nexus.leadsTo': 'Leads to {title}',
+    'nexus.tap': 'Tap to follow',
+    'nexus.named': 'The TVA gives it its name in Loki (2021).',
+    'nexus.about.endgame': 'A Loki from 2012 escapes with the Tesseract and branches off the Sacred Timeline. The TVA catches him in Loki.',
+    'nexus.about.lokiS1': 'At the end of the season, the Sacred Timeline branches without limit. After Endgame ends here and The Multiverse begins.',
+    'nexus.lane.head': '{name} · each episode branches',
+    'nexus.lane.about': 'Each episode branches off the Sacred Timeline at one changed moment, such as Peggy Carter taking the serum instead of Steve.',
+    'nexus.lane.which': '3 seasons, and Marvel Zombies',
+    'nexus.laneInfo': 'About {name}',
     'lanes.realitiesMeet': 'the realities meet',
     'lanes.mark.meets': { one: 'visitors from {n} other Earth', other: 'visitors from {n} other Earths' },
     'lanes.mark.meetsShort': { one: 'visitors from {n} Earth', other: 'visitors from {n} Earths' },

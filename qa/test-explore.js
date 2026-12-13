@@ -192,15 +192,27 @@ const SURFACES = [
       await page.locator('.char-card .cc-badge').click(); await page.waitForTimeout(800);
       const again = out.photoOpensPanel = await page.evaluate(() => ({ panel: (document.querySelector('.drawer.open .c-panel h2') || {}).textContent || null, trail: !!document.querySelector('.drawer .ex-trail') }));
       expect(again.panel === 'Pepper Potts' && !again.trail, `desktop: the card's photo should keep her Character panel, not the trail: ${JSON.stringify(again)}`);
+      // Titles does the same (Notion "A character from the cast opens the
+      // same view everywhere", 2026-12-12): the list narrows to her titles,
+      // the card steps them, her panel is open, and no trail anywhere (her
+      // seven titles, as the phone trail counts them).
+      await page.goto(URL + '?view=list&title=iron-man'); await appReady(page); await page.waitForTimeout(1200);
+      await page.locator(`${root} [data-char="pepper"]`).click(); await page.waitForTimeout(900);
+      const list = out.listPinOpensPanel = await page.evaluate(() => ({ path: location.pathname, search: location.search,
+        panel: (document.querySelector('.drawer.open .c-panel h2') || {}).textContent || null, trail: !!document.querySelector('.drawer .ex-trail'),
+        card: !!document.querySelector('.char-card'), rows: document.querySelectorAll('.dlist .dl-row:not(.dl-head)').length }));
+      expect(/char=pepper|characters\/pepper/.test(list.path + list.search) && list.panel === 'Pepper Potts' && !list.trail && list.card && list.rows === 7,
+        `desktop Titles: picking Pepper Potts should pin her as Connections does (card, panel, the list narrowed), with no trail: ${JSON.stringify(list)}`);
       await ctx.close();
       continue;
     }
     const tr0 = out[label].trail = await ex();
     expect(tr0 && tr0.view === 'trail' && tr0.title === 'Pepper Potts' && /^Gwyneth Paltrow · 7 titles · 2008–2019$/.test(tr0.meta || '') && tr0.rows === 7 && tr0.here === 'iron-man' && tr0.backLabel === 'Iron Man',
       `${label}: Pepper Potts's trail: ${JSON.stringify(tr0)}`);
-    // Desktop Connections is the character view: already pinned, no pin
-    // button (Notion "Character view: one view", 2026-11-18).
-    expect(tr0 && tr0.pin === 'Highlight in Titles', `${label}: the trail's pin reads ${tr0 && tr0.pin}`);
+    // The phone trail's pin says what it does, the same in Titles and
+    // Connections (Notion "A character from the cast opens the same view
+    // everywhere", 2026-12-12).
+    expect(tr0 && tr0.pin === "Follow Pepper Potts's steps", `${label}: the trail's pin reads ${tr0 && tr0.pin}`);
     // A row opens that title's details; ‹ (naming Pepper Potts) comes back to the trail.
     await page.locator(`${root} .ex-row[data-title="iron-man-2"]`).click(); await page.waitForTimeout(900);
     const tr1 = await ex();

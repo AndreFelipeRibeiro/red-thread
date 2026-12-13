@@ -130,10 +130,11 @@ const readDeskList = (page) => page.evaluate(() => ({
 const checkDeskList = (sort, got, errors) => {
   const flat = sort === 'title' || sort === 'imdb' || sort === 'rt';
   const ok = flat ? got.groups === 0
-    : sort === 'chrono' ? got.groups >= 5 && got.phases === 0 && got.meters === got.groups
+    // Story eras (2026-12-12): After Secret Wars has nothing released, so no count.
+    : sort === 'chrono' ? got.groups >= 5 && got.phases === 0 && got.meters >= got.groups - 1
     // Phases 1–6 and After Secret Wars ("Every official release", 2026-12-06),
     // which has nothing released yet, so no count of its own (no "0/0").
-    : got.groups === 7 && got.phases === 6 && got.meters === 6;
+    : got.groups === 7 && got.phases === 7 && got.meters === 6;
   if (!ok) errors.push(`desktop List in ${sort} order shows ${JSON.stringify(got)}`);
 };
 // Titles sorts from the header's Sort menu, as Connections does.
@@ -295,7 +296,7 @@ const hit = (a, b) => !!(a && b && !(a.right < b.left || a.left > b.right || a.b
     if (!(b.radius > 0)) errors.push(`band ${i} is not a pill (border-radius ${b.radius})`);
     if (b.segs) errors.push(`band ${i} still draws ${b.segs} meter segments`);
     // After Secret Wars has nothing released, so no count.
-    if (/^After Secret Wars/.test(b.label) ? b.count : !/^\d+\/\d+$/.test(b.count || '')) errors.push(`band ${i} has the wrong count ("4/6", none for After Secret Wars): ${b.count}`);
+    if (/^(After Secret Wars|Phase 7)/.test(b.label) ? b.count : !/^\d+\/\d+$/.test(b.count || '')) errors.push(`band ${i} has the wrong count ("4/6", none for After Secret Wars): ${b.count}`);
     if (b.cardW) {
       if (b.w > b.cardW * 1.5) errors.push(`band ${i} is ${b.w}px wide; a pill that hugs "Phase 1 4/6" is narrower than a card and a half`);
       if (b.gapToCards < 0) errors.push(`band ${i} overlaps the cards beneath it by ${-b.gapToCards}px`);
@@ -434,7 +435,7 @@ const hit = (a, b) => !!(a && b && !(a.right < b.left || a.left > b.right || a.b
   const heads = R.listPhase.slice(0, -1);
   if (heads.length !== 7) errors.push(`the List in By Phase shows ${heads.length} phase headings, expected 7 (1–6 and After Secret Wars)`);
   if (heads.some(h => h.sticky)) errors.push('a phone List heading is sticky again');
-  if (heads.some(h => h.marks || (/^After Secret Wars/.test(h.label) ? h.num : !/^\d+\/\d+$/.test(h.num)))) errors.push(`a phase heading should read "Phase N 4/6" with no marks: ${JSON.stringify(heads)}`);
+  if (heads.some(h => h.marks || (/^(After Secret Wars|Phase 7)/.test(h.label) ? h.num : !/^\d+\/\d+$/.test(h.num)))) errors.push(`a phase heading should read "Phase N 4/6" with no marks: ${JSON.stringify(heads)}`);
 
   R.errors = errors;
   console.log(JSON.stringify(R, null, 1));

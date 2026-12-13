@@ -20,7 +20,8 @@ import { Button } from '@/components/ui/button';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Tooltip as TooltipPrimitive } from '@base-ui/react/tooltip';
-import { ChevronDownIcon } from 'lucide-react';
+import { ChevronDownIcon, InfoIcon } from 'lucide-react';
+import { NEXUS, nexusByBridge, NexusGlyph, NexusSeal, NexusCard, LaneNoteCard, type NexusEvent } from './nexus';
 
 const tr = (key: string, vars?: Record<string, unknown>) => window.MCU_I18N.tr(key, vars);
 
@@ -61,7 +62,7 @@ export function ZoomControl({ scale, min, max, touch, rest, edit, onEdit, onComm
         ? 'touch top-3 right-3 z-22 box-border h-[max(26px,1.625rem)] transition-opacity duration-250 motion-reduce:transition-none [.viewport:has(>.canvas.cam-far)_&]:transition-none [.viewport:has(>.canvas.cam-far)_&_*]:transition-none'
         // Story order: plain − level + at the minimap's right end, no box
         // (Realities, Round 6, Z-E).
-        : plain ? 'plain z-31 right-6 bottom-[45px] border-0 bg-transparent shadow-none [&_.zoom-val]:border-x-0 [&_.zoom-val]:font-semibold [&_.zoom-val]:text-foreground [&_.zoom-btn]:w-7 [&_.zoom-btn]:rounded-md'
+        : plain ? 'plain z-31 right-6 bottom-[59px] border-0 bg-transparent shadow-none [&_.zoom-val]:border-x-0 [&_.zoom-val]:font-semibold [&_.zoom-val]:text-foreground [&_.zoom-btn]:w-7 [&_.zoom-btn]:rounded-md'
         : 'bottom-4 left-4',
       touch && rest && 'rest pointer-events-none opacity-0 focus-within:pointer-events-auto focus-within:opacity-100')}>
       <Button variant="ghost" className={cn(btn, touch && 'rounded-l-md after:-left-3 after:right-0')} onClick={() => onStep(1 / 1.15)} disabled={scale <= min + 1e-4} aria-label={tr('canvas.zoomOut')}>&minus;</Button>
@@ -108,6 +109,24 @@ export function BandLabel({ x, y, phase, plain, touch, count = null, children }:
  *  Multiverse crashes zoomed far out"). Written here, a file Tailwind scans. */
 export const CAM_FAR = '[&.cam-far_*]:transition-none! [&.cam-far_*]:animate-none!';
 
+/** A clearing of the canvas's own color behind a lane's name and its
+ *  notes, so a line that crosses them (a Nexus stub on phones, a bridge, a
+ *  connection line) passes behind instead of striking them through (Andre,
+ *  2026-12-12, across a few rounds: "Let's see the halo"; the count "feels
+ *  like it's blending in with the grey connection lines"; "a bit smaller";
+ *  "Tighten to 1px"; then "less about the blur … but also the size of the
+ *  background box"). A patch rather than a halo around the letters, which
+ *  left the lines showing between the words; drawn as ::before, cut to the
+ *  letters' height (the line box runs a few px above and below them) with a
+ *  1px edge, so the label keeps its size for the collision checks. Its
+ *  color is the canvas gradient's at the label's height on screen (--halo,
+ *  haloAt below), with the era shading where a label sits in a shaded era
+ *  (split at the era line where it crosses one), so it doesn't show as a
+ *  box (Andre, 2026-12-12: "still grey box here", over The Multiverse). z-1 lifts it over the
+ *  connection lines, drawn after this layer, and keeps it under the cards
+ *  (z-10). */
+const HALO = "z-1 before:absolute before:-inset-x-px before:top-[2px] before:bottom-px before:-z-1 before:rounded-[2px] before:[background:var(--halo)] before:content-['']";
+
 /** A reality's color token, as a CSS value. */
 export const realityColor = (k: string) => `var(--reality-${['616', 'tva', 'whatif', '828', '10005', '86445'].includes(k) ? k : 'visited'})`;
 
@@ -122,7 +141,7 @@ type Pos = Record<string, { x: number; y: number }>;
  *  and a small mark under a title that visits an Earth with no lane of its
  *  own. No boxes and no gridlines: time lives in the minimap. Labels keep
  *  their screen size at any zoom. */
-export function LaneLayer({ bands, positions, card, view, width, height, hot = null, gaps = [], phone = false, onBridgeGo = null, onLaneName = null, onLaneGo = null }: {
+export function LaneLayer({ bands, positions, card, view, width, height, hot = null, gaps = [], phone = false, onBridgeGo = null, onLaneName = null, onLaneGo = null, eras = null }: {
   bands: LaneBand[]; positions: Pos; card: { w: number; h: number };
   /** Phones (Notion "Multiverse (Mobile) build 4/5"): the tracks and names
    *  only. A track runs from the lane's first title to its last (a lane of
@@ -139,10 +158,35 @@ export function LaneLayer({ bands, positions, card, view, width, height, hot = n
   onLaneName?: ((k: string | null) => void) | null;
   /** A lane's start clicked ("Earth-828 begins"): go to that lane. */
   onLaneGo?: ((k: string) => void) | null;
+  /** The desktop Multiverse's eras (EraLayer), so a label's clearing takes
+   *  the era shading behind it (HALO). */
+  eras?: EraRun[] | null;
 }) {
   // A bridge under the pointer (Notion "The Multiverse: wayfinding across
   // lanes", W3): it thickens and a card at the pointer says where it leads.
   const [over, setOver] = React.useState<null | { key: string; x: number; y: number }>(null);
+  // Phones: the Nexus event a tap opened, and the bottom of its card's row
+  // on screen (its card opens below the row).
+  const [tapped, setTapped] = React.useState<null | { ev: NexusEvent; top: number }>(null);
+  // The card stays over the canvas: where it would run under the time bar
+  // (or the tab bar), it rises until it clears it, over the row's lower half.
+  const tapRef = React.useRef<HTMLButtonElement>(null);
+  const [tapTop, setTapTop] = React.useState<number | null>(null);
+  React.useLayoutEffect(() => {
+    if (!tapped || !tapRef.current) { setTapTop(null); return; }
+    const bar = document.querySelector('.p-timebar') || document.querySelector('.m-navbar');
+    const limit = (bar ? bar.getBoundingClientRect().top : window.innerHeight) - 8, h = tapRef.current.offsetHeight;
+    setTapTop(Math.max(8, Math.min(tapped.top, limit - h)));
+  }, [tapped]);
+  // What If…?'s lane note: open on hover (the popover's own) and on focus.
+  const [noteOpen, setNoteOpen] = React.useState(false);
+  React.useEffect(() => { setTapped(null); }, [view.x, view.y, view.scale]);
+  React.useEffect(() => {
+    if (!tapped) return;
+    const off = (e: PointerEvent) => { const t = e.target as Element; if (!t.closest('.nexus-tap-card, .nexus-node')) setTapped(null); };
+    document.addEventListener('pointerdown', off, true);
+    return () => document.removeEventListener('pointerdown', off, true);
+  }, [tapped]);
   // A lane's name or track under the pointer: its track doubles its width
   // here and its line on the time bar thickens (Andre, 2026-11-30: hovering
   // the timeline should do something). A lane start under the pointer, too.
@@ -155,10 +199,36 @@ export function LaneLayer({ bands, positions, card, view, width, height, hot = n
   const trackY = (b: LaneBand) => b.y + W * 0.75;
   const p = (id: string) => positions[id];
   const k = 1 / view.scale; // canvas px per screen px
+  // The canvas gradient's color at a height on the canvas, as the viewport
+  // paints it (shell.tsx VIEWPORT, top to bottom in oklab): a label's
+  // clearing takes it, so it blends with the ground behind it (HALO).
+  const vpH = (typeof document !== 'undefined' && document.querySelector<HTMLElement>('.viewport')?.clientHeight) || 800;
+  const haloAt = (y: number) => `color-mix(in oklab, var(--canvas-top), var(--canvas-bottom) ${Math.round(Math.min(100, Math.max(0, ((y * view.scale + view.y) / vpH) * 100)))}%)`;
+  // The same, with EraLayer's shading (every other era, foreground at 3.5%)
+  // where the label sits in a shaded era: a hard-stop gradient across the
+  // label, split at each era line it crosses. x0 is the label's left on the
+  // canvas, w its width in its own px (screen px: labels are scaled by k).
+  const haloFor = (x0: number, w: number | undefined, y: number) => {
+    const base = haloAt(y);
+    if (!eras || !eras.length) return base;
+    const shade = `color-mix(in srgb, ${base}, var(--foreground) 3.5%)`;
+    const ww = (w || 160) + 2, px = (cx: number) => Math.round((cx - x0) / k + 1);
+    const stops: string[] = [];
+    let at = 0, open = false;
+    for (const r of eras) {
+      if (r.e % 2 !== 1) continue;
+      const a = Math.max(0, px(r.x0)), b = Math.min(ww, px(r.x1));
+      if (b <= a) continue;
+      stops.push(`${base} ${at}px ${a}px`, `${shade} ${a}px ${b}px`); at = b; open = true;
+    }
+    if (!open) return base;
+    stops.push(`${base} ${at}px`);
+    return `linear-gradient(to right, ${stops.join(', ')})`;
+  };
   type Bridge = { label: string; from: string; to: string; ends: [string, string] };
   const paths: { d: string; color: string; dash?: boolean; key: string; op?: number; bridge?: Bridge; lane?: string; go?: string }[] = [];
   // `end`: the note's right edge sits at x (End to start's mirrored notes).
-  const labels: { x: number; y: number; text: string; color: string; key: string; strong?: boolean; center?: boolean; end?: boolean; go?: string }[] = [];
+  const labels: { x: number; y: number; text: string; color: string; key: string; strong?: boolean; center?: boolean; end?: boolean; go?: string; glyph?: boolean }[] = [];
   const dots: { x: number; y: number; color: string; key: string }[] = [];
   const doom = p('doomsday') && lane('616') ? p('doomsday') : null;
   // End to start (?order=desc) lays the story out right to left: a lane's
@@ -214,14 +284,56 @@ export function LaneLayer({ bands, positions, card, view, width, height, hot = n
   // in another lane.
   const vcurve = (x1: number, y1: number, x2: number, y2: number) => { const m = (y1 + y2) / 2; return `M ${x1} ${y1} C ${x1} ${m} ${x2} ${m} ${x2} ${y2}`; };
   const nameOf = (id: string) => { const t = (window.TITLES as TimeTitle[]).find((x) => x.id === id); return t ? window.MCU_I18N.titleName(t) : id; };
+  // The card bridges join, and the edge they leave or land on (a bridge
+  // leaves from the top center when its other lane is above, the bottom
+  // center when it's below; never the sides).
+  const BRIDGES: [string, string, string][] = [['loki-escapes', 'endgame', 'loki-s1'], ['multiverse', 'loki-s1', 'what-if']];
+  const edgeOf = (from: string, to: string) => { const a = p(from), b = p(to); return a && b ? (b.y < a.y ? 'top' : 'bottom') : null; };
+  // A shared edge (Nexus events, Round 2 · v3, Andre: "yes split them"): a
+  // card with one bridge landing and one leaving through the same edge (Loki
+  // season 1) takes the landing one at its left third and the leaving one at
+  // its right third, mirrored in End to start, so the node clearly sits on
+  // the leaving one. Otherwise both stay at the center.
+  const attachX = (id: string, edge: 'top' | 'bottom', leaving: boolean) => {
+    const a = p(id);
+    // A bridge leaving its card's top lands on the other card's bottom.
+    const lands = BRIDGES.some(([, f, t]) => t === id && (edgeOf(f, t) === 'top' ? 'bottom' : 'top') === edge);
+    const leaves = BRIDGES.some(([, f, t]) => f === id && edgeOf(f, t) === edge);
+    if (!(lands && leaves)) return a.x + W / 2;
+    return a.x + (leaving !== rev ? (2 * W) / 3 : W / 3);
+  };
+  // Nexus events (approved 2026-12-12, direction B): a bridge that starts a
+  // branch carries a node where it leaves its card, and its label reads
+  // "Nexus event · the 2012 Loki escapes" after the glyph.
+  const nodes: { key: string; x: number; y: number; ev: NexusEvent; up: boolean }[] = [];
   const bridge = (key: string, from: string, to: string, text: string, color: string) => {
     const a = p(from), b = p(to);
     if (!a || !b) return;
     const up = b.y < a.y;
-    const x1 = a.x + W / 2, y1 = up ? a.y : a.y + H, x2 = b.x + W / 2, y2 = up ? b.y + H : b.y;
+    const x1 = attachX(from, up ? 'top' : 'bottom', true), y1 = up ? a.y : a.y + H;
+    const x2 = attachX(to, up ? 'bottom' : 'top', false), y2 = up ? b.y + H : b.y;
+    const ev = nexusByBridge(key);
     paths.push({ key, color, dash: true, d: vcurve(x1, y1, x2, y2), bridge: { label: text, from: nameOf(from), to: nameOf(to), ends: [from, to] } });
-    labels.push({ key: key + '-l', x: (x1 + x2) / 2 + 10 * k, y: (y1 + y2) / 2, text, color });
+    labels.push({ key: key + '-l', x: (x1 + x2) / 2 + 10 * k, y: (y1 + y2) / 2, text: ev ? tr('nexus.head', { label: text }) : text, color, glyph: !!ev });
+    if (ev) nodes.push({ key, x: x1, y: y1, ev, up });
   };
+  // Phones (Round 2, the phone stub): no full bridges, so a Nexus event
+  // keeps B's look with a short dashed stub of its bridge out of the card's
+  // edge toward the lane, an 18px node (a 44px tap target) and its label
+  // with an arrow ("↑ the 2012 Loki escapes"). A tap opens the card below
+  // the row.
+  if (phone) {
+    Object.values(NEXUS).forEach((ev) => {
+      const a = p(ev.id), b = p(ev.to);
+      if (!a || !b) return;
+      const up = b.y < a.y, x = a.x + W / 2, y1 = up ? a.y : a.y + H, len = 38 * k, y2 = up ? y1 - len : y1 + len;
+      paths.push({ key: 'nexus-stub-' + ev.id, color: realityColor(ev.lane), dash: true, op: 0.9, d: `M ${x} ${y1} L ${x} ${y2}` });
+      // The label starts at the stub's far end, clear of the lane's name,
+      // which sits just above the cards.
+      labels.push({ key: 'nexus-stub-l-' + ev.id, x: x - 6 * k, y: up ? y2 - 20 * k : y2 + 4 * k, text: (up ? '↑ ' : '↓ ') + tr(ev.label), color: realityColor(ev.lane) });
+      nodes.push({ key: 'nexus-stub-' + ev.id, x, y: y1, ev, up });
+    });
+  }
   // Bridges, starts and notes are desktop's: phones draw tracks and names.
   if (!phone) {
     bridge('loki-escapes', 'endgame', 'loki-s1', tr('lanes.bridge.lokiEscapes'), realityColor('tva'));
@@ -338,6 +450,12 @@ export function LaneLayer({ bands, positions, card, view, width, height, hot = n
       if (taken.some((t) => touches(bx, t))) hiddenNotes.add(l.key); else taken.push(bx);
     });
   }
+  // While a Nexus event is hovered or focused (its node or its bridge), or
+  // its card is open on a phone, the other lines step back so the branch
+  // reads on its own (Andre, 2026-12-12: "some moments are getting a bit
+  // busy"): the other bridges here, and the connection lines through
+  // data-nexus-hot (shell.tsx THREADS).
+  const nexusHot = over && nexusByBridge(over.key) ? over.key : tapped ? 'nexus-stub-' + tapped.ev.id : null;
   return (
     // A layer of no size of its own, and one small SVG per track, bridge and
     // dot, each only as big as what it draws. One SVG as big as the canvas
@@ -351,9 +469,11 @@ export function LaneLayer({ bands, positions, card, view, width, height, hot = n
     // connection lines do, each solid track draws itself along the story as
     // a thread does, and the lanes' names rise 10px into place as the phase
     // names do. Reduce motion: the fade only.
-    <div className="lane-layer pointer-events-none absolute top-0 left-0 size-0 transition-opacity delay-60 duration-300 motion-reduce:delay-0 motion-reduce:duration-200 [.canvas.lines-settling_&]:opacity-0 [.canvas.lines-settling_&]:transition-none [.canvas.camera-zooming_&]:opacity-0 [.canvas.camera-zooming_&]:transition-none" aria-hidden="true" data-w={width} data-h={height}
+    <div className="lane-layer pointer-events-none absolute top-0 left-0 size-0 transition-opacity delay-60 duration-300 motion-reduce:delay-0 motion-reduce:duration-200 [.canvas.lines-settling_&]:opacity-0 [.canvas.lines-settling_&]:transition-none [.canvas.camera-zooming_&]:opacity-0 [.canvas.camera-zooming_&]:transition-none" data-w={width} data-h={height} data-nexus-hot={nexusHot || undefined}
       style={{ '--lk': k } as React.CSSProperties}>
-      <div className="lane-tracks">
+      {/* Lines, names and notes are pictures of what the cards say; only
+          the Nexus nodes and What If…?'s lane note are reachable. */}
+      <div className="lane-tracks" aria-hidden="true">
         {paths.map((q) => {
           const lit = (!!hot && q.key === 'track-' + hot) || (!!over && over.key === q.key) || (!!laneOver && q.lane === laneOver) || (!!stubOver && q.go === stubOver);
           const n = (q.d.match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
@@ -361,13 +481,13 @@ export function LaneLayer({ bands, positions, card, view, width, height, hot = n
           const pad = 8 * Math.min(4, k), x0 = Math.min(...xs) - pad, y0 = Math.min(...ys) - pad;
           const w = Math.max(...xs) + pad - x0, h = Math.max(...ys) + pad - y0;
           return (
-            <svg key={q.key} className="absolute overflow-visible" style={{ left: x0, top: y0 }} width={w} height={h} viewBox={`${x0} ${y0} ${w} ${h}`}>
+            <svg key={q.key} data-path={q.key} className="absolute overflow-visible" style={{ left: x0, top: y0 }} width={w} height={h} viewBox={`${x0} ${y0} ${w} ${h}`}>
               <path d={q.d} fill="none" stroke={q.color} pathLength={q.dash ? undefined : 1}
                 className={cn('transition-[stroke-width,stroke-opacity] duration-150 motion-reduce:transition-none',
                   !q.dash && 'lane-draw animate-[thread-draw_520ms_cubic-bezier(.2,.8,.2,1)_both] [stroke-dasharray:1] motion-reduce:animate-none [.canvas.lines-settling_&]:animate-none')}
                 // Hovered on the time bar, a track only doubles its width, as
                 // its line there does: the same color, never darker.
-                style={{ strokeOpacity: q.bridge && lit ? 1 : q.op ?? 0.9, strokeWidth: (lit ? 3 : 1.5) * Math.min(4, k) }} strokeDasharray={q.dash ? `${5 * Math.min(4, k)} ${4 * Math.min(4, k)}` : undefined} strokeLinecap="round"/>
+                style={{ strokeOpacity: q.bridge && lit ? 1 : nexusHot && q.bridge && q.key !== nexusHot ? 0.2 : q.op ?? 0.9, strokeWidth: (lit ? 3 : 1.5) * Math.min(4, k) }} strokeDasharray={q.dash ? `${5 * Math.min(4, k)} ${4 * Math.min(4, k)}` : undefined} strokeLinecap="round"/>
               {q.bridge && onBridgeGo && (
                 <path className="lane-bridge-hit cursor-pointer" d={q.d} fill="none" stroke="transparent" strokeWidth={14 * Math.min(4, k)} pointerEvents="stroke" data-bridge={q.key}
                   onMouseEnter={(e) => setOver({ key: q.key, x: e.clientX, y: e.clientY })}
@@ -395,33 +515,90 @@ export function LaneLayer({ bands, positions, card, view, width, height, hot = n
       </div>
       {bands.map((b) => {
         const x = laneX(b);
+        // What If…?'s one note for its lane (Nexus events): its name's hover
+        // or focus shows it, in the Nexus card's look.
+        const note = b.lane === 'whatif' && !phone;
         return (
-          <div key={b.lane} ref={measure('lane-' + b.lane)} className={cn('lane-label absolute flex items-baseline gap-2 whitespace-nowrap',
+          <div key={b.lane} ref={measure('lane-' + b.lane)} className={cn('lane-label absolute flex items-baseline gap-2 whitespace-nowrap', HALO,
             '[transition:translate_420ms_cubic-bezier(.2,.8,.2,1)_60ms] motion-reduce:transition-none [.canvas.lines-settling_&]:[translate:0_calc(10px*var(--lk))] [.canvas.lines-settling_&]:transition-none motion-reduce:[.canvas.lines-settling_&]:[translate:none]',
             // Hidden while a phone's camera zooms (app.tsx glideZoom), and
             // rising back in when it lands, as after a new layout.
             '[.canvas.camera-zooming_&]:[translate:0_calc(10px*var(--lk))] [.canvas.camera-zooming_&]:transition-none motion-reduce:[.canvas.camera-zooming_&]:[translate:none]',
-            hot === b.lane && 'hot', onLaneName && 'pointer-events-auto')} data-lane={b.lane}
+            hot === b.lane && 'hot', onLaneName && 'pointer-events-auto')} data-lane={b.lane} aria-hidden={note ? undefined : true}
             onMouseEnter={onLaneName ? () => laneHover(b.lane) : undefined} onMouseLeave={onLaneName ? () => laneHover(null) : undefined}
-            style={{ left: x, top: b.y - 30 * k, transform: `scale(${k})`, transformOrigin: '0 0' }}>
-            <span className={cn('self-center rounded-full transition-[width,height] duration-150 motion-reduce:transition-none', hot === b.lane ? 'size-2.5' : 'size-[7px]')} style={{ background: realityColor(b.lane) }}/>
-            <span className="text-label font-semibold text-foreground">{tr('reality.' + b.lane)}</span>
-            <span className="text-caption text-muted-foreground tabular-nums">{tr('lanes.count', { n: b.count })} · {tr('lanes.sub.' + b.lane)}</span>
+            style={{ left: x, top: b.y - 30 * k, transform: `scale(${k})`, transformOrigin: '0 0', '--halo': haloFor(x, sizes.current['lane-' + b.lane]?.w, b.y - 21 * k) } as React.CSSProperties}>
+            <span aria-hidden="true" className={cn('self-center rounded-full transition-[width,height] duration-150 motion-reduce:transition-none', hot === b.lane ? 'size-2.5' : 'size-[7px]')} style={{ background: realityColor(b.lane) }}/>
+            {note ? (
+              <Popover open={noteOpen} onOpenChange={setNoteOpen}>
+                <PopoverTrigger openOnHover delay={120} aria-label={tr('nexus.laneInfo', { name: tr('reality.' + b.lane) })}
+                  onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) setNoteOpen(true); }} onBlur={() => setNoteOpen(false)}
+                  className="lane-note-name cursor-help rounded-sm text-label font-semibold text-foreground underline decoration-foreground/40 decoration-dotted underline-offset-[3px] outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+                  {tr('reality.' + b.lane)}
+                </PopoverTrigger>
+                <PopoverContent side="bottom" align="start" sideOffset={10} initialFocus={false} finalFocus={false} className="nexus-pop w-[340px] max-w-[calc(100vw-24px)] rounded-md p-3.5">
+                  <LaneNoteCard/>
+                </PopoverContent>
+              </Popover>
+            ) : <span className="text-label font-semibold text-foreground">{tr('reality.' + b.lane)}</span>}
+            <span aria-hidden="true" className="text-caption text-muted-foreground tabular-nums">{tr('lanes.count', { n: b.count })} · {tr('lanes.sub.' + b.lane)}</span>
           </div>
         );
       })}
       {labels.filter((l) => !(over && l.key === over.key + '-l')).map((l) => (
-        <div key={l.key} ref={measure(l.key)} data-hidden={hiddenNotes.has(l.key) ? '1' : undefined} className={cn('lane-note absolute whitespace-nowrap text-caption', l.strong && 'font-semibold', hiddenNotes.has(l.key) && 'invisible', l.go && onLaneGo && 'lane-begins pointer-events-auto cursor-pointer hover:underline', l.go && stubOver === l.go && 'underline')}
+        <div key={l.key} ref={measure(l.key)} aria-hidden="true" data-hidden={hiddenNotes.has(l.key) ? '1' : undefined} className={cn('lane-note absolute whitespace-nowrap text-caption', HALO, l.glyph && 'nexus-note inline-flex items-center gap-1.5', l.strong && 'font-semibold', hiddenNotes.has(l.key) && 'invisible', l.go && onLaneGo && 'lane-begins pointer-events-auto cursor-pointer hover:underline', l.go && stubOver === l.go && 'underline')}
           data-go={l.go} onMouseEnter={l.go ? () => setStubOver(l.go!) : undefined} onMouseLeave={l.go ? () => setStubOver(null) : undefined}
           onMouseDown={l.go && onLaneGo ? (e) => e.stopPropagation() : undefined} onClick={l.go && onLaneGo ? (e) => { e.stopPropagation(); setStubOver(null); onLaneGo(l.go!); } : undefined}
-          style={{ left: l.x, top: l.y, color: l.color, transform: `scale(${k})${l.center ? ' translateX(-50%)' : l.end ? ' translateX(-100%)' : ''}`, transformOrigin: '0 0' }}>{l.text}</div>
+          style={{ left: l.x, top: l.y, color: l.color, transform: `scale(${k})${l.center ? ' translateX(-50%)' : l.end ? ' translateX(-100%)' : ''}`, transformOrigin: '0 0', '--halo': haloFor(l.x - (l.center ? 0.5 : l.end ? 1 : 0) * (sizes.current[l.key]?.w || 0) * k, sizes.current[l.key]?.w, l.y + 8 * k) } as React.CSSProperties}>{l.glyph && <NexusGlyph/>}{l.text}</div>
       ))}
+      {/* Nexus nodes: on the card's edge where the branch's bridge leaves it,
+          in the color of the lane it leads to. 22px on the card's scale,
+          never under 16px on screen; phones, 18px with a 44px tap target. */}
+      {nodes.map((nd) => {
+        const size = phone ? 18 * k : Math.max(22, 16 * k), hit = phone ? 44 * k : size;
+        const show = (el: HTMLElement) => { const r = el.getBoundingClientRect(); setOver({ key: nd.key, x: r.right - 8, y: r.bottom - 6 }); };
+        return (
+          <button key={'node-' + nd.key} type="button" data-nexus-node={nd.ev.id} aria-label={tr('nexus.label')}
+            aria-expanded={phone ? tapped?.ev === nd.ev : undefined}
+            // Over the cards (z-10, hovered z-20): it straddles the edge.
+            className="nexus-node pointer-events-auto absolute z-21 flex cursor-pointer items-center justify-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            style={{ left: nd.x - hit / 2, top: nd.y - hit / 2, width: hit, height: hit }}
+            onMouseEnter={phone ? undefined : (e) => show(e.currentTarget)} onMouseLeave={phone ? undefined : () => setOver(null)}
+            onFocus={phone ? undefined : (e) => show(e.currentTarget)} onBlur={phone ? undefined : () => setOver(null)}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (phone) {
+                if (tapped?.ev === nd.ev) { setTapped(null); return; }
+                const r = e.currentTarget.getBoundingClientRect(), cy = r.top + r.height / 2;
+                setTapped({ ev: nd.ev, top: (nd.up ? cy + H * view.scale : cy) + 12 });
+                return;
+              }
+              setOver(null);
+              if (onBridgeGo) onBridgeGo([nd.ev.id, nd.ev.to]);
+            }}>
+            <NexusSeal ev={nd.ev} size={size} label={false} style={{ boxShadow: `0 0 0 ${1.5 * Math.min(4, k)}px var(--on-image-base)` }} className="ring-0"/>
+          </button>
+        );
+      })}
+      {/* Phones: the tapped event's card, below its row. A tap follows the
+          bridge, as a click does on desktop. */}
+      {tapped && createPortal(
+        <button type="button" ref={tapRef} className="nexus-tap-card fixed right-4 left-4 z-100 cursor-pointer rounded-xl bg-popover px-3.5 py-3 text-left text-popover-foreground shadow-md ring-1 ring-foreground/10 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          style={{ top: tapTop ?? tapped.top }}
+          onClick={() => { const ev = tapped.ev; setTapped(null); if (onBridgeGo) onBridgeGo([ev.id, ev.to]); }}>
+          <NexusCard ev={tapped.ev} go="tap"/>
+        </button>, document.body)}
       {/* The hovered bridge's card, at the pointer, outside the canvas's
           transform (a portal), like the line tooltip. */}
       {over && (() => {
         const q = paths.find((x) => x.key === over.key);
         if (!q || !q.bridge) return null;
         const head = q.bridge.label.charAt(0).toUpperCase() + q.bridge.label.slice(1);
+        const ev = nexusByBridge(q.key);
+        if (ev) return createPortal(
+          <div className="bridge-card nexus-bridge-card pointer-events-none fixed z-100 w-[340px] max-w-[calc(100vw-24px)] rounded-xl bg-popover px-3.5 py-3 text-popover-foreground shadow-md ring-1 ring-foreground/10"
+            style={{ left: Math.min(over.x + 16, window.innerWidth - 352), top: over.y + 14 }} role="tooltip">
+            <NexusCard ev={ev} go="click"/>
+          </div>, document.body);
         return createPortal(
           <div className="bridge-card pointer-events-none fixed z-100 flex max-w-[300px] flex-col gap-1 rounded-xl bg-popover px-3.5 py-3 text-label text-popover-foreground shadow-md ring-1 ring-foreground/10"
             style={{ left: over.x + 16, top: over.y + 14 }} role="tooltip">
@@ -430,6 +607,80 @@ export function LaneLayer({ bands, positions, card, view, width, height, hot = n
             <span className="font-semibold" style={{ color: q.color }}>{tr('lanes.bridgeGo')}</span>
           </div>, document.body);
       })()}
+    </div>
+  );
+}
+
+/** Story eras on the desktop Multiverse (Notion "Story eras and Sagas",
+ *  approved 2026-12-12; the board's A · v2 frames). `runs`: each era's span
+ *  in canvas x, from halfway across the gap before its first card to halfway
+ *  across the gap after its last. Two parts, drawn in screen space:
+ *  - `back`, under the canvas: every other era a faint tint (foreground at
+ *    3.5%), and a line (foreground at 22%) where one era meets the next;
+ *  - `front`, over it: each era's name and years pinned to the top edge
+ *    while its span is on screen (kept inside its span, as lane names pin to
+ *    the left), and each boundary's turning point at the bottom, "The Snap ·
+ *    2018" with an (i) that opens its card (TurnCard). */
+export type EraRun = { e: number; x0: number; x1: number };
+const TURN_YEARS = [0, 2012, 2016, 2018, 2023, 2024, 2027];
+export function EraLayer({ runs, view, vw, vh, part }: { runs: EraRun[]; view: { x: number; y: number; scale: number }; vw: number; vh: number; part: 'back' | 'front' }) {
+  const E = window.MCU_storyEras;
+  const sx = (x: number) => view.x + x * view.scale;
+  const shown = runs.filter((r) => sx(r.x1) > 0 && sx(r.x0) < vw);
+  if (!E || !shown.length) return null;
+  if (part === 'back') {
+    return (
+      <div className="era-back pointer-events-none absolute inset-x-0 top-0 bottom-[132px] overflow-hidden" aria-hidden="true">
+        {shown.map((r) => (
+          <React.Fragment key={r.e}>
+            {r.e % 2 === 1 && <span className="era-span absolute top-0 bottom-0 bg-foreground/[.035]" style={{ left: sx(r.x0), width: sx(r.x1) - sx(r.x0) }}/>}
+            {r !== runs[0] && <span className="era-line absolute top-0 bottom-0 w-px bg-foreground/22" style={{ left: sx(r.x0) }}/>}
+          </React.Fragment>
+        ))}
+      </div>
+    );
+  }
+  return (
+    <div className="era-front pointer-events-none absolute inset-0 z-20 overflow-hidden">
+      {shown.map((r) => {
+        const a = Math.max(sx(r.x0), 0), b = Math.min(sx(r.x1), vw);
+        return (
+          <div key={'n' + r.e} className="era-name-box absolute top-[70px] h-6 overflow-hidden" style={{ left: a, width: Math.max(0, b - a) }}>
+            <span className="era-name absolute top-0 left-4 flex items-baseline gap-2 whitespace-nowrap">
+              <span className="text-label font-semibold text-foreground">{E.name(r.e)}</span>
+              <span className="text-label text-muted-foreground tabular-nums">{E.years(r.e)}</span>
+            </span>
+          </div>
+        );
+      })}
+      {shown.map((r) => {
+        const k = runs.indexOf(r);
+        if (k === 0) return null;
+        const n = Math.max(r.e, runs[k - 1].e);
+        if (!TURN_YEARS[n]) return null;
+        const x = sx(r.x0);
+        if (x < 0 || x > vw) return null;
+        const label = tr('era.turnLabel', { name: tr('era.turn.' + n), year: TURN_YEARS[n] });
+        const nx = n === 5 ? NEXUS['loki-s1'] : null;
+        return (
+          <span key={'t' + n} data-turn={n} className="era-turn pointer-events-auto absolute flex h-7 -translate-x-1/2 items-center gap-0.5 rounded-full border border-border bg-background pr-0.5 pl-2.5 text-caption font-medium whitespace-nowrap text-foreground shadow-xs"
+            style={{ left: x, top: vh - 230 }}>
+            {/* The multiverse opens is Loki season 1's Nexus event: one moment,
+                one name, one card (Nexus events, Round 1, question 4). */}
+            {nx && <span className="mr-1 flex" style={{ color: realityColor(nx.lane) }}><NexusGlyph/></span>}
+            {label}
+            <Popover>
+              <PopoverTrigger openOnHover delay={120} aria-label={tr('era.turnInfo', { name: tr('era.turn.' + n) })}
+                className="era-turn-info inline-flex size-6 cursor-pointer items-center justify-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+                <InfoIcon aria-hidden="true" className="size-3.5 text-foreground/55"/>
+              </PopoverTrigger>
+              <PopoverContent side="top" align="start" sideOffset={12} className="turn-pop w-[340px] max-w-[calc(100vw-24px)] rounded-md p-3.5">
+                {nx ? <NexusCard ev={nx}/> : <window.TurnCard n={n} year={TURN_YEARS[n]}/>}
+              </PopoverContent>
+            </Popover>
+          </span>
+        );
+      })}
     </div>
   );
 }
@@ -497,7 +748,7 @@ export function MinimapTip({ x, posters, dot, heading, lines, big = false, botto
   // one title).
   const pw = big ? 40 : 28, ph = big ? 60 : 42, step = big ? 14 : 11;
   return (
-    <div ref={ref} className={cn('minimap-tip pointer-events-none fixed bottom-[106px] z-60 flex w-max items-center rounded-xl border border-border bg-popover text-popover-foreground shadow-md',
+    <div ref={ref} className={cn('minimap-tip pointer-events-none fixed bottom-[120px] z-60 flex w-max items-center rounded-xl border border-border bg-popover text-popover-foreground shadow-md',
       big ? 'lane max-w-[400px] gap-3.5 py-3.5 pr-5 pl-3' : 'max-w-[360px] gap-2.5 py-2.5 pr-3.5 pl-2')}
       style={{ left, ...(bottom != null ? { bottom } : null) }} role="tooltip">
       {posters.length > 0 && (
@@ -568,7 +819,7 @@ export function TimeBar({ titles, places = null, rows = null, counts = null, gli
   onLaneHover?: (k: string | null) => void;
 }) {
   const ref = React.useRef<HTMLDivElement | null>(null);
-  type Hover = null | { kind: 'title' | 'lane' | 'window' | 'doom'; id?: string; x: number };
+  type Hover = null | { kind: 'title' | 'lane' | 'window' | 'doom' | 'era'; id?: string; x: number };
   const [hover, setHover] = React.useState<Hover>(null);
   // A dot's card hands over to its lane's (or the window's) only after a
   // short pause, so running the pointer along a lane doesn't flip between
@@ -741,12 +992,26 @@ export function TimeBar({ titles, places = null, rows = null, counts = null, gli
   const doomI = titles.findIndex((t) => t.id === 'doomsday');
   const hotI = canvasHot ? titles.findIndex((t) => t.id === canvasHot) : -1;
   const hotTitle = hotI >= 0 ? titles[hotI] : null;
-  const eras: [string, number][] = [];
-  if (window.MCU_storyEras) {
-    const eraOf = window.MCU_storyEras.eraOf(titles), starts = window.MCU_storyEras.starts;
-    let last = -1;
-    titles.forEach((t, i) => { const e = eraOf[t.id]; if (e !== last) { eras.push([e === 0 ? tr('era.before', { year: starts[0] }) : String(starts[e - 1]), i]); last = e; } });
-  }
+  // Story eras (approved 2026-12-12): each era's run along the bar, from a
+  // tick halfway between its first title and the last title of the era
+  // before it to the next tick. Its name sits at its start only where the
+  // segment holds it (The Blip and After Endgame are too narrow: the window's
+  // readout and the hover tip name them).
+  const E = window.MCU_storyEras;
+  const eraOf = E ? E.eraOf(titles) : {} as Record<string, number>;
+  const runs: { e: number; i: number; j: number; a: number; b: number }[] = [];
+  titles.forEach((t, i) => { const e = eraOf[t.id] ?? 0; const last = runs[runs.length - 1]; if (last && last.e === e) last.j = i; else runs.push({ e, i, j: i, a: 0, b: 1 }); });
+  runs.forEach((r, k) => {
+    r.a = k === 0 ? Math.min(f(r.i), f(r.j)) : (f(runs[k - 1].j) + f(r.i)) / 2;
+    r.b = k === runs.length - 1 ? Math.max(f(r.i), f(r.j)) : (f(r.j) + f(runs[k + 1].i)) / 2;
+  });
+  const eraRefs = React.useRef<(HTMLSpanElement | null)[]>([]);
+  const [eraWs, setEraWs] = React.useState('');
+  React.useLayoutEffect(() => {
+    const ws = runs.map((_, k) => (eraRefs.current[k] ? eraRefs.current[k]!.offsetWidth : 0)).join(',');
+    if (ws !== eraWs) setEraWs(ws);
+  });
+  const eraW = eraWs ? eraWs.split(',').map(Number) : [];
   const titleTip = (t: TimeTitle, x: number, go: boolean) => {
     const k = t.reality || '616';
     return <MinimapTip x={x} posters={[t]} heading={I18N.titleName(t)} lines={[
@@ -778,6 +1043,13 @@ export function TimeBar({ titles, places = null, rows = null, counts = null, gli
       const on = titles.filter((_, i) => f(i) >= win[0] && f(i) <= win[1]);
       return <MinimapTip x={hover.x} posters={on.slice(0, 5)} heading={tr('timebar.onScreen', { year })} lines={[tr('timebar.windowHint', { n: on.length })]}/>;
     }
+    if (hover.kind === 'era' && hover.id != null && E) {
+      const r = runs[Number(hover.id)];
+      if (r) {
+        const own = titles.slice(Math.min(r.i, r.j), Math.max(r.i, r.j) + 1);
+        return <MinimapTip big x={hover.x} posters={own.slice(0, 4)} heading={E.name(r.e)} lines={[tr('era.titles', { years: E.years(r.e), n: own.length }), tr('timebar.go')]}/>;
+      }
+    }
     if (hover.kind === 'doom' && doomI >= 0) {
       return <MinimapTip x={hover.x} posters={[titles[doomI]]} heading={I18N.titleName(titles[doomI])} lines={[tr('lanes.realitiesMeet')]}/>;
     }
@@ -804,6 +1076,17 @@ export function TimeBar({ titles, places = null, rows = null, counts = null, gli
   })();
   const shownYear = glide ? (liveYear ?? lastYear.current) : yearAt;
   lastYear.current = shownYear;
+  // The readout names the era the window is in: "2018–2023 · The Blip".
+  const midEra = (() => {
+    if (!win || !E || !titles.length) return null;
+    const fm = (win[0] + win[1]) / 2;
+    let best = 0, bd = Infinity;
+    titles.forEach((t, i) => { const d = Math.abs(f(i) - fm); if (d < bd) { bd = d; best = i; } });
+    return eraOf[titles[best].id] ?? null;
+  })();
+  // A title whose story year is a word (What If…?'s "Multiverse", Loki's
+  // "Outside time") read "Multiverse · The Multiverse": the era alone then.
+  const readout = shownYear && midEra != null && E ? (/^\d/.test(String(shownYear)) ? `${shownYear} · ${E.name(midEra)}` : E.name(midEra)) : shownYear;
   // Doomsday's name hides while the window's year would touch it, as on
   // phones: with the window over Doomsday the two were drawn over each other
   // ("c. 2028" on "Doomsday"), and End to start opens there (Notion "The time
@@ -838,16 +1121,16 @@ export function TimeBar({ titles, places = null, rows = null, counts = null, gli
   }, [glide]);
   return (
     <>
-    <div className="time-veil pointer-events-none absolute right-0 bottom-0 left-0 z-29 h-[132px] bg-linear-to-t from-(--canvas-bottom) from-55% to-transparent" aria-hidden="true"/>
-    <div className="time-bar absolute right-[150px] bottom-3 left-6 z-30 h-[92px] select-none" onMouseDown={stop} onWheel={stop} onClick={stop}
+    <div className="time-veil pointer-events-none absolute right-0 bottom-0 left-0 z-29 h-[146px] bg-linear-to-t from-(--canvas-bottom) from-55% to-transparent" aria-hidden="true"/>
+    <div className="time-bar absolute right-[150px] bottom-[26px] left-6 z-30 h-[92px] select-none" onMouseDown={stop} onWheel={stop} onClick={stop}
       role="group" aria-label={tr('timebar.label')}>
       {/* The year above the window, and Doomsday's name above its dot. The two
           share one baseline (Notion "Desktop time bar: the Doomsday label and
           the year label share one baseline", 2026-12-08): Doomsday's button takes the year's
           line box (text-label at top 0), so its line sits on the year's
           baseline, and the caption-sized name sits on that line. */}
-      {win && <span ref={yearRef} className="time-year absolute top-0 -translate-x-1/2 text-label font-semibold whitespace-nowrap text-foreground tabular-nums" style={{ left: pct((win[0] + win[1]) / 2), transition: glide ? GLIDE_LEFT : undefined }}>{shownYear}</span>}
-      {doomI >= 0 && <button ref={doomRef} type="button" className={cn('time-doom absolute top-0 -translate-x-1/2 cursor-pointer text-label font-semibold whitespace-nowrap text-foreground', doomCovered && 'invisible')}
+      {win && <span ref={yearRef} className="time-year absolute -top-1 -translate-x-1/2 text-label font-semibold whitespace-nowrap text-foreground tabular-nums" style={{ left: pct((win[0] + win[1]) / 2), transition: glide ? GLIDE_LEFT : undefined }}>{readout}</span>}
+      {doomI >= 0 && <button ref={doomRef} type="button" className={cn('time-doom absolute -top-1 -translate-x-1/2 cursor-pointer text-label font-semibold whitespace-nowrap text-foreground', doomCovered && 'invisible')}
         style={{ left: pct(f(doomI)) }} onMouseEnter={(e) => setHover({ kind: 'doom', x: e.clientX })} onMouseLeave={() => setHover(null)} onClick={() => onGo('doomsday')}><span className="text-caption">{tr('timebar.doomsday')}</span></button>}
       <div ref={ref} className="time-track absolute top-[26px] right-0 left-0 cursor-pointer" style={{ height: (lanes.length - 1) * gap + 4 }}
         onPointerDown={(e) => { stopSettle(); if ((e.target as HTMLElement).closest('.time-dot, .time-window')) return; stopFling(); onSeek(at(e)); }}>
@@ -919,14 +1202,28 @@ export function TimeBar({ titles, places = null, rows = null, counts = null, gli
           );
         })}
       </div>
-      {/* An era's year drops out when it would touch the one before it (a
-          narrow window ran "Before 2008" into "2008"). */}
-      {(() => { let last = -Infinity; return eras.map(([label, i]) => {
-        const px = f(i) * barW;
-        if (px - last < (last === -Infinity ? 0 : 84)) return null;
-        last = px;
-        return <span key={label} className="absolute bottom-0 text-caption whitespace-nowrap text-muted-foreground" style={{ left: pct(f(i)) }}>{label}</span>;
-      }); })()}
+      {/* Story eras along the bottom: a tick at each era's start, and its name
+          where its segment holds it (foreground 85%, medium; Andre,
+          2026-12-12: the years' gray read too muted as words). The board
+          draws them at 11; the app's floor is 12 (text-caption). Hovering a
+          segment names any era in the Lane-sized tip; a click goes to its
+          first title. */}
+      {runs.map((r, k) => k > 0 && (
+        <span key={'tick' + r.e + '-' + k} className="time-era-tick pointer-events-none absolute top-[20px] h-[calc(100%-38px)] w-px bg-foreground/35" style={{ left: pct(r.a) }} aria-hidden="true"/>
+      ))}
+      {runs.map((r, k) => {
+        const segW = (r.b - r.a) * barW;
+        const fits = eraW[k] > 0 && eraW[k] + 10 <= segW;
+        const first = titles[Math.min(r.i, r.j)];
+        return (
+          <button key={'era' + r.e + '-' + k} type="button" className="time-era absolute bottom-0 h-4 cursor-pointer text-left"
+            style={{ left: pct(r.a), width: pct(Math.max(0.002, r.b - r.a)) }} aria-label={E ? E.name(r.e) : ''}
+            onMouseEnter={(ev) => enterOther({ kind: 'era', id: String(k), x: ev.clientX })} onMouseLeave={leaveAny}
+            onClick={() => first && onGo(first.id)}>
+            <span ref={(el) => { eraRefs.current[k] = el; }} className={cn('time-era-name absolute bottom-0 left-1 text-caption leading-4 font-medium whitespace-nowrap text-foreground/85', !fits && 'invisible')}>{E ? E.name(r.e) : ''}</span>
+          </button>
+        );
+      })}
       {tip}
     </div>
     </>
@@ -1160,7 +1457,7 @@ export function ContextSummary({ variant, inList = false, showing, total, filter
   // the others.
   if (f.phaseFilter !== 'all') {
     const phases = f.phaseFilter.split(',');
-    phases.forEach((n) => chips.push(['phase-' + n, tr('phase.label', { n }), () => {
+    phases.forEach((n) => chips.push(['phase-' + n, window.MCU_whenLabel ? window.MCU_whenLabel(n) : tr('phase.label', { n }), () => {
       const rest = phases.filter((x) => x !== n);
       f.setPhaseFilter(rest.length ? rest.join(',') : 'all');
     }]));
@@ -1342,4 +1639,4 @@ export function ContextSummary({ variant, inList = false, showing, total, filter
   return variant === 'line' && chips.length ? <>{row}{chipList}</> : row;
 }
 
-Object.assign(window, { CAM_FAR, ZoomControl, BandLabel, LaneLayer, EdgeCues, VisitMark, TimeBar, realityColor, PhaseLine, OVERVIEW, overviewLayout, SpatialOverall, SpatialEmpty, LineTooltip, ContextSummary });
+Object.assign(window, { CAM_FAR, ZoomControl, BandLabel, LaneLayer, EdgeCues, VisitMark, TimeBar, EraLayer, realityColor, PhaseLine, OVERVIEW, overviewLayout, SpatialOverall, SpatialEmpty, LineTooltip, ContextSummary });
