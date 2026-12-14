@@ -15,7 +15,7 @@ separate product releases. The merge checkpoint is included explicitly.
 
 ## V6 Batch 14 — Search finds Earths, eras, turning points, Nexus events and Sagas
 
-Recorded: 2026-12-14 13:55 EST (-0500). Pushed to `version/6.0` (V6 staging) at 13:43 on 2026-12-14, in one commit with Batch 13, [f516364](https://github.com/AndreFelipeRibeiro/red-thread/commit/f516364), with Andre's approval in chat ("push the to other batches approved in Notion (13 and 14)"; the ticket is Ship approved). One commit for both because the two batches share hunks in `app.tsx`, `spatial-chrome.tsx`, `page-text.ts` and both locales, and the regression had to test the exact tree pushed. Batch 15 (Video Snippets and the filters audit) was split out of the same files and stays uncommitted. Figma gate: no component changes in this batch. Full regression: see Batch 13. Not merged to `main`.
+Recorded: 2026-12-14 13:55 EST (-0500). Pushed to `version/6.0` (V6 staging) at 13:43 on 2026-12-14, in one commit with Batch 13, [f516364](https://github.com/AndreFelipeRibeiro/red-thread/commit/f516364), with Andre's approval in chat ("push the to other batches approved in Notion (13 and 14)"; the ticket is Ship approved). One commit for both because the two batches share hunks in `app.tsx`, `spatial-chrome.tsx`, `page-text.ts` and both locales, and the regression had to test the exact tree pushed. Batch 15 (Video Snippets and the filters audit) was split out of the same files and stays uncommitted. Figma gate: no component changes in this batch. Full regression: see Batch 13. Merged to `main` (production) at 14:02 on 2026-12-14 as [9da4750](https://github.com/AndreFelipeRibeiro/red-thread/commit/9da4750), with Andre's approval in chat ("Merge to main"); `version/6.0` fast-forwarded to it. The merged tree is the tested tree plus CHANGELOG.md and two docs, so only the smoke test ran: clean on redthread.tv (72 cards, 72 list rows, 72 phone rows, no errors). IndexNow: 146 new or changed addresses since d739597, accepted (200). Status updated 2026-12-14 14:06 EST (-0500).
 
 - **Search** ([f516364](https://github.com/AndreFelipeRibeiro/red-thread/commit/f516364)):
   - Suggestions now include Earths, Story eras, turning points, Nexus events and Sagas, each under its own heading.
@@ -46,7 +46,7 @@ Recorded: 2026-12-14 13:55 EST (-0500). Pushed to `version/6.0` (V6 staging) at 
 - Rerun on the same tree at JOBS=2, all four were clean (201s, 233s, 237s, 18s).
 - The scripted smoke test was stopped by Vercel's bot checkpoint on the staging address. In the app's browser, staging loaded the new build: 72 cards, `--hold-intro` 1.75s, the new search hooks present, no console errors.
 
-Not merged to `main`.
+Merged to `main` (production) at 14:02 on 2026-12-14 as [9da4750](https://github.com/AndreFelipeRibeiro/red-thread/commit/9da4750), with Andre's approval in chat ("Merge to main"); `version/6.0` fast-forwarded to it. The merged tree is the tested tree plus CHANGELOG.md and two docs, so only the smoke test ran: clean on redthread.tv (72 cards, 72 list rows, 72 phone rows, no errors). IndexNow: 146 new or changed addresses since d739597, accepted (200). Status updated 2026-12-14 14:06 EST (-0500).
 
 - **Motion pass** ([f516364](https://github.com/AndreFelipeRibeiro/red-thread/commit/f516364)):
   - One motion language: seven durations, four curves, a stagger step and the intro hold, in `src/index.css` and `window.MCU_MOTION`.
