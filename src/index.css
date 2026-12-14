@@ -59,6 +59,8 @@
 @source "./app/poster.tsx";
 @source "./app/unfold-sheet.tsx";
 @source "./app/explainer.tsx";
+@source "./app/snippet.tsx";
+@source "./app/nexus.tsx";
 
 @custom-variant dark (&:is(.dark *));
 

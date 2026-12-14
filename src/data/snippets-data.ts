@@ -1,0 +1,86 @@
+
+// Video Snippets (Notion "Video Snippets: build the official clips on the
+// turning point and Nexus event cards"; the design ticket's Round 2
+// direction, approved 2026-12-14): a few seconds of film on the cards that
+// mark key moments. The data alone, with no React.
+//
+// The clips are Andre's cuts (2026-12-14, after the YouTube embeds were
+// dropped): each taken from an official Marvel clip, one shot to the next so
+// the loop lands on a cut, 9 to 16 s, 960 × 540, H.264 with its sound (the
+// card plays it muted until the sound button is turned on). Letterboxed
+// footage is cropped to the picture and then to 16:9, so there are no black
+// bars. The still is a frame of the clip: the cover until it plays, and all
+// that shows under Reduce motion. Vite fingerprints the files, so a new cut
+// gets a new address.
+//
+// No footage, so no snippet: The multiverse opens (the turning point and the
+// Nexus event, Loki season 1's finale) and Secret Wars (unreleased).
+import battleVideo from '../assets/snippets/battle-of-new-york.mp4';
+import battleStill from '../assets/snippets/battle-of-new-york.jpg';
+import accordsVideo from '../assets/snippets/sokovia-accords.mp4';
+import accordsStill from '../assets/snippets/sokovia-accords.jpg';
+import snapVideo from '../assets/snippets/the-snap.mp4';
+import snapStill from '../assets/snippets/the-snap.jpg';
+import returnVideo from '../assets/snippets/the-return.mp4';
+import returnStill from '../assets/snippets/the-return.jpg';
+import lokiVideo from '../assets/snippets/loki-escapes.mp4';
+import lokiStill from '../assets/snippets/loki-escapes.jpg';
+import battleFull from '../assets/snippets/battle-of-new-york-1080.mp4';
+import accordsFull from '../assets/snippets/sokovia-accords-1080.mp4';
+import snapFull from '../assets/snippets/the-snap-1080.mp4';
+import returnFull from '../assets/snippets/the-return-1080.mp4';
+import lokiFull from '../assets/snippets/loki-escapes-1080.mp4';
+import battleLoop from '../assets/snippets/battle-of-new-york-loop.mp4';
+import accordsLoop from '../assets/snippets/sokovia-accords-loop.mp4';
+import snapLoop from '../assets/snippets/the-snap-loop.mp4';
+import returnLoop from '../assets/snippets/the-return-loop.mp4';
+import lokiLoop from '../assets/snippets/loki-escapes-loop.mp4';
+
+export type Snippet = {
+  /** A name for the clip (data-snippet, the QA checks). */
+  id: string;
+  /** The clip's address (MP4). */
+  video: string;
+  /** The cover: a frame of the clip. */
+  still: string;
+  /** The same cut in 1080p, for full screen only (Notion "Video Snippets: a
+   *  full screen button on the clip"; Andre, 2026-12-14: "The video should
+   *  also play in high quality, 1080p?"). Same times and crops, 1920 × 1080
+   *  and loaded only when the full screen button is pressed. Where the source
+   *  is letterboxed below 1080 lines (The Sokovia Accords, the 2012 Loki
+   *  escapes) it is the whole 1920 × 804 picture instead of the card's 16:9
+   *  crop; the full screen player bars it. */
+  full: string;
+  /** The hover loop in Details' list of moments (Notion "Turning points in
+   *  Details · Build"; Andre, 2026-12-14: "can we make the thumbnails play
+   *  the video on hover? A smaller file obvs"): the clip's first 4 s at
+   *  128 × 72 (the 64 × 36 tile, ×2), 24 fps, H.264, no audio, +faststart,
+   *  8–23 KB, loaded on the first hover only. */
+  loop: string;
+};
+
+/** By turning point (era.turn.N). Where each cut comes from:
+ *  1 "Avengers Assemble Against the Chitauri | The Avengers | Official Clip",
+ *    0:34–0:45, the one take from Hulk's roar round the six back to back,
+ *    cropped from below the clip's burned-in title (Andre, 2026-12-14);
+ *  2 "Right to Choose - Marvel's Captain America: Civil War", 0:18–0:34
+ *    (Andre's times, 2026-12-14; 16 s);
+ *  3 "Thanos Snaps His Fingers | Avengers: Infinity War | Official Clip",
+ *    0:08–0:24 (Andre's times, 2026-12-14; 16 s), the last Stone set in
+ *    the Gauntlet, the glow, and Thanos rising with it, cropped above the
+ *    clip's burned-in title;
+ *  4 "Hulk Snaps with the Infinity Gauntlet | Avengers: Endgame | Official
+ *    Clip", 3:25–3:37, the Gauntlet on, up, and the snap. */
+export const TURN_SNIPPETS: Record<number, Snippet> = {
+  1: { id: 'battle-of-new-york', video: battleVideo, still: battleStill, full: battleFull, loop: battleLoop },
+  2: { id: 'sokovia-accords', video: accordsVideo, still: accordsStill, full: accordsFull, loop: accordsLoop },
+  3: { id: 'the-snap', video: snapVideo, still: snapStill, full: snapFull, loop: snapLoop },
+  4: { id: 'the-return', video: returnVideo, still: returnStill, full: returnFull, loop: returnLoop },
+};
+
+/** By Nexus event (NEXUS key). The 2012 Loki escapes: "Exclusive Clip | Loki
+ *  | Disney+", 0:19–0:28, the Tesseract slides to his feet, he takes it and
+ *  is gone. */
+export const NEXUS_SNIPPETS: Record<string, Snippet> = {
+  endgame: { id: 'loki-escapes', video: lokiVideo, still: lokiStill, full: lokiFull, loop: lokiLoop },
+};

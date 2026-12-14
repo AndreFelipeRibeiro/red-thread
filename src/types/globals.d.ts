@@ -299,10 +299,14 @@ declare global {
     MCU_nexus: { events: typeof NexusModule['NEXUS']; of: NexusModule['nexusOf']; laneNote: string[] };
     /** Go to a title on Connections from a Details "Leads to" link (app.tsx). */
     MCU_nexusGo?: (id: string) => void;
+    /** The trip to a moment picked in search (app.tsx): the Multiverse in
+     *  Story order, filters cleared, the camera at the boundary, its card
+     *  open. Details' list of moments takes the same trip (nexus.tsx). */
+    MCU_searchGo?: (item: { kind: 'moment'; turn?: number | null; nexus?: string | null; title: Title }) => boolean;
     NexusSeal: NexusModule['NexusSeal'];
     PosterSeal: NexusModule['PosterSeal'];
     NexusCard: NexusModule['NexusCard'];
-    NexusRow: NexusModule['NexusRow'];
+    MomentsList: NexusModule['MomentsList'];
     sortName: HeaderControls['sortName'];
     MCU_lanesView?: boolean;
     /** The bird's-eye hold every flight uses, in ms (app.tsx). */

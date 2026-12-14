@@ -77,6 +77,44 @@ const TOL = 4;
     if (off.length) errors.push(w + 'x' + h + ': selected titles off center: ' + off.join('; '));
     await ctx.close();
   }
+  // A title's address opened cold, with the page's landing on as a visitor
+  // gets it (automated browsers skip it unless MCU_FORCE_INTRO), at the
+  // three widths of the report (Notion "A direct title link draws the ring
+  // tiny in the corner", 2026-12-14). The Multiverse's bird's-eye landing
+  // played before the address's title was selected: the camera framed the
+  // ring, then glided out to the whole timeline (10-12%, the ring a speck
+  // in the corner) and in to the reading zoom away from the ring. Now the
+  // camera never drops under the ring's own fit (45% at the least) on the
+  // way, and The Avengers ends in the middle of the room left of the panel.
+  out.cold = {};
+  for (const [w, h] of [[1856, 1060], [1440, 900], [1024, 768]]) {
+    const ctx = await browser.newContext({ viewport: { width: w, height: h } });
+    await ctx.addInitScript(NOWELCOME + ' window.MCU_FORCE_INTRO = true;');
+    const page = await ctx.newPage();
+    page.on('pageerror', e => errors.push('page error: ' + e.message));
+    await page.goto(URL_BASE + 'titles/avengers');
+    await appReady(page, 0);
+    // Every frame for 7s: the landing's bird's-eye came about 1.5s in and
+    // held to about 5s.
+    const scales = await page.evaluate(() => new Promise((done) => {
+      const seen = [], t0 = performance.now();
+      const tick = () => {
+        const c = document.querySelector('.canvas');
+        const m = c && /scale\(([\d.]+)\)/.exec(c.style.transform);
+        if (m) seen.push(+m[1]);
+        if (performance.now() - t0 < 7000) requestAnimationFrame(tick); else done(seen);
+      };
+      tick();
+    }));
+    await settled(page, ['.canvas', '.drawer.open'], { quiet: 300 });
+    const m = await offCenter(page, 'avengers');
+    const low = scales.length ? Math.min(...scales) : null;
+    const end = scales.length ? scales[scales.length - 1] : null;
+    out.cold[w + 'x' + h] = { low, end, dx: m.dx, dy: m.dy };
+    if (low === null || low < 0.45) errors.push(w + 'x' + h + ': cold /titles/avengers dropped the camera to ' + low + ' (the ring fits at 45% or more)');
+    if (Math.abs(m.dx) > TOL || Math.abs(m.dy) > TOL) errors.push(w + 'x' + h + ': cold /titles/avengers ended off center ' + m.dx + ',' + m.dy);
+    await ctx.close();
+  }
   console.log(JSON.stringify({ ...out, errors }, null, 1));
   await browser.close();
   server.close();

@@ -23,6 +23,8 @@ import { Tooltip as TooltipPrimitive } from '@base-ui/react/tooltip';
 import { XIcon } from 'lucide-react';
 import { ChevronDownIcon, InfoIcon } from 'lucide-react';
 import { NEXUS, nexusByBridge, NexusGlyph, NexusSeal, NexusCard, LaneNoteCard, type NexusEvent } from './nexus';
+import { NEXUS_SNIPPETS } from '../data/snippets-data';
+import { VideoSnippet, snippetFull } from './snippet';
 import { TURN_YEARS } from '../data/eras-data';
 
 const tr = (key: string, vars?: Record<string, unknown>) => window.MCU_I18N.tr(key, vars);
@@ -186,7 +188,10 @@ export function LaneLayer({ bands, positions, card, view, width, height, hot = n
   }, [tapped]);
   // What If…?'s lane note: open on hover (the popover's own) and on focus.
   const [noteOpen, setNoteOpen] = React.useState(false);
-  React.useEffect(() => { setTapped(null); }, [view.x, view.y, view.scale]);
+  // A clip in full screen (snippet.tsx) keeps its card, to come back to:
+  // turning the phone there moves the view, and on iPhone the card's own
+  // video is the one in full screen.
+  React.useEffect(() => { if (!snippetFull()) setTapped(null); }, [view.x, view.y, view.scale]);
   // A turning point or Nexus event picked in search (app.tsx MCU_searchGo,
   // once the camera has arrived): its card opens as a tap opens it, below
   // its title's card; on desktop a Nexus event's opens by its seal (Andre,
@@ -207,7 +212,7 @@ export function LaneLayer({ bands, positions, card, view, width, height, hot = n
   }, [phone]);
   React.useEffect(() => {
     if (!tapped) return;
-    const off = (e: PointerEvent) => { const t = e.target as Element; if (!t.closest('.nexus-tap-card, .nexus-node')) setTapped(null); };
+    const off = (e: PointerEvent) => { const t = e.target as Element; if (!t.closest('.nexus-tap-card, .nexus-node') && !snippetFull()) setTapped(null); };
     document.addEventListener('pointerdown', off, true);
     return () => document.removeEventListener('pointerdown', off, true);
   }, [tapped]);
@@ -622,9 +627,12 @@ export function LaneLayer({ bands, positions, card, view, width, height, hot = n
       {tapped && tapped.ev && createPortal(
         <div ref={setTapEl} className={cn('nexus-tap-card fixed z-100 rounded-xl bg-popover text-popover-foreground shadow-md ring-1 ring-foreground/10', tapped.left == null ? 'right-4 left-4' : 'w-[340px] max-w-[calc(100vw-24px)]')}
           style={{ top: tapTop ?? tapped.top, left: tapped.left }}>
-          <button type="button" className="block w-full cursor-pointer rounded-xl px-3.5 py-3 pr-11 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          {/* Its clip above the follow button, not in it, so it can take
+              the sound and full screen buttons (snippet.tsx). */}
+          {NEXUS_SNIPPETS[tapped.ev.id] && <VideoSnippet snip={NEXUS_SNIPPETS[tapped.ev.id]} sound/>}
+          <button type="button" className="block w-full cursor-pointer rounded-xl px-3.5 py-3 pr-11 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50 [.video-snippet+&]:rounded-t-none"
             onClick={() => { const ev = tapped.ev; setTapped(null); if (ev && onBridgeGo) onBridgeGo([ev.id, ev.to]); }}>
-            <NexusCard ev={tapped.ev} go={phone ? 'tap' : 'click'}/>
+            <NexusCard ev={tapped.ev} go={phone ? 'tap' : 'click'} clip={false}/>
           </button>
           {closeX}
         </div>, document.body)}
@@ -691,6 +699,18 @@ export function EraLayer({ runs, view, vw, vh, part, cards = null, card = null }
     window.addEventListener('mcu:open-turn', onTurn);
     return () => window.removeEventListener('mcu:open-turn', onTurn);
   }, [part]);
+  // The popover's hover-out was held off while its clip was in full screen:
+  // when full screen ends, the first move off the card closes it.
+  React.useEffect(() => {
+    if (openTurn == null) return;
+    const move = (e: PointerEvent) => {
+      document.removeEventListener('pointermove', move, true);
+      if (!(e.target as Element).closest('.turn-pop, .era-turn')) setOpenTurn(null);
+    };
+    const change = () => { if (!document.fullscreenElement) document.addEventListener('pointermove', move, true); };
+    document.addEventListener('fullscreenchange', change);
+    return () => { document.removeEventListener('fullscreenchange', change); document.removeEventListener('pointermove', move, true); };
+  }, [openTurn]);
   const sx = (x: number) => view.x + x * view.scale;
   const shown = runs.filter((r) => sx(r.x1) > 0 && sx(r.x0) < vw);
   const frontRef = React.useRef<HTMLDivElement>(null);
@@ -815,7 +835,9 @@ export function EraLayer({ runs, view, vw, vh, part, cards = null, card = null }
                 one name, one card (Nexus events, Round 1, question 4). */}
             {nx && <span className="mr-1 flex" style={{ color: realityColor(nx.lane) }}><NexusGlyph/></span>}
             {label}
-            <Popover open={openTurn === n} onOpenChange={(o) => setOpenTurn(o ? n : null)}>
+            {/* Full screen takes the pointer off the card: it stays open
+                underneath, to come back to (snippet.tsx). */}
+            <Popover open={openTurn === n} onOpenChange={(o) => { if (o || !snippetFull()) setOpenTurn(o ? n : null); }}>
               <PopoverTrigger openOnHover delay={120} aria-label={tr('era.turnInfo', { name: tr('era.turn.' + n) })}
                 className="era-turn-info inline-flex size-6 cursor-pointer items-center justify-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
                 <InfoIcon aria-hidden="true" className="size-3.5 text-foreground/55"/>

@@ -24,6 +24,8 @@ import { cn } from '@/lib/utils';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { InfoIcon } from 'lucide-react';
+import { VideoSnippet } from './snippet';
+import { TURN_SNIPPETS } from '../data/snippets-data';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSeparator, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const tr = (key: string, vars?: Record<string, unknown>) => window.MCU_I18N.tr(key, vars);
@@ -318,7 +320,8 @@ export function RealityCard({ id }: { id: string }) {
  *  (i) on the Multiverse opens it, the Reality card's look at 8px corners
  *  (radius-md, as the Earth tips). Its titles' posters, its name and year,
  *  what happened, its titles and who's in them. `n` is the turn (era.turn.N,
- *  between era N-1 and era N). */
+ *  between era N-1 and era N). A moment with official footage gets its Video
+ *  Snippet above (Notion "Video Snippets", approved 2026-12-14). */
 export function TurnCard({ n, year }: { n: number; year: number }) {
   const I18N = window.MCU_I18N;
   const ids = (window.MCU_storyEras.turns[n] || []);
@@ -332,7 +335,12 @@ export function TurnCard({ n, year }: { n: number; year: number }) {
   const faces = Object.keys(counts).filter((c) => window.CHARACTERS[c]).sort((a, b) => counts[b] - counts[a] || (reach[b] || 0) - (reach[a] || 0));
   const shown = faces.slice(0, 4).map((c) => I18N.charName(c));
   const who = faces.length > 4 ? tr('filters.where.whoMore', { names: shown.join(', '), n: faces.length - 4 }) : shown.join(', ');
+  // Its Video Snippet, full bleed above the card (snippet.tsx), where the
+  // moment has official footage.
+  const snip = TURN_SNIPPETS[n];
   return (
+    <>
+    {snip && <VideoSnippet snip={snip} sound/>}
     <div className="turn-card reality-card flex gap-3">
       <span className="relative flex-none" style={{ width: 30 + (titles.length - 1) * 10, height: 45 }}>
         {titles.map((t, i) => (
@@ -350,6 +358,7 @@ export function TurnCard({ n, year }: { n: number; year: number }) {
         {who && <span className="text-caption leading-[1.4] text-muted-foreground">{tr('filters.where.who', { list: who })}</span>}
       </span>
     </div>
+    </>
   );
 }
 
