@@ -15,7 +15,9 @@ separate product releases. The merge checkpoint is included explicitly.
 
 ## V6 Batch 16 — The Multiverse, explained, and a new Guides page with Collections
 
-Recorded: 2026-12-14 16:20 EST (-0500). Pushed to `version/6.0` (V6 staging) at 16:17 on 2026-12-14, [8097e29](https://github.com/AndreFelipeRibeiro/red-thread/commit/8097e29). The ticket is Ship approved; Andre approved it in chat ("These are approved, update everything and ship it"). It shipped ahead of Batch 15, whose uncommitted changes in the same files (`app.tsx`, the locales, `index.css`, `checks.json`, the glossary) stay out of this commit. Not merged to `main`.
+Recorded: 2026-12-14 16:20 EST (-0500). Pushed to `version/6.0` (V6 staging) at 16:17 on 2026-12-14, [8097e29](https://github.com/AndreFelipeRibeiro/red-thread/commit/8097e29). The ticket is Ship approved; Andre approved it in chat ("These are approved, update everything and ship it"). It shipped ahead of Batch 15, whose uncommitted changes in the same files (`app.tsx`, the locales, `index.css`, `checks.json`, the glossary) stay out of this commit.
+
+Merged to `main` (production) at 16:28 on 2026-12-14 as [c49dd38](https://github.com/AndreFelipeRibeiro/red-thread/commit/c49dd38), with Andre's approval in chat ("Merge Batch 16 to main"). `version/6.0` was fast-forwarded to it. The merged tree is the tested tree plus CHANGELOG.md, so only the smoke test ran: clean on redthread.tv (72 cards, 72 list rows, 72 phone rows, no errors). IndexNow accepted the 4 new or changed addresses since 197479a (the explainer and Collections, in English and Portuguese). Status updated 2026-12-14 16:32 EST (-0500).
 
 **Figma gate**
 - Andre published DS · 2026-12-14 · Explainer hover states and spacing (Changelog row `887:1034`). Rounded poster, Explainer tile and Explainer contents row read Current, and so do all 68 components on the four component pages that hold them.
