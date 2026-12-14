@@ -378,7 +378,7 @@ function toastPlacement(touch) {
 // The toast's box, shared by the status toast and showToast's toasts.
 // A red border and a filled red action (Andre picked option C of the Toast's
 // Round 2, 2026-12-07: the toast was too easy to miss).
-const TOAST_BOX = 'mcu-toast fixed left-1/2 z-130 flex w-max max-w-[min(460px,calc(100vw-24px))] animate-[toast-in_280ms_cubic-bezier(.2,.9,.3,1.2)] items-center gap-3 rounded-lg border border-(--brand-border) bg-popover py-2.5 pr-2.5 pl-3 text-body text-popover-foreground shadow-lg [transform:translateX(-50%)] motion-reduce:animate-none';
+const TOAST_BOX = 'mcu-toast fixed left-1/2 z-130 flex w-max max-w-[min(460px,calc(100vw-24px))] animate-[toast-in_var(--motion-base)_var(--ease-standard)] items-center gap-3 rounded-lg border border-(--brand-border) bg-popover py-2.5 pr-2.5 pl-3 text-body text-popover-foreground shadow-lg [transform:translateX(-50%)] motion-reduce:animate-none';
 
 // A toast with its own words, icon and one action (Notion "Search inside a
 // guide or the ring", 2026-12-07: a search pick that closes a guide says
@@ -397,6 +397,11 @@ function StatusToast({ touch }) {
   const { tr } = window.useI18n();
   const [toast, setToast] = React.useState(null);
   const timer = React.useRef(null);
+  // A toast that goes (its time is up, ×, Undo, or a newer one in its place)
+  // fades and drops 8px (Notion "Motion pass", M4); it rises in on the
+  // standard curve, no longer the overshoot (Andre, 2026-12-13).
+  const toastExit = React.useMemo(() => window.MCU_MOTION.exitRef(() => [
+    { opacity: 1, transform: 'translateX(-50%)' }, { opacity: 0, transform: 'translate(-50%, 8px)' }]), []);
 
   // Close to a milestone: fetch the Lottie confetti while the page is idle.
   React.useEffect(() => {
@@ -475,7 +480,7 @@ function StatusToast({ touch }) {
     const n = toast.notice;
     const act = () => { setToast(null); n.action.run(); };
     body = (
-      <div key={toast.key} className={cn(TOAST_BOX, 'notice', n.kind, touch && 'touch w-[calc(100vw-24px)] flex-wrap gap-y-2.5')}
+      <div key={toast.key} ref={toastExit} className={cn(TOAST_BOX, 'notice', n.kind, touch && 'touch w-[calc(100vw-24px)] flex-wrap gap-y-2.5')}
         style={toast.place} onMouseEnter={() => clearTimeout(timer.current)} onMouseLeave={() => arm(2500)}
         onFocus={() => clearTimeout(timer.current)} onBlur={() => arm(2500)}>
         {/* A square slot in rem, like the photo inside it: a fixed 32px width
@@ -514,7 +519,7 @@ function StatusToast({ touch }) {
       : followed ? tr('toast.followedSub')
       : toast.bulk ? tr('toast.bulk.sub') : tr(toast.to === 'seen' ? 'toast.seen' : 'toast.watch');
     body = (
-      <div key={toast.key} className={cn(TOAST_BOX,
+      <div key={toast.key} ref={toastExit} className={cn(TOAST_BOX,
         toast.to, star && 'border-[color-mix(in_oklab,#f0c34a_55%,var(--border))]', m && 'milestone', half && 'small-win halfway', phaseHalfway && 'small-win phase-halfway', first && 'small-win first-title', latest && 'small-win up-to-date', touch && 'touch w-[calc(100vw-24px)]')}
         style={toast.place} onMouseEnter={() => clearTimeout(timer.current)} onMouseLeave={() => arm(2500)}
         onFocus={() => clearTimeout(timer.current)} onBlur={() => arm(2500)}>

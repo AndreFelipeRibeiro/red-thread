@@ -16,6 +16,7 @@ import * as S from './shell';
 import ReactDOM from 'react-dom/client';
 import { addressFor, homePath, parseThingPath, stateParams } from '@/share-card/addresses';
 import { LEADS } from '@/data/leads';
+import { STORY_ERAS, STORY_TURNS, ERA_STARTS, storyYear, eraStartOrders as eraStartsFrom, eraAt, eraYearsWith } from '@/data/eras-data';
 import { Button } from '@/components/ui/button';
 
 // Red Thread — the app shell and the floating (Spatial) canvas layout
@@ -241,51 +242,20 @@ const ContextSummary = window.ContextSummary;
 // a top edge and neighbours are a constant distance apart (a per-card random
 // offset used to make gaps uneven and could make release neighbours overlap).
 // Release/chronology flow left-to-right in phase bands; the others use rows.
-// Story eras (Notion "Story eras and Sagas", approved by Andre 2026-12-12; the
-// Figma board "✅ Story eras · approved"): the story in seven named chapters.
-// An era starts at a title in story order (each boundary is a turning point,
-// not a round year), so a title's era is the last era whose first title comes
-// at or before it; After Secret Wars starts after Avengers: Secret Wars. The
-// years are each era's secondary line (era.years); `start` years feed the
-// time bars' bottom row, which names an era by the year it starts.
-const STORY_ERAS = [
-  { start: null, from: null, to: 2012 },
-  { start: 'avengers', from: 2012, to: 2015 },
-  { start: 'civil-war', from: 2016, to: 2018 },
-  // The Blip holds Avengers: Endgame alone, between The Snap and The return
-  // (Andre, 2026-12-12: the two "work better when bookending Endgame").
-  { start: 'endgame', from: 2018, to: 2023 },
-  { start: 'wandavision', from: 2023, to: 2024 },
-  // The Multiverse opens with Loki season 1, where the timeline branches
-  // (Andre, 2026-12-12).
-  { start: 'loki-s1', from: 2024, to: 2027 },
-  // After Secret Wars: renamed with Phase 7 once Marvel names what follows.
-  { after: 'secret-wars', from: 2028, to: null },
-];
-// The turning point that ends each era but the last (era.turn.N names the one
-// between era N-1 and era N), with the titles its card lists.
-const STORY_TURNS = [null, ['avengers'], ['civil-war'], ['infinity-war', 'endgame'], ['endgame'], ['loki-s1'], ['secret-wars']];
-const ERA_STARTS = STORY_ERAS.slice(1).map(e => e.from);
-function storyYear(t) {
-  const m = /(\d{3,4})/.exec(t.story || '');
-  if (!m) return null;
-  return /BC/.test(t.story) ? -Number(m[1]) : Number(m[1]);
-}
+// Story eras (Notion "Story eras and Sagas", approved by Andre 2026-12-12): the
+// story in seven named chapters. The eras, their turning points and how a
+// title finds its era live in src/data/eras-data.ts, plain data the title
+// pages' text reads too (Notion "Story eras in the page text").
 // Where each era begins in story order (chronOrder), from the whole catalog,
 // so a filtered set still gets every title's own era.
 let eraStartsCache = null;
 function eraStartOrders() {
   if (eraStartsCache) return eraStartsCache;
-  const order = {};
-  (window.TITLES || []).forEach(t => { order[t.id] = t.chronOrder; });
-  eraStartsCache = STORY_ERAS.map(e => e.start ? (order[e.start] ?? Infinity) : e.after ? (order[e.after] ?? Infinity) + 0.5 : -Infinity);
+  eraStartsCache = eraStartsFrom(window.TITLES || []);
   return eraStartsCache;
 }
 function eraOfTitle(t) {
-  const starts = eraStartOrders();
-  let era = 0;
-  starts.forEach((s, i) => { if (t.chronOrder >= s) era = i; });
-  return era;
+  return eraAt(eraStartOrders(), t.chronOrder);
 }
 function chronoEras(titles) {
   const out = {};
@@ -312,11 +282,7 @@ function eraName(i, short = false) {
   return tr((short ? 'era.short.' : 'era.') + i);
 }
 function eraYears(i) {
-  const e = STORY_ERAS[i];
-  if (!e) return '';
-  if (e.from === null) return tr('era.before', { year: e.to });
-  if (e.to === null) return tr('era.on', { year: e.from });
-  return `${e.from}–${e.to}`;
+  return eraYearsWith(tr, i);
 }
 // The desktop Titles list groups Story order by these same eras (Notion
 // "Titles 1/5"), so its headers match the canvas's band labels.
@@ -1455,6 +1421,40 @@ function FloatingConnections({ visibleTitles, positions, hoveredTitle, activeCha
 const PREFS_KEY = 'mcu.prefs.v1';
 // Set once the Multiverse's bird's-eye intro has played this session.
 const INTRO_KEY = 'mcu.multiverse.intro';
+// The landing this page load plays (Notion "Motion pass"; App, "The
+// landing"), decided once as the app mounts, null until then: 'intro' (the
+// bird's-eye builds, then the glide; playIntro sets it), 'build' (a canvas
+// builds where it lands, no camera: phones), 'nav' (the header and the
+// bottom panel slide in over a list that is simply there, and a link or the
+// tour) or 'none' (Reduce motion, automated browsers). Every page load plays
+// it, a returning visit and a reload too (Andre, 2026-12-13). `started` is
+// set once the posters it shows have loaded (a build waits for them under
+// the startup screen); `queue` holds what waits for that moment.
+const LANDING = { mode: null, t0: 0, started: false, queue: [], reveal: () => {} };
+// When the bird's-eye has fully built, from the landing's start: the Nexus
+// badges, the last of its one-after-another fades, are in (index.css,
+// intro-build). The hold counts from here, so the whole view rests.
+const introBuilt = () => 1900 + window.MCU_MOTION.ms.base;
+const onLanding = (fn) => { if (LANDING.started) fn(); else LANDING.queue.push(fn); };
+// The era dividers and the shaded era stripes stay away through a
+// bird's-eye (eras-quiet) and come in once the camera has zoomed in: the
+// dividers draw down from the top, left to right, 80ms apart, as the
+// stripes fade in (Andre, 2026-12-13: "The divider lines and stripped
+// backgrounds … should only animate once the timeline is fully zoomed
+// in"). Once only: nothing happens without eras-quiet.
+const erasIn = () => {
+  const root = document.documentElement, M = window.MCU_MOTION;
+  if (!root.classList.contains('eras-quiet')) return;
+  const lines = Array.from(document.querySelectorAll<HTMLElement>('.era-line'))
+    .sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left);
+  lines.forEach((el, i) => el.style.setProperty('--line-d', i * 80 + 'ms'));
+  root.classList.remove('eras-quiet');
+  root.classList.add('eras-in');
+  setTimeout(() => {
+    root.classList.remove('eras-in');
+    lines.forEach((el) => el.style.removeProperty('--line-d'));
+  }, Math.max(M.ms.slow, M.ms.draw + Math.max(0, lines.length - 1) * 80) + 60);
+};
 const PREFS_VERSION = 1;
 // 'grid' (the phone's old Grid) is read as the List, for saved links.
 const VIEW_MODE_VALUES = ['list', 'spatial'];
@@ -1991,26 +1991,71 @@ function App() {
   const isTouchRef = useRef(isTouch);
   isTouchRef.current = isTouch;
   const farGlideRef = useRef(null);
+  // Ends a far or anchored glide where it is headed (as a transition taken
+  // off does); `snap` puts the canvas at the current view straight away.
+  const dropFarGlide = (snap = false) => {
+    const g = farGlideRef.current, el = canvasElRef.current;
+    if (!g) return;
+    cancelAnimationFrame(g.raf);
+    farGlideRef.current = null;
+    if (g.anim) g.anim.cancel();
+    if (!el) return;
+    delete el.dataset.glide;
+    if (snap && viewRef.current && !g.anchor) el.style.transform = camCss(viewRef.current);
+  };
   const [cameraFar, setCameraFar] = useState(false);
   const canvasElRef = useRef(null);
   // The canvas's transform for a view: a GPU layer only at LAYER_MIN_SCALE and above.
   const camCss = (v, layer = true) => layer && v.scale >= LAYER_MIN_SCALE
     ? `translate3d(${v.x}px, ${v.y}px, 0) scale(${v.scale})`
     : `translate(${v.x}px, ${v.y}px) scale(${v.scale})`;
-  const glideTo = useCallback((next, ms?: number) => {
+  // `anchor` (desktop): a card the camera keeps on one unbroken line while
+  // the layout moves it (into a selected title's circle and back out). The
+  // camera is written as three steps, `translate(S) scale(s) translate(-c)`:
+  // S the card's center on screen, c its center on the canvas. The browser
+  // glides each step on its own, so S goes straight from where the card was
+  // to where it lands while c follows the card's own glide (the same 600ms
+  // and PAN_EASE), and the card stays on S the whole way. All of it runs on
+  // the compositor, as the cards do; a camera stepped frame by frame from
+  // script hiccuped whenever the page was busy (Andre, 2026-12-13: "it's
+  // like it's having hiccups"). A plain glide beside the cards' own glide
+  // swung the card along a curve
+  // (Andre, 2026-12-13: "we want to seamlessly move the selected card from
+  // one position to another, without breaking its flow and visual
+  // connection"). `c1`: the card's center on the canvas once it lands.
+  const glideTo = useCallback((next, ms?: number, anchor?: { id: string; c1: { x: number; y: number } }) => {
+    // Reduce motion: every glide is a cut (Notion "Motion pass": the stepper,
+    // the lane keys and the far glide on touch used to glide anyway).
+    if (window.MCU_MOTION.reduced()) {
+      clearTimeout(glideTimer.current); glideTimer.current = null; glideZoomRef.current = 0;
+      dropFarGlide();
+      setGlideZoom(0); setCameraFar(false); setCameraGlide(false);
+      setView(next);
+      return;
+    }
     const cur = viewRef.current;
     const ratio = cur ? Math.max(next.scale / cur.scale, cur.scale / next.scale) : 1;
     const zoom = Math.max(glideTimer.current ? glideZoomRef.current : 0, ratio >= 1.5 ? 2 : ratio > 1.1 ? 1 : 0);
-    const eased = zoom > 0 && ms == null;
-    const dur = ms ?? (eased ? ZOOM_GLIDE_MS : 600);
+    const cardEl = anchor && !isTouchRef.current && canvasElRef.current && cur && !(farGlideRef.current && farGlideRef.current.anchor)
+      ? canvasElRef.current.querySelector<HTMLElement>(`.card[data-id="${CSS.escape(anchor.id)}"]`) : null;
+    const eased = zoom > 0 && ms == null && !cardEl;
+    const dur = cardEl ? 600 : ms ?? (eased ? ZOOM_GLIDE_MS : 600);
     clearTimeout(glideTimer.current);
     glideZoomRef.current = zoom;
     // A far glide retargeted mid-way starts from where the canvas is drawn.
-    const live = farGlideRef.current && farGlideRef.current.at;
+    const live = farGlideRef.current && !farGlideRef.current.anchor && farGlideRef.current.at;
     const from = live || cur;
-    const far = isTouchRef.current && !!from && Math.min(from.scale, next.scale) < LAYER_MIN_SCALE;
-    if (farGlideRef.current) cancelAnimationFrame(farGlideRef.current.raf);
-    farGlideRef.current = far ? { from: { ...from }, to: next, dur, ease: eased ? zoomEase : glideEase, t0: 0, raf: 0, at: null } : null;
+    const far = (isTouchRef.current && !!from && Math.min(from.scale, next.scale) < LAYER_MIN_SCALE) || (!!cardEl && !!from);
+    // Where the card starts, on the canvas (its own glide has just begun, so
+    // it is drawn where it was), read before the camera moves.
+    let c0 = null;
+    if (cardEl) {
+      const cr = canvasElRef.current.getBoundingClientRect(), r = cardEl.getBoundingClientRect();
+      c0 = { x: (r.left + r.width / 2 - cr.left) / cur.scale, y: (r.top + r.height / 2 - cr.top) / cur.scale };
+    }
+    dropFarGlide();
+    farGlideRef.current = far ? { from: { ...from }, to: next, dur, ease: eased ? zoomEase : glideEase, t0: 0, raf: 0, anim: null, at: null,
+      anchor: cardEl ? { c0, c1: anchor.c1 } : null } : null;
     document.documentElement.style.setProperty('--cam-glide', `${dur}ms ${eased ? ZOOM_EASE : PAN_EASE}`);
     setGlideZoom(zoom);
     setCameraEase(eased ? ZOOM_EASE : PAN_EASE);
@@ -2020,6 +2065,7 @@ function App() {
     glideTimer.current = setTimeout(() => { glideTimer.current = null; glideZoomRef.current = 0; setGlideZoom(0); setCameraGlide(false); setCameraFar(false); }, dur + 50);
   }, []);
   const lensFlightRef = useRef(null);
+  const canvasShownBeforeRef = useRef(false);
   const stopGlide = useCallback(() => {
     if (lensFlightRef.current) { clearTimeout(lensFlightRef.current); lensFlightRef.current = null; }
     if (!glideTimer.current) return;
@@ -2027,10 +2073,7 @@ function App() {
     glideTimer.current = null;
     glideZoomRef.current = 0;
     // A far glide stops where it lands, as a transition taken off does.
-    if (farGlideRef.current) {
-      cancelAnimationFrame(farGlideRef.current.raf); farGlideRef.current = null;
-      if (canvasElRef.current && viewRef.current) canvasElRef.current.style.transform = camCss(viewRef.current);
-    }
+    if (farGlideRef.current) dropFarGlide(true);
     setGlideZoom(0);
     setCameraFar(false);
     setCameraGlide(false);
@@ -2042,8 +2085,23 @@ function App() {
   // when it lands). Anything else that moves the view ends it there.
   useLayoutEffect(() => {
     const g = farGlideRef.current, el = canvasElRef.current;
-    if (!g || g.t0 || !el) return;
+    if (!g || !el) return;
+    // Anything else that moved the view (React has drawn it) ends an anchored glide.
+    if (g.t0) { if (g.anchor && viewRef.current !== g.to) dropFarGlide(); return; }
     g.t0 = performance.now(); g.at = { ...g.from };
+    const a = g.anchor;
+    if (a) {
+      // data-glide: the camera is gliding on its three-step transform (the
+      // checks read it, as they read a plain glide's transition).
+      const three = (v, c) => `translate3d(${v.scale * c.x + v.x}px, ${v.scale * c.y + v.y}px, 0) scale(${v.scale}) translate3d(${-c.x}px, ${-c.y}px, 0)`;
+      // A Web Animation over the canvas's own transform, which React has
+      // already set to the glide's end (as a CSS glide leaves it): when it
+      // ends or is cancelled, the canvas is simply at its view.
+      el.dataset.glide = 'anchored';
+      g.anim = el.animate([{ transform: three(g.from, a.c0) }, { transform: three(g.to, a.c1) }], { duration: g.dur, easing: PAN_EASE });
+      g.anim.onfinish = () => { if (farGlideRef.current !== g) return; farGlideRef.current = null; delete el.dataset.glide; };
+      return;
+    }
     el.style.transform = camCss(g.from, false);
     const step = (now) => {
       if (farGlideRef.current !== g) return;
@@ -2055,7 +2113,7 @@ function App() {
     };
     g.raf = requestAnimationFrame(step);
   });
-  useEffect(() => () => { if (farGlideRef.current) cancelAnimationFrame(farGlideRef.current.raf); }, []);
+  useEffect(() => () => { if (farGlideRef.current) { cancelAnimationFrame(farGlideRef.current.raf); if (farGlideRef.current.anim) farGlideRef.current.anim.cancel(); } }, []);
   // Far out on a touch device, nothing in the canvas animates (cam-far): a
   // card's glide, a line's draw or a fade makes a GPU layer for its length,
   // and far out all of them are on screen at once (see glideTo).
@@ -2225,7 +2283,14 @@ function App() {
   // leaves (pickTitleFromSearch, pickPerson, submitSearch).
   // A pinned character too: a kept search ("ruffalo") would otherwise hide
   // part of their run (The Incredible Hulk from Banner's).
-  const searchNarrows = !guide && !highlightedChar && !(!isTouch && onCanvas && selectedId && !pair);
+  // No title matches the text, but a suggestion does ("earth", "blip",
+  // "10005"): the canvas stays as it is, with no count, chip or empty state,
+  // and the suggestions carry the results; Enter picks the top one
+  // (search-suggest; Andre, 2026-12-13: "Yes, do that").
+  const searchElsewhere = useMemo(() => !!search.trim() && !!searchCharMatches && !Object.keys(searchCharMatches).length
+    && !!(window.MCU_searchSuggests && window.MCU_searchSuggests(search)), [search, searchCharMatches]);
+  window.MCU_searchElsewhere = searchElsewhere;
+  const searchNarrows = !searchElsewhere && !guide && !highlightedChar && !(!isTouch && onCanvas && selectedId && !pair);
   // Null with no search, so selecting or pairing doesn't rebuild `filtered`
   // (the camera's memory and the pair view key on it).
   const narrowBy = searchNarrows ? searchCharMatches : null;
@@ -2267,7 +2332,7 @@ function App() {
   // Hidden entirely during a text search, and while a character is pinned:
   // both narrow `filtered`, and a pinned character's progress is the one thing
   // the ticket rules out.
-  const showProgress = !search.trim() && !highlightedChar;
+  const showProgress = (!search.trim() || searchElsewhere) && !highlightedChar;
   const groupProgress = useMemo(() => {
     if (!showProgress) return null;
     const eraOf = chronoEras(filtered);
@@ -2322,7 +2387,7 @@ function App() {
       const result = window.MCU_nextUp(guideStepTitles, statusOf, { ordered: true });
       return { result, lead: tr('guide.nextStop'), detail: window.MCU_GUIDE.short(guide), scoped: true, watchScope: false, guide: true };
     }
-    if (search.trim() || collectionFilter === 'seen') return null;
+    if ((search.trim() && !searchElsewhere) || collectionFilter === 'seen') return null;
     // The guide in focus (Guides 2/4): with a followed guide in focus and
     // nothing narrowing the view (a filter, the Watchlist tab, a pinned
     // character), Up next is that guide's next stop, as on the Guides page's
@@ -2463,6 +2528,42 @@ function App() {
     const id = setTimeout(() => setLinesSettling(false), 520);
     return () => clearTimeout(id);
   }, [basePositions]);
+  // A title opened, closed, or the ring moved on to another: the cards glide
+  // into (or out of) the circle for 600ms, so the lines and their names wait
+  // hidden until the cards have landed. Then the lines draw in from the
+  // selected title outward and the names fade in under it (Andre,
+  // 2026-12-13: "the connection lines already hanging in the background
+  // before the cards fully animate looks off. They should probably draw in
+  // once the cards are all in place", and the lead's name "slides over the
+  // title cover" while its card is still on the way). This replaces the
+  // lines gliding with the cards for a selection (Andre, 2026-11-28): lines
+  // that weren't drawn before the move appeared at once, where the cards
+  // were headed. Not with reduced motion: the lines are there at once.
+  const selSettleRef = useRef(selectedId);
+  useLayoutEffect(() => {
+    if (selSettleRef.current === selectedId) return undefined;
+    selSettleRef.current = selectedId;
+    const M = window.MCU_MOTION;
+    if (!M.plays()) return undefined;
+    setLinesSettling(true);
+    let raf = 0;
+    const id = setTimeout(() => {
+      setLinesSettling(false);
+      raf = requestAnimationFrame(() => {
+        const svg = canvasElRef.current && canvasElRef.current.querySelector('.connection-layer');
+        if (!svg) return;
+        svg.querySelectorAll<SVGPathElement>('path[data-ch]').forEach((p) => {
+          // A dashed line, or a pinned character's own drawing thread, keeps its look.
+          if (p.classList.contains('thread-draw') || getComputedStyle(p).strokeDasharray !== 'none') return;
+          const len = p.getTotalLength();
+          if (!len) return;
+          p.animate([{ strokeDasharray: `${len} ${len}`, strokeDashoffset: len }, { strokeDasharray: `${len} ${len}`, strokeDashoffset: 0 }],
+            { duration: M.ms.draw, easing: M.ease.standard });
+        });
+      });
+    }, M.ms.move);
+    return () => { clearTimeout(id); cancelAnimationFrame(raf); };
+  }, [selectedId]);
   const canvasW = layout.width;
   const canvasH = layout.height;
 
@@ -2836,6 +2937,9 @@ function App() {
   // the list — otherwise the generic "clear a filter or the search box" is right.
   const emptyCopy = (ordered.length > 0 && visible.length === 0)
     ? window.collectionEmptyCopy(collectionFilter)
+    // A search that finds nothing anywhere names it: search finds more than
+    // titles now (Earths, eras), so not "No titles match".
+    : !filtered.length && searchNarrows && search.trim() ? { title: tr('empty.query', { q: search.trim() }) }
     : null;
 
   // Keyed by prime identity: the threading, a title's connection count, and the
@@ -2970,7 +3074,7 @@ function App() {
   const multiverseMarks = useMemo(() => {
     // A search keeps its own marks: a character match names them, a title
     // match shows its year (test-charmark).
-    if (!timeBarOn || highlightedChar || guide || pair || ringIds || search.trim()) return null;
+    if (!timeBarOn || highlightedChar || guide || pair || ringIds || (search.trim() && !searchElsewhere)) return null;
     const out = {};
     window.TITLES.forEach(t => {
       const seen = new Map();
@@ -3223,7 +3327,7 @@ function App() {
     const my = e.clientY - rect.top;
     const delta = -e.deltaY * 0.0015;
     setView(v => {
-      const newScale = Math.min(2, Math.max(ZOOM_MIN, v.scale * (1 + delta)));
+      const newScale = Math.min(2, Math.max(Math.min(ZOOM_MIN, v.scale), v.scale * (1 + delta)));
       if (zoomStepRef.current) return zoomStepRef.current(v, newScale, mx, my);
       const ratio = newScale / v.scale;
       // zoom toward cursor
@@ -3251,9 +3355,9 @@ function App() {
     // The direction, for settling a zoom that stops between the overview and
     // the cards (the updater below runs later, at render).
     const s0 = viewRef.current.scale;
-    const dir = Math.min(2, Math.max(ZOOM_MIN, typeof next === 'function' ? next(s0) : next)) < s0 ? -1 : 1;
+    const dir = Math.min(2, Math.max(Math.min(ZOOM_MIN, s0), typeof next === 'function' ? next(s0) : next)) < s0 ? -1 : 1;
     setView(v => {
-      const ns = Math.min(2, Math.max(ZOOM_MIN, typeof next === 'function' ? next(v.scale) : next));
+      const ns = Math.min(2, Math.max(Math.min(ZOOM_MIN, v.scale), typeof next === 'function' ? next(v.scale) : next));
       if (zoomStepRef.current) return zoomStepRef.current(v, ns, cx, cy);
       const ratio = ns / v.scale;
       return { x: cx - (cx - v.x) * ratio, y: cy - (cy - v.y) * ratio, scale: ns };
@@ -3295,13 +3399,24 @@ function App() {
     const last = roomW - e - x1 * scale;
     return last >= first ? first : Math.min(first, Math.max(last, x));
   };
-  const resetView = useCallback((opts: { fit?: boolean; glide?: boolean; dry?: boolean; drawer?: boolean } = {}) => {
+  const resetView = useCallback((opts: { fit?: boolean; glide?: boolean; dry?: boolean; drawer?: boolean; follow?: boolean } = {}) => {
     // Every framing goes through here, so a later reframe can tell whether
     // the visitor has moved the camera since.
+    // follow: a reframe because the layout changed under a canvas already on
+    // screen (a sort, a filter, an unpin, leaving a guide) glides with the
+    // cards instead of cutting (Notion "Motion pass", M3). It still cuts
+    // the first framing, and far out on a touch device (under
+    // LAYER_MIN_SCALE at either end), which keeps the phone crash fix.
+    const follows = (v) => {
+      const cur = viewRef.current;
+      if (!opts.follow || !cameraFramedRef.current || !canvasShownBeforeRef.current || !cur || !window.MCU_MOTION.plays()) return false;
+      return !(isTouch && Math.min(cur.scale, v.scale) < LAYER_MIN_SCALE);
+    };
     const frame = (v) => {
       if (opts.dry) return v;
+      const glide = opts.glide || follows(v);
       lastResetViewRef.current = v;
-      if (opts.glide) glideTo(v); else setView(v);
+      if (glide) glideTo(v); else setView(v);
       return v;
     };
     if (!viewportRef.current) return null;
@@ -3880,7 +3995,7 @@ function App() {
     // a beat, then in to the anchor at the reading zoom. A press, touch or
     // wheel stops it (stopGlide). Reduce motion goes straight to the anchor.
     if (lensAnchorRef.current) { flyIn(); return; }
-    resetView();
+    resetView({ follow: true });
   }, [collectionFilter, highlightedChar, resetView]);
   useEffect(() => () => clearTimeout(lensFlightRef.current), []);
 
@@ -3941,7 +4056,9 @@ function App() {
   // An unframed camera (selection opened straight into Spatial) gets a normal
   // reset instead.
   const prevSelectedRef = useRef(null);
-  useEffect(() => {
+  // (A layout effect, as the auto-fit below: the camera and the cards start
+  // in the same frame.)
+  useLayoutEffect(() => {
     const prev = prevSelectedRef.current;
     prevSelectedRef.current = selectedId;
     if (selectedId && !prev) {
@@ -3959,11 +4076,13 @@ function App() {
     if (!back || !viewportRef.current) return;
     const p = basePositions[prev];
     const rect = viewportRef.current.getBoundingClientRect();
+    // The title travels back on one line with the camera (glideTo, anchor).
+    const home = p ? { id: prev, c1: { x: p.x + CARD_W / 2, y: p.y + CARD_H / 2 } } : undefined;
     const centreOn = (scale) => glideTo({
       x: rect.width / 2 - (p.x + CARD_W / 2) * scale,
       y: rect.height / 2 - (p.y + CARD_H / 2) * scale,
       scale,
-    });
+    }, undefined, home);
     // A pinned character or an open guide keeps its stepper's behaviour.
     if (highlightedChar || guide) {
       if (!back.view) { resetView(); return; }
@@ -3984,7 +4103,7 @@ function App() {
       const left = p.x * v.scale + v.x, top = p.y * v.scale + v.y;
       return left >= 8 && top >= 8 && left + CARD_W * v.scale <= rect.width - 8 && top + CARD_H * v.scale <= rect.height - 8;
     })();
-    if (fits) glideTo(v);
+    if (fits) glideTo(v, undefined, home);
     else centreOn(isTouch ? (phoneZoom || phoneReadScale(rect.width)) : Math.max(v ? v.scale : 0, deskReadScale(rect.width)));
     refocusAfterKeyboard(`.card[data-id="${prev}"] button`);
   }, [selectedId]);
@@ -4028,8 +4147,10 @@ function App() {
     });
   }, [drawerId]);
 
-  // Auto-fit view to focused layout when a card is selected
-  useEffect(() => {
+  // Auto-fit view to focused layout when a card is selected. A layout
+  // effect: the camera starts in the frame the cards start moving, so the
+  // selected title travels as one (glideTo, anchor).
+  useLayoutEffect(() => {
     if (!selectedId || !viewportRef.current || !relatedIds) return;
     const p0 = positions[selectedId];
     if (isTouch) {
@@ -4108,11 +4229,16 @@ function App() {
     const availW = rect.width - drawerOffset - 80;
     const availH = rect.height - topIn - 80;
     const scale = Math.max(0.45, Math.min(availW / (reachX * 2), availH / (reachY * 2), 0.85));
-    setView({
+    // The camera glides there with the cards, on their own time and curve
+    // (600ms, the standard curve: spatial-card's MOVE), so the selected card
+    // travels to the middle as one movement and its circle forms around it
+    // (Notion "Motion pass"; Andre, 2026-12-13: "the main card kind of jumps
+    // around"). It used to cut, while the cards took 600ms to arrive.
+    glideTo({
       x: (rect.width - drawerOffset) / 2 - cx * scale,
       y: topIn + (rect.height - topIn) / 2 - cy * scale,
       scale,
-    });
+    }, 600, { id: selectedId, c1: { x: cx, y: cy } });
   }, [selectedId, relatedIds, isTouch, guide, threadLine]);
   // Following the thread: a row hovered or focused in the panel brings its
   // card into view as soon as it is cropped (scanning the list stays calm).
@@ -4581,6 +4707,97 @@ function App() {
   // and Guides"): Explore is Spatial, My list the List.
   const spatialNow = isTouch ? viewMode === 'spatial' : desktopView === 'spatial';
   const section = spatialNow ? 'explore' : (guide || guidesPage) ? 'guides' : 'mylist';
+  // Switching Connections, Titles and Guides (Notion "Motion pass", M1; it
+  // cut): one dissolve. A copy of the view leaving, pinned where it was and
+  // opaque, lies over the new one and fades out (240ms) once the new one is
+  // there underneath, whole (leaveSection and the layout effect below). The
+  // header stays put, and so do the Up next panel and its contents when both
+  // views show it (Andre, 2026-12-13: "The up next stepper should stay put";
+  // 2026-12-14: "Up next content blinks within the card").
+  const sectionInRef = useRef(false);
+  const sectionCopyRef = useRef(null);
+  // The Titles list beside the details panel (Andre, 2026-12-13: "the row
+  // getting smaller when the details panel slides in", then "still feels a
+  // bit jarring"): the rows take their new width at once, and every cell on
+  // screen glides from where it was to where it is, with the panel (360ms
+  // on the standard curve opening, 240ms on the exit curve closing). No
+  // width is animated, so no row reflows frame by frame and no column
+  // pops in or out mid-way.
+  const dlistFlipRef = useRef(null);
+  useLayoutEffect(() => {
+    const list = isTouch ? null : Array.from(document.querySelectorAll('.dlist')).find((el) => !el.closest('.m-leaving'));
+    const app = document.querySelector('.app');
+    const now = list ? { pad: getComputedStyle(list).paddingRight, open: !!app && app.classList.contains('drawer-open') } : null;
+    const was = dlistFlipRef.current;
+    dlistFlipRef.current = now;
+    if (!now || !was || was.open === now.open || was.pad === now.pad || !window.MCU_MOTION.plays()) return;
+    const M = window.MCU_MOTION, box = list.getBoundingClientRect();
+    const cells = [];
+    list.querySelectorAll('.dl-row').forEach((row) => {
+      const r = row.getBoundingClientRect();
+      if (r.bottom > box.top && r.top < box.bottom) cells.push(...Array.from(row.children));
+    });
+    list.style.paddingRight = was.pad;
+    const before = cells.map((c) => c.getBoundingClientRect());
+    list.style.paddingRight = '';
+    // A list narrower than 84rem takes the smaller posters and type at once
+    // (its container sizes): each cell also scales from its old height, so
+    // they grow or shrink with the glide instead of jumping. One scale for
+    // both axes, so no text is squashed.
+    cells.forEach((c: HTMLElement, i) => {
+      const a = c.getBoundingClientRect(), b = before[i], dx = b.left - a.left, dy = b.top - a.top;
+      const k = a.height > 0 && b.height > 0 ? b.height / a.height : 1;
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && Math.abs(k - 1) < 0.01) return;
+      c.animate([{ translate: `${dx}px ${dy}px`, scale: String(k), transformOrigin: '0 0' }, { translate: '0 0', scale: '1', transformOrigin: '0 0' }],
+        // (Opening, the panel starts two frames later: CastDrawer mounts it
+        // closed and opens it on the next frame but one.)
+        now.open ? { duration: M.ms.slow, easing: M.ease.standard, delay: 32, fill: 'backwards' } : { duration: M.ms.base, easing: M.ease.exit });
+    });
+  });
+  const mainEl = () => isTouch ? document.querySelector('.m-main')
+    : Array.from(document.querySelectorAll('.app > *')).filter(c => !c.classList.contains('toolbar') && !c.classList.contains('m-leaving') && c.getBoundingClientRect().height > 200).pop();
+  const leaveSection = () => {
+    const M = window.MCU_MOTION;
+    // On a phone a section switch is a cut, as the phone's Titles loads
+    // (Andre: "Hard load, no fade or stagger"): the crossfade showed the
+    // background between the two (Andre, 2026-12-13: "Flashing between
+    // Connections/Titles and Guides on mobile").
+    if (!M.plays() || isTouch) return;
+    const main = mainEl();
+    if (!main) return;
+    // A dissolve, not two fades (Andre, 2026-12-14: "screen is flashing/
+    // blinking on every switch"): the old screen's copy lies over the new one,
+    // opaque, and only fades once the new one is there underneath, whole.
+    // (It used to fade out under the new screen while that faded in, so
+    // halfway both were see-through and the page white showed: a blink.)
+    // It holds still until the new section's layout effect fades it.
+    const copy = M.leaveCopy(main, [{ opacity: 1 }, { opacity: 1 }], { pin: true, duration: 1200 });
+    if (copy) {
+      copy.style.zIndex = '60';
+      if (getComputedStyle(main).backgroundColor === 'rgba(0, 0, 0, 0)') copy.style.backgroundColor = 'var(--background)';
+    }
+    sectionCopyRef.current = copy;
+    sectionInRef.current = true;
+  };
+  useLayoutEffect(() => {
+    if (!sectionInRef.current) return;
+    sectionInRef.current = false;
+    const M = window.MCU_MOTION, main = mainEl(), copy = sectionCopyRef.current;
+    sectionCopyRef.current = null;
+    if (copy) {
+      const done = () => copy.remove();
+      copy.animate([{ opacity: 1 }, { opacity: 0 }], { duration: M.ms.base, easing: M.ease.standard, fill: 'forwards' }).finished.then(done, done);
+    }
+    const view = isTouch ? main && main.firstElementChild : main;
+    if (!view) return;
+    // The Up next panel stays put, and so does what's in it: a new section
+    // mounts a new panel, whose contents would play their own fade-in
+    // (upnext.tsx un-in) behind the copy's (Andre, 2026-12-14: "Up next
+    // content blinks within the card"). The copy keeps its panel, so the
+    // two lie on one another and nothing in it moves.
+    const keep = view.querySelector('.spatial-overall:not(.m-leaving *)');
+    if (keep) keep.getAnimations({ subtree: true }).forEach(a => a.finish());
+  }, [section]);
   const goSection = (next, opts) => {
     // Guides again (bottom bar or desktop tab) with a guide open goes back to
     // the list, as an iPhone tab bar returns to its top level; on the list
@@ -4593,6 +4810,7 @@ function App() {
       return;
     }
     if (next === section && !(opts && opts.force)) return;
+    if (next !== section) leaveSection();
     // My list is the person's own list: an open guide closes (it stays one
     // click away in Guides).
     if (next === 'mylist' && guideId) closeGuide();
@@ -4621,6 +4839,75 @@ function App() {
     goSection('explore', { force: true });
     setSelectedId(id);
     setDrawerId(null);
+  };
+  // Search's Earths, eras, Sagas, turning points and Nexus events (Notion
+  // "Search: find Earths, eras, turning points, Nexus events and Sagas").
+  // Every one goes to the Multiverse, in Story order where the lanes and eras
+  // are, with nothing selected (no ring, no Details) and no filter, and the
+  // camera moves to it (Andre, 2026-12-13 and 2026-12-14):
+  // - an Earth with a lane: that lane, its name and titles in view, from its
+  //   first title when they don't fit ("An Earth should open the Multiverse
+  //   view on its lane"). An Earth with no lane (Earth-838, Earth-1127) opens
+  //   the Multiverse and the camera stays: the Multiverse explainer will be
+  //   its place once it ships.
+  // - an era or a Saga: where it starts, its first title in Story order;
+  // - a turning point: its boundary, with its card open on desktop (EraLayer
+  //   listens for mcu:open-turn; the eras hide over a selection);
+  // - a Nexus event: the title it happens in, unselected.
+  const searchGoRef = useRef(null);
+  // Bumped by every pick, so the camera moves even when nothing else changes
+  // (already in the Multiverse with nothing selected: The Battle of New York
+  // opened its card off screen, and on phones nothing seemed to happen).
+  const [searchGoN, setSearchGoN] = useState(0);
+  useEffect(() => {
+    const go = searchGoRef.current, vp = viewportRef.current;
+    if (!go || !vp || !spatialShown || selectedId) return undefined;
+    const lane = go.lane ? layout.bands.find(x => x.lane === go.lane) : null, p = go.id ? basePositions[go.id] : null;
+    if (!lane && !p) return undefined;
+    // After the switch to the canvas, Story order and the cleared selection
+    // have framed it.
+    const t = setTimeout(() => {
+      searchGoRef.current = null;
+      const sc = viewRef.current.scale, w = vp.clientWidth, h = vp.clientHeight;
+      const band = lane || layout.bands.find(x => x.lane && x.y === p.y);
+      const y = !band ? h / 2 - (p.y + CARD_H / 2) * sc : isTouch ? h / 2 - (band.y + CARD_H / 2) * sc : laneLandY(band, sc, h);
+      let x;
+      if (lane) {
+        const span = lane.x1 + CARD_W - lane.x;
+        x = span * sc <= w - 96 ? w / 2 - (lane.x + span / 2) * sc : 48 - lane.x * sc;
+      } else x = go.edge != null ? w * go.edge - p.x * sc : w / 2 - (p.x + CARD_W / 2) * sc;
+      glideTo({ x, y, scale: sc });
+      // Then its card, once the camera has arrived (LaneLayer opens it).
+      if (go.card) setTimeout(() => window.dispatchEvent(new CustomEvent('mcu:search-card', { detail: go.card })), 700);
+    }, 80);
+    return () => clearTimeout(t);
+  }, [basePositions, layout, spatialShown, selectedId, searchGoN]);
+  window.MCU_searchGo = (item) => {
+    const earth = item.kind === 'earth' ? item.earth : null;
+    if (!earth && !item.title) return false;
+    if (guide) leaveGuideForSearch();
+    else if (highlightedChar) leaveCharForSearch();
+    changeSort('chrono');
+    setPhaseFilter('all'); setTypeFilter('all'); setBudgetFilter('all'); setReleaseFilter('all'); setRealityFilter('all');
+    goSection('explore', { force: true });
+    setSelectedId(null);
+    setDrawerId(null);
+    setSearchGoN(n => n + 1);
+    searchGoRef.current = earth ? (earth.lane ? { lane: earth.id } : null)
+      : item.kind === 'era' ? { id: item.title.id, edge: 0.3 }
+      : item.turn ? { id: item.title.id, edge: 0.5 }
+      : { id: item.title.id };
+    // A turning point's or Nexus event's card: on phones both (no era layer
+    // there), on desktop a Nexus event's (a turning point's opens in
+    // EraLayer, below).
+    if (searchGoRef.current && item.kind === 'moment' && (isTouch || !item.turn)) {
+      searchGoRef.current.card = { nexus: item.nexus || null, turn: item.turn || null, title: item.title.id };
+    }
+    if (item.kind === 'moment' && item.turn && !isTouch) {
+      window.MCU_openTurn = item.turn;
+      window.dispatchEvent(new CustomEvent('mcu:open-turn', { detail: item.turn }));
+    }
+    return true;
   };
   // The header's Seen and Watchlist pills: on Guides, where there is nothing
   // to filter, they open Titles with that status (Andre, 2026-11-16).
@@ -4875,6 +5162,10 @@ function App() {
     if (!timeBarOn || !spatialShown || isTouch || guide || tour || highlightedChar) return false;
     if (drawerIdRef.current || selectedIdRef.current || window.MCU_MOTION.reduced()) return false;
     if (navigator.webdriver && !window.MCU_FORCE_INTRO) return false;
+    // The page's own landing plays it on every load (Andre, 2026-12-13:
+    // "Returning visits, let's please still play the intro animation and
+    // the birdseye view"); later in the session, only after another order.
+    if (!cameraFramedRef.current && LANDING.mode === null) return true;
     try { if (sessionStorage.getItem(INTRO_KEY)) return false; } catch (e) { return false; }
     return true;
   };
@@ -4883,13 +5174,61 @@ function App() {
     if (!rect) return false;
     try { sessionStorage.setItem(INTRO_KEY, '1'); } catch (e) { /* storage off: it may play again */ }
     const top = 64, bottom = 150, room = rect.height - top - bottom;
-    const sc = Math.max(ZOOM_MIN, Math.min(1, (rect.width - 48) / layout.width, room / layout.height));
+    // The whole Story order fits, even past the zoom floor (15%): the
+    // timeline grew with the newest titles, out to Doomsday, and the floor
+    // cut its end off (Andre, 2026-12-13: "The birdeye view now doesn't show
+    // the whole timeline"). A zoom from there only goes back in (the wheel
+    // and the zoom control keep a view under the floor where it is).
+    const sc = Math.max(0.06, Math.min(1, (rect.width - 48) / layout.width, room / layout.height));
     const bird = { x: 24 - 40 * sc, y: top + Math.max(0, (room - layout.height * sc) / 2), scale: sc };
+    const landing = !cameraFramedRef.current && LANDING.mode === null;
     cameraFramedRef.current = true;
     lastResetViewRef.current = bird;
-    setView(bird);
     clearTimeout(lensFlightRef.current);
-    lensFlightRef.current = setTimeout(() => { lensFlightRef.current = null; resetViewRef.current({ glide: true }); }, INTRO_HOLD);
+    if (landing) {
+      // The landing (Round 2 · A · v2): the bird's-eye builds (the landing
+      // effect) with the camera 6% further out, settles onto it over the
+      // build (300 to 1300ms), holds 1.75 s once everything has come in
+      // (introBuilt; Andre, 2026-12-14: "needs to stay for a bit longer",
+      // settled on "reduce the birdseye to 1.75s during startup"), then glides in to Up next as before. The clock starts when the landing does, once the posters
+      // on screen have loaded.
+      LANDING.mode = 'intro';
+      const k = 0.94, cx = rect.width / 2, cy = top + room / 2;
+      setView({ scale: sc * k, x: cx - (cx - bird.x) * k, y: cy - (cy - bird.y) * k });
+      lensFlightRef.current = -1; // reserved: nothing else frames meanwhile
+      onLanding(() => {
+        if (lensFlightRef.current !== -1) return; // a press ended it first
+        lensFlightRef.current = setTimeout(() => {
+          glideTo(bird, 1000);
+          lensFlightRef.current = setTimeout(() => {
+            lensFlightRef.current = null;
+            resetViewRef.current({ glide: true });
+            // The era dividers and stripes come in as the camera lands; the
+            // era names, turning points and Up next a beat later (Andre,
+            // 2026-12-13).
+            setTimeout(erasIn, ZOOM_GLIDE_MS);
+            setTimeout(() => LANDING.reveal(), ZOOM_GLIDE_MS + 1200);
+          }, introBuilt() - 300 + window.MCU_MOTION.introHold);
+        }, 300);
+      });
+      return true;
+    }
+    // Back to Story order from another order: the bird's-eye at once, the
+    // 2.0 s hold (Andre, 2026-12-13: "Stays as 2 seconds when you go from
+    // release back to Multiverse"), the glide.
+    setView(bird);
+    // The era dividers and stripes stay away through the hold and come in
+    // once the camera has zoomed in (erasIn; Andre, 2026-12-13).
+    if (window.MCU_MOTION.plays()) {
+      document.documentElement.classList.add('eras-quiet');
+      // Its own clock too, so a hold cut short (a press) doesn't leave them away.
+      setTimeout(erasIn, INTRO_HOLD + ZOOM_GLIDE_MS + 300);
+    }
+    lensFlightRef.current = setTimeout(() => {
+      lensFlightRef.current = null;
+      resetViewRef.current({ glide: true });
+      setTimeout(erasIn, ZOOM_GLIDE_MS);
+    }, INTRO_HOLD);
     return true;
   };
   // Filters' Where with several realities, in the Multiverse: the camera pulls
@@ -4928,8 +5267,212 @@ function App() {
     if (lensFlightRef.current) return;
     if (introDue() && playIntro()) return;
     if (!cameraFramedRef.current && charFrameRef.current) { flyIn(); return; }
-    resetView();
+    resetView({ follow: true });
   };
+  // Whether the canvas was on screen at the last commit: a reframe as it
+  // comes back (a section switch) is placed, not glided (resetView, follow).
+  useEffect(() => { canvasShownBeforeRef.current = spatialShown; });
+
+  // The cards a filter takes away fade and drop 8px instead of vanishing
+  // (Notion "Motion pass", M4): a copy of each takes its place on the canvas
+  // for the exit (its place is in its own inline style). Only cards removed
+  // from a canvas that stays: a section switch takes the whole canvas, and
+  // nothing is copied.
+  useEffect(() => {
+    const el = canvasElRef.current;
+    if (!el || typeof MutationObserver === 'undefined') return undefined;
+    const M = window.MCU_MOTION;
+    const mo = new MutationObserver((list) => {
+      if (!el.isConnected || !M.plays()) return;
+      list.forEach((m) => m.removedNodes.forEach((n) => {
+        if (n instanceof HTMLElement && n.classList.contains('card') && !n.classList.contains('m-leaving')) {
+          M.leaveCopy(n, [{ opacity: 1, translate: '0 0' }, { opacity: 0, translate: '0 8px' }], { into: el });
+        }
+      }));
+    });
+    mo.observe(el, { childList: true });
+    return () => mo.disconnect();
+  }, [spatialShown]);
+
+  // ---- The landing (Notion "Motion pass", Round 2 · A · v2) -------------
+  // Runs once, as the app mounts (after the canvas has framed itself, so
+  // playIntro has already said whether this is the intro), on every page
+  // load (Andre, 2026-12-13: returning visits and reloads play it too).
+  // - intro (desktop, Connections, as introDue): the startup screen stays
+  //   until the posters on screen have loaded (at most 3.5 s), so nothing
+  //   builds in as a block of color; then, ms from that moment, it fades out
+  //   (0–160), the header slides in over the canvas fading in (0–240), the
+  //   bird's-eye builds (titles left to right 380–1140, then one after
+  //   another the lanes' lines, threads, names, Nexus badges, to 2140) as
+  //   the camera settles onto it, holds 1.75 s once built, and glides in to
+  //   Up next (to 4.6 s).
+  // - build (phones on Connections): the same without the camera, at the
+  //   landing zoom: never a glide from far out.
+  // - nav (a list, a link, the tour): the screen fades out and the header
+  //   and the bottom bar slide in; the list is simply there (Andre,
+  //   2026-12-13: "Hard load, no fade or stagger").
+  // No pin flies to the logo (Andre, 2026-12-13). Reduce motion: the screen
+  // fades out in 160ms, nothing else. Automated browsers drop it at once,
+  // unless a check sets window.MCU_FORCE_INTRO. A press, tap, wheel or key
+  // ends the landing at once (and skips the wait for posters).
+  useLayoutEffect(() => {
+    const boot = document.getElementById('mcu-boot');
+    const root = document.documentElement;
+    const M = window.MCU_MOTION;
+    if (boot) { boot.id = 'mcu-boot-leaving'; boot.setAttribute('aria-hidden', 'true'); boot.removeAttribute('role'); }
+    const automated = navigator.webdriver && !window.MCU_FORCE_INTRO;
+    const mode = automated || M.reduced() ? 'none'
+      : LANDING.mode === 'intro' ? 'intro'
+      : spatialShown && isTouch && !urlAtLoad.any && !tour ? 'build'
+      : 'nav';
+    LANDING.mode = mode;
+    const timers = [];
+    const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+    const gone = () => { if (boot) boot.remove(); };
+    let on = [];
+    let ended = false;
+    // The startup screen and the page don't crossfade: the screen fades
+    // out (360ms) over an empty page (landing-hold hides the app), a 120ms
+    // breather, then the landing starts (Andre, 2026-12-13: "the red pin +
+    // load kind of overlaps the list view"; "The red pin loading and the
+    // timeline content is also crossfading on desktop, let's add a breather
+    // here as well"). A press ends the wait at once.
+    let holding = false;
+    const release = () => {
+      if (LANDING.started) return;
+      root.classList.remove('landing-hold');
+      gone();
+      start();
+    };
+    const begin = () => {
+      if (LANDING.started) return;
+      if (holding) { if (ended) release(); return; }
+      if (boot) boot.classList.add('pointer-events-none');
+      if (boot && !automated && !ended && mode !== 'none') {
+        holding = true;
+        root.classList.add('landing-hold');
+        boot.animate([{ opacity: 1 }, { opacity: 0 }], { duration: M.ms.slow, easing: M.ease.exit, fill: 'forwards' });
+        later(release, M.ms.slow + 120);
+        return;
+      }
+      if (!boot || automated) gone();
+      else {
+        boot.animate([{ opacity: 1 }, { opacity: 0 }], { duration: M.ms.fast, easing: M.ease.exit, fill: 'forwards' });
+        later(gone, M.ms.fast);
+      }
+      start();
+    };
+    const start = () => {
+      if (LANDING.started) return;
+      LANDING.started = true; LANDING.t0 = performance.now();
+      if (!ended && mode !== 'none') {
+        root.classList.add('landing-nav');
+        later(() => root.classList.remove('landing-nav'), 120 + M.ms.base + 40);
+      }
+      if (!ended && mode === 'intro') {
+        // The bird's-eye is the titles and their threads alone: the era
+        // names, the turning points and Up next wait until the camera has
+        // landed (LANDING.reveal, from playIntro), so nothing crowds or
+        // overlaps it (Andre, 2026-12-13: "it's looking very busy").
+        root.classList.add('intro-quiet', 'eras-quiet');
+        LANDING.reveal = () => {
+          LANDING.reveal = () => {};
+          if (!root.classList.contains('intro-quiet')) return;
+          // Up next's red ring on its title draws itself around the card
+          // while the panel slides in (Andre, 2026-12-13): a copy of the
+          // outline (3px, 3px clear of the card, its corners) as an SVG
+          // stroke beside the card on the canvas, so the camera scales it
+          // the same; the outline itself returns when it's drawn.
+          const card = document.querySelector('.canvas .card.up-next') as HTMLElement | null;
+          let ring = null;
+          if (card && card.parentElement && !M.reduced()) {
+            const w = card.offsetWidth, h = card.offsetHeight, pad = 6;
+            const r = (parseFloat(getComputedStyle(card).borderTopLeftRadius) || 0) + 4.5;
+            const NS = 'http://www.w3.org/2000/svg';
+            ring = document.createElementNS(NS, 'svg');
+            // (Inline: app.tsx isn't one of index.css's Tailwind sources.)
+            ring.setAttribute('class', 'up-next-draw');
+            Object.assign(ring.style, { position: 'absolute', top: '0', left: '0', overflow: 'visible', pointerEvents: 'none' });
+            ring.setAttribute('aria-hidden', 'true');
+            ring.setAttribute('width', String(w + pad * 2)); ring.setAttribute('height', String(h + pad * 2));
+            // Where the card is in its layer's own units (the camera scales
+            // the layer by k).
+            const cb = card.getBoundingClientRect(), pb = card.parentElement.getBoundingClientRect(), k = cb.width / w || 1;
+            ring.style.transform = `translate(${(cb.left - pb.left) / k - pad}px, ${(cb.top - pb.top) / k - pad}px)`;
+            ring.style.zIndex = getComputedStyle(card).zIndex;
+            const rect = document.createElementNS(NS, 'rect');
+            [['x', 1.5], ['y', 1.5], ['width', w + pad * 2 - 3], ['height', h + pad * 2 - 3], ['rx', r], ['pathLength', 1]].forEach(([k, v]) => rect.setAttribute(String(k), String(v)));
+            rect.setAttribute('fill', 'none'); rect.setAttribute('stroke-width', '3');
+            rect.style.stroke = 'var(--brand)'; // (a custom property only resolves in style)
+            rect.setAttribute('stroke-dasharray', '1');
+            ring.appendChild(rect);
+            card.parentElement.appendChild(ring);
+            rect.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: M.ms.draw, easing: M.ease.standard, fill: 'forwards' });
+          }
+          erasIn(); // (a press, or the fallback: if they haven't come in yet)
+          root.classList.remove('intro-quiet');
+          root.classList.add('intro-reveal');
+          setTimeout(() => {
+            root.classList.remove('intro-reveal');
+            if (ring) ring.remove();
+          }, M.ms.draw + 40);
+        };
+        // (Should the camera's chain not run, they don't stay away.)
+        later(() => LANDING.reveal(), introBuilt() + M.introHold + ZOOM_GLIDE_MS + 1200 + 1500);
+      }
+      if (!ended && (mode === 'intro' || mode === 'build')) {
+        root.classList.add('intro-build');
+        later(() => {
+          root.classList.remove('intro-build');
+          on.forEach(el => el.style.removeProperty('--intro-d'));
+        }, introBuilt() + 60);
+      }
+      LANDING.queue.splice(0).forEach(fn => fn());
+    };
+    // The titles on screen, left to right (then top to bottom), as the
+    // camera's first view shows them; each comes in at its moment, spread
+    // over 520ms whatever their number.
+    const onScreen = () => {
+      const vp = viewportRef.current;
+      if (!vp) return [];
+      const r = vp.getBoundingClientRect();
+      return Array.from(vp.querySelectorAll('.canvas .card')).map((el: HTMLElement) => ({ el, c: el.getBoundingClientRect() }))
+        .filter(({ c }) => c.right > r.left && c.left < r.right && c.bottom > r.top && c.top < r.bottom)
+        .sort((a, b) => (Math.round(a.c.left / 8) - Math.round(b.c.left / 8)) || (a.c.top - b.c.top))
+        .map(({ el }) => el);
+    };
+    let raf = 0;
+    if (mode === 'intro' || mode === 'build') {
+      // A frame later, once the camera's first view is drawn: place the
+      // titles, then wait for their posters under the startup screen.
+      raf = requestAnimationFrame(() => {
+        on = onScreen();
+        on.forEach((el, i) => el.style.setProperty('--intro-d', Math.round(380 + (on.length > 1 ? i * M.ms.draw / (on.length - 1) : 0)) + 'ms'));
+        const imgs = on.flatMap(el => Array.from(el.querySelectorAll('img')));
+        const waits = imgs.filter(img => !img.complete).map(img => new Promise(res => {
+          img.addEventListener('load', res, { once: true }); img.addEventListener('error', res, { once: true });
+        }));
+        if (!waits.length) begin();
+        else { Promise.all(waits).then(begin); later(begin, 3500); }
+      });
+    } else begin();
+    // A press, tap, wheel or key ends it: everything where it lands, and the
+    // camera stops where it is (as stopCamera does for a press on the canvas).
+    const end = () => {
+      ended = true;
+      LANDING.reveal(); // what the intro held back fades in now
+      root.classList.remove('landing-nav', 'intro-build');
+      if (mode === 'intro') stopGlide();
+      begin();
+      off();
+    };
+    const off = () => ['pointerdown', 'keydown', 'wheel'].forEach(t => window.removeEventListener(t, end, true));
+    if (mode !== 'none') {
+      ['pointerdown', 'keydown', 'wheel'].forEach(t => window.addEventListener(t, end, true));
+      onLanding(() => later(off, mode === 'intro' ? 3000 : 1400));
+    }
+    return () => { off(); cancelAnimationFrame(raf); timers.forEach(clearTimeout); root.classList.remove('intro-quiet', 'eras-quiet', 'landing-hold'); };
+  }, []);
   // Phone Spatial frames itself before the collection has loaded, when there
   // is no Up next yet. Once it arrives, an untouched camera moves to Up next.
   useEffect(() => {
@@ -4960,7 +5503,15 @@ function App() {
     if (!collectionReady || welcomeReady) return undefined;
     // (No pause for automated browsers, as for the hints: the QA checks
     // look for the welcome as soon as the app is ready.)
-    const t = setTimeout(() => setWelcomeReady(true), window.MCU_MOTION.reduced() || navigator.webdriver ? 0 : 600);
+    // After a landing that builds the canvas, it waits for the build too
+    // (about 1.4 s from the start), so the welcome comes over the finished map.
+    let t = 0;
+    const quick = window.MCU_MOTION.reduced() || navigator.webdriver;
+    if (quick) t = window.setTimeout(() => setWelcomeReady(true), 0);
+    else onLanding(() => {
+      const build = LANDING.mode === 'intro' || LANDING.mode === 'build' ? Math.max(0, LANDING.t0 + 1400 - performance.now()) : 0;
+      t = window.setTimeout(() => setWelcomeReady(true), Math.max(600, build));
+    });
     return () => clearTimeout(t);
   }, [collectionReady]);
 
@@ -6370,7 +6921,7 @@ function App() {
         }
         return (
           <>
-          {eraRunsNow && <window.EraLayer part="front" runs={eraRunsNow} view={view} vw={vw} vh={vh}/>}
+          {eraRunsNow && <window.EraLayer part="front" runs={eraRunsNow} view={view} vw={vw} vh={vh} cards={positions} card={{ w: CARD_W, h: CARD_H }}/>}
           <window.EdgeCues cues={cues} top={cueTop} bottom={cueBottom} width={vw} onGo={goLane}/>
           <window.TimeBar titles={order} places={at} rows={rows} glide={!!cameraGlide} counts={connCounts} canvasHot={hoveredTitle || null} canvasLane={nameLane} inView={inView} onTitleHover={setBarHot} lanes={layout.bands.map(b => b.lane)} window={win} year={year} lit={highlightedChar ? highlightedIds : null} current={stepCurrent || selectedId || null}
             onSeek={(f, grab) => center(first + f * span, !grab)} onPanRows={panRows}
@@ -6390,10 +6941,10 @@ function App() {
         // Nothing matches: say so and offer the one action that brings titles
         // back, instead of an empty canvas. Events stop here so the button
         // never starts a pan or a background tap.
-        const searching = !!search.trim();
+        const searching = !!search.trim() && searchNarrows;
         const filtering = phaseFilter !== 'all' || typeFilter !== 'all' || budgetFilter !== 'all' || releaseFilter !== 'all' || realityFilter !== 'all';
         const label = searching && filtering ? tr('empty.clearBoth') : searching ? tr('search.clear') : tr('filters.clear');
-        return <window.SpatialEmpty actionLabel={searching || filtering ? label : null} onAction={() => {
+        return <window.SpatialEmpty query={searching ? search.trim() : null} actionLabel={searching || filtering ? label : null} onAction={() => {
           if (searching) setSearch('');
           if (filtering) { setPhaseFilter('all'); setTypeFilter('all'); setBudgetFilter('all'); setReleaseFilter('all'); setRealityFilter('all'); }
         }}/>;
@@ -6829,6 +7380,18 @@ function App() {
     </div>
   );
 }
+
+// The landing (Notion "Motion pass", Round 2 · A · v2): the startup screen
+// leaves over the app instead of being replaced by the first render. It moves
+// out of #root (index.html already draws it as a screen over the page: these
+// files aren't among index.css's Tailwind sources), keeping its id until the
+// app has mounted, so a start that fails before then still shows boot.js's message
+// and Reload button there. The App's landing (useLanding) takes it away.
+(() => {
+  const boot = document.getElementById('mcu-boot');
+  if (!boot) return;
+  document.body.appendChild(boot);
+})();
 
 // Account wraps collection: from Phase 3 the collection needs to know who is
 // signed in before it can decide what to load.

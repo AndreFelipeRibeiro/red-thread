@@ -41,12 +41,6 @@ let celebrations = read(CELEBRATIONS_KEY) !== 'off';
 const localListeners = new Set<() => void>();
 const emitLocal = () => localListeners.forEach((fn) => fn());
 
-// "Reduced" puts a class on <html>: styles.css shortens every transition and
-// animation under it, the same as the system setting does through the
-// stylesheets' own prefers-reduced-motion rules.
-function applyMotion() { document.documentElement.classList.toggle('reduce-motion', motion === 'reduced'); }
-applyMotion();
-
 /** True when motion should be kept to a minimum: the visitor chose Reduced,
  *  or chose Auto and the system asks for reduced motion. Every script that
  *  checked prefers-reduced-motion asks this instead. */
@@ -54,6 +48,14 @@ function reducedMotion(): boolean {
   if (motion === 'reduced') return true;
   return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 }
+// Either one puts a class on <html>, and src/index.css cuts every transition
+// and animation under it (Notion "Motion pass", 2026-12-13: one rule for the
+// setting and the system; before, Auto left it to each rule's own
+// prefers-reduced-motion variant, and some had none). The class follows the
+// system setting as it changes.
+function applyMotion() { document.documentElement.classList.toggle('reduce-motion', reducedMotion()); }
+applyMotion();
+try { window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', applyMotion); } catch (e) { /* no matchMedia: the setting alone */ }
 
 function setMotion(next: Motion) {
   if (next === motion) return;
@@ -218,7 +220,104 @@ const MCU_PREFS = {
   celebrations: () => celebrations, setCelebrations, motion: () => motion, setMotion,
   textSize: () => textSize, setTextSize,
 };
-const MCU_MOTION = { reduced: reducedMotion };
+// The motion tokens (src/index.css, "MOTION TOKENS"; docs/design-tokens.md
+// "Motion"), for scripts: the same names and values as the CSS. Lengths in ms.
+const MOTION_MS = { instant: 100, fast: 160, base: 240, slow: 360, draw: 520, move: 600, zoom: 700 } as const;
+const MOTION_EASE = {
+  standard: 'cubic-bezier(.2, .8, .2, 1)', exit: 'cubic-bezier(.4, 0, 1, 1)',
+  zoom: 'cubic-bezier(.45, 0, .25, 1)', pop: 'cubic-bezier(.2, 1.5, .4, 1)',
+} as const;
+/** Whether the motion the pass added for exits and section changes plays
+ *  (Notion "Motion pass"): not with Reduce motion, and not in automated
+ *  browsers, whose checks read the page at once, unless a check sets
+ *  window.MCU_FORCE_MOTION to watch it. */
+function motionPlays(): boolean {
+  if (reducedMotion()) return false;
+  return !navigator.webdriver || !!window.MCU_FORCE_MOTION;
+}
+/** An exit for something React removes at once (Notion "Motion pass": a
+ *  phone sheet closing, a section, a toast, a dialog, the cards a filter
+ *  takes away). A copy of `el` takes its place, out of reach (inert, hidden
+ *  from screen readers, no ids, no pointer), plays `frames` and goes. Call it
+ *  before the element is removed (a layout effect's cleanup runs before React
+ *  takes the node out), or give `into` for a node already taken out. `pin`
+ *  fixes the copy where the element is, so leaving takes no room in the
+ *  layout. Nothing when the motion doesn't play (motionPlays). */
+type LeaveOpts = { duration?: number; easing?: string; into?: Element; pin?: boolean };
+function leaveCopy(el: Element | null | undefined, frames: Keyframe[], opts: LeaveOpts = {}): HTMLElement | null {
+  const { duration = MOTION_MS.fast, easing = MOTION_EASE.exit, into, pin } = opts;
+  if (!el || !motionPlays()) return null;
+  if (!into && (!el.parentElement || !el.isConnected)) return null;
+  const copy = el.cloneNode(true) as HTMLElement;
+  [copy, ...Array.from(copy.querySelectorAll('[id], [data-id], [data-row-id]'))].forEach((n) => {
+    n.removeAttribute('id'); n.removeAttribute('data-id'); n.removeAttribute('data-row-id');
+  });
+  copy.setAttribute('aria-hidden', 'true');
+  copy.inert = true;
+  copy.style.pointerEvents = 'none';
+  copy.classList.add('m-leaving');
+  if (pin) {
+    const r = el.getBoundingClientRect();
+    Object.assign(copy.style, { position: 'fixed', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', margin: '0' });
+  }
+  if (into) into.appendChild(copy);
+  else if (el.parentElement) el.parentElement.insertBefore(copy, el.nextSibling);
+  const done = () => copy.remove();
+  try { copy.animate(frames, { duration, easing, fill: 'forwards' }).finished.then(done, done); } catch (e) { done(); }
+  setTimeout(done, duration + 200);
+  return copy;
+}
+/** A callback ref that plays leaveCopy when React removes the element it was
+ *  given (React 18 calls a ref with null before taking the node out). Make
+ *  one per component (useMemo); `frames` reads the element as it leaves. */
+function exitRef(frames: (el: HTMLElement) => Keyframe[], duration: number = MOTION_MS.fast): (el: HTMLElement | null) => void {
+  let last: HTMLElement | null = null;
+  return (el) => {
+    if (el) { last = el; return; }
+    if (last) leaveCopy(last, frames(last), { duration });
+    last = null;
+  };
+}
+/** The Seen mark on a poster (the Titles rows, the phone's rows, the canvas
+ *  cards) pops in when a title is marked, and shrinks away when it's taken
+ *  back (Andre, 2026-12-13: "seen green check mark on titles just pops in, no
+ *  animation"). Watched from the page, not the components: a mark added or
+ *  removed on its own is a status change; one that comes with its whole row
+ *  or view (a load, a filter, a section) is not, and stays still. */
+const SEEN_MARK = '.dl-seen, .m-seen, .card-seen';
+function seenMarkOf(n: Node): HTMLElement | null {
+  if (!(n instanceof HTMLElement)) return null;
+  if (n.matches(SEEN_MARK)) return n;
+  // The canvas card's mark comes in its corner wrapper.
+  const only = n.childElementCount === 1 ? n.firstElementChild : null;
+  return only instanceof HTMLElement && only.matches('.card-seen') && n.classList.contains('card-mark') ? n : null;
+}
+function watchSeenMarks() {
+  if (typeof MutationObserver === 'undefined' || !document.body) return;
+  new MutationObserver((list) => {
+    if (!motionPlays()) return;
+    list.forEach((m) => {
+      m.addedNodes.forEach((n) => {
+        const el = seenMarkOf(n);
+        if (el && !el.closest('.m-leaving')) el.animate([{ opacity: 0, scale: '0.4' }, { opacity: 1, scale: '1' }], { duration: MOTION_MS.base, easing: MOTION_EASE.pop });
+      });
+      m.removedNodes.forEach((n) => {
+        const el = seenMarkOf(n);
+        // (Not an exit copy going away, nor a mark inside one.)
+        if (el && !el.classList.contains('m-leaving') && m.target instanceof Element && m.target.isConnected && !(m.target as Element).closest('.m-leaving')) {
+          leaveCopy(el, [{ opacity: 1, scale: '1' }, { opacity: 0, scale: '0.6' }], { into: m.target as Element });
+        }
+      });
+    });
+  }).observe(document.body, { childList: true, subtree: true });
+}
+if (typeof document !== 'undefined') {
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchSeenMarks, { once: true });
+  else watchSeenMarks();
+}
+
+const MCU_MOTION = { reduced: reducedMotion, plays: motionPlays, leaveCopy, exitRef, ms: MOTION_MS, ease: MOTION_EASE, stagger: 40, introHold: 1750 };
+
 
 // ---------------------------------------------------------------------------
 // Sync to the account (signed-in visitors only)

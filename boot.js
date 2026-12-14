@@ -31,13 +31,14 @@
 
   // The visitor's Reduce motion setting, read straight from storage: the
   // bundle's window.MCU_MOTION isn't here yet. Settings puts `reduce-motion`
-  // on <html> once the app runs; doing it now as well means the startup ring
-  // obeys it too (src/index.css).
+  // on <html> once the app runs, for the setting or the system's; doing it
+  // now as well means the startup ring obeys it too (src/index.css).
   function reducedMotion() {
     var chosen = null;
     try { chosen = localStorage.getItem(MOTION_KEY); } catch (e) { /* private mode */ }
-    if (chosen === 'reduced') { document.documentElement.classList.add('reduce-motion'); return true; }
-    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    var reduced = chosen === 'reduced' || !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    if (reduced) document.documentElement.classList.add('reduce-motion');
+    return reduced;
   }
 
   function text(key) {

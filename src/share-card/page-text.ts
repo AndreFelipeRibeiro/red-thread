@@ -20,7 +20,9 @@ import { makeTr, type Catalog, type LocaleTables } from './previews';
 import { homePath, indexPath, thingPath, type AddressLang } from './addresses';
 import { whereItFits, type FitsPart } from './where-it-fits';
 import { charIntro } from './char-intro';
+import { EARTHS } from '../data/earths-data';
 import { nexusOf, LANE_NOTE_TITLES } from '../data/nexus-data';
+import { STORY_TURNS, TURN_YEARS, eraStartOrders, eraAt, eraYearsWith, sagaOfPhase } from '../data/eras-data';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -133,6 +135,15 @@ export function pageTexts(cat: Catalog, loc: LocaleTables, lang: AddressLang = '
   const fitsWords = { lang, tr, prime, name: (f: { id: string }) => titleName(byId.get(f.id) as Title), date: (f: { release: string }) => longDate(f.release) };
   const fitsHtml = (p: FitsPart) => (typeof p === 'string' ? esc(p) : `<a href="${path('title', p.id)}">${esc(p.text)}</a>`);
 
+  // Another cut (Endgame's Encore), as Details' edition line says it, and an
+  // Earth seen only on a screen in that cut (Earth-1127; Notion "Search: find
+  // Earths…", Andre approved the line 2026-12-14), so searches for it find
+  // the page that shows it.
+  const editionText = (t: Title) => (t.editions || []).map((ed) =>
+    `<p>${esc(tr('edition.also', { name: L(ed.name), year: ed.theatrical.slice(0, 4) }))} · ${esc(tr('edition.extra', { n: ed.extraMinutes }))}</p>`
+    + EARTHS.filter((e) => e.screen && e.screen.title === t.id && e.screen.edition === ed.id).map((e) =>
+      `<h2>${esc(tr('reality.' + e.id))}</h2><p>${esc(tr('earth.about.' + e.id))}</p>`).join('')).join('');
+
   const nexusText = (t: Title) => {
     const ev = nexusOf(t.id);
     if (ev) {
@@ -143,9 +154,36 @@ export function pageTexts(cat: Catalog, loc: LocaleTables, lang: AddressLang = '
     return LANE_NOTE_TITLES.includes(t.id) ? `<h2>${esc(tr('nexus.label'))}</h2><p>${esc(tr('nexus.lane.about'))}</p>` : '';
   };
 
+  // Story eras (Notion "Story eras in the page text"): each title's era and
+  // years, as the Story order list's era header says them, and the turning
+  // points, as their cards on the Multiverse say them, with the titles on each
+  // side of the boundary, so searches for "MCU eras", "the Blip" or "after the
+  // Snap" find these pages. The eras come from the same data the app reads.
+  const eraStarts = eraStartOrders(cat.titles);
+  const eraOf = (t: Title) => eraAt(eraStarts, t.chronOrder);
+  const eraName = (i: number) => tr('era.' + i);
+  const eraYears = (i: number) => eraYearsWith(tr, i);
+  const byStory = [...cat.titles].sort((a, b) => a.chronOrder - b.chronOrder);
+  const turnLabel = (n: number) => tr('era.turnLabel', { name: tr('era.turn.' + n), year: TURN_YEARS[n] });
+  const turnText = (t: Title) => STORY_TURNS.map((ids, n) => {
+    if (!ids || !ids.includes(t.id)) return '';
+    const before = byStory.filter((o) => eraOf(o) < n).pop();
+    const after = byStory.find((o) => eraOf(o) >= n);
+    const side = (o: Title | undefined) => (!o ? '' : o.id === t.id ? `${esc(titleName(o))} (${o.year})` : titleLink(o));
+    const about = tr('era.turnAbout.' + n);
+    // Loki season 1's Nexus event says the same sentence: say it once.
+    const ev = nexusOf(t.id);
+    return `<h2>${esc(turnLabel(n))}</h2>`
+      + (ev && tr(ev.about) === about ? '' : `<p>${esc(about)}</p>`)
+      + (before ? `<p>${esc(tr('page.eraLast', { era: eraName(n - 1) }))} ${side(before)}</p>` : '')
+      + (after ? `<p>${esc(tr('page.eraFirst', { era: eraName(n) }))} ${side(after)}</p>` : '');
+  }).join('');
+
   for (const t of cat.titles) {
     const fits = whereItFits(fitsTitles, t.id, fitsWords);
-    const facts = [tr('phase.label', { n: t.phase }), kindWord(t), longDate(releaseOf(t))];
+    // Its Saga leads the facts, as the canvas's band label in Release date
+    // says it ("The Infinity Saga · Phase 1").
+    const facts = [tr('saga.' + sagaOfPhase(t.phase)), tr('phase.label', { n: t.phase }), kindWord(t), longDate(releaseOf(t))];
     if (t.runtime) facts.push(hm(t.runtime));
     const synopsis = loc.synopses && loc.synopses[t.id];
     const cast = t.cast.filter(hasPage);
@@ -164,6 +202,8 @@ export function pageTexts(cat: Catalog, loc: LocaleTables, lang: AddressLang = '
       : '';
     out.set('title/' + t.id, wrap(
       `<h1>${esc(titleName(t))} (${t.year})</h1><p>${esc(facts.join(' · '))}</p>`
+      // Its era in Story order: "Era: The Blip · 2018–2023".
+      + `<p>${esc(tr('page.era', { name: eraName(eraOf(t)), years: eraYears(eraOf(t)) }))}</p>`
       // The reality line, as the details show it (Notion "Reality tag"). The
       // Sacred Timeline adds its Earth number, the lane header's secondary
       // line, so searches for "Earth-616" find it (Notion "Earth-616",
@@ -176,7 +216,11 @@ export function pageTexts(cat: Catalog, loc: LocaleTables, lang: AddressLang = '
       // Its Nexus event (Notion "Nexus events"), as the Details row says it,
       // so searches for "MCU Nexus events" / "evento Nexus" find it.
       + nexusText(t)
+      // The turning point it sits on, if any (The Snap: Infinity War and
+      // Endgame), with the last title before it and the first after.
+      + turnText(t)
       + (fits ? `<h2>${esc(fits.label)}</h2><p>${fits.parts.map(fitsHtml).join('')}</p>` : '')
+      + editionText(t)
       + castList + threadList + guideList(guidesWith((g) => g.stops.some((s) => s.id === t.id))),
     ));
   }
@@ -211,9 +255,27 @@ export function pageTexts(cat: Catalog, loc: LocaleTables, lang: AddressLang = '
     `<h1>${esc(tr('page.guidesName'))}</h1><p>${esc(tr('page.guidesDesc'))}</p><ul>${cat.guides.map((g) =>
       `<li><a href="${path('guide', g.id)}">${esc(L(g.name))}</a>: ${esc(L(g.blurb))} (${esc(tr('guide.stops', { n: g.stops.length }))})</li>`).join('')}</ul>${nav}`,
   ));
+  // Titles: release order under its Sagas (as the Release date list's Saga
+  // rows say them, "Phases 1–3 · 23 titles"), then Story order by era, each
+  // era after the turning point that opens it (Notion "Story eras in the page
+  // text").
+  const runs = <K,>(list: Title[], key: (t: Title) => K) => list.reduce<{ k: K; items: Title[] }[]>((acc, t) => {
+    const k = key(t), last = acc[acc.length - 1];
+    if (last && last.k === k) last.items.push(t); else acc.push({ k, items: [t] });
+    return acc;
+  }, []);
+  const sagaHtml = runs(byRelease, (t) => sagaOfPhase(t.phase)).map(({ k, items }) => {
+    const ps = items.map((t) => t.phase), from = Math.min(...ps), to = Math.max(...ps);
+    const phases = tr('saga.phases', { from, to, n: from === to ? 1 : 2 });
+    return `<h2>${esc(tr('saga.' + k))}</h2><p>${esc(tr('saga.titles', { phases, n: items.length }))}</p><ol>${items.map((t) =>
+      `<li>${titleLink(t)}, ${esc(tr('phase.label', { n: t.phase }))} ${esc(kindWord(t).toLowerCase())}</li>`).join('')}</ol>`;
+  }).join('');
+  const eraHtml = runs(byStory, eraOf).map(({ k, items }) =>
+    (k > 0 && TURN_YEARS[k] ? `<p>${esc(turnLabel(k))}: ${esc(tr('era.turnAbout.' + k))}</p>` : '')
+    + `<h3>${esc(eraName(k))}</h3><p>${esc(tr('era.titles', { years: eraYears(k), n: items.length }))}</p><ol>${items.map((t) => `<li>${titleLink(t)}</li>`).join('')}</ol>`).join('');
   out.set('index/titles', wrap(
-    `<h1>${esc(tr('page.titlesName'))}</h1><p>${esc(tr('page.titlesDesc'))}</p><ol>${byRelease.map((t) =>
-      `<li>${titleLink(t)}, ${esc(tr('phase.label', { n: t.phase }))} ${esc(kindWord(t).toLowerCase())}</li>`).join('')}</ol>${nav}`,
+    `<h1>${esc(tr('page.titlesName'))}</h1><p>${esc(tr('page.titlesDesc'))}</p>${sagaHtml}`
+    + `<h2>${esc(tr('page.titlesByEra'))}</h2>${eraHtml}${nav}`,
   ));
   const chars = Object.keys(cat.characters).filter(hasPage).sort((a, b) => charName(a).localeCompare(charName(b), pt ? 'pt-BR' : 'en'));
   out.set('index/characters', wrap(

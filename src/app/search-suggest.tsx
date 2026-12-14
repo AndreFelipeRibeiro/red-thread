@@ -7,6 +7,9 @@
 // real ones.
 import React from 'react';
 import ReactDOM from 'react-dom';
+import { EARTHS, earthSpellings } from '../data/earths-data';
+import { TURN_YEARS, sagaOfPhase } from '../data/eras-data';
+import { NEXUS } from '../data/nexus-data';
 
 // The suggestion list is on the design system since Notion "shadcn pass 5/5"
 // (listed with `@source` in src/index.css): the menu's look (popover surface,
@@ -21,7 +24,14 @@ import ReactDOM from 'react-dom';
 // keeps today's free-text search. Combobox pattern: arrows move, Enter picks,
 // Escape closes.
 
-const SS_LIMIT = { guide: 2, actor: 4, character: 4, title: 4 };
+const SS_LIMIT = { guide: 2, actor: 4, character: 4, title: 4, earth: 4, era: 3, moment: 3 };
+// Search's newer groups (Notion "Search: find Earths, eras, turning points,
+// Nexus events and Sagas"): Earths, eras and Sagas, turning points and Nexus
+// events. They match their names in every language, and Earths every way their
+// number is written (1127, E1127, Earth 1127, Earth-1127, Terra-1127). They
+// list after the titles, each under its own heading, and show a poster of the
+// title that anchors them (an Earth: its reality's color).
+const SS_PLACES = ['earth', 'era', 'moment'];
 
 // Lower-case and strip accents, keeping the length so match offsets map back
 // onto the displayed (NFC) name.
@@ -40,6 +50,84 @@ function ssBest(names, q) {
   let best = null;
   names.forEach(n => { const s = ssScore(n, q); if (s !== null && (best === null || s < best)) best = s; });
   return best;
+}
+
+// A string in every language, for matching (I18N.tr gives only the current one).
+function ssAll(key) {
+  const v = [];
+  Object.values(window.MCU_LOCALES || {}).forEach(l => { const s = l && l.strings && l.strings[key]; if (typeof s === 'string') v.push(s); });
+  return v;
+}
+const ssCap = s => s.charAt(0).toUpperCase() + s.slice(1);
+
+function ssPlaces(q) {
+  const I = window.MCU_I18N, tr = I.tr, out = [];
+  const byStory = window.TITLES.slice().sort((a, b) => a.chronOrder - b.chronOrder);
+  const byRelease = window.TITLES.slice().sort((a, b) => a.release.localeCompare(b.release));
+  const byId = id => window.TITLES.find(t => t.id === id);
+  // A year names a turning point or a Nexus event only when typed in full.
+  const year = y => (/^\d{4}$/.test(q) ? [String(y)] : []);
+  // Earths: lane Earths list their own titles, visited Earths the titles that
+  // visit them or bring people from them, Earth-1127 the cut it's seen in.
+  EARTHS.forEach((e, ord) => {
+    const names = ssAll('reality.' + e.id).concat(e.number ? earthSpellings(e.number) : []);
+    if (e.id === '616' || e.id === 'tva') names.push(...ssAll('lanes.sub.' + e.id));
+    const s = ssBest(names, q);
+    if (s === null) return;
+    let own = [], sub = '';
+    if (e.screen) {
+      const t = byId(e.screen.title), ed = t && (t.editions || []).find(x => x.id === e.screen.edition);
+      if (t) own = [t];
+      if (t && ed) sub = tr('earth.onScreen') + ' · ' + tr('suggest.cut', { title: I.titleName(t), name: ed.name[I.lang] || ed.name.en });
+    } else if (e.lane) {
+      own = byStory.filter(t => (t.reality || '616') === e.id);
+      sub = ssCap(tr('lanes.sub.' + e.id));
+    } else {
+      own = byStory.filter(t => (t.crossings || []).some(c => c.reality === e.id));
+      const meets = own.length && own[0].crossings.find(c => c.reality === e.id).kind === 'meets';
+      sub = tr(meets ? 'suggest.peopleIn' : 'suggest.visitedIn', { titles: own.map(t => I.titleName(t)).join(', ') });
+    }
+    if (!own.length) return;
+    out.push({ kind: 'earth', key: 'e:' + e.id, id: e.id, earth: e, label: ssCap(tr('reality.' + e.id)), sub, title: own[0], score: s, n: own.length, ord });
+  });
+  const SE = window.MCU_storyEras;
+  if (!SE) return out;
+  // Eras (Story order) and Marvel's Sagas (Release date).
+  SE.eras.forEach((_, i) => {
+    const s = ssBest(ssAll('era.' + i).concat(ssAll('era.short.' + i), ssAll('era.label')), q);
+    if (s === null) return;
+    const own = byStory.filter(t => SE.eraOfTitle(t) === i);
+    if (own.length) out.push({ kind: 'era', key: 'r:' + i, era: i, label: SE.name(i), sub: SE.years(i), title: own[0], score: s, n: own.length, ord: i });
+  });
+  [1, 2, 3].forEach(sg => {
+    const s = ssBest(ssAll('saga.' + sg), q);
+    if (s === null) return;
+    const own = byRelease.filter(t => sagaOfPhase(t.phase) === sg);
+    if (!own.length) return;
+    const ps = own.map(t => t.phase), from = Math.min(...ps), to = Math.max(...ps);
+    out.push({ kind: 'era', key: 's:' + sg, saga: sg, phases: [...new Set(ps)].sort((a, b) => a - b).join(','), label: tr('saga.' + sg), sub: tr('saga.phases', { from, to, n: from === to ? 1 : 2 }), title: own[0], score: s, n: own.length, ord: 10 + sg });
+  });
+  // Turning points, with the title just after each; the multiverse opens is
+  // a Nexus event too (Loki season 1, same year), so it is one row.
+  const merged = {};
+  SE.turns.forEach((ids, n) => {
+    if (!ids || !TURN_YEARS[n]) return;
+    const y = TURN_YEARS[n];
+    const ev = ids.map(id => NEXUS[id]).find(x => x && x.year === y);
+    if (ev) merged[ev.id] = true;
+    const names = ssAll('era.turn.' + n).concat(year(y), ssAll('suggest.turn').map(x => x.replace(/ · \{year\}/, '')), ev ? ssAll('nexus.label') : []);
+    const s = ssBest(names, q);
+    if (s === null) return;
+    const after = byStory.find(t => SE.eraOfTitle(t) >= n);
+    if (after) out.push({ kind: 'moment', key: 'm:t' + n, turn: n, nexus: ev ? ev.id : null, label: tr('era.turn.' + n), sub: tr(ev ? 'suggest.turnNexus' : 'suggest.turn', { year: y }), title: after, score: s, n: 0, ord: y * 10 + 1 });
+  });
+  Object.values(NEXUS).forEach(ev => {
+    if (merged[ev.id]) return;
+    const s = ssBest(ssAll(ev.label).concat(ssAll('nexus.label'), year(ev.year)), q);
+    const t = byId(ev.id);
+    if (s !== null && t) out.push({ kind: 'moment', key: 'm:n' + ev.id, nexus: ev.id, label: ssCap(tr(ev.label)), sub: tr('nexus.row', { year: ev.year }), title: t, score: s, n: 0, ord: ev.year * 10 });
+  });
+  return out;
 }
 
 function ssBuild(query) {
@@ -116,12 +204,15 @@ function ssBuild(query) {
     const s = ssBest(I.titleNames(t), q);
     if (s !== null) out.push({ kind: 'title', key: 't:' + t.id, id: t.id, title: t, label: I.titleName(t), score: s, n: 0, year: t.year });
   });
-  // People: best match, then most titles. Titles: best match, then release order.
-  const rank = (a, b) => a.score - b.score || (a.kind === 'title' ? a.year - b.year : b.n - a.n) || I.compare(a.label, b.label);
+  out.push(...ssPlaces(q));
+  // People: best match, then most titles. Titles: best match, then release
+  // order. Earths, eras and moments: best match, then their own order.
+  const rank = (a, b) => a.score - b.score || (a.kind === 'title' ? a.year - b.year : a.ord != null ? a.ord - b.ord : b.n - a.n) || I.compare(a.label, b.label);
   const people = ['guide', 'actor', 'character'].flatMap(kind => out.filter(o => o.kind === kind).sort(rank).slice(0, SS_LIMIT[kind]));
-  // Titles get the room people don't use, up to eight rows in all.
-  const titles = out.filter(o => o.kind === 'title').sort(rank).slice(0, Math.max(SS_LIMIT.title, 8 - people.length));
-  return people.concat(titles);
+  const places = SS_PLACES.flatMap(kind => out.filter(o => o.kind === kind).sort(rank).slice(0, SS_LIMIT[kind]));
+  // Titles get the room the others don't use, up to eight rows in all.
+  const titles = out.filter(o => o.kind === 'title').sort(rank).slice(0, Math.max(SS_LIMIT.title, 8 - people.length - places.length));
+  return people.concat(titles, places);
 }
 
 // Bold the matched part; when the shown name matched only in another language,
@@ -136,7 +227,8 @@ function SsLabel({ text, query }) {
 function SsThumb({ item }) {
   const media = window.MEDIA;
   const [failed, setFailed] = React.useState(false);
-  if (item.kind === 'title') return <span className="ss-thumb inline-flex flex-none items-center justify-center overflow-hidden text-caption font-bold text-(--on-color) [&_img]:block [&_img]:size-full [&_img]:object-cover poster h-9 w-6 rounded-xs bg-muted"><window.PosterArt title={item.title}/></span>;
+  if (item.kind === 'earth') return <span className="ss-thumb flex size-8 flex-none items-center justify-center rounded-full bg-muted"><span className="size-3 rounded-full" style={{ background: window.realityColor(item.id) }}/></span>;
+  if (item.kind === 'title' || item.kind === 'era' || item.kind === 'moment') return <span className="ss-thumb inline-flex flex-none items-center justify-center overflow-hidden text-caption font-bold text-(--on-color) [&_img]:block [&_img]:size-full [&_img]:object-cover poster h-9 w-6 rounded-xs bg-muted"><window.PosterArt title={item.title}/></span>;
   if (item.kind === 'guide') return <span className="ss-thumb inline-flex flex-none items-center justify-center overflow-hidden text-caption font-bold text-(--on-color) [&_img]:block [&_img]:size-full [&_img]:object-cover guide size-8 rounded-full"><window.GuideArt guide={item.guide} size={32} round/></span>;
   const id = item.kind === 'actor' ? item.chars[0] : item.id;
   const c = window.CHARACTERS[id] || {};
@@ -192,6 +284,18 @@ function SearchInput({ value, onChange, onPickTitle, onPickPerson, onSubmit, pla
       setActive(-1);
       return;
     }
+    // An Earth, era, Saga, turning point or Nexus event goes where
+    // MCU_searchGo takes it (app.tsx). The box clears: unlike a title's name,
+    // the typed text ("blip", "838") would filter the destination away.
+    if (SS_PLACES.indexOf(item.kind) !== -1) {
+      if (window.MCU_searchGo && window.MCU_searchGo(item)) {
+        onChange('');
+        if (inputRef.current) inputRef.current.blur();
+      }
+      setDismissed(true);
+      setActive(-1);
+      return;
+    }
     // Picking a title NAVIGATES to it rather than filtering by its name: the
     // box keeps what was typed, never the title's name, which would narrow
     // the canvas to that one title. The search stays (Andre, 2026-12-07: "I
@@ -226,6 +330,10 @@ function SearchInput({ value, onChange, onPickTitle, onPickPerson, onSubmit, pla
       return;
     }
     if (e.key === 'Enter' && open && active >= 0) { e.preventDefault(); pick(items[active], true); return; }
+    // No title matches the text but a suggestion does ("earth", "blip"): the
+    // canvas is left alone (app.tsx, searchElsewhere), so Enter picks the top
+    // suggestion (Andre, 2026-12-13: "Yes, do that").
+    if (e.key === 'Enter' && value.trim() && window.MCU_searchElsewhere && items.length) { e.preventDefault(); pick(items[0], true); return; }
     if (e.key === 'Enter' && onSubmit && value.trim() && onSubmit(value)) {
       e.preventDefault();
       // The results take over: let go of the box (and the phone keyboard).
@@ -236,6 +344,7 @@ function SearchInput({ value, onChange, onPickTitle, onPickPerson, onSubmit, pla
   };
   const secondary = (item) => {
     if (item.kind === 'guide') return `${window.MCU_GUIDE.kind(item.guide)} · ${window.MCU_GUIDE.size(item.guide)}`;
+    if (SS_PLACES.indexOf(item.kind) !== -1) return item.sub;
     if (item.kind === 'actor') return tr('suggest.as', { names: item.chars.map(id => I.charName(id)).join(', ') });
     // A character with variants names its reality on every row, the Sacred
     // Timeline included; the dot alone carries the color.
@@ -264,7 +373,7 @@ function SearchInput({ value, onChange, onPickTitle, onPickPerson, onSubmit, pla
                 <span className="ss-main truncate text-body text-(--dim) [&_b]:font-bold [&_b]:text-foreground"><SsLabel text={item.label} query={value}/></span>
                 <span className="ss-sub flex min-w-0 items-center gap-1.5 truncate text-caption text-muted-foreground">{secondary(item)}</span>
               </span>
-              {item.kind !== 'title' && item.kind !== 'guide' && <span className="ss-count flex-none text-caption tabular-nums text-muted-foreground">{tr('header.count', { n: item.n })}</span>}
+              {item.kind !== 'title' && item.kind !== 'guide' && item.kind !== 'moment' && <span className="ss-count flex-none text-caption tabular-nums text-muted-foreground">{tr('header.count', { n: item.n })}</span>}
             </li>
           </React.Fragment>
         );
@@ -283,6 +392,10 @@ function SearchInput({ value, onChange, onPickTitle, onPickPerson, onSubmit, pla
   );
 }
 window.SearchInput = SearchInput;
+// Whether the text finds anything but titles (an Earth, an era, a guide, a
+// person): app.tsx leaves the canvas alone when no title matches but this
+// does.
+window.MCU_searchSuggests = (q) => ssBuild(q).some(x => x.kind !== 'title');
 
 // Exported so the shared `window` surface can be typed from the real
 // implementations rather than a second, drifting copy of their signatures

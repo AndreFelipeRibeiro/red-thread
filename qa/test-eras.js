@@ -88,6 +88,44 @@ const prefs = (sort, view) => "localStorage.setItem('mcu.prefs.v1', JSON.stringi
     await page.hover('.era-turn[data-turn="3"] .era-turn-info'); await page.waitForTimeout(700);
     out.card = await page.evaluate(() => ({ text: (document.querySelector('.turn-card') || {}).textContent || null }));
     expect(/The Snap · 2018/.test(out.card.text || '') && /Avengers: Infinity War/.test(out.card.text || ''), 'The Snap\\'s (i) opens its card: ' + out.card.text);
+    // Zoomed out to the floor around The Blip (Notion "The Multiverse at
+    // bird's-eye: era names, turning points and lane names collide"): an era
+    // name too long for its span takes a shorter form or hides, never a
+    // clipped stub; turning points never sit side by side or on a card; no
+    // lane name shows under a shown era name.
+    await page.mouse.move(700, 120);
+    for (let i = 0; i < 40; i++) {
+      const b = page.locator('.zoom-btn[aria-label="Zoom out"]').first();
+      if (await b.isDisabled()) break;
+      await b.click(); await page.waitForTimeout(40);
+    }
+    await page.waitForTimeout(1200);
+    out.far = await page.evaluate(() => {
+      const R = (e) => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; };
+      const hit = (a, b) => Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 1 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 1;
+      const shownNames = [], clipped = [];
+      document.querySelectorAll('.era-name-box').forEach((box) => {
+        const f = box.querySelector('[data-era-form][data-fit]'); if (!f) return;
+        shownNames.push({ text: f.textContent, r: R(f) });
+        if (R(f)[2] > R(box)[2] + 1) clipped.push(f.textContent);
+      });
+      const pills = [...document.querySelectorAll('.era-turn')].filter((e) => !e.dataset.hidden).map((e) => ({ text: e.textContent, r: R(e) }));
+      const cards = [...document.querySelectorAll('.canvas .card')].map(R).filter((b) => b[2] > b[0]);
+      const lanes = [...document.querySelectorAll('.canvas .lane-label')].filter((e) => !e.dataset.underEra).map((e) => ({ lane: e.dataset.lane, r: R(e) }));
+      const side = [];
+      pills.forEach((p, i) => pills.slice(i + 1).forEach((q) => { if (Math.min(p.r[2], q.r[2]) > Math.max(p.r[0], q.r[0])) side.push(p.text + ' / ' + q.text); }));
+      return {
+        scale: document.querySelector('.canvas').style.transform,
+        names: shownNames.map((n) => n.text), clipped, side,
+        onCards: pills.filter((p) => cards.some((c) => hit(c, p.r))).map((p) => p.text),
+        underNames: lanes.filter((l) => shownNames.some((n) => hit(n.r, l.r))).map((l) => l.lane),
+        blip: [...document.querySelectorAll('.era-name')].some((e) => /^The Blip/.test(e.textContent)),
+      };
+    });
+    expect(/scale\\(0\\.15\\)/.test(out.far.scale) && out.far.blip, 'zoomed out to the floor, The Blip on screen: ' + JSON.stringify(out.far));
+    expect(!out.far.clipped.length && !out.far.names.some((n) => /^The Blip/.test(n)), 'no era name is clipped (The Blip hides at the floor): ' + JSON.stringify(out.far));
+    expect(!out.far.side.length && !out.far.onCards.length, 'turning points never sit side by side or on a card: ' + JSON.stringify(out.far));
+    expect(!out.far.underNames.length, 'no lane name shows under an era name: ' + JSON.stringify(out.far));
     expect(!pe.length, 'console errors (canvas): ' + pe.join(' | '));
     await ctx.close();
   }

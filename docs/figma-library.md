@@ -79,7 +79,7 @@ surface uses them, so they have no Figma counterpart until one does.
 
 | Figma | Node | Code |
 | --- | --- | --- |
-| Spatial card (Seen × Release × Ring: None, Up next, Guide stop, Selected (2026-11-27: the selected title at its own size, a border, ring and glow in its reality's color (the phase's until 2026-11-30); the app draws no enlarged copy); one selected look since 2026-11-30: Guide stop is Selected's 1px border, 1px ring and glow in `guide-current`, and the stepper's current title takes it in the character's color (not a variant); the Multiverse's cards show "Name +N" and three faces in place of the year from 42% up (Realities Round 8); rings are token-bound spread shadows standing in for the code's outlines; Char mark and Year switches: a picked or searched character's Char mark takes the year line's place, so the card keeps its height, V5 Batch 26; the phase dot's visibility is bound to Year, so a Char mark line has no phase dot, 2026-11-28, Batch 34; Type switch and Type label: "· Series" / "· Special" after the year, 2026-12-07) | `14:59` | `src/app/spatial-card.tsx` `SpatialCard`, `CardMark`, `CardText` |
+| Spatial card (Seen × Release × Ring: None, Up next, Guide stop, Selected (2026-11-27: the selected title at its own size, a border, ring and glow in its reality's color (the phase's until 2026-11-30); the app draws no enlarged copy); one selected look since 2026-11-30: Guide stop is Selected's 1px border, 1px ring and glow in `guide-current`, and the stepper's current title takes it in the character's color (not a variant); the Multiverse's cards show "Name +N" and three faces in place of the year from 42% up (Realities Round 8); rings are token-bound spread shadows standing in for the code's outlines; Char mark and Year switches: a picked or searched character's Char mark takes the year line's place, so the card keeps its height, V5 Batch 26; the phase dot's visibility is bound to Year, so a Char mark line has no phase dot, 2026-11-28, Batch 34; Type switch and Type label: "· Series" / "· Special" after the year, 2026-12-07; Story year switch: the hourglass and the story year in Story order, used with Year off, 2026-12-13, example `839:734` beside the set) | `14:59` | `src/app/spatial-card.tsx` `SpatialCard`, `CardMark`, `CardText` |
 | Mini card (Size = Laptop, Large; nested Poster, exposed): a title's whole 2:3 poster with no bar, in the overview below 40% zoom, sized to the screen (Notion "Connections: zoom levels", Round 5, 2026-11-29); Laptop 44 × 66 and Large 58 × 87 with seven phase lines, 2026-12-07 | `381:775` | `spatial-chrome.tsx` `PhaseLine` (`.mini-card`) |
 | Score chip (IMDb, RT) | `24:25` | `src/app/list-parts.tsx` `ScoreChip` |
 | Phase badge (1–6): retired 2026-11-30, in Cards & posters' Retired section (phases have no color; no replacement) | `24:44` | none (`PhaseBadge` removed) |
@@ -158,7 +158,7 @@ surface uses them, so they have no Figma counterpart until one does.
 | Guide header (State: In progress, Complete) | `172:774` | `guides-ui.tsx` (g-head) |
 | Guide stop (Up next, Default, Seen); the list's meta line, the reason on its own line, a Reality switch (2026-11-29); a Nexus switch, the 16px Nexus seal in the poster corner (2026-12-12) | `45:670` | `guides-ui.tsx` (g-stop) |
 | Phone guide header (State: In progress, Complete) | `172:1009` | `guides-ui.tsx` (g-head, phones) |
-| Guide destination (State: Watchlist off, On Watchlist; "Where it leads", an event guide's right column) | `192:1614` | `guides-ui.tsx` `GuideDest` |
+| Guide destination (State: Watchlist off, On Watchlist; "Where it leads", Placement = Set apart, with Mark seen beside the Watchlist button since 2026-12-13; Placement = Stacked retired 2026-12-13) | `192:1614` | `guides-ui.tsx` `GuideDestApart` |
 | Guide destination, Placement = Set apart: 32 px under the last stop, joined to its poster by the dashed thread, no route mark (since 2026-12-03, Notion "Where it leads: join the destination to the last stop") | `550:1570` | `guides-ui.tsx` `GuideDestApart`, the last row's `g-thread` |
 | Card guide mark (Kind: Stop, Destination): a guide stop's mark in a Spatial card's poster corner; the destination's is a flag in a dashed ring (2026-12-03) | `578:870` | `spatial-card.tsx` `gnumClass`, `CardMark`, `DestFlag`; the badges in `app.tsx` |
 | Phone guide destination (State: Watchlist off, On Watchlist; "Then: …" after the stops) | `192:1629` | `guides-ui.tsx` `GuideDest` (phones) |
@@ -357,6 +357,20 @@ The rules are the `promote-design` skill (`.claude/skills/promote-design/SKILL.m
   row). After accepting an update, scan for instances whose root fill differs
   from their component's; the Dark-mode translucent tokens differ on purpose,
   since their opacity comes from the token.
+- **Artboard outlines** (since 2026-12-13, Notion "Figma: a border outline
+  on every light-theme artboard in Explorations and App Screens"): every
+  Light artboard in Explorations and App Screens gets a 1 px stroke bound
+  to the library's `border` variable, position Outside, so it stands out on
+  Figma's white canvas and sections, and its size, clipping and content stay
+  the same. An artboard is a screen or board frame at the top of a page or
+  directly inside a section. Dark frames (named Dark, or with the Color
+  collection set to Dark), notes, read-mes, headers, components and frames
+  nested in a board get none. A new round or a new App Screens frame adds the
+  outline when it's drawn, and the same outline replaces older edges (a 10%
+  black hairline, a gray, `border` inside, `popover-ring`). Only a stroke
+  that means something stays: the 2 px red edge of a recommended option,
+  or the pink edge of the answers to Andre's notes. Six boards keep theirs;
+  they're listed in that ticket.
 - **Archiving explorations** (since 2026-12-07): the approved page stays
   where it is, with its number and ✅. Its earlier rounds go inside the gray
   Iterations section, Andre saves a named version ("Multiverse (Mobile)

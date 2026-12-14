@@ -559,7 +559,8 @@ function Sheet({ children, onClose, tall, label, labelledBy, describedBy, classN
       const fast = d.dy > 40 && d.dy / (performance.now() - d.t) > 0.6;
       if (fast || d.dy > Math.min(160, sheet.offsetHeight * 0.33)) {
         place(sheet.offsetHeight, true);
-        setTimeout(() => { if (closeRef.current() === false) place(0, true); }, reduce ? 0 : 190);
+        sheet.dataset.swiped = '1';
+        setTimeout(() => { if (closeRef.current() === false) { delete sheet.dataset.swiped; place(0, true); } }, reduce ? 0 : 190);
       } else place(0, true);
     };
     sheet.addEventListener('touchstart', start, { passive: true });
@@ -571,6 +572,29 @@ function Sheet({ children, onClose, tall, label, labelledBy, describedBy, classN
       sheet.removeEventListener('touchmove', move);
       sheet.removeEventListener('touchend', end);
       sheet.removeEventListener('touchcancel', end);
+    };
+  }, []);
+  // Every close slides the sheet down and fades its scrim (Notion "Motion
+  // pass", M2: only a swipe did; ×, the scrim, Esc and Back took it away at
+  // once): a copy plays it as the sheet goes. Panels and sheets leave in 240
+  // on the exit curve, the scrim in 160. A sheet opening in its place keeps
+  // the scrim up instead of fading it out and back in. Not after a swipe,
+  // which already slid it away, nor after a sheet's own exit (the welcome's).
+  React.useLayoutEffect(() => {
+    const sheet = ref.current;
+    return () => {
+      const M = window.MCU_MOTION;
+      if (!sheet || sheet.dataset.swiped || Number(getComputedStyle(sheet).opacity) < 0.05) return;
+      const scrim = sheet.previousElementSibling && sheet.previousElementSibling.classList.contains('m-scrim') ? sheet.previousElementSibling : null;
+      const y = sheet.getBoundingClientRect().height + 16;
+      if (!M.leaveCopy(sheet, [{ transform: 'none' }, { transform: `translateY(${y}px)` }], { duration: M.ms.base })) return;
+      const shade = M.leaveCopy(scrim, [{ opacity: scrim ? getComputedStyle(scrim).opacity : 1 }, { opacity: 0 }]);
+      requestAnimationFrame(() => {
+        const next = Array.from(document.querySelectorAll('.m-scrim:not(.m-leaving)'));
+        if (!next.length || !shade) return;
+        shade.remove();
+        next.forEach((el) => { (el as HTMLElement).style.animation = 'none'; });
+      });
     };
   }, []);
   // The frame's markup is on the design system (title-details.tsx, shadcn

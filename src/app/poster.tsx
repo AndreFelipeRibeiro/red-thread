@@ -105,6 +105,20 @@ function useImageFallback(url: string | null | undefined) {
   return [failed, onError] as const;
 }
 
+// A poster fades in the first time it arrives on this visit. One this visit
+// has already shown (a view mounted again: Connections and Titles, a phone's
+// tabs) is drawn loaded from the start, so a section switch doesn't blank
+// and re-fade every poster (Andre, 2026-12-13: "The page is now blinking").
+// A lazy image isn't `complete` when it mounts, even from the cache, so the
+// visit's own record decides, by poster address.
+const shownPosters = new Set<string>();
+const markLoaded = (img: HTMLImageElement | null) => { if (img && img.complete && img.naturalWidth) img.classList.add('loaded'); };
+const onPosterLoad = (e: React.SyntheticEvent<HTMLImageElement>) => {
+  const img = e.currentTarget;
+  img.classList.add('loaded');
+  shownPosters.add(img.getAttribute('src') || '');
+};
+
 // The poster widths TMDB serves, up to the 342px every poster used to load.
 const POSTER_WIDTHS = [92, 154, 185, 342];
 
@@ -133,7 +147,12 @@ function PosterArt({ title }: { title: Title }) {
       : undefined;
     return (
       <div className="poster-image-wrap" style={{width:'100%', height:'100%', position:'relative', background:`color-mix(in oklab, ${posterColor(title)} 35%, #121214)`}}>
-        <img src={url} srcSet={srcSet} sizes={srcSet ? 'auto, 342px' : undefined} alt={window.MCU_I18N.titleName(title)} loading="lazy" onError={onError} style={{width:'100%', height:'100%', objectFit:'cover', display:'block'}}/>
+        <img src={url} srcSet={srcSet} sizes={srcSet ? 'auto, 342px' : undefined} alt={window.MCU_I18N.titleName(title)} loading="lazy" onError={onError}
+          // Fades in as it arrives (Notion "Motion pass"); one the browser
+          // already has is marked loaded before its first frame, so it is
+          // simply there (index.css, .poster-img).
+          className={shownPosters.has(url) ? 'poster-img loaded' : 'poster-img'} ref={markLoaded} onLoad={onPosterLoad}
+          style={{width:'100%', height:'100%', objectFit:'cover', display:'block'}}/>
       </div>
     );
   }

@@ -417,7 +417,7 @@ export function TourFinish({ touch, guide, onGuide, onPick, onClose }: {
   );
   if (touch) return (
     <window.Sheet onClose={onClose} label={tr('tour.finish.title')}
-      className={cn('tour-finish bg-(--surface-raised) animate-[welcome-sheet-rise_460ms_cubic-bezier(.2,.8,.2,1)_both]', w.leaving && 'pointer-events-none animate-[welcome-sheet-sink_200ms_ease_both]')}
+      className={cn('tour-finish bg-(--surface-raised) animate-[welcome-sheet-rise_var(--motion-draw)_var(--ease-standard)_both]', w.leaving && 'pointer-events-none animate-[welcome-sheet-sink_200ms_ease_both]')}
       scrimClassName={cn('bg-(--welcome-scrim) animate-[welcome-scrim-in_350ms_ease-out_both]', w.leaving && 'pointer-events-none animate-[welcome-out_200ms_ease_both]')}>
       <div className="flex flex-col gap-3 pb-1">
         {heading}
@@ -442,7 +442,7 @@ export function TourFinish({ touch, guide, onGuide, onPick, onClose }: {
   return (
     <Modal onClose={onClose} labelledBy="tour-finish-title" leaving={w.leaving}
       scrimClassName="bg-(--welcome-scrim) animate-[welcome-scrim-in_350ms_ease-out_both]"
-      className="tour-finish w-[min(840px,calc(100vw-48px))] bg-(--surface-raised) px-7 pt-[26px] pb-6 animate-[welcome-rise_460ms_cubic-bezier(.2,.8,.2,1)_both]">
+      className="tour-finish w-[min(840px,calc(100vw-48px))] bg-(--surface-raised) px-7 pt-[26px] pb-6 animate-[welcome-rise_var(--motion-draw)_var(--ease-standard)_both]">
       <div className="flex flex-col gap-5">
         {heading}
         <div className="tour-choices grid gap-3.5 pb-2" style={{ gridTemplateColumns: `repeat(${choices.length}, minmax(0, 1fr))` }}>

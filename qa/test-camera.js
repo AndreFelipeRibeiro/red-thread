@@ -53,7 +53,9 @@ const reload = async page => { await page.reload(); await settle(page); };
 
 
 const T = page => page.evaluate(() => document.querySelector('.canvas').style.transform);
-const TR = page => page.evaluate(() => document.querySelector('.canvas').style.transition || '');
+// A glide is a CSS transition on the canvas, or (desktop, a selected title's
+// card kept on one line, Notion "Motion pass") frames, marked data-glide.
+const TR = page => page.evaluate(() => { const c = document.querySelector('.canvas'); return c.style.transition || (c.dataset.glide ? 'frames' : ''); });
 // A drag now ends with a short inertial glide, so a position read straight
 // after mouseup is mid-flight. Wait for the canvas to hold still.
 const settleCanvas = async (page, timeout = 2500) => {
@@ -282,7 +284,7 @@ const pickView = (page, n) => phoneView(page, ['list', 'list', 'spatial'][n]);
   await page.mouse.move(600, 500);
   await page.locator('.drawer-close').click();
   const settle = async (want) => {
-    try { await page.waitForFunction(w => (document.querySelector('.canvas').style.transition || '') !== '' === w, want, { timeout: 2000 }); }
+    try { await page.waitForFunction(w => { const c = document.querySelector('.canvas'); return (c.style.transition || c.dataset.glide || '') !== '' === w; }, want, { timeout: 2000 }); }
     catch (e) { /* report whatever it actually is */ }
   };
   await settle(true);

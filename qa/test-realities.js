@@ -673,7 +673,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     const box = () => { const w = document.querySelector('.time-window'); return w ? w.getBoundingClientRect() : null; };
     const scale = () => new DOMMatrix(getComputedStyle(document.querySelector('.canvas')).transform).a;
     const t0 = performance.now(), widths = [];
-    while (performance.now() - t0 < 6000) {
+    while (performance.now() - t0 < 8000) { // (the intro lands about 7 s in: the build, the 1.75 s hold, the glide)
       const b = box(), s = document.querySelector('.canvas') ? scale() : 0;
       if (b) widths.push({ w: Math.round(b.width), s: Math.round(s * 100) / 100 });
       await new Promise((r) => setTimeout(r, 30));

@@ -47,7 +47,10 @@ primitive (or of another color token: `progress` and `ring` are `brand`,
 the Dark canvas is `background`); only
 `canvas-dot`, which mixes a color with transparency in
 code, hold computed values per mode. `thread-rest` (the resting threads'
-opacity, 42% / 55%) lives here too, as a number.
+opacity, 42% / 55%) lives here too, as a number, and so do the Multiverse's
+merged lines (one gray line per pair of titles at rest, Realities Round 8,
+2026-11-30): `thread-merged` (`muted-foreground` in both modes) and
+`thread-merged-rest` (its resting opacity, 40% / 45%).
 
 | Group | Tokens |
 | --- | --- |
@@ -55,7 +58,7 @@ opacity, 42% / 55%) lives here too, as a number.
 | Accent (red) | `brand`, `primary`, `primary-foreground`, `ring`, `destructive`, `logo` |
 | Progress | `progress` (the track still ahead is `brand-tint-strong`; complete progress is `seen`) |
 | Collection status | `seen`, `seen-foreground`, `seen-text`, `status-watch`, `on-color` (ink on any solid color fill: phase, Watchlist, brand) |
-| Phases | none: retired 2026-11-30 (Notion "Neutral phases: color means reality, everywhere"). Phases keep their names and numbers in ink; color means a reality. |
+| Phases | none in the app: retired 2026-11-30 (Notion "Neutral phases: color means reality, everywhere"). Phases keep their names and numbers in ink; color means a reality. The tokens `phase-1` … `phase-6` stay, in code and Figma (`gold-55` / `gold-74`, `blue-50` / `blue-64`, `red-50` / `red-68`, `purple-49` / `purple-60`, `green-50` / `green-66`, `rose-50` / `rose-67`), for the design preview and the theme lab only; components never use them. |
 | Realities (Notion "Realities" and "Reality marks across the app", 2026-11-29) | `reality-616` (`foreground`), `reality-tva` (`gold-55` / `gold-74`), `reality-whatif` (`purple-49` / `purple-60`), `reality-828` (`teal-52` / `teal-68`), `reality-10005` (`red-50` / `red-68`), `reality-86445` (`blue-50` / `blue-64`; rose until 2026-11-30, when it read as Earth-10005's red), `reality-visited` (`muted-foreground`: a reality a story only visits). The dot and the name of the reality mark, the lanes and bridges; AA as text on the background in both themes. An unseen dash in the character card is the color at layer opacity, not a translucent token |
 | On artwork (same in both modes) | `on-image`, `on-image-dim`, `on-image-muted`, `on-image-ground`, `on-image-base` |
 | Score marks (same in both modes) | `imdb`, `rt`, `rt-text` |
@@ -261,10 +264,36 @@ variables in `src/index.css` that change with the window; in Figma, the
 
 ### Motion (one mode)
 
-Not tokens in code yet: the two curves AGENTS.md names (layout moves 600ms
-`cubic-bezier(.2,.8,.2,1)`, the segmented pill 300ms on the same curve) are
-written where they're used. Figma has no motion variables; they go on the
-foundations page as documentation until the code names them.
+One motion language since the motion pass (Notion "Motion pass: a landing
+intro and one motion language across the app", approved by Andre
+2026-12-13). In code they are `@theme static` properties in `src/index.css`
+(so Tailwind classes can read them, e.g. `duration-(--motion-base)`,
+`ease-standard`) and the same numbers in `window.MCU_MOTION`
+(`src/app/settings.tsx`) for scripted motion. Figma has no motion variables:
+they are documented on the Design System's **Motion** page
+(`872:712`), in the Motion frame (`810:708`), with the eight rules for how
+they combine into a sequence.
+
+| Token | Value | For |
+|---|---|---|
+| `motion-instant` | 100ms | Press feedback, a color change on a tab |
+| `motion-fast` | 160ms | Exits: a toast, a dialog, a card a filter takes away, the startup screen |
+| `motion-base` | 240ms | Entrances: a toast, a dialog, a section, a poster arriving; a panel or sheet leaving |
+| `motion-slow` | 360ms | A panel or drawer coming in, and the Titles list gliding beside it |
+| `motion-draw` | 520ms | Threads drawing; the welcome and the tour finish rising; in the intro, the era dividers drawing down, then Up next sliding in and its red ring drawing round its title |
+| `motion-move` | 600ms | Layout moves (cards to new places, and the camera with them into a selected title's circle), the lanes drawing |
+| `motion-zoom` | 700ms | Camera glides |
+| `ease-standard` | `cubic-bezier(.2,.8,.2,1)` | Everything that arrives or moves |
+| `ease-exit` | `cubic-bezier(.4,0,1,1)` | Everything that leaves |
+| `ease-zoom` | `cubic-bezier(.45,0,.25,1)` | Camera glides |
+| `ease-pop` | `cubic-bezier(.2,1.5,.4,1)` | Only counts and status icons (the Seen mark popping in) |
+| `stagger-step` | 40ms | The gap between items that come in one after another |
+| `hold-intro` | 1750ms | The landing's hold on the fully built bird's-eye before it glides in |
+
+The segmented pill keeps its 300ms on the standard curve, and the camera's
+2.0 s hold for a return to the Multiverse (`MCU_BIRDS_EYE_HOLD`) stays.
+Reduce motion (the Settings choice, or the system setting under Auto) puts
+`reduce-motion` on `<html>`, which cuts every transition and animation.
 
 ## Not variables, on purpose
 

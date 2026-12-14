@@ -223,11 +223,25 @@ function ModalDialog({ onClose, labelledBy, describedBy, className = '', scrimCl
       if (back) back.focus();
     };
   }, []);
+  // Closing fades the dialog and drops it 8px, and fades the scrim (Notion
+  // "Motion pass", M4: dialogs vanished): a copy plays it as the dialog goes.
+  // Not after its own exit (`leaving`: the welcome and the tour finish).
+  const leavingRef = React.useRef(leaving);
+  leavingRef.current = leaving;
+  React.useLayoutEffect(() => {
+    const box = ref.current;
+    return () => {
+      if (!box || leavingRef.current) return;
+      const M = window.MCU_MOTION, scrim = box.previousElementSibling;
+      M.leaveCopy(box, [{ opacity: 1, transform: 'translate(-50%, -50%)' }, { opacity: 0, transform: 'translate(-50%, calc(-50% + 8px))' }]);
+      if (scrim && scrim.classList.contains('about-scrim')) M.leaveCopy(scrim, [{ opacity: 1 }, { opacity: 0 }]);
+    };
+  }, []);
   return (
     <>
-      <div className={cn('about-scrim fixed inset-0 z-110 animate-[about-fade_180ms_ease] bg-black/10 backdrop-blur-xs motion-reduce:animate-none', scrimClassName, leaving && 'pointer-events-none animate-[welcome-out_200ms_ease_both]')} onClick={onClose} aria-hidden="true"/>
+      <div className={cn('about-scrim fixed inset-0 z-110 animate-[about-fade_var(--motion-base)_var(--ease-standard)] bg-black/10 backdrop-blur-xs motion-reduce:animate-none', scrimClassName, leaving && 'pointer-events-none animate-[welcome-out_200ms_ease_both]')} onClick={onClose} aria-hidden="true"/>
       <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={labelledBy} aria-describedby={describedBy} tabIndex={-1}
-        className={cn('about-dialog fixed top-1/2 left-1/2 z-111 max-h-[calc(100vh-64px)] w-[min(560px,calc(100vw-48px))] overflow-y-auto rounded-xl bg-popover px-[30px] pt-7 pb-[26px] text-popover-foreground shadow-lg ring-1 ring-foreground/10 outline-none [transform:translate(-50%,-50%)] animate-[about-rise_220ms_cubic-bezier(.2,.8,.2,1)] motion-reduce:animate-none', className, leaving && 'pointer-events-none animate-[welcome-sink_200ms_ease_both]')}>
+        className={cn('about-dialog fixed top-1/2 left-1/2 z-111 max-h-[calc(100vh-64px)] w-[min(560px,calc(100vw-48px))] overflow-y-auto rounded-xl bg-popover px-[30px] pt-7 pb-[26px] text-popover-foreground shadow-lg ring-1 ring-foreground/10 outline-none [transform:translate(-50%,-50%)] animate-[about-rise_var(--motion-base)_var(--ease-standard)] motion-reduce:animate-none', className, leaving && 'pointer-events-none animate-[welcome-sink_200ms_ease_both]')}>
         <Button variant="ghost" size="icon-sm" className="about-x absolute top-3.5 right-3.5 z-2 text-muted-foreground" onClick={onClose} aria-label={tr('details.close')} title={tr('details.close')}><XIcon/></Button>
         {children}
       </div>
@@ -252,8 +266,8 @@ function useNewsView(onClose: () => void) {
 // unmounts (so the tour card or the map follows without a jump).
 export const WELCOME_IN = {
   scrim: 'bg-(--welcome-scrim) animate-[welcome-scrim-in_500ms_ease-out_both]',
-  dialog: 'animate-[welcome-rise_560ms_cubic-bezier(.2,.8,.2,1)_150ms_both]',
-  sheet: 'animate-[welcome-sheet-rise_560ms_cubic-bezier(.2,.8,.2,1)_150ms_both]',
+  dialog: 'animate-[welcome-rise_var(--motion-draw)_var(--ease-standard)_150ms_both]',
+  sheet: 'animate-[welcome-sheet-rise_var(--motion-draw)_var(--ease-standard)_150ms_both]',
 };
 export const LEAVE_MS = 200;
 export function useLeaving() {

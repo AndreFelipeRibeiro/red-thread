@@ -20,8 +20,10 @@ import { Button } from '@/components/ui/button';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Tooltip as TooltipPrimitive } from '@base-ui/react/tooltip';
+import { XIcon } from 'lucide-react';
 import { ChevronDownIcon, InfoIcon } from 'lucide-react';
 import { NEXUS, nexusByBridge, NexusGlyph, NexusSeal, NexusCard, LaneNoteCard, type NexusEvent } from './nexus';
+import { TURN_YEARS } from '../data/eras-data';
 
 const tr = (key: string, vars?: Record<string, unknown>) => window.MCU_I18N.tr(key, vars);
 
@@ -167,10 +169,14 @@ export function LaneLayer({ bands, positions, card, view, width, height, hot = n
   const [over, setOver] = React.useState<null | { key: string; x: number; y: number }>(null);
   // Phones: the Nexus event a tap opened, and the bottom of its card's row
   // on screen (its card opens below the row).
-  const [tapped, setTapped] = React.useState<null | { ev: NexusEvent; top: number }>(null);
+  // A turning point picked in search opens its card the same way on phones
+  // (`turn`, with no event); on desktop a Nexus event's sits by its seal
+  // (`left`).
+  const [tapped, setTapped] = React.useState<null | { ev: NexusEvent | null; turn?: number; top: number; left?: number }>(null);
   // The card stays over the canvas: where it would run under the time bar
   // (or the tab bar), it rises until it clears it, over the row's lower half.
-  const tapRef = React.useRef<HTMLButtonElement>(null);
+  const tapRef = React.useRef<HTMLElement | null>(null);
+  const setTapEl = (el: HTMLElement | null) => { tapRef.current = el; };
   const [tapTop, setTapTop] = React.useState<number | null>(null);
   React.useLayoutEffect(() => {
     if (!tapped || !tapRef.current) { setTapTop(null); return; }
@@ -181,6 +187,24 @@ export function LaneLayer({ bands, positions, card, view, width, height, hot = n
   // What If…?'s lane note: open on hover (the popover's own) and on focus.
   const [noteOpen, setNoteOpen] = React.useState(false);
   React.useEffect(() => { setTapped(null); }, [view.x, view.y, view.scale]);
+  // A turning point or Nexus event picked in search (app.tsx MCU_searchGo,
+  // once the camera has arrived): its card opens as a tap opens it, below
+  // its title's card; on desktop a Nexus event's opens by its seal (Andre,
+  // 2026-12-14: "It's not very clear" on phones).
+  React.useEffect(() => {
+    const onFound = (e: Event) => {
+      const d = (e as CustomEvent<{ nexus: string | null; turn: number | null; title: string }>).detail;
+      const ev = d.nexus ? NEXUS[d.nexus] || null : null;
+      const node = ev ? document.querySelector('[data-nexus-node="' + ev.id + '"]') : null;
+      const card = document.querySelector('.card[data-id="' + d.title + '"]');
+      const at = (phone ? card : node || card);
+      if (!at || (!ev && !d.turn)) return;
+      const r = at.getBoundingClientRect();
+      setTapped({ ev, turn: ev ? undefined : d.turn ?? undefined, top: r.bottom + 12, left: phone ? undefined : Math.max(8, Math.min(r.right - 8, window.innerWidth - 352)) });
+    };
+    window.addEventListener('mcu:search-card', onFound);
+    return () => window.removeEventListener('mcu:search-card', onFound);
+  }, [phone]);
   React.useEffect(() => {
     if (!tapped) return;
     const off = (e: PointerEvent) => { const t = e.target as Element; if (!t.closest('.nexus-tap-card, .nexus-node')) setTapped(null); };
@@ -199,6 +223,10 @@ export function LaneLayer({ bands, positions, card, view, width, height, hot = n
   const trackY = (b: LaneBand) => b.y + W * 0.75;
   const p = (id: string) => positions[id];
   const k = 1 / view.scale; // canvas px per screen px
+  // The lanes' lines' unit: on a desktop a screen pixel at any zoom, so far
+  // out a line is 1.5px, not under a pixel (it flickered lighter and darker
+  // as the camera settled, Motion pass, Andre, 2026-12-14); phones cap it.
+  const lw = phone ? Math.min(4, k) : k;
   // The canvas gradient's color at a height on the canvas, as the viewport
   // paints it (shell.tsx VIEWPORT, top to bottom in oklab): a label's
   // clearing takes it, so it blends with the ground behind it (HALO).
@@ -211,7 +239,8 @@ export function LaneLayer({ bands, positions, card, view, width, height, hot = n
   const haloFor = (x0: number, w: number | undefined, y: number) => {
     const base = haloAt(y);
     if (!eras || !eras.length) return base;
-    const shade = `color-mix(in srgb, ${base}, var(--foreground) 3.5%)`;
+    // (--era-shade: 3.5%, or 0% while the stripes are away: index.css, eras-quiet.)
+    const shade = `color-mix(in srgb, ${base}, var(--foreground) var(--era-shade, 3.5%))`;
     const ww = (w || 160) + 2, px = (cx: number) => Math.round((cx - x0) / k + 1);
     const stops: string[] = [];
     let at = 0, open = false;
@@ -455,7 +484,14 @@ export function LaneLayer({ bands, positions, card, view, width, height, hot = n
   // reads on its own (Andre, 2026-12-12: "some moments are getting a bit
   // busy"): the other bridges here, and the connection lines through
   // data-nexus-hot (shell.tsx THREADS).
-  const nexusHot = over && nexusByBridge(over.key) ? over.key : tapped ? 'nexus-stub-' + tapped.ev.id : null;
+  // The tap card's close button, top right (Andre, 2026-12-14: "we need a
+  // close button on this panel").
+  const closeX = (
+    <Button variant="ghost" size="icon-sm" className="nexus-tap-x absolute top-2 right-2 text-muted-foreground" aria-label={tr('details.close')} title={tr('details.close')} onClick={() => setTapped(null)}>
+      <XIcon aria-hidden="true"/>
+    </Button>
+  );
+  const nexusHot = over && nexusByBridge(over.key) ? over.key : tapped && tapped.ev ? 'nexus-stub-' + tapped.ev.id : null;
   return (
     // A layer of no size of its own, and one small SVG per track, bridge and
     // dot, each only as big as what it draws. One SVG as big as the canvas
@@ -487,7 +523,7 @@ export function LaneLayer({ bands, positions, card, view, width, height, hot = n
                   !q.dash && 'lane-draw animate-[thread-draw_520ms_cubic-bezier(.2,.8,.2,1)_both] [stroke-dasharray:1] motion-reduce:animate-none [.canvas.lines-settling_&]:animate-none')}
                 // Hovered on the time bar, a track only doubles its width, as
                 // its line there does: the same color, never darker.
-                style={{ strokeOpacity: q.bridge && lit ? 1 : nexusHot && q.bridge && q.key !== nexusHot ? 0.2 : q.op ?? 0.9, strokeWidth: (lit ? 3 : 1.5) * Math.min(4, k) }} strokeDasharray={q.dash ? `${5 * Math.min(4, k)} ${4 * Math.min(4, k)}` : undefined} strokeLinecap="round"/>
+                style={{ strokeOpacity: q.bridge && lit ? 1 : nexusHot && q.bridge && q.key !== nexusHot ? 0.2 : q.op ?? 0.9, strokeWidth: (lit ? 3 : 1.5) * lw }} strokeDasharray={q.dash ? `${5 * lw} ${4 * lw}` : undefined} strokeLinecap="round"/>
               {q.bridge && onBridgeGo && (
                 <path className="lane-bridge-hit cursor-pointer" d={q.d} fill="none" stroke="transparent" strokeWidth={14 * Math.min(4, k)} pointerEvents="stroke" data-bridge={q.key}
                   onMouseEnter={(e) => setOver({ key: q.key, x: e.clientX, y: e.clientY })}
@@ -520,7 +556,9 @@ export function LaneLayer({ bands, positions, card, view, width, height, hot = n
         const note = b.lane === 'whatif' && !phone;
         return (
           <div key={b.lane} ref={measure('lane-' + b.lane)} className={cn('lane-label absolute flex items-baseline gap-2 whitespace-nowrap', HALO,
-            '[transition:translate_420ms_cubic-bezier(.2,.8,.2,1)_60ms] motion-reduce:transition-none [.canvas.lines-settling_&]:[translate:0_calc(10px*var(--lk))] [.canvas.lines-settling_&]:transition-none motion-reduce:[.canvas.lines-settling_&]:[translate:none]',
+            // Under a shown era name (EraLayer sets data-under-era) it fades.
+            '[transition:translate_420ms_cubic-bezier(.2,.8,.2,1)_60ms,opacity_150ms] data-[under-era]:pointer-events-none! data-[under-era]:opacity-0',
+            'motion-reduce:transition-none [.canvas.lines-settling_&]:[translate:0_calc(10px*var(--lk))] [.canvas.lines-settling_&]:transition-none motion-reduce:[.canvas.lines-settling_&]:[translate:none]',
             // Hidden while a phone's camera zooms (app.tsx glideZoom), and
             // rising back in when it lands, as after a new layout.
             '[.canvas.camera-zooming_&]:[translate:0_calc(10px*var(--lk))] [.canvas.camera-zooming_&]:transition-none motion-reduce:[.canvas.camera-zooming_&]:[translate:none]',
@@ -545,7 +583,7 @@ export function LaneLayer({ bands, positions, card, view, width, height, hot = n
         );
       })}
       {labels.filter((l) => !(over && l.key === over.key + '-l')).map((l) => (
-        <div key={l.key} ref={measure(l.key)} aria-hidden="true" data-hidden={hiddenNotes.has(l.key) ? '1' : undefined} className={cn('lane-note absolute whitespace-nowrap text-caption', HALO, l.glyph && 'nexus-note inline-flex items-center gap-1.5', l.strong && 'font-semibold', hiddenNotes.has(l.key) && 'invisible', l.go && onLaneGo && 'lane-begins pointer-events-auto cursor-pointer hover:underline', l.go && stubOver === l.go && 'underline')}
+        <div key={l.key} ref={measure(l.key)} aria-hidden="true" data-hidden={hiddenNotes.has(l.key) ? '1' : undefined} className={cn('lane-note absolute whitespace-nowrap text-caption transition-opacity duration-150 motion-reduce:transition-none data-[under-era]:pointer-events-none! data-[under-era]:opacity-0', HALO, l.glyph && 'nexus-note inline-flex items-center gap-1.5', l.strong && 'font-semibold', hiddenNotes.has(l.key) && 'invisible', l.go && onLaneGo && 'lane-begins pointer-events-auto cursor-pointer hover:underline', l.go && stubOver === l.go && 'underline')}
           data-go={l.go} onMouseEnter={l.go ? () => setStubOver(l.go!) : undefined} onMouseLeave={l.go ? () => setStubOver(null) : undefined}
           onMouseDown={l.go && onLaneGo ? (e) => e.stopPropagation() : undefined} onClick={l.go && onLaneGo ? (e) => { e.stopPropagation(); setStubOver(null); onLaneGo(l.go!); } : undefined}
           style={{ left: l.x, top: l.y, color: l.color, transform: `scale(${k})${l.center ? ' translateX(-50%)' : l.end ? ' translateX(-100%)' : ''}`, transformOrigin: '0 0', '--halo': haloFor(l.x - (l.center ? 0.5 : l.end ? 1 : 0) * (sizes.current[l.key]?.w || 0) * k, sizes.current[l.key]?.w, l.y + 8 * k) } as React.CSSProperties}>{l.glyph && <NexusGlyph/>}{l.text}</div>
@@ -581,12 +619,23 @@ export function LaneLayer({ bands, positions, card, view, width, height, hot = n
       })}
       {/* Phones: the tapped event's card, below its row. A tap follows the
           bridge, as a click does on desktop. */}
-      {tapped && createPortal(
-        <button type="button" ref={tapRef} className="nexus-tap-card fixed right-4 left-4 z-100 cursor-pointer rounded-xl bg-popover px-3.5 py-3 text-left text-popover-foreground shadow-md ring-1 ring-foreground/10 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-          style={{ top: tapTop ?? tapped.top }}
-          onClick={() => { const ev = tapped.ev; setTapped(null); if (onBridgeGo) onBridgeGo([ev.id, ev.to]); }}>
-          <NexusCard ev={tapped.ev} go="tap"/>
-        </button>, document.body)}
+      {tapped && tapped.ev && createPortal(
+        <div ref={setTapEl} className={cn('nexus-tap-card fixed z-100 rounded-xl bg-popover text-popover-foreground shadow-md ring-1 ring-foreground/10', tapped.left == null ? 'right-4 left-4' : 'w-[340px] max-w-[calc(100vw-24px)]')}
+          style={{ top: tapTop ?? tapped.top, left: tapped.left }}>
+          <button type="button" className="block w-full cursor-pointer rounded-xl px-3.5 py-3 pr-11 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            onClick={() => { const ev = tapped.ev; setTapped(null); if (ev && onBridgeGo) onBridgeGo([ev.id, ev.to]); }}>
+            <NexusCard ev={tapped.ev} go={phone ? 'tap' : 'click'}/>
+          </button>
+          {closeX}
+        </div>, document.body)}
+      {/* A turning point picked in search, on phones (which have no era
+          layer): its card, as the desktop's (i) opens it. */}
+      {tapped && !tapped.ev && tapped.turn && createPortal(
+        <div ref={setTapEl} role="status" className="nexus-tap-card turn-tap-card fixed right-4 left-4 z-100 rounded-xl bg-popover px-3.5 py-3 pr-11 text-left text-popover-foreground shadow-md ring-1 ring-foreground/10"
+          style={{ top: tapTop ?? tapped.top }}>
+          <window.TurnCard n={tapped.turn} year={TURN_YEARS[tapped.turn]}/>
+          {closeX}
+        </div>, document.body)}
       {/* The hovered bridge's card, at the pointer, outside the canvas's
           transform (a portal), like the line tooltip. */}
       {over && (() => {
@@ -622,11 +671,100 @@ export function LaneLayer({ bands, positions, card, view, width, height, hot = n
  *    the left), and each boundary's turning point at the bottom, "The Snap ·
  *    2018" with an (i) that opens its card (TurnCard). */
 export type EraRun = { e: number; x0: number; x1: number };
-const TURN_YEARS = [0, 2012, 2016, 2018, 2023, 2024, 2027];
-export function EraLayer({ runs, view, vw, vh, part }: { runs: EraRun[]; view: { x: number; y: number; scale: number }; vw: number; vh: number; part: 'back' | 'front' }) {
+export function EraLayer({ runs, view, vw, vh, part, cards = null, card = null }: {
+  runs: EraRun[]; view: { x: number; y: number; scale: number }; vw: number; vh: number; part: 'back' | 'front';
+  /** `front`: the cards' places on the canvas and their size, so a turning
+   *  point never sits on a card (read from the layout, not the screen: a
+   *  box read while the camera glides is the glide's). */
+  cards?: Record<string, { x: number; y: number }> | null; card?: { w: number; h: number } | null;
+}) {
   const E = window.MCU_storyEras;
+  // A turning point picked in search opens its card (app.tsx MCU_searchGo
+  // sends mcu:open-turn, and leaves it in MCU_openTurn for a layer that
+  // mounts after it, coming from Titles): it opens once the pill is on screen.
+  const pending = window as unknown as { MCU_openTurn?: number | null };
+  const [openTurn, setOpenTurnState] = React.useState<number | null>(() => (part === 'front' && pending.MCU_openTurn) || null);
+  const setOpenTurn = (n: number | null) => { pending.MCU_openTurn = n; setOpenTurnState(n); };
+  React.useEffect(() => {
+    if (part !== 'front') return;
+    const onTurn = (e: Event) => setOpenTurnState((e as CustomEvent<number>).detail);
+    window.addEventListener('mcu:open-turn', onTurn);
+    return () => window.removeEventListener('mcu:open-turn', onTurn);
+  }, [part]);
   const sx = (x: number) => view.x + x * view.scale;
   const shown = runs.filter((r) => sx(r.x1) > 0 && sx(r.x0) < vw);
+  const frontRef = React.useRef<HTMLDivElement>(null);
+  // Zoomed out, the eras' labels run into each other (Andre, 2026-12-13, at
+  // the bird's-eye: "Th", pills over pills and over the cards, a lane's name
+  // under the era names). After each render, before paint, from where this
+  // render puts things (the layout and the camera's target, as LaneLayer's
+  // visit marks do):
+  // - an era's name takes the longest form its span holds: its name and
+  //   years, the name alone, the short name (Pós-Ultimato), or nothing, never
+  //   a clipped stub (as the time bar names only the eras that fit);
+  // - the turning points, left to right, each shows only where it touches no
+  //   turning point already shown, no card, no lane name or note and no edge chip;
+  //   zooming in parts them and they come back (as lane notes do);
+  // - a lane's name or note under a shown era name fades (data-under-era)
+  //   while they meet: the era row is pinned like a header, and the canvas
+  //   passes under it.
+  React.useLayoutEffect(() => {
+    const root = frontRef.current;
+    if (part !== 'front') return;
+    if (!root) { document.querySelectorAll<HTMLElement>('.canvas [data-under-era]').forEach((el) => { delete el.dataset.underEra; }); return; }
+    type Box = [number, number, number, number];
+    const hit = (a: Box, b: Box, m = 0) => a[0] < b[2] + m && a[2] + m > b[0] && a[1] < b[3] + m && a[3] + m > b[1];
+    const names: Box[] = [];
+    root.querySelectorAll<HTMLElement>('.era-name-box').forEach((box) => {
+      const room = box.clientWidth - 16 - 8; // left-4, and a little air before the next era's line
+      let picked = false;
+      box.querySelectorAll<HTMLElement>('[data-era-form]').forEach((f) => {
+        const fits = !picked && f.offsetWidth <= room;
+        if (fits) { picked = true; f.dataset.fit = '1'; const l = box.offsetLeft + f.offsetLeft; names.push([l, box.offsetTop, l + f.offsetWidth, box.offsetTop + box.offsetHeight]); }
+        else delete f.dataset.fit;
+      });
+    });
+    // Lane names and their notes ("Nexus event · the multiverse opens", "the
+    // TVA steps in"; Andre, 2026-12-13) live on the canvas: their place
+    // there, then on screen. A note centered on its x, or ending at it,
+    // shifts by its width (translateX in its transform).
+    const at = (el: HTMLElement) => {
+      let x = 0, y = 0, e: HTMLElement | null = el;
+      while (e && !e.classList.contains('canvas')) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent as HTMLElement | null; }
+      return { x, y };
+    };
+    const taken: Box[] = [];
+    document.querySelectorAll<HTMLElement>('.canvas :is(.lane-label, .lane-note)').forEach((el) => {
+      if (el.dataset.hidden) { delete el.dataset.underEra; return; } // a note LaneLayer already hid
+      const p = at(el), w = el.offsetWidth, tf = el.style.transform;
+      const l = view.x + p.x * view.scale - (tf.includes('-50%') ? w / 2 : tf.includes('-100%') ? w : 0), t = view.y + p.y * view.scale;
+      const b: Box = [l, t, l + w, t + el.offsetHeight];
+      if (names.some((n) => hit(n, b, 4))) el.dataset.underEra = '1'; else { delete el.dataset.underEra; taken.push(b); }
+    });
+    if (cards && card) Object.values(cards).forEach((q) => { const l = sx(q.x), t = view.y + q.y * view.scale; taken.push([l, t, l + card.w * view.scale, t + card.h * view.scale]); });
+    // The edge chips ("Earth-86445 runs below") share the pills' row: a
+    // pill they meet rises above them (where the row sat before), and hides
+    // only if something is there too.
+    const rootBox = root.getBoundingClientRect();
+    const chips: Box[] = [...document.querySelectorAll<HTMLElement>('.edge-chip')].map((el) => { const r = el.getBoundingClientRect(); return [r.left - rootBox.left, r.top - rootBox.top, r.right - rootBox.left, r.bottom - rootBox.top]; });
+    const pills: Box[] = [];
+    [...root.querySelectorAll<HTMLElement>('.era-turn')].sort((a, b) => a.offsetLeft - b.offsetLeft).forEach((el) => {
+      const w = el.offsetWidth, h = el.offsetHeight, l = el.offsetLeft - w / 2; // -translate-x-1/2
+      let b: Box = [l, el.offsetTop, l + w, el.offsetTop + h];
+      const met = chips.filter((c) => hit(c, b, 6));
+      const lift = met.length ? Math.min(0, Math.min(...met.map((c) => c[1])) - 8 - h - el.offsetTop) : 0;
+      if (lift) b = [b[0], b[1] + lift, b[2], b[3] + lift];
+      // Never two pills one over the other: a pill beside a shown one hides,
+      // in either row.
+      const clash = pills.some((p) => b[0] < p[2] + 6 && b[2] + 6 > p[0]) || taken.some((t) => hit(t, b, 6)) || chips.some((c) => hit(c, b, 6));
+      if (lift) { el.dataset.lift = '1'; el.style.setProperty('--lift', lift + 'px'); } else delete el.dataset.lift;
+      if (clash) el.dataset.hidden = '1'; else { delete el.dataset.hidden; pills.push(b); }
+    });
+  });
+  // Gone (a selection, another view): no lane name stays faded.
+  React.useLayoutEffect(() => () => {
+    if (part === 'front') document.querySelectorAll<HTMLElement>('.canvas [data-under-era]').forEach((el) => { delete el.dataset.underEra; });
+  }, [part]);
   if (!E || !shown.length) return null;
   if (part === 'back') {
     return (
@@ -641,15 +779,20 @@ export function EraLayer({ runs, view, vw, vh, part }: { runs: EraRun[]; view: {
     );
   }
   return (
-    <div className="era-front pointer-events-none absolute inset-0 z-20 overflow-hidden">
+    <div ref={frontRef} className="era-front pointer-events-none absolute inset-0 z-20 overflow-hidden">
       {shown.map((r) => {
         const a = Math.max(sx(r.x0), 0), b = Math.min(sx(r.x1), vw);
+        // Its forms, longest first; the layout effect shows the first that fits.
+        const name = E.name(r.e), short = E.name(r.e, true);
+        const form = 'absolute top-0 left-4 invisible whitespace-nowrap data-[fit]:visible';
         return (
           <div key={'n' + r.e} className="era-name-box absolute top-[70px] h-6 overflow-hidden" style={{ left: a, width: Math.max(0, b - a) }}>
-            <span className="era-name absolute top-0 left-4 flex items-baseline gap-2 whitespace-nowrap">
-              <span className="text-label font-semibold text-foreground">{E.name(r.e)}</span>
+            <span data-era-form="full" className={cn('era-name flex items-baseline gap-2', form)}>
+              <span className="text-label font-semibold text-foreground">{name}</span>
               <span className="text-label text-muted-foreground tabular-nums">{E.years(r.e)}</span>
             </span>
+            <span data-era-form="name" className={cn('era-name-only text-label font-semibold text-foreground', form)}>{name}</span>
+            {short !== name && <span data-era-form="short" className={cn('era-name-short text-label font-semibold text-foreground', form)}>{short}</span>}
           </div>
         );
       })}
@@ -663,13 +806,16 @@ export function EraLayer({ runs, view, vw, vh, part }: { runs: EraRun[]; view: {
         const label = tr('era.turnLabel', { name: tr('era.turn.' + n), year: TURN_YEARS[n] });
         const nx = n === 5 ? NEXUS['loki-s1'] : null;
         return (
-          <span key={'t' + n} data-turn={n} className="era-turn pointer-events-auto absolute flex h-7 -translate-x-1/2 items-center gap-0.5 rounded-full border border-border bg-background pr-0.5 pl-2.5 text-caption font-medium whitespace-nowrap text-foreground shadow-xs"
-            style={{ left: x, top: vh - 230 }}>
+          // At the foot of the era shading (era-back ends 132 above the
+          // bottom, over the time bar), 10px clear of it; hidden where it
+          // would touch another turning point, a card or a lane name.
+          <span key={'t' + n} data-turn={n} className="era-turn pointer-events-auto absolute flex h-7 -translate-x-1/2 items-center gap-0.5 rounded-full border border-border bg-background pr-0.5 pl-2.5 text-caption font-medium whitespace-nowrap text-foreground shadow-xs data-[hidden]:invisible data-[lift]:translate-y-[var(--lift)]"
+            style={{ left: x, top: vh - 132 - 28 - 10 }}>
             {/* The multiverse opens is Loki season 1's Nexus event: one moment,
                 one name, one card (Nexus events, Round 1, question 4). */}
             {nx && <span className="mr-1 flex" style={{ color: realityColor(nx.lane) }}><NexusGlyph/></span>}
             {label}
-            <Popover>
+            <Popover open={openTurn === n} onOpenChange={(o) => setOpenTurn(o ? n : null)}>
               <PopoverTrigger openOnHover delay={120} aria-label={tr('era.turnInfo', { name: tr('era.turn.' + n) })}
                 className="era-turn-info inline-flex size-6 cursor-pointer items-center justify-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
                 <InfoIcon aria-hidden="true" className="size-3.5 text-foreground/55"/>
@@ -1379,12 +1525,13 @@ export function SpatialOverall({ touch, floating = true, children }: { touch: bo
 /** Nothing matches: say so and offer the one action that brings titles back,
  *  instead of an empty canvas. Events stop here so the button never starts a
  *  pan or a background tap. */
-export function SpatialEmpty({ actionLabel, onAction }: { actionLabel: string | null; onAction: () => void }) {
+export function SpatialEmpty({ actionLabel, onAction, query = null }: { actionLabel: string | null; onAction: () => void; query?: string | null }) {
   const stop = (e: React.SyntheticEvent) => e.stopPropagation();
   return (
     <div className={cn('spatial-empty absolute top-1/2 left-1/2 z-30 w-max max-w-[min(360px,calc(100%-32px))] -translate-1/2 rounded-xl px-6 py-[22px] text-center', FLOAT)}
       role="status" onMouseDown={stop} onTouchStart={stop} onTouchEnd={stop} onClick={stop}>
-      <div className="spatial-empty-t text-heading font-semibold text-foreground">{tr('empty.title')}</div>
+      {/* A search names what it looked for: search finds more than titles now. */}
+      <div className="spatial-empty-t text-heading font-semibold text-foreground">{query ? tr('empty.query', { q: query }) : tr('empty.title')}</div>
       <div className="spatial-empty-s mt-1.5 text-body leading-[1.4] text-muted-foreground">{tr('empty.sub')}</div>
       {actionLabel && <Button variant="outline" className="spatial-empty-btn mt-3.5" onClick={onAction}>{actionLabel}</Button>}
     </div>

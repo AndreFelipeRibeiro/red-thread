@@ -550,7 +550,9 @@ export function DrawerFrame({ asideRef, scrollRef, open, onClose, onSlid, childr
   return (
     <aside ref={asideRef} aria-hidden={!open} aria-labelledby="drawer-title"
       className={cn('drawer step-sizes in-[.app.touch]:hidden fixed top-(--tb-h,0px) right-0 z-60 flex h-[calc(100vh-var(--tb-h,0px))] w-(--drawer-w) flex-col border-l border-border bg-popover text-popover-foreground shadow-lg',
-        'transition-transform duration-360 ease-[cubic-bezier(.2,.8,.2,1)] max-[900px]:w-full max-[900px]:max-w-[380px]',
+        // In on the slow panel token, out quicker on the exit curve (Notion
+        // "Motion pass": panels and sheets leave in 240ms).
+        'transition-transform max-[900px]:w-full max-[900px]:max-w-[380px]',
         // Size steps (Notion "Size steps 3/3"): from a 1600px window the drawer
         // is 440px (--drawer-w) and takes the Large step. Its lines read the
         // shared --step-meta; its own pieces (poster, portraits, buttons) grow
@@ -559,7 +561,7 @@ export function DrawerFrame({ asideRef, scrollRef, open, onClose, onSlid, childr
         'min-[1600px]:[&_.drawer-header]:px-7 min-[1600px]:[&_.td-thumb]:h-[120px] min-[1600px]:[&_.td-thumb]:w-20 min-[1600px]:[&_.td-thumb]:basis-20 min-[1600px]:[&_.td-hero]:gap-4',
         'min-[1600px]:[&_.td-tsa_.tsa-btn]:min-h-[max(44px,2.75rem)] min-[1600px]:[&_.td-share]:size-[max(44px,2.75rem)]',
         'min-[1600px]:[&_.char-name]:text-heading',
-        open ? 'open translate-x-0' : 'translate-x-full')}
+        open ? 'open translate-x-0 duration-(--motion-slow) ease-standard' : 'translate-x-full duration-(--motion-base) ease-exit')}
       onTransitionEnd={(e) => { if (e.target === e.currentTarget) onSlid(); }}>
       {/* The close button sits in the panel's corner, outside the scrolling
           body, so it stays put while the details scroll. */}

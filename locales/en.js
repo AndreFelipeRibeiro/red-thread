@@ -187,6 +187,13 @@ window.MCU_LOCALES.en = {
     'page.charactersName': 'Marvel characters',
     'page.charactersDesc': 'Every MCU character on Red Thread, with who plays them and every title they appear in.',
     'page.inTitles': { one: '{n} title', other: '{n} titles' },
+    // Story eras on the title pages and the Titles index (Notion "Story eras
+    // in the page text"): a title's era, and the titles on each side of a
+    // turning point.
+    'page.era': 'Era: {name} · {years}',
+    'page.eraLast': 'The last title in {era}:',
+    'page.eraFirst': 'The first title in {era}:',
+    'page.titlesByEra': 'Every title in Story order, by era',
 
     'view.list': 'List',
     'view.spatial': 'Connections',
@@ -369,6 +376,7 @@ window.MCU_LOCALES.en = {
     'empty.title': 'No titles match',
     'empty.sub': 'Try clearing a filter or the search box.',
     'empty.clearBoth': 'Clear search and filters',
+    'empty.query': 'Nothing matches “{q}”',
     'boot.loading': 'Loading…',
     'boot.slow': 'Still loading. This is taking longer than usual.',
     'boot.failed': 'Red Thread couldn’t start. Check your connection and try again.',
@@ -806,6 +814,23 @@ window.MCU_LOCALES.en = {
     'guide.optN': '{n} optional',
     'guide.then': 'Then: {title}',
     'suggest.guides': 'Guides',
+    // Search's Earths, eras and Sagas, turning points and Nexus events (Notion
+    // "Search: find Earths, eras, turning points, Nexus events and Sagas").
+    'suggest.earths': 'Earths',
+    'suggest.eras': 'Eras and Sagas',
+    'suggest.moments': 'Turning points and Nexus events',
+    'suggest.visitedIn': 'Visited in {titles}',
+    'suggest.peopleIn': 'People from it appear in {titles}',
+    'suggest.turn': 'Turning point · {year}',
+    'suggest.turnNexus': 'Turning point · Nexus event · {year}',
+    'suggest.cut': '{title} ({name} cut)',
+    // Earth-1127: seen only on a TVA screen in the Encore cut of Endgame
+    // (shared with the Multiverse explainer; Andre to check the wording).
+    'reality.1127': 'Earth-1127',
+    'earth.onScreen': 'On a TVA screen',
+    // The explainer's line, approved for Endgame's page text (Andre, 2026-12-14:
+    // "Yes, as written").
+    'earth.about.1127': 'A new TVA scene in the Encore cut of Avengers: Endgame shows it on a screen beside Earth-10005, with red lines between the two Earths and the warning “Missiles detected”.',
     'watch.title': 'Where to watch · {country}',
     'watch.change': 'Change',
     'watch.changeAria': 'Change country, now {country}',

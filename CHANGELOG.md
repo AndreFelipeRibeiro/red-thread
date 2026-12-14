@@ -13,9 +13,60 @@ landed related files separately; each is listed rather than implying those were
 separate product releases. The merge checkpoint is included explicitly.
 
 
+## V6 Batch 14 — Search finds Earths, eras, turning points, Nexus events and Sagas
+
+Recorded: 2026-12-14 13:55 EST (-0500). Pushed to `version/6.0` (V6 staging) at 13:43 on 2026-12-14, in one commit with Batch 13, [f516364](https://github.com/AndreFelipeRibeiro/red-thread/commit/f516364), with Andre's approval in chat ("push the to other batches approved in Notion (13 and 14)"; the ticket is Ship approved). One commit for both because the two batches share hunks in `app.tsx`, `spatial-chrome.tsx`, `page-text.ts` and both locales, and the regression had to test the exact tree pushed. Batch 15 (Video Snippets and the filters audit) was split out of the same files and stays uncommitted. Figma gate: no component changes in this batch. Full regression: see Batch 13. Not merged to `main`.
+
+- **Search** ([f516364](https://github.com/AndreFelipeRibeiro/red-thread/commit/f516364)):
+  - Suggestions now include Earths, Story eras, turning points, Nexus events and Sagas, each under its own heading.
+  - Every pick opens the Multiverse in Story order with nothing selected. An Earth with a lane frames that lane. Earth-838 and Earth-1127 have no lane, so the camera stays where it is until the explainer ships. An era or Saga goes to its first title, a turning point to its boundary with its card open on desktop, and a Nexus event to its title.
+  - The box clears after these picks. Titles, guides and people keep the text.
+  - Text that matches no title but matches a suggestion ("earth", "blip") leaves the canvas alone, and Enter picks the top suggestion. Text that matches nothing reads "Nothing matches “…”".
+  - On phones, results are cards with an X.
+  - Earth-1127 gets its sentence in the title pages' text.
+- **QA** ([f516364](https://github.com/AndreFelipeRibeiro/red-thread/commit/f516364)): test-suggest covers the new groups and landings. test-previews checks the Earth-1127 text.
+- Open: Andre to check the Portuguese wording ("Nada encontrado para “…”" and the Earth-1127 line).
+- Not checked: real iPhone Safari.
+
+## V6 Batch 13 — The motion pass, Story eras in the page text, and Figma brought level with code
+
+Recorded: 2026-12-14 13:55 EST (-0500). Pushed to `version/6.0` (V6 staging) at 13:43 on 2026-12-14, in one commit with Batch 14, [f516364](https://github.com/AndreFelipeRibeiro/red-thread/commit/f516364) (committed 13:43), with Andre's approval in chat ("push the to other batches approved in Notion (13 and 14)"; all seven tickets Ship approved).
+
+**Figma gate**
+- All 165 Design System components read Current (`getPublishStatusAsync`, every component page).
+- The releases DS · 2026-12-13 · Older components match the app, Guide destination Stacked retired, and Turning point Nexus are published, and App Screens took them.
+- The motion tokens are documentation only. Figma has no motion variables (all 201 checked), and the Design System's Motion page (`872:712`) now shows the shipped 1750ms hold.
+- The approved board "✅ Motion pass · approved" (`902:630`) has a 13-line Changed in build card (`903:630`). The page is now "✅ 26 · Motion pass".
+
+**Tests**
+- Full regression on the frozen tree 5cccded (the pushed tree), 13m 32s, JOBS=8: 115 of 119 check runs clean.
+- Four failed under load (load average near 20):
+  - test-promo, test-phonelanes and test-phonetimebar hit the 300s cap;
+  - test-lens's flight-out timing missed once.
+- Rerun on the same tree at JOBS=2, all four were clean (201s, 233s, 237s, 18s).
+- The scripted smoke test was stopped by Vercel's bot checkpoint on the staging address. In the app's browser, staging loaded the new build: 72 cards, `--hold-intro` 1.75s, the new search hooks present, no console errors.
+
+Not merged to `main`.
+
+- **Motion pass** ([f516364](https://github.com/AndreFelipeRibeiro/red-thread/commit/f516364)):
+  - One motion language: seven durations, four curves, a stagger step and the intro hold, in `src/index.css` and `window.MCU_MOTION`.
+  - Toasts, dialogs, sheets and the details drawer leave as well as arrive.
+  - On desktop Connections, the landing builds the bird's-eye once the posters on screen have loaded, holds it 1.75s, then glides in. The era lines draw and Up next slides in with its red ring after the glide.
+  - Section switches fade each layer to its own opacity.
+  - Posters fade in once per visit.
+  - The Titles list glides beside the opening drawer.
+  - Reduce motion (Settings, or the system setting under Auto) cuts all of it, from boot.
+- **Story eras in the page text** ([f516364](https://github.com/AndreFelipeRibeiro/red-thread/commit/f516364)): each title page's text names its era, and the Titles index groups by era, in English and Portuguese. The eras move into `src/data/eras-data.ts`, shared by the canvas, the list and the page text.
+- **Era labels** ([f516364](https://github.com/AndreFelipeRibeiro/red-thread/commit/f516364)): era names and turning-point pills no longer overlap at the bird's-eye zoom.
+- **Spatial card Story year, the 24 older differences, Figma ⇄ code after Batch 12** ([f516364](https://github.com/AndreFelipeRibeiro/red-thread/commit/f516364), records only): the components and screens check entries (`tools/figma/components.json`, `components-check.mjs`, `screens.json`), the library map and the Design System changelog. The Figma side shipped as the releases above.
+- **Artboard outlines**: Figma only. Every light artboard in Explorations (840) and App Screens (59) has the standard 1px `border` outline, apart from a short list of boards whose stroke means something.
+- **QA** ([f516364](https://github.com/AndreFelipeRibeiro/red-thread/commit/f516364)): new test-motion. test-eras, test-previews, test-camera and test-realities are updated.
+- **Records** ([f516364](https://github.com/AndreFelipeRibeiro/red-thread/commit/f516364)): design-tokens "Motion", STANDARDS (motion and reduce-motion), the Design System changelog, the library map and the glossary.
+- Not checked: real iPhone Safari, and the intro on a slow connection.
+
 ## V6 Batch 12 — Story eras, Nexus events, and a cast click that opens the same view everywhere
 
-Recorded: 2026-12-13 14:49 EST (-0500). Pushed to `version/6.0` (V6 staging) at 14:47 on 2026-12-13, as [00bbef4](https://github.com/AndreFelipeRibeiro/red-thread/commit/00bbef4) (committed 14:33), with Andre's approval in chat ("Yes, push it"; all three tickets Ship approved). Figma gate: the releases "DS · 2026-12-12 · Story eras", "DS · 2026-12-12 · Story eras heights" and "DS · 2026-12-12 · Nexus events" are published and read Current, and App Screens took them (Changelog rows "Screens · 2026-12-12 · Story eras", "Screens · 2026-12-13 · Nexus events" and the phone Character trail pair). The approved boards ✅ 21 · Story eras and ✅ 25 · Nexus events have Changed in build cards (eight lines and six lines). The Nexus board was consolidated during the gate. Tokens: no change in this batch (`src/index.css` and `docs/design-tokens.md` untouched). The check reports two code tokens missing in Figma (`--thread-merged`, `--thread-merged-rest`) and the six phase colors missing from design-tokens.md, all from before this batch. Full regression on the frozen tree 1e4673c (the pushed tree): 118 of 118 check runs clean in 10m 56s (JOBS=8). test-phonetimebar (261s) and test-phonelanes (260s) are near the 300s cap. Smoke test on the deploy clean (72 cards, 72 list rows, 72 phone rows, no errors).
+Recorded: 2026-12-13 14:49 EST (-0500). Pushed to `version/6.0` (V6 staging) at 14:47 on 2026-12-13, as [00bbef4](https://github.com/AndreFelipeRibeiro/red-thread/commit/00bbef4) (committed 14:33), with Andre's approval in chat ("Yes, push it"; all three tickets Ship approved). Figma gate: the releases "DS · 2026-12-12 · Story eras", "DS · 2026-12-12 · Story eras heights" and "DS · 2026-12-12 · Nexus events" are published and read Current, and App Screens took them (Changelog rows "Screens · 2026-12-12 · Story eras", "Screens · 2026-12-13 · Nexus events" and the phone Character trail pair). The approved boards ✅ 21 · Story eras and ✅ 25 · Nexus events have Changed in build cards (eight lines and six lines). The Nexus board was consolidated during the gate. Tokens: no change in this batch (`src/index.css` and `docs/design-tokens.md` untouched). The check reports two code tokens missing in Figma (`--thread-merged`, `--thread-merged-rest`) and the six phase colors missing from design-tokens.md, all from before this batch. Full regression on the frozen tree 1e4673c (the pushed tree): 118 of 118 check runs clean in 10m 56s (JOBS=8). test-phonetimebar (261s) and test-phonelanes (260s) are near the 300s cap. Smoke test on the deploy clean (72 cards, 72 list rows, 72 phone rows, no errors). Merged to `main` (production) at 14:50 on 2026-12-13 as [d739597](https://github.com/AndreFelipeRibeiro/red-thread/commit/d739597), with Andre's approval in chat ("When pushed, merge it to main"); `version/6.0` fast-forwarded to it. The merged tree is the tested tree plus CHANGELOG.md, so only the smoke test ran: clean on redthread.tv (72 cards, 72 list rows, 72 phone rows, no errors). IndexNow: 18 new or changed addresses since ebcae9e, accepted (200). Status updated 2026-12-13 14:54 EST (-0500).
 
 - **Story eras** ([00bbef4](https://github.com/AndreFelipeRibeiro/red-thread/commit/00bbef4)):
   - Story order lists show era headers (First heroes, Assembled, Divided, The Blip, After Endgame, The Multiverse, After Secret Wars) with their years, in place of the year bands.
