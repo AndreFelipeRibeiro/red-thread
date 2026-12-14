@@ -63,6 +63,13 @@ for (const kind of ['title', 'guide', 'char']) {
     out[kind][id] = s;
   }
 }
+// The pages within Guides that aren't guides (Notion "A multiverse explainer
+// guide"): Collections and each explainer have /guides/<id> addresses too,
+// with slugs written by hand. Their ids aren't in GUIDES, so keep them.
+const explainerIds = [...readFileSync(join(root, 'src/data/explainers-data.ts'), 'utf8').matchAll(/^\s*id: '([a-z0-9-]+)',/gm)].map((m) => m[1]);
+for (const id of ['collections', ...explainerIds]) {
+  if (old.guide && old.guide[id] && !out.guide[id]) out.guide[id] = old.guide[id];
+}
 
 if (process.argv.includes('--check')) {
   if (missing.length) { console.error('pt-slugs: no Portuguese address yet for ' + missing.join(', ') + '. Run node tools/pt-slugs.mjs.'); process.exit(1); }

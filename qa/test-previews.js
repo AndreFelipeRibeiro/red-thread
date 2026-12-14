@@ -443,6 +443,12 @@ const tagErrors = (html, label, url) => {
     expect(sm.startsWith('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">'), 'sitemap.xml: not a sitemap with xhtml alternates');
     expect(wantPt.every(u => locs.some(l => l.loc === u)), `sitemap.xml leaves out ${wantPt.filter(u => !locs.some(l => l.loc === u)).length} Portuguese addresses`);
     expect(locs.every(l => (l.alt.match(/hreflang="(en|pt-BR|x-default)"/g) || []).length === 3), 'sitemap.xml: an entry without its three hreflang alternates');
+    // The pages within Guides that aren't guides (Notion "A multiverse
+    // explainer guide"): Collections and each explainer.
+    const inGuides = ['collections', ...[...fs.readFileSync(path.join(ROOT, 'src/data/explainers-data.ts'), 'utf8').matchAll(/^\s*id: '([a-z0-9-]+)',/gm)].map(m => m[1])];
+    want.push(...inGuides.map(id => `${PUBLIC}/guides/${id}`));
+    wantPt.push(...inGuides.map(id => `${PUBLIC}/pt/guias/${PT_SLUGS.guide[id]}`));
+    expect(inGuides.every(id => fs.existsSync(path.join(SITE, 'og', 'guide', id + '.html')) && fs.existsSync(path.join(SITE, 'og', 'pt', 'guide', PT_SLUGS.guide[id] + '.html'))), 'Collections or an explainer has no page of its own in the build');
     const smWant = [...want, ...wantPt];
     expect(locs.length === new Set(locs.map(l => l.loc)).size, 'sitemap.xml lists an address twice');
     expect(locs.length === smWant.length && smWant.every(u => locs.some(l => l.loc === u)), `sitemap.xml lists ${locs.length} addresses, expected ${smWant.length}`);

@@ -89,7 +89,10 @@ const MEASURE = () => {
   const browser = await chromium.launch();
   const URL = `http://127.0.0.1:${QA_PORT}/`;
   const classes = ['text-display', 'text-title', 'text-heading', 'text-body', 'text-label', 'text-caption', 'text-tag', 'text-numeral', 'text-numeral-word', 'text-ticker', 'text-ticker-unit',
-    'text-card-title', 'text-card-title-lg', 'text-card-title-pop', 'text-card-title-ov', 'text-card-meta', 'text-card-meta-lg', 'text-card-meta-pop', 'text-card-micro'];
+    'text-card-title', 'text-card-title-lg', 'text-card-title-pop', 'text-card-title-ov', 'text-card-meta', 'text-card-meta-lg', 'text-card-meta-pop', 'text-card-micro',
+    // The Guides page's title on phones, and the explainers' editorial sizes
+    // (Notion "A multiverse explainer guide").
+    'text-display-sm', 'text-explainer', 'text-chapter', 'text-pullquote', 'text-tile', 'text-promo', 'text-dek', 'text-read'];
   const SEED = "localStorage.setItem('mcu.welcome.v1','test');localStorage.setItem('mcu.collection.v1', JSON.stringify({version:1, states:{'iron-man':'seen','thor':'seen','avengers':'watchlist'}}));";
   const screens = [
     ['desktop', { width: 1440, height: 900 }, ['', '?view=list', '?view=list&title=thor', '?view=guides', '?view=guides&guide=infinity-saga'], ''],

@@ -1532,6 +1532,9 @@ function readURLState() {
   const t = q.get('title'); if (t && window.TITLES.some(x => x.id === t)) out.title = t;
   const c = q.get('char'); if (c && window.CHARACTERS && window.CHARACTERS[c]) out.char = c;
   const g = q.get('guide'); if (g && (window.GUIDES || []).some(x => x.id === g)) out.guide = g;
+  // A page within Guides (Notion "A multiverse explainer guide"): Collections
+  // or an explainer, at /guides/<id> as a guide is, on the Guides tab.
+  else if (g && (g === 'collections' || (window.MCU_EXPLAINERS || []).some(x => x.id === g))) { out.guidesSub = g; out.view = 'guides'; }
   // ?title=…&explore=thread opens that title's Follow the thread (Notion
   // "Link straight to a title's Follow the thread view"); only with a title.
   if (out.title && q.get('explore') === 'thread') out.explore = 'thread';
@@ -1724,6 +1727,9 @@ function App() {
   // dims the rest of the canvas, steps through its stops) but in its own
   // order, with optional stops behind a switch. One of the two at a time.
   const [guideId, setGuideId] = useState(() => readURLState().guide || null);
+  // The page within Guides: 'collections', an explainer's id, or null for the
+  // Guides page itself (Notion "A multiverse explainer guide").
+  const [guidesSub, setGuidesSub] = useState(() => readURLState().guidesSub || null);
   // A folded sheet closes when what it shows goes away.
   useEffect(() => {
     if ((phoneFold === 'guide' && !guideId) || (phoneFold === 'char' && (!highlightedChar || guideId))) setPhoneFold(null);
@@ -4805,6 +4811,7 @@ function App() {
     // bottom bar closes the open guide").
     if (next === section && next === 'guides' && !(opts && opts.force)) {
       if (guideId && (isTouch ? viewMode !== 'spatial' : desktopView === 'list')) { closeGuide(); return; }
+      if (guidesSub) { setGuidesSub(null); return; }
       const page = document.querySelector('.g-page');
       if (page && page.scrollTop) page.scrollTo({ top: 0, behavior: window.MCU_MOTION.reduced() ? 'auto' : 'smooth' });
       return;
@@ -5088,6 +5095,22 @@ function App() {
     const d = drawerSubjectRef.current;
     if (d && ((d.kind === 'guide' && d.id !== guideId) || (d.kind === 'char' && (d.id !== highlightedChar || pinnedActor)))) setDrawerSubject(null);
   }, [guideId, highlightedChar, pinnedActor]);
+  // Collections and the explainers open as a step in history of their own,
+  // so Back (and the page's Back link) returns to where the visitor was; a
+  // page opened at its own address goes back to the Guides page in place.
+  const openGuidesSub = (id) => {
+    if (id) {
+      try { window.history.pushState({ mcuGuidesSub: 1 }, '', window.location.href); } catch (e) { /* the page still opens */ }
+      setGuidesSub(id);
+      return;
+    }
+    if (window.history.state && window.history.state.mcuGuidesSub) window.history.back();
+    else setGuidesSub(null);
+  };
+  const guidesPageProps = {
+    sub: guidesSub, onSub: openGuidesSub, onTitle: (id) => pickTitle(id),
+    onChar: (id) => pickPerson({ kind: 'character', id }), onMap: () => goSection('explore'),
+  };
   const closeGuide = (opts) => {
     if (guideId && !(opts && opts.fromURL)) window.MCU_GUIDE.forget(guideId);
     setGuideId(null);
@@ -5913,6 +5936,9 @@ function App() {
     if (urlTitle) p.title = urlTitle;
     if (urlChar) p.char = urlChar;
     if (guideId) p.guide = guideId;
+    // Collections and an explainer have the guide's path (/guides/<id>), and
+    // being on Guides goes without saying there.
+    else if (guidesSub && section === 'guides') { delete p.view; p.guide = guidesSub; }
     // The thread is part of the address while it is on screen, so it can be
     // copied at any moment; Back to details or closing drops it.
     if (urlTitle && urlTitle === drawerId && explore && explore.kind === 'thread') p.explore = 'thread';
@@ -5921,6 +5947,8 @@ function App() {
   // Applies a title and character from the address: once on load, and again
   // on Back and Forward.
   const applyURLSubject = (u) => {
+    if ((u.guidesSub || null) !== guidesSub) setGuidesSub(u.guidesSub || null);
+    if (u.guidesSub && section !== 'guides') goSection('guides');
     if ((u.guide || null) !== guideId) {
       if (u.guide) openGuide(u.guide, null, { fromURL: true });
       else closeGuide({ fromURL: true });
@@ -5995,6 +6023,7 @@ function App() {
     setHoveredCharacter(null);
     setStepId(null);
     setGuideId(null);
+    setGuidesSub(null);
     if (window.MCU_GUIDE) window.MCU_GUIDE.forget();
     setSearch('');
     setPhaseFilter('all'); setTypeFilter('all'); setBudgetFilter('all'); setReleaseFilter('all');
@@ -6070,7 +6099,7 @@ function App() {
     return off;
   }, []);
   useEffect(() => { writeURLState(urlParams(), addressFrozenRef.current ? pathAtLoad : null); },
-    [isTouch, viewMode, desktopView, guidesPage, sort, sortDir, phaseFilter, typeFilter, budgetFilter, releaseFilter, realityFilter, urlTitle, urlChar, guideId, explore && explore.kind]);
+    [isTouch, viewMode, desktopView, guidesPage, guidesSub, sort, sortDir, phaseFilter, typeFilter, budgetFilter, releaseFilter, realityFilter, urlTitle, urlChar, guideId, explore && explore.kind]);
   // The tab title follows the address (Notion "Findability 2"): the open
   // title, else the guide, else the pinned character, the same order the path
   // takes (src/share-card/addresses.ts) and the same words each page's own
@@ -6085,10 +6114,12 @@ function App() {
     else if (urlChar) name = I18N.charName(urlChar);
     // The index addresses (Findability 4) name their section, as their pages'
     // own <title> does: /guides, and /titles where the list is asked for.
+    else if (section === 'guides' && guidesSub === 'collections') name = tr('guide.collections');
+    else if (section === 'guides' && guidesSub) { const ex = (window.MCU_EXPLAINERS || []).find(x => x.id === guidesSub); name = ex ? ex.title[lang === 'pt-BR' ? 'pt-BR' : 'en'] : tr('page.guidesName'); }
     else if (section === 'guides') name = tr('page.guidesName');
     else if (!isTouch && desktopView === 'list') name = tr('page.titlesName');
     document.title = name ? tr('og.pageTitle', { name, app: tr('app.name') }) : tr('page.homeTitle');
-  }, [urlTitle, urlChar, guide, lang, section, isTouch, desktopView]);
+  }, [urlTitle, urlChar, guide, lang, section, isTouch, desktopView, guidesSub]);
   // Back and Forward restore the title and the character, never the filters:
   // closing the phone filter sheet is itself a step back in history, and
   // restoring filters there would undo the choices just made in it. A step
@@ -7160,7 +7191,7 @@ function App() {
               currentId={stepCurrent} onOpen={(id) => { setStepId(id); setDrawerId(id); }}
               onBack={() => closeGuide()} onPick={(id) => openGuide(id)} onConnections={() => goSection('explore')}/>
           )}
-          {!guide && guidesPage && viewMode !== 'spatial' && <window.GuidesPage inMain onPick={(id) => openGuide(id)}/>}
+          {!guide && guidesPage && viewMode !== 'spatial' && <window.GuidesPage inMain onPick={(id) => openGuide(id)} {...guidesPageProps}/>}
           {!guide && !guidesPage && viewMode === 'list' && <window.MobileList upNext={upNext} groupProgress={groupProgress} markWatch={collectionFilter !== 'watchlist'} header={narrowed ? contextSummary('line') : null} currentId={highlightedChar ? stepId : null} titles={visible} sort={sort} sortDir={sortDir} onSelect={onCardTap} charMarks={charMarks} search={search} empty={emptyCopy} orderKey={flipKey} flipPaused={sheet === 'filters'}/>}
           {viewMode === 'spatial' && (
             <div className={S.M_SPATIAL_WRAP}>
@@ -7316,7 +7347,7 @@ function App() {
               setDrawerId(id);
             }}/>
         : desktopView === 'list' && guidesPage
-        ? <window.GuidesPage onPick={(id) => openGuide(id)}/>
+        ? <window.GuidesPage onPick={(id) => openGuide(id)} {...guidesPageProps}/>
         : desktopView === 'list'
         ? <window.DesktopList upNext={upNext} titles={visible} floatingCard={charCard ? charCard(true) : compactCard && compactCard(true)}
             myList={{ collection: collectionFilter, setCollection: setCollectionFilter,
