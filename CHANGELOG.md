@@ -13,6 +13,28 @@ landed related files separately; each is listed rather than implying those were
 separate product releases. The merge checkpoint is included explicitly.
 
 
+## V6 Batch 15 — Video Snippets, a title's turning points in Details, and a direct title link that frames its ring
+
+Recorded: 2026-12-14 18:14 EST (-0500). Pushed to `version/6.0` (V6 staging) at 18:09 on 2026-12-14, [2d724bb](https://github.com/AndreFelipeRibeiro/red-thread/commit/2d724bb). Approvals, from Andre: the Video Snippets build and the turning points list in Details are Ship approved in Notion (the list's approval, "Ship approved", was given in its own session); the full-screen button and the ring fix were approved in chat ("Video Snippets full-screen button — approved", "Direct-link ring bug: … — approved"). He asked for Video Snippets to ship with the Details links ("Let's hold and push with the snippets links on the details panel"). Not merged to `main`. The filters audit, quiet lines on phones and the explainer findability fix, uncommitted in the same files (`app.tsx`, `header-controls.tsx`, `spatial-chrome.tsx`, the locales, `checks.json`), stay out of this commit.
+
+**Figma gate**
+- All 134 components on the seven component pages of the Design System read Current, including Turning point card, Nexus card, Nexus row and Moment row. Video Snippets has no library component of its own.
+
+- **Video Snippets** ([2d724bb](https://github.com/AndreFelipeRibeiro/red-thread/commit/2d724bb)):
+  - Official clips at the top of the turning point and Nexus event cards, where the moment has footage (five moments). They play muted, with the moment's still as the cover.
+  - A sound button and a full screen button. Full screen plays a 1080p copy in its own player, switching at the same moment and back; iPhone has its own path.
+  - On phones, the Nexus tap card's clip sits above its follow button, with sound and full screen. Clicking the picture on the desktop Nexus event card no longer follows the thread; the text below still does.
+  - The turning point popover and the tap cards stay open while a clip is in full screen.
+  - About 37 MB of video in `src/assets/snippets` (the clips, their 1080p copies and the hover loops).
+- **Turning points in Details** ([2d724bb](https://github.com/AndreFelipeRibeiro/red-thread/commit/2d724bb)): after the synopsis, the panel and the phone sheet list a title's turning points and its Nexus event in story-year order, in place of the Nexus row. On desktop a row plays a short loop on hover or focus (8–23 KB, loaded on first hover). A click goes to the moment, as search does. `nexus.tsx` joins Tailwind's sources, so some of its classes now apply.
+- **A direct title link frames its ring** ([2d724bb](https://github.com/AndreFelipeRibeiro/red-thread/commit/2d724bb)): a page opened at a title's, character's or guide's address no longer plays the Multiverse's bird's-eye intro over the ring (since Batch 13 it zoomed out to 6–12% and landed far from the ring). Other orders and back still play it; the home page is unchanged.
+- **QA** ([2d724bb](https://github.com/AndreFelipeRibeiro/red-thread/commit/2d724bb)): new checks `test-snippets` and `test-moments`; a cold-link section in `test-ringcenter`; `test-nexus` updated for the Details row.
+- Verified:
+  - Typecheck green on the committed tree.
+  - Full regression on the committed tree (`6e6aaf6`, a frozen copy), JOBS=4: 23m 27s, all runs clean but two, test-flyin (a phone zoom-easing step) and test-nudgeundo. Both are clean run alone on the same copy.
+  - Staging after the deploy, in the in-app browser: `/titles/avengers` lands at 50% with no bird's-eye at 1024 wide, Details lists The Battle of New York, its card plays the clip muted with sound and full screen, the 1080p copies are served, Portuguese home has 72 cards, no console errors.
+- Not checked: full screen in a real desktop browser window, Safari on iPhone, Android.
+
 ## V6 Batch 16 — The Multiverse, explained, and a new Guides page with Collections
 
 Recorded: 2026-12-14 16:20 EST (-0500). Pushed to `version/6.0` (V6 staging) at 16:17 on 2026-12-14, [8097e29](https://github.com/AndreFelipeRibeiro/red-thread/commit/8097e29). The ticket is Ship approved; Andre approved it in chat ("These are approved, update everything and ship it"). It shipped ahead of Batch 15, whose uncommitted changes in the same files (`app.tsx`, the locales, `index.css`, `checks.json`, the glossary) stay out of this commit.
