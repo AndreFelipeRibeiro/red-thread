@@ -270,7 +270,9 @@ intro and one motion language across the app", approved by Andre
 (so Tailwind classes can read them, e.g. `duration-(--motion-base)`,
 `ease-standard`) and the same numbers in `window.MCU_MOTION`
 (`src/app/settings.tsx`) for scripted motion. Figma has no motion variables:
-they are documented on the Design System's foundations page.
+they are documented on the Design System's **Motion** page
+(`872:712`), in the Motion frame (`810:708`), with the eight rules for how
+they combine into a sequence.
 
 | Token | Value | For |
 |---|---|---|

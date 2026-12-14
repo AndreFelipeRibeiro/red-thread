@@ -23,6 +23,14 @@ Those entries are rebuilt from CHANGELOG.md, the git history of
 Notion tickets. To see one of those states in Figma, open the file's version
 history (File → Show version history) at the entry's date.
 
+## DS · 2026-12-14 · Motion gets its own page
+
+Documentation only, no publish (Changelog row: Design System `872:772`): no component, variable or style changed. Andre asked for the motion tokens in the Design System on 2026-12-14. Notion "Motion pass build: the landing intro, motion tokens and four transitions" (V6 Batch 13).
+
+- **Motion page** (`872:712`), a new Foundations page after Elevation. The Motion frame (`810:708`) moved there from the Layout page, keeping its node id. It now shows the shipped `hold-intro`, 1750ms (it said 1000ms, from before Andre's review), large curve cards (`872:713`) and eight Rules for how the tokens combine into a sequence (`872:747`).
+- The landing's own timeline isn't in the Design System: it lives in code and on the approved board, Explorations "✅ 26 · Motion pass" (`902:630`, with its Changed in build card `903:630`).
+- **App Screens**: unchanged.
+
 ## DS · 2026-12-14 · Rounded posters get an edge
 
 Published 2026-12-14 by Andre; Rounded poster reads Current (Changelog row: Design System `864:1004`). No code ships with it. Andre on the App Screens frame Guides · with Explainers — Dark (2026-12-14): "We might need a subtle grey outline around the Explainer posters here on dark mode". Notion "A multiverse explainer guide" (V6).
@@ -81,7 +89,7 @@ Published 2026-12-13 (Changelog rows: Design System `831:1243`, App Screens `555
 
 Documentation only, no publish (Changelog row: Design System `811:708`): no component, variable or style changed. The Notion ticket "Motion pass build: the landing intro, motion tokens and four transitions" (V6 Batch 13), from the Design ticket "Motion pass: a landing intro and one motion language across the app".
 
-- **Layout page**: a new **Motion** frame (`810:708`) records the motion tokens (seven durations, four curves, `stagger-step`, `hold-intro`), since Figma has no motion variables. The code names them in `src/index.css` (`@theme`) and `window.MCU_MOTION`; `docs/design-tokens.md`, "Motion".
+- **Layout page** (moved to its own Motion page on 2026-12-14): a new **Motion** frame (`810:708`) records the motion tokens (seven durations, four curves, `stagger-step`, `hold-intro`), since Figma has no motion variables. The code names them in `src/index.css` (`@theme`) and `window.MCU_MOTION`; `docs/design-tokens.md`, "Motion".
 - **App Screens**: unchanged (motion doesn't show in a still frame).
 
 ## DS · 2026-12-13 · Turning point Nexus
