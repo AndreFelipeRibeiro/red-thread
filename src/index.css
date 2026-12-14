@@ -11,6 +11,11 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/inter";
+/* The display face, self-hosted: the regular weight and its italic (the
+   explainers' headlines and pull quote, the Monogram's initials). Andre,
+   2026-12-14: "Yes, add it". */
+@import "@fontsource/instrument-serif/400.css";
+@import "@fontsource/instrument-serif/400-italic.css";
 
 /* Tailwind generates classes only from the files written for it (source(none)
    above, then these). Left to scan the whole project it would also read V3's
@@ -53,6 +58,7 @@
 @source "./app/theme-lab.tsx";
 @source "./app/poster.tsx";
 @source "./app/unfold-sheet.tsx";
+@source "./app/explainer.tsx";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -63,9 +69,9 @@
     --font-sans: 'Inter Variable', sans-serif;
     /* The display face (Notion "Replace the poster fallback art": the
        Monogram's initials). Instrument Serif, the first serif in the default
-       theme; until it is self-hosted (@fontsource/instrument-serif, awaiting
-       approval to add the package) Georgia stands in. The Theme lab's display
-       choice overrides it. */
+       theme, self-hosted (@fontsource/instrument-serif, imported above);
+       Georgia stands in only while it loads. The Theme lab's display choice
+       overrides it. */
     --font-display: 'Instrument Serif', Georgia, 'Times New Roman', serif;
     /* Tailwind's spacing unit grows with Text size and never shrinks below its
        default (Andre: controls should grow with their text, and touch targets
@@ -157,6 +163,24 @@
     --text-ticker--line-height: 1.2;
     --text-ticker-unit: calc(var(--fs-ticker) * 0.5);
     --text-ticker-unit--line-height: 1.2;
+    /* Explainers (Notion "A multiverse explainer guide"): the long reads'
+       editorial sizes, set in --font-display except the reading text. The
+       title, chapter titles, pull quotes, the tile's and the promo's titles,
+       the hero's paragraph and the 17px reading text. */
+    --text-explainer: var(--fs-explainer);
+    --text-explainer--line-height: 0.96;
+    --text-chapter: var(--fs-chapter);
+    --text-chapter--line-height: 1;
+    --text-pullquote: var(--fs-pullquote);
+    --text-pullquote--line-height: 1.2;
+    --text-tile: var(--fs-tile);
+    --text-tile--line-height: 1.1;
+    --text-promo: var(--fs-promo);
+    --text-promo--line-height: 1.05;
+    --text-dek: var(--fs-dek);
+    --text-dek--line-height: 1.3;
+    --text-read: var(--fs-read);
+    --text-read--line-height: 1.6;
     --color-ring: var(--ring);
     --color-input: var(--input);
     --color-border: var(--border);
@@ -609,6 +633,13 @@
     --fs-caption: 0.75rem;  /* 12px */
     --fs-numeral: 4.25rem;  /* 68px: the promo countdown (an art size) */
     --fs-ticker: 1.875rem;  /* 30px: the guide countdown (an art size) */
+    --fs-explainer: 5rem;   /* 80px: an explainer's title (an art size) */
+    --fs-chapter: 3rem;     /* 48px: its chapter titles */
+    --fs-pullquote: 2.25rem; /* 36px: its pull quotes */
+    --fs-tile: 1.875rem;    /* 30px: the Explainer tile's title */
+    --fs-promo: 3.5rem;     /* 56px: the Explainer promo's title */
+    --fs-dek: 1.25rem;      /* 20px: the paragraph under an explainer's title */
+    --fs-read: 1.0625rem;   /* 17px: an explainer's reading text */
   }
   /* Text size, from Settings (src/app/settings.tsx), set on <html> before
      the first paint (vite.config.js). Kept per device. */
@@ -630,6 +661,8 @@
      106.25%, and 125% back to 112.5%. */
   @media (max-width: 899px) {
     :root { --fs-body: 0.875rem; --fs-display: 1.5rem; --fs-numeral: 3.5rem; --fs-ticker: 1.6875rem; --fs-chrome-scale: 1; }
+    /* Explainers on phones (App Screens, phone): 48, 40, 28, 22, 40 and 15px. */
+    :root { --fs-explainer: 3rem; --fs-chapter: 2.5rem; --fs-pullquote: 1.75rem; --fs-tile: 1.375rem; --fs-promo: 2.5rem; --fs-dek: 0.9375rem; }
     html:not([data-text-size]), html[data-text-size="default"] { font-size: 112.5%; --fs-chrome-scale: calc(17 / 18); }
     html[data-text-size="small"] { font-size: 100%; --fs-chrome-scale: 1; }
     html[data-text-size="large"] { font-size: 125%; --fs-chrome-scale: 0.9; }

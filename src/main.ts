@@ -68,6 +68,7 @@ import './app/desktop-list';
 import './app/upnext';
 import './app/watch';
 import './app/guides-ui';
+import './app/explainer'; // explainers on the Guides page: the page, tile and promo (V6)
 import './app/picker';
 // Settings (V4): the first surface built from the shadcn components. After
 // watch and guides-ui, whose region and guide stores it drives.

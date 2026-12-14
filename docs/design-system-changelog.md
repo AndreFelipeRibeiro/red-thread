@@ -23,6 +23,18 @@ Those entries are rebuilt from CHANGELOG.md, the git history of
 Notion tickets. To see one of those states in Figma, open the file's version
 history (File → Show version history) at the entry's date.
 
+## DS · 2026-12-14 · Explainer hover states and spacing
+
+Published 2026-12-14 by Andre (Changelog rows: Design System `887:1034`, App Screens `607:47104`). Code: the Multiverse explainer build (Batch 16), after Andre's review of it in chat (2026-12-14): "more clear hover states on some of the new elements: Posters, table of contents", "the rest feels a bit too crammed", "Table of contents on mobile looks big", "The spacement on the vertical timeline feels off", then "These are approved, update everything and ship it". Notion "A multiverse explainer guide".
+
+- **Rounded poster** becomes a set (`887:999`): State=Rest is the old component (`850:885`, same key, so every instance stays linked) and State=Hover adds `elevation-card-hover`. In code the poster also rises 4px wherever it opens something, still under Reduce motion. The library draws hover states for the first time here; everything else is still rest only.
+- **Explainer tile** becomes a set (`887:1010`): State=Rest (`850:999`) and State=Hover (the poster's Hover, the title in `brand-text`).
+- **Explainer contents row** (`887:1033`, in its own section `887:1011`): new. Size=Desktop in State Rest and Hover (a `muted` row reaching 12 past the column, number and title in `brand-text`, a down arrow) and Size=Phone in Rest (semibold body size, 40 to spare on the right); Number, Title and Divider properties.
+- **Earth entry** (`851:1097`): padding 40 on desktop (was 28) and 32 on phones (was 24), phone gap 20 (was 16); key characters 12 below the text, 10 apart.
+- **Era spine** Device=Phone (`853:967`): one 36px row per era and turning point and 28px per branch, so the gaps are even; the trunk ends on the first and last rows; the sagas sit lower and wider apart. 825 tall (was 700).
+- No variable or style changed.
+- **App Screens**: the four explainer screens get more room after the Era spine and around the pull quote, a narrower quote on desktop (514 wide, was 649), and more room above the glimpse groups and the poster grid. After the publish they took the library: each contents list is five Explainer contents row instances (Divider off on the last), and the 24 Earth entries, 4 Era spines and the Guides screens' 6 Explainer tiles moved to this version. No frame moved.
+
 ## DS · 2026-12-14 · Motion gets its own page
 
 Documentation only, no publish (Changelog row: Design System `872:772`): no component, variable or style changed. Andre asked for the motion tokens in the Design System on 2026-12-14. Notion "Motion pass build: the landing intro, motion tokens and four transitions" (V6 Batch 13).
@@ -30,6 +42,15 @@ Documentation only, no publish (Changelog row: Design System `872:772`): no comp
 - **Motion page** (`872:712`), a new Foundations page after Elevation. The Motion frame (`810:708`) moved there from the Layout page, keeping its node id. It now shows the shipped `hold-intro`, 1750ms (it said 1000ms, from before Andre's review), large curve cards (`872:713`) and eight Rules for how the tokens combine into a sequence (`872:747`).
 - The landing's own timeline isn't in the Design System: it lives in code and on the approved board, Explorations "✅ 26 · Motion pass" (`902:630`, with its Changed in build card `903:630`).
 - **App Screens**: unchanged.
+
+## DS · 2026-12-14 · Character portraits and the Explainer promo
+
+Published 2026-12-14 by Andre (Changelog row: Design System `876:1161`). Code: the Multiverse explainer build (Batch 16). Andre in chat (2026-12-14): "characters should have their portraits in. Please update Figma as well", and on the Explainer promo (B2): "let's build it, but not use it right now". Notion "A multiverse explainer guide" (V6).
+
+- **Character link** (`850:966`): the face shows the character's portrait (an image fill, from TMDB in the build) in a 2 px ring of their color, as the Cast row draws it. A new **Show initials** property (off by default) brings back the initials on the character color when there's no portrait, as the app's `Portrait` falls back. It reaches every Earth entry and Earth glimpse.
+- **Explainer promo** (`876:1160`, Size Desktop/Phone, in its own section `876:1111`): new. The B2 hero from Round 5 with Andre's revisions: the Guide promo's slot on the neutral `muted` background, 440 tall on desktop and 560 on phones, a `brand` kicker (13 Semi Bold, uppercase), an Instrument Serif title, the blurb, Button lg "Read the explainer" with 24 side padding, and three Rounded posters. Built behind a switch, off until a few weeks after Doomsday.
+- No variable or style changed.
+- **App Screens** (Screens · 2026-12-14 · Character portraits, row `599:47890`): the four explainer screens' Earth entries and Earth glimpses moved to this version, and each of their 100 Character links shows its character's portrait in a ring of their color. No frame moved or changed size.
 
 ## DS · 2026-12-14 · Rounded posters get an edge
 

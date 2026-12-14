@@ -13,6 +13,36 @@ landed related files separately; each is listed rather than implying those were
 separate product releases. The merge checkpoint is included explicitly.
 
 
+## V6 Batch 16 — The Multiverse, explained, and a new Guides page with Collections
+
+Recorded: 2026-12-14 16:20 EST (-0500). Pushed to `version/6.0` (V6 staging) at 16:17 on 2026-12-14, [8097e29](https://github.com/AndreFelipeRibeiro/red-thread/commit/8097e29). The ticket is Ship approved; Andre approved it in chat ("These are approved, update everything and ship it"). It shipped ahead of Batch 15, whose uncommitted changes in the same files (`app.tsx`, the locales, `index.css`, `checks.json`, the glossary) stay out of this commit. Not merged to `main`.
+
+**Figma gate**
+- Andre published DS · 2026-12-14 · Explainer hover states and spacing (Changelog row `887:1034`). Rounded poster, Explainer tile and Explainer contents row read Current, and so do all 68 components on the four component pages that hold them.
+- App Screens took the release (row `607:47104`). Earlier releases for this ticket: Multiverse explainer, Explainer posters keep their shape, Rounded posters get an edge, and Character portraits and the Explainer promo, all published.
+- No variable or style changed. The seven editorial type roles live in code only (docs/design-tokens.md).
+
+- **The Multiverse, explained** ([8097e29](https://github.com/AndreFelipeRibeiro/red-thread/commit/8097e29)):
+  - The first explainer, at `/guides/multiverse-explained` (`/pt/guias/multiverso-explicado`). It has the Earth index, five chapters and the Era spine, which runs vertically on phones.
+  - Earth entries show glimpses and key characters with portraits. Tapping a character opens the Character panel.
+  - Chapter 4 shows the 12 Marvel films outside the MCU with their TMDB posters, which aren't links.
+  - Posters that open something lift on hover.
+- **Guides page** ([8097e29](https://github.com/AndreFelipeRibeiro/red-thread/commit/8097e29)): a visible title, the Guide promo, one Collections row with a centered "See all", then Explainers (two a row on phones). The Collections page is at `/guides/collections` (`/pt/guias/colecoes`). The Explainer promo is built but off until a few weeks after Doomsday.
+- **Addresses and Back** ([8097e29](https://github.com/AndreFelipeRibeiro/red-thread/commit/8097e29)): pages within Guides keep `/guides/<id>`, work with Back and Forward, and set the tab title. Home clears them.
+- **Findable** ([8097e29](https://github.com/AndreFelipeRibeiro/red-thread/commit/8097e29)): the explainer and Collections have their own built pages in English and Portuguese, with title, description, canonical, hreflang, text and JSON-LD. They are in the sitemap, and llms.txt has an Explainers section.
+- **Type** ([8097e29](https://github.com/AndreFelipeRibeiro/red-thread/commit/8097e29)): seven editorial roles. Instrument Serif is now self-hosted (`@fontsource/instrument-serif` 5.3.1, pinned), replacing the Georgia stand-in on the explainers and the poster initials.
+- **QA** ([8097e29](https://github.com/AndreFelipeRibeiro/red-thread/commit/8097e29)): new check `test-explainer`. `test-gpage`, `test-guides`, `test-guidedone`, `test-previews` and `test-typescale` are updated for the new Guides page.
+- Verified:
+  - Typecheck green.
+  - Full regression on the committed tree (`1a5ec26`, a frozen copy): 115 of 119 runs clean at JOBS=8 under a load average of about 24. The four that failed all hit the 300s cap (test-promo, test-threads, test-phonelanes, test-phonetimebar).
+  - Rerun on the same copy: test-phonelanes (268s) and test-phonetimebar (273s) clean at JOBS=2. Run alone without the cap: test-promo (281s) and test-threads (307s) clean.
+  - Staging after the deploy, in the in-app browser (the Vercel checkpoint blocks the headless smoke test): 72 cards, the explainer, Portuguese Collections, the display font loaded, no console errors.
+- Open:
+  - test-threads now runs past the 300s cap under load (Notion "Faster regression").
+  - Andre to read the Portuguese copy.
+  - Retiring the old Guides frames (17:2384, 17:2624) in App Screens is Andre's call.
+- Not checked: real iPhone Safari.
+
 ## V6 Batch 14 — Search finds Earths, eras, turning points, Nexus events and Sagas
 
 Recorded: 2026-12-14 13:55 EST (-0500). Pushed to `version/6.0` (V6 staging) at 13:43 on 2026-12-14, in one commit with Batch 13, [f516364](https://github.com/AndreFelipeRibeiro/red-thread/commit/f516364), with Andre's approval in chat ("push the to other batches approved in Notion (13 and 14)"; the ticket is Ship approved). One commit for both because the two batches share hunks in `app.tsx`, `spatial-chrome.tsx`, `page-text.ts` and both locales, and the regression had to test the exact tree pushed. Batch 15 (Video Snippets and the filters audit) was split out of the same files and stays uncommitted. Figma gate: no component changes in this batch. Full regression: see Batch 13. Merged to `main` (production) at 14:02 on 2026-12-14 as [9da4750](https://github.com/AndreFelipeRibeiro/red-thread/commit/9da4750), with Andre's approval in chat ("Merge to main"); `version/6.0` fast-forwarded to it. The merged tree is the tested tree plus CHANGELOG.md and two docs, so only the smoke test ran: clean on redthread.tv (72 cards, 72 list rows, 72 phone rows, no errors). IndexNow: 146 new or changed addresses since d739597, accepted (200). Status updated 2026-12-14 14:06 EST (-0500).

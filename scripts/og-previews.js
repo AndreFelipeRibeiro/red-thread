@@ -47,6 +47,8 @@ import { pageTexts, INDEXES } from '../src/share-card/page-text.ts';
 import { thingPath, indexPath, homePath, ptSlug } from '../src/share-card/addresses.ts';
 import { robotsTxt, sitemapXml, sitemapPairs, llmsTxt, llmsFullTxt } from '../src/share-card/site-files.ts';
 import { datePages, readPageDates, pageFingerprint } from '../src/share-card/page-dates.ts';
+import { guidesExtraPages, explainersLlms, collectionsLlms } from '../src/share-card/explainer-pages.ts';
+import { EXPLAINERS } from '../src/data/explainers-data.ts';
 
 /** Production, under the public name (src/app/share.tsx's PUBLIC_URL). */
 export const SITE = 'https://redthread.tv';
@@ -296,6 +298,27 @@ export async function buildPreviews({ root, outDir }) {
       url: pair[1], image: `${SITE}/og/default.jpg`,
     }), 'index/' + i.segment, pair, 'pt-BR'));
   }
+  // Collections and the explainers (Notion "A multiverse explainer guide"):
+  // pages of their own at /guides/<id> and /pt/guias/<slug>, with their text
+  // and the app-wide card as their preview (src/share-card/explainer-pages.ts).
+  const extraKeys = [];
+  for (const [list, lang] of [[guidesExtraPages(SITE, catalog, en, EXPLAINERS, 'en'), 'en'], [guidesExtraPages(SITE, catalog, pt, EXPLAINERS, 'pt-BR'), 'pt-BR']]) {
+    for (const p of list) {
+      const id = p.key.slice('guide/'.length);
+      if (catalog.guides.some((g) => g.id === id)) throw new Error('explainer pages: ' + id + ' is also a guide\'s id');
+      const pair = pairFor('guide', id);
+      const url = lang === 'pt-BR' ? pair[1] : pair[0];
+      const html = applyPreviewTags(lang === 'pt-BR' ? ptIndex : index, {
+        title: p.title, description: p.description, alt: (lang === 'pt-BR' ? ptTr : tr)('og.defaultAlt'), url, image: `${SITE}/og/default.jpg`,
+      });
+      const ld = jsonLdScript(p.jsonLd);
+      hashes.set(url, createHash('sha256').update(pageFingerprint(html, p.text, ld, pair)).digest('hex').slice(0, 16));
+      const dir = lang === 'pt-BR' ? join(outDir, 'og', 'pt', 'guide') : join(outDir, 'og', 'guide');
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(join(dir, (lang === 'pt-BR' ? ptSlug('guide', id) : id) + '.html'), insertInHead(insertPageText(html, p.text), ld + hreflangLinks(pair[0], pair[1])));
+      if (lang === 'en') extraKeys.push(p.key);
+    }
+  }
   const homePair = [SITE + homePath(), SITE + homePath('pt-BR')];
   writeFileSync(join(outDir, 'og', 'pt', 'home.html'), finish(applyPreviewTags(ptIndex, {
     title: ptTr('og.defaultTitle', { app: ptTr('app.name') }), description: ptTr('og.defaultSub'), alt: ptTr('og.defaultAlt'),
@@ -306,7 +329,7 @@ export async function buildPreviews({ root, outDir }) {
   // "Findability 1"; src/share-card/site-files.ts), each entry dated by when
   // its page last changed (Findability 17): unchanged pages keep production's
   // date, new and changed ones get today's, and page-dates.json says which.
-  const pages = entries.filter((e) => e.kind !== 'default').map((e) => e.kind + '/' + e.id);
+  const pages = entries.filter((e) => e.kind !== 'default').map((e) => e.kind + '/' + e.id).concat(extraKeys);
   const ordered = new Map(sitemapPairs(SITE, pages).flat().map((url) => {
     if (!hashes.has(url)) throw new Error('page dates: the sitemap lists ' + url + ', which the build did not write');
     return [url, hashes.get(url)];
@@ -318,7 +341,11 @@ export async function buildPreviews({ root, outDir }) {
   writeFileSync(join(outDir, 'robots.txt'), robotsTxt(SITE));
   writeFileSync(join(outDir, 'sitemap.xml'), sitemapXml(SITE, pages, (url) => dated.pages[url].date));
   // And the summary for AI assistants (Findability 7).
-  writeFileSync(join(outDir, 'llms.txt'), llmsTxt(SITE, catalog, en, pages));
+  // The explainers get a section of their own, before the titles.
+  // Collections joins the indexes.
+  writeFileSync(join(outDir, 'llms.txt'), llmsTxt(SITE, catalog, en, pages)
+    .replace(`- [Every watch guide](${SITE}/guides)`, (m) => m + '\n' + collectionsLlms(SITE))
+    .replace('## Titles, in release order', () => ['## Explainers', '', ...explainersLlms(SITE, EXPLAINERS), '', '## Titles, in release order'].join('\n')));
   writeFileSync(join(outDir, 'llms-full.txt'), llmsFullTxt(SITE, catalog, en, pages));
   return { count: entries.length, bytes, ms: Date.now() - started };
 }

@@ -21,6 +21,8 @@ the Portuguese "Quero ver" by Andre on 2026-11-16.
 | Red Thread described in one line, off-site and in the site's description (Findability 11, 2026-11-26) | An interactive map of how every Marvel film and series connects | Um mapa interativo de como cada filme e série da Marvel se conecta | Other wordings in listings and bios. "Map" describes the product here only; the canvas is still Connections |
 | The list of every title | Titles | Títulos | My list, Lists, Library |
 | Curated viewing orders | Guides (one: a guide) | Guias | Paths, Playlists |
+| An illustrated read on the Guides page that explains one idea of the MCU, with its titles and characters linked (Notion "A multiverse explainer guide", 2026-12-14; `explainer.*`, `guide.explainers`) | Explainers (one: an explainer); "Explainer · 8 min read" | Explicativos (um explicativo); "Explicativo · 8 min de leitura" | Article, Essay, Deep dive, a guide (an explainer is not a viewing order) |
+| Every guide by kind (Stories, Characters, Teams, Corners of the universe), on its own page behind the Guides page's "See all" (`guide.collections`). Not the visitor's Seen and Watchlist, which stay "the collection" below | Collections | Coleções | All guides, Library, My collection |
 | A search pick or Enter closes the open guide and lands on the pick in the full view; the toast offers the way back to the same stop (Notion "Search inside a guide or the ring", 2026-12-07; `toast.leftGuide`, `toast.backToGuide`) | Left {guide} · Back to the guide | Você saiu do guia {guide} · Voltar ao guia | Exit, Quit, Return to guide |
 | A search pick (a title, another character or performer) or Enter unpins the character; the toast offers the way back to the same title (Notion "Search inside a guide or the ring", 2026-12-07; `toast.leftChar`, `toast.backToChar`) | Left {name}'s titles · Back to their titles | Você saiu dos títulos de {name} · Voltar aos títulos | Unpinned, Return to character |
 | The phone trail's button (a cast member's titles on one line, opened from the cast; phones only, since desktop pins on the cast click). It pins the character in Titles and in Connections alike, so one label (Notion "A character from the cast opens the same view everywhere", 2026-12-12; `trail.pin`) | Follow {name}'s steps | Seguir os passos de {name} | See on canvas, Highlight in Titles (one per view, passed over); More about this character (promises a panel phones don't have) |
@@ -133,6 +135,7 @@ title later never breaks a link.
 | --- | --- | --- |
 | Home | `/` | `/pt` |
 | Guides | `/guides`, `/guides/<id>` | `/pt/guias`, `/pt/guias/<slug>` |
+| Collections, and each explainer (pages within Guides, in the guides' slug table) | `/guides/collections`, `/guides/multiverse-explained` | `/pt/guias/colecoes`, `/pt/guias/multiverso-explicado` |
 | Titles | `/titles`, `/titles/<id>` | `/pt/titulos`, `/pt/titulos/<slug>` |
 | Characters | `/characters`, `/characters/<id>` | `/pt/personagens`, `/pt/personagens/<slug>` |
 

@@ -172,7 +172,13 @@ const DATA = () => {
     url: (location.search + ((p) => ({ titles: 'title', guides: 'guide', characters: 'char' })[p[1]] && p[2] ? (location.search ? '&' : '?') + ({ titles: 'title', guides: 'guide', characters: 'char' })[p[1]] + '=' + p[2] : ({ titles: 'list', guides: 'guides' })[p[1]] && !p[2] ? (location.search ? '&' : '?') + 'view=' + ({ titles: 'list', guides: 'guides' })[p[1]] : '')(location.pathname.split('/'))),
   }));
   out.menu = menu;
-  if (menu.rows !== data.guides.length) err(`desktop Guides lists ${menu.rows} guides, expected ${data.guides.length}`);
+  // Since explainers (Notion "A multiverse explainer guide", B1) the page
+  // shows the hero and four guides; "See all" opens Collections, every guide.
+  if (menu.rows !== 5) err(`desktop Guides lists ${menu.rows} guides, expected the hero and 4`);
+  await page.locator('.g-collections-all').click(); await page.waitForTimeout(500);
+  const all = await page.evaluate(() => document.querySelectorAll('.g-collections-page .g-row').length);
+  if (all !== data.guides.length) err(`desktop Collections lists ${all} guides, expected ${data.guides.length}`);
+  await page.goBack(); await page.waitForTimeout(500);
   if (!/view=guides/.test(menu.url)) err('the Guides tab is not in the address: ' + menu.url);
   await page.locator('.g-page .g-row', { hasText: plan.name }).click(); await page.waitForTimeout(700);
   const desk = await page.evaluate(() => ({
@@ -409,7 +415,7 @@ const DATA = () => {
   // Explore, My list and Guides") shows the gallery.
   await page.locator('.m-tab[data-section="guides"]').click(); await page.waitForTimeout(500);
   const sheet = await page.evaluate(() => ({ rows: document.querySelectorAll('.g-page .g-row').length }));
-  if (sheet.rows !== data.guides.length) err(`phone Guides lists ${sheet.rows} guides, expected ${data.guides.length}`);
+  if (sheet.rows !== 5) err(`phone Guides lists ${sheet.rows} guides, expected the hero and 4`);
   await page.locator('.g-page .g-row', { hasText: plan.name }).click(); await page.waitForTimeout(700);
   const ph = await page.evaluate(() => ({
     sheet: !!document.querySelector('.m-sheet'),

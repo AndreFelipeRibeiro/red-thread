@@ -1053,44 +1053,29 @@ function ContinueShelf({ heroId, onPick, phone }) {
   );
 }
 
-// A shelf: its name, and with more than 4 guides "See all" and ‹ › (desktop).
-// The row scrolls sideways, 4 cards to a view on desktop and with the next
-// card peeking on phones; "See all" lays the whole shelf out as a grid.
-function GuideShelf({ shelf, onPick }) {
-  const row = React.useRef(null);
-  const [all, setAll] = React.useState(false);
-  const many = shelf.items.length > 4;
-  const id = 'g-shelf-' + shelf.key;
-  const arrow = (dir, label) => shelfArrow(row, dir, label);
-  return (
-    <section className="g-shelf flex flex-col gap-3.5" aria-labelledby={id}>
-      <div className="g-shelf-head flex items-center gap-2.5">
-        <h2 id={id} className="m-0 text-label font-semibold tracking-[.04em] text-muted-foreground uppercase">{shelfLabel(shelf.key)}</h2>
-        <span className="flex-1"/>
-        {many && <Button variant="ghost" size="sm" className="g-shelf-all h-7 px-2 text-label font-medium text-muted-foreground hover:text-foreground" aria-expanded={all} onClick={() => setAll(!all)}>{gtr(all ? 'guide.shelf.seeLess' : 'guide.shelf.seeAll')}</Button>}
-        {many && !all && <>{arrow(-1, gtr('guide.shelf.prev'))}{arrow(1, gtr('guide.shelf.next'))}</>}
-      </div>
-      <div ref={row} className={cn('g-shelf-row',
-        // Phones: two a row, one under 360px (Andre, 2026-11-16: three across
-        // squeezed the names and pushed Follow out of the card). The width
-        // steps come after max-[900px], so they win on a narrow screen.
-        all ? 'grid grid-cols-4 gap-(--grid-gutter) max-[900px]:grid-cols-3 max-[600px]:grid-cols-2 max-[359px]:grid-cols-1 in-[.app.touch]:gap-3'
-          : 'flex snap-x snap-mandatory gap-(--grid-gutter) overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden in-[.app.touch]:-mx-3.5 in-[.app.touch]:gap-3 in-[.app.touch]:scroll-px-3.5 in-[.app.touch]:px-3.5')}>
-        {shelf.items.map(g => (
-          <GuideCard key={g.id} guide={g} onPick={onPick}
-            className={all ? '' : 'w-[calc((100%-3*var(--grid-gutter))/4)] flex-none snap-start in-[.app.touch]:w-[min(64vw,240px)]'}/>
-        ))}
-      </div>
-    </section>
-  );
-}
-
 // `inMain`: phones render the page inside their own main area, so it is a
 // region there rather than a second main landmark. "‹ Guides" from an open
 // guide comes back to where the list was scrolled (for the visit).
+// The Guides page with explainers (Notion "A multiverse explainer guide", B1;
+// App Screens "Guides · with Explainers", 572:24438, phone 575:16841): the
+// page title, the hero slot (the Guide promo, or the Explainer promo once it
+// is switched on), the Continue shelf, one Collections row with a centered
+// "See all", then the Explainers shelf. "See all" opens Collections, every
+// guide by kind (App Screens "Collections"). `sub` is the page within Guides
+// that app.tsx keeps in the address: 'collections' or an explainer's id.
 let guidesPageScroll = 0;
-function GuidesPage({ onPick, inMain = false }) {
+function GuidesPage({ onPick, inMain = false, sub = null, onSub = () => {}, onTitle = () => {}, onChar = () => {}, onMap = () => {} }) {
   window.useI18n();
+  const ex = sub && sub !== 'collections' && window.ExplainerPage ? (window.MCU_EXPLAINERS || []).find(e => e.id === sub) : null;
+  if (ex) {
+    return <window.ExplainerPage id={ex.id} phone={inMain} inMain={inMain} onBack={() => onSub(null)}
+      onTitle={onTitle} onChar={onChar} onMap={onMap} onExplainer={(id) => onSub(id)}/>;
+  }
+  if (sub === 'collections') return <CollectionsPage onPick={onPick} inMain={inMain} onBack={() => onSub(null)}/>;
+  return <GuidesIndex onPick={onPick} inMain={inMain} onSub={onSub}/>;
+}
+const SHELF_H = 'm-0 text-label font-semibold tracking-[.04em] text-muted-foreground uppercase';
+function GuidesIndex({ onPick, inMain, onSub }) {
   const pageRef = React.useRef(null);
   // Restored on mount; kept as it scrolls (a detached element reads 0).
   React.useLayoutEffect(() => {
@@ -1101,14 +1086,74 @@ function GuidesPage({ onPick, inMain = false }) {
   useFollowedGuides();
   const today = window.todayISO();
   const hero = MCU_GUIDE.leadUpComplete(statusOf, today) || MCU_GUIDE.focus(statusOf, today) || MCU_GUIDE.heroPick(statusOf, today);
-  const shelves = guideShelves(hero ? hero.id : null);
+  // The Explainer promo (B2) takes the hero slot when switched on (off until
+  // a few weeks after Doomsday; explainers-data.ts EXPLAINER_PROMO).
+  const promo = window.MCU_EXPLAINER_PROMO && window.MCU_EXPLAINER_PROMO.on
+    ? (window.MCU_EXPLAINERS || []).find(e => e.id === window.MCU_EXPLAINER_PROMO.id) : null;
+  const heroGuide = promo ? null : hero;
+  // Collections: the first four guides in shelf order, the hero's left out.
+  const firstFour = guideShelves(heroGuide ? heroGuide.id : null).flatMap(sh => sh.items).slice(0, 4);
+  const explainers = window.MCU_EXPLAINERS || [];
   return (
-    <div ref={pageRef} onScroll={(e) => { guidesPageScroll = e.currentTarget.scrollTop; }} className="g-page @container min-h-0 flex-1 overflow-y-auto px-(--grid-margin) pt-8 pb-[72px] in-[.app.touch]:px-3.5 in-[.app.touch]:pt-4 in-[.app.touch]:pb-6" role={inMain ? 'region' : 'main'} aria-labelledby="g-page-title">
+    <div ref={pageRef} onScroll={(e) => { guidesPageScroll = e.currentTarget.scrollTop; }} className="g-page @container min-h-0 flex-1 overflow-y-auto px-(--grid-margin) pt-10 pb-[72px] in-[.app.touch]:px-4 in-[.app.touch]:pt-5 in-[.app.touch]:pb-6" role={inMain ? 'region' : 'main'} aria-labelledby="g-page-title">
       <div className="step-sizes mx-auto flex max-w-(--content-max) flex-col gap-11 in-[.app.touch]:gap-7">
-        <h1 id="g-page-title" className="story-sr">{gtr('guide.menuTitle')}</h1>
-        {hero && <GuidesHero guide={hero} followed={MCU_GUIDE.isFollowed(hero.id)} onPick={onPick} phone={inMain}/>}
-        <ContinueShelf heroId={hero ? hero.id : null} onPick={onPick} phone={inMain}/>
-        {shelves.map(sh => <GuideShelf key={sh.key} shelf={sh} onPick={onPick}/>)}
+        <h1 id="g-page-title" className="m-0 -mb-3 text-display font-semibold text-foreground in-[.app.touch]:-mb-2 in-[.app.touch]:text-display-sm">{gtr('guide.menuTitle')}</h1>
+        {promo && window.ExplainerPromo && <window.ExplainerPromo ex={promo} phone={inMain} onOpen={(id) => onSub(id)}/>}
+        {heroGuide && <GuidesHero guide={heroGuide} followed={MCU_GUIDE.isFollowed(heroGuide.id)} onPick={onPick} phone={inMain}/>}
+        <ContinueShelf heroId={heroGuide ? heroGuide.id : null} onPick={onPick} phone={inMain}/>
+        <section className="g-shelf g-collections flex flex-col gap-5 in-[.app.touch]:gap-3" aria-labelledby="g-shelf-collections">
+          <div className="g-shelf-head flex items-center gap-2.5">
+            <h2 id="g-shelf-collections" className={SHELF_H}>{gtr('guide.collections')}</h2>
+          </div>
+          <div className="g-shelf-row flex snap-x snap-mandatory gap-(--grid-gutter) overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden in-[.app.touch]:-mx-4 in-[.app.touch]:gap-3 in-[.app.touch]:scroll-px-4 in-[.app.touch]:px-4">
+            {firstFour.map(g => (
+              <GuideCard key={g.id} guide={g} onPick={onPick}
+                className="w-[calc((100%-3*var(--grid-gutter))/4)] flex-none snap-start in-[.app.touch]:w-[min(64vw,240px)]"/>
+            ))}
+          </div>
+          <div className="flex justify-center">
+            <Button variant="outline" className="g-collections-all px-5 in-[.app.touch]:w-full" onClick={() => onSub('collections')}>{gtr('guide.shelf.seeAll')}</Button>
+          </div>
+        </section>
+        {explainers.length > 0 && window.ExplainerTile && (
+          <section className="g-explainers flex flex-col gap-5 in-[.app.touch]:gap-3" aria-labelledby="g-shelf-explainers">
+            <div className="g-shelf-head flex items-center gap-2.5">
+              <h2 id="g-shelf-explainers" className={SHELF_H}>{gtr('guide.explainers')}</h2>
+            </div>
+            <div className="grid grid-cols-4 gap-6 max-[900px]:grid-cols-3 max-[600px]:grid-cols-2 in-[.app.touch]:gap-x-4 in-[.app.touch]:gap-y-7">
+              {explainers.map(e => <window.ExplainerTile key={e.id} ex={e} onOpen={(id) => onSub(id)}/>)}
+            </div>
+          </section>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// Collections (App Screens "Collections"): every guide, by kind, each shelf
+// shown whole. The Back link returns to the Guides page.
+function CollectionsPage({ onPick, inMain, onBack }) {
+  useFollowedGuides();
+  const pageRef = React.useRef(null);
+  React.useLayoutEffect(() => { if (pageRef.current) pageRef.current.scrollTop = 0; }, []);
+  const shelves = guideShelves(null);
+  return (
+    <div ref={pageRef} className="g-page g-collections-page @container min-h-0 flex-1 overflow-y-auto px-(--grid-margin) pt-10 pb-20 in-[.app.touch]:px-4 in-[.app.touch]:pt-3 in-[.app.touch]:pb-6" role={inMain ? 'region' : 'main'} aria-labelledby="g-page-title">
+      <div className="step-sizes mx-auto flex max-w-(--content-max) flex-col gap-12 in-[.app.touch]:gap-8">
+        <div className="flex flex-col gap-3">
+          {window.BackLink && <window.BackLink label={gtr('guide.menuTitle')} onBack={onBack}/>}
+          <h1 id="g-page-title" className="m-0 text-display font-semibold text-foreground in-[.app.touch]:text-display-sm">{gtr('guide.collections')}</h1>
+        </div>
+        {shelves.map(sh => (
+          <section key={sh.key} className="g-shelf flex flex-col gap-5 in-[.app.touch]:gap-3" aria-labelledby={'g-shelf-' + sh.key}>
+            <div className="g-shelf-head flex items-center gap-2.5">
+              <h2 id={'g-shelf-' + sh.key} className={SHELF_H}>{shelfLabel(sh.key)}</h2>
+            </div>
+            <div className="g-shelf-row grid grid-cols-4 gap-(--grid-gutter) max-[900px]:grid-cols-3 max-[600px]:grid-cols-2 max-[359px]:grid-cols-1 in-[.app.touch]:gap-3">
+              {sh.items.map(g => <GuideCard key={g.id} guide={g} onPick={onPick}/>)}
+            </div>
+          </section>
+        ))}
       </div>
     </div>
   );

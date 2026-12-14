@@ -108,7 +108,9 @@ export const PT_SLUGS: Record<ThingKind, Record<string, string>> = {
     "mystic": "artes-misticas",
     "infinity-stones": "joias-do-infinito",
     "thanos": "thanos",
-    "before-secret-wars": "antes-de-guerras-secretas"
+    "before-secret-wars": "antes-de-guerras-secretas",
+    "collections": "colecoes",
+    "multiverse-explained": "multiverso-explicado"
   },
   "char": {
     "tony": "tony-stark",
