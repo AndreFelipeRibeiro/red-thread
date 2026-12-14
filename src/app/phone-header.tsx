@@ -154,7 +154,10 @@ export function MobileTopBar({ onHome, section, search, setSearch, onPickTitle, 
 // Icons for the bottom bar, drawn like the rest of the app's (stroke 2).
 const NAV_ICONS: Record<PhoneSection, React.ReactNode> = {
   explore: <><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="8" r="2.5"/><circle cx="10" cy="18" r="2.5"/><path d="M8.4 6.5 15.6 7.5M7 8.4 9.2 15.6M16.5 10.1 11.6 16.2"/></>,
-  mylist: <path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>,
+  // The dots are filled circles a touch wider than the lines' stroke: a
+  // zero-length stroke's round cap read smaller than the lines (Andre,
+  // 2026-12-13: "the dots … look thinner/smaller").
+  mylist: <><path d="M8 6h13M8 12h13M8 18h13"/><g fill="currentColor" stroke="none"><circle cx="3.75" cy="6" r="1.4"/><circle cx="3.75" cy="12" r="1.4"/><circle cx="3.75" cy="18" r="1.4"/></g></>,
   guides: <><path d="M5 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM19 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"/><path d="M7 17h6a3 3 0 0 0 0-6h-2a3 3 0 0 1 0-6h6"/></>,
 };
 
@@ -180,7 +183,7 @@ export function MobileNavBar({ section, onSection, onReselect }: { section: Phon
       <nav className="m-tabs relative z-30 flex flex-[0_0_auto] items-stretch border-t border-border bg-background pb-[env(safe-area-inset-bottom,8px)]" aria-label={tr('nav.aria')}>
         {(['explore', 'mylist', 'guides'] as PhoneSection[]).map((v) => (
           <button key={v} type="button" data-section={v} aria-current={section === v ? 'page' : undefined}
-            className={cn('m-tab flex min-h-[60px] flex-1 cursor-pointer flex-col items-center justify-center gap-[5px] border-0 bg-transparent px-0.5 pt-2.5 pb-2 text-[length:max(12px,calc(var(--fs-caption)*var(--fs-chrome-scale,1)))] leading-[1.3] font-medium text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset [-webkit-tap-highlight-color:transparent]',
+            className={cn('m-tab flex min-h-[60px] transition-colors duration-(--motion-fast) ease-standard flex-1 cursor-pointer flex-col items-center justify-center gap-[5px] border-0 bg-transparent px-0.5 pt-2.5 pb-2 text-[length:max(12px,calc(var(--fs-caption)*var(--fs-chrome-scale,1)))] leading-[1.3] font-medium text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset [-webkit-tap-highlight-color:transparent]',
               section === v && 'on text-(--brand)')}
             onClick={() => { if (section === v) { if (onReselect && onReselect(v)) return; if (v !== 'explore') scrollListToTop(); } else onSection(v); }}>
             <svg className="size-[22px]" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{NAV_ICONS[v]}</svg>

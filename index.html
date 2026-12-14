@@ -100,7 +100,12 @@ window.MCU_SUPABASE_JS = {
 </head>
 <body>
 <div id="root">
-  <div id="mcu-boot" class="boot group flex min-h-screen min-h-dvh flex-col items-center justify-center gap-4 p-6 text-center" data-state="loading" role="status" aria-live="polite">
+  <!-- A screen over the whole page from the start (fixed, z-200), so nothing
+       the app draws shows through it while the landing waits for the
+       posters (Andre, 2026-12-13). Hidden until the stylesheet arrives
+       (`visible!` beats the inline style), so the dev server's late CSS
+       doesn't flash an unstyled "Loading…" in the corner first. -->
+  <div id="mcu-boot" style="visibility:hidden" class="boot group visible! fixed inset-0 z-200 bg-background flex min-h-screen min-h-dvh flex-col items-center justify-center gap-4 p-6 text-center" data-state="loading" role="status" aria-live="polite">
     <!-- The pin, bouncing or still (boot.js sets <html data-boot-anim> before
          the first paint). "Bounce" is CSS (boot-bounce and boot-ripple-* in
          src/index.css), drawn in the 128px Lottie design's box at 78, so the

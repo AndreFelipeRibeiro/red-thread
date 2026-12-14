@@ -191,12 +191,19 @@ rules carry over unchanged.
 - Phones: each sheet owns one history entry, so the browser Back button closes
   it. Respect `prefers-reduced-motion`, and the visitor's Reduce motion
   setting: scripts ask `window.MCU_MOTION.reduced()` rather than the media
-  query, and turning it on puts `reduce-motion` on `<html>`, which `src/index.css` answers by
-  cutting every transition and animation.
-- Motion: layout moves use `600ms cubic-bezier(.2,.8,.2,1)`; the sliding
-  selection in segmented groups (`src/app/seg-pill.tsx`) uses 300ms on the
-  same curve. A new segmented group gets `<window.SegPill value={…}/>` as its
-  first child.
+  query, and the setting (or the system's, under Auto) puts `reduce-motion`
+  on `<html>`, which `src/index.css` answers by cutting every transition and
+  animation.
+- Motion: use the motion tokens ([design-tokens.md](design-tokens.md),
+  "Motion"), never a raw duration or curve: things arrive on
+  `ease-standard` and leave on `ease-exit` (quicker than they came), the
+  camera glides on `ease-zoom`, and only counts and status icons pop. Layout
+  moves are `motion-move` (600ms); the sliding selection in segmented groups
+  (`src/app/seg-pill.tsx`) keeps 300ms on the standard curve. A new segmented
+  group gets `<window.SegPill value={…}/>` as its first child. Something React
+  removes at once leaves through `window.MCU_MOTION.leaveCopy` (or
+  `exitRef`), an inert copy that plays the exit, so the real element is gone
+  for focus, screen readers and the QA checks.
 - Spatial canvas performance: no per-card GPU layers (no `will-change` or 3D
   transforms on cards) and no `backdrop-filter` inside the canvas. The canvas is
   composited only at 30% zoom and above (`LAYER_MIN_SCALE`). These rules keep

@@ -23,6 +23,88 @@ Those entries are rebuilt from CHANGELOG.md, the git history of
 Notion tickets. To see one of those states in Figma, open the file's version
 history (File → Show version history) at the entry's date.
 
+## DS · 2026-12-14 · Rounded posters get an edge
+
+Published 2026-12-14 by Andre; Rounded poster reads Current (Changelog row: Design System `864:1004`). No code ships with it. Andre on the App Screens frame Guides · with Explainers — Dark (2026-12-14): "We might need a subtle grey outline around the Explainer posters here on dark mode". Notion "A multiverse explainer guide" (V6).
+
+- **Rounded poster** (`850:885`): a 1 px inside stroke bound to `border`, so a dark poster doesn't melt into the Dark page; faint in Light. It reaches every poster built on it: Explainer tile, Explainer card (Large and Small), Earth entry, Earth index item and Phone Earth index row. Its description says so.
+- No variable or style changed.
+- **App Screens**: no frame changes; the edge came through the instances (checked on Guides · with Explainers — Dark, `572:24771`).
+
+## DS · 2026-12-14 · Explainer posters keep their shape
+
+Published 2026-12-14 by Andre; both components read Current (Changelog rows: Design System `861:992`, App Screens `587:46938`). No code ships with it. Found on 2026-12-14 while drawing the App Screens frames for DS · 2026-12-13 · Multiverse explainer (Notion "A multiverse explainer guide", V6).
+
+- **Explainer tile** (`850:999`): the art poster fills the tile's width and keeps its 2:3 ratio, so the phone tile (171 wide) gets a 171 × 256.5 poster instead of the fixed 268-wide one. A layer inside an instance can't be resized, so only the component can fix it.
+- **Poster outside the catalog** (`850:988`): the poster keeps its 2:3 ratio at any width (the phone grid's 108-wide posters).
+- No variable or style changed.
+- **App Screens** (Screens · 2026-12-14 · Multiverse explainer): the Explainer tiles and outside-catalog posters took the update, so every Guides and Explainer screen is now the board's height. One leftover override on the phone Guides tile's poster was cleared, and the phone "More explainers" tile titles were set to the board's 22.
+
+## DS · 2026-12-13 · Multiverse explainer
+
+Published 2026-12-14 by Andre; the eleven components read Current (Changelog rows: Design System `853:1068`, App Screens `587:46938`). No code ships with it; the explainer build follows. Notion "A multiverse explainer guide" (V6): Design approved by Andre in chat ("Pages are approved, let's build them"), board "✅ Multiverse explainer · approved" in Explorations (`852:10449`); Library go-ahead in chat ("Yes, start Library").
+
+- **Guides & Up next page**: eleven new components, each in its own section, with descriptions that say "Code: not built yet (the Multiverse explainer build)":
+  - **Rounded poster** (`850:885`): the catalog Poster in a radius-md clip with shadow-md; the poster scales with the instance.
+  - **Character link** (`850:966`): a character's initials, name and "10 titles · 3 realities", which opens their Character panel.
+  - **Back link** (`850:977`): a red chevron and the page it returns to, with no side padding.
+  - **Poster outside the catalog** (`850:988`): a poster for a Marvel film outside the MCU, with its studio and year; not a link.
+  - **Explainer tile** (`850:999`) and **Explainer card** (`850:1040`, Size Large/Small): an explainer on the Guides page and under "More explainers", with its reading time in red.
+  - **Earth index item** (`851:891`) and **Phone Earth index row** (`851:972`): the hero's index of Earths on desktop and on phones.
+  - **Earth glimpse** (`851:988`): an Earth with no films or shows of its own, with how we see it, up to two Character links and the title it's seen in.
+  - **Earth entry** (`851:1097`, Size Desktop/Phone): an Earth with films and shows of its own, with KEY CHARACTERS (up to four Character links) or a note, and three catalog posters.
+  - **Era spine** (`853:1061`, Device Desktop/Phone): the Sacred Timeline cut into the seven Story eras and their turning points, the Earths branching in 2024, and the Sagas by release date.
+- No variable or style changed. The Collections page uses the existing Shelf header eyebrow.
+- **App Screens** (Screens · 2026-12-14 · Multiverse explainer): six new screens, Light and Dark, copied from the approved board with library instances only. Desktop, in the Guides section: Guides with Explainers (`572:24438` / `572:24771`), Collections (`577:24953` / `577:25803`) and The Multiverse, explained (`580:26465` / `584:27208`); the section grew and Settings & About moved down. Phone, in a new Guides section (`574:16841`): `575:16841` / `575:17189`, `579:17249` / `579:17730` and `585:18027` / `586:18858`. The twelve Marvel films outside the MCU carry their TMDB posters, uploaded to App Screens. The screens check is clean (no local, retired or missing components on 62 Desktop and 67 Phone frames); the only fill overrides are data (character faces, TMDB posters). The tile and outside-catalog posters took DS · 2026-12-14 · Explainer posters keep their shape, after which every screen matches the board's height. The new frames aren't in `tools/figma/screens.json` yet.
+
+## DS · 2026-12-13 · Guide destination Stacked retired
+
+Published 2026-12-13 (Changelog rows: Design System `841:712`, App Screens `563:2`). No code ships with it. Notion "Figma ⇄ code: the 24 older component differences from before Batch 12" (the retirement, Andre: "Yes, retire it") and "Spatial card: a Story year option, to match the canvas cards in Story order" (V6 Batch 13), folded into one release.
+
+- **Guide destination** (`192:1614`): Placement = Stacked retired. Its two variants (`192:1599`, `192:1600`) were deleted, leaving State × Set apart; the app draws only Set apart (`GuideDestApart`), and phones use Phone guide destination. No App Screens frame used Stacked. The one board that did, Explorations "✅ 14 · Findability 18" (frame `416:9626`, "Guide · B · v2 · Guide page, Where it leads on top (as today) · desktop V6"), had its instance `416:9743` detached first (now frame `830:20121`), so the approved board looks the same and shows no missing-component warning. Nothing else on that board changed.
+- **Spatial card** (`14:59`): a **Story year** property (off by default), as the app's canvas cards show in Story order (`CardText`, facet `story`; `StoryYear`): the hourglass at 75% and the story year ("2010", "1260 BC–1896", "Outside time"), both 9.5px (`text-card-micro`) in `muted-foreground`, 4px apart. Turn it on with Year off and type the story year. The Selected variant's year now follows the Year property, like the other variants. An example of the Selected card in Story order sits beside the set (`839:734`).
+- **App Screens** (Screens · 2026-12-13 · Guide destination Stacked retired): took it on both pages (272 Desktop and 132 Phone Spatial cards, 2 Guide destinations; overrides kept). The frames drawn in Story order turn Story year on with each title's story label from the app: Desktop, The Multiverse and its wayfinding, First visit · 0 Welcome and Follow the thread (56 cards); Phone, Connections · Story order (direction A), every Lanes frame, the Story order lens and the First visit frames (100 cards). Three cards now show the app's story year: Follow the thread's Spider-Man: Homecoming (2017 → 2016) and Black Panther (2018 → 2016), and the phone Lanes Guide frames' Captain America: The First Avenger (2011 → 1943–1945). Frames drawn in Release order or Title (A–Z) keep the year. The screens check is clean (117 frames).
+- **The check** (`tools/figma/components.json`): a second Selected entry, "Spatial card · Ring=Selected, Story order", reads that example against the app in Story order; Spatial card agrees in both orders (53 of 54 agree; Band label can't be captured).
+
+## DS · 2026-12-13 · Older components match the app
+
+Published 2026-12-13 (Changelog rows: Design System `831:1243`, App Screens `555:46917`). No code ships with it. Notion "Figma ⇄ code: the 24 older component differences from before Batch 12" (V6 Batch 13). The components check had listed 22 components that differed from the app since before Batch 12 (the 24 in the ticket's title counted Phone title row twice by mistake).
+
+- **Guide destination** (`192:1614`, all four variants) and **Phone guide destination** (`192:1629`): the app's **Mark seen** button beside the Watchlist button (outline, `button-outline` on `input`, `icon/seen`), as `TitleStatusActions` draws it; the phone pair share the row, and the phone card's corners are 16px.
+- **First visit welcome** and **About dialog**, Device = Phone (`300:1100`, `119:825`): the phone's text sizes (12, 13, 15, 16 and 20 become 13.5, 14.625, 15.75, 18 and 22.5), 16px top corners, a 1px `border` along the top, the sheet's × as text (22.5px medium, as the app's sheet draws it) and the app's spacing. **About dialog** (both devices) says "Version 6 · December 2026".
+- **Count pill**, Style = Phone (`538:5445`, `538:5448`): the phone's text size (14.625) and spacing (11.25 × 2.25 padding, 9 gap).
+- **Title count** (`20:35`): 8px corners (`radius-md`). **Context chip**, Kind = Filter (`628:898`): `shadow-xs`, as the outline button. **Zoom control**, Style = Plain (`414:671`): 28 tall. **Guide about**, Device = Desktop (`550:1598`): the heading is 15px at 145%. **Phone guide promo** (`167:815`): 16px corners. **Guide destination**, Set apart: the card's corners are 14px.
+- **App Screens** (Screens · 2026-12-13 · Older components match the app): took it on both pages, 53 Phone and 86 Desktop instances swapped, overrides kept; the phone About and First visit sheets sit on the frame's bottom edge again at their new heights. The components check agrees on 52 of 53 (15 with known differences only; Band label can't be captured) and the screens check is clean (117 frames).
+- **The check** (`tools/figma/`): several entries pointed at a state their component doesn't draw, and now point at the right one (List header in Release order, Zoom control's Plain style, Title count in the Titles list, the Selected card in Release order, the Complete guides fully seen, Set apart's card). The Stacked Guide destination's row came out, since the app no longer draws that placement (retired in the next release). The phone guide promo's 9.5px "Dec 18" chip is an app fix with its own ticket (Notion "Phone guide promo: the 'Dec 18' chip is 9.5px, below the type floor"). Same-look differences are now listed as `known`, each with its reason, and `components-check.mjs` reports them apart. Band label still can't be captured.
+
+## DS · 2026-12-13 · Motion
+
+Documentation only, no publish (Changelog row: Design System `811:708`): no component, variable or style changed. The Notion ticket "Motion pass build: the landing intro, motion tokens and four transitions" (V6 Batch 13), from the Design ticket "Motion pass: a landing intro and one motion language across the app".
+
+- **Layout page**: a new **Motion** frame (`810:708`) records the motion tokens (seven durations, four curves, `stagger-step`, `hold-intro`), since Figma has no motion variables. The code names them in `src/index.css` (`@theme`) and `window.MCU_MOTION`; `docs/design-tokens.md`, "Motion".
+- **App Screens**: unchanged (motion doesn't show in a still frame).
+
+## DS · 2026-12-13 · Turning point Nexus
+
+Published 2026-12-13 by Andre; Turning point reads Current. App Screens took the update: 8 Turning point instances swapped, and the Nexus switch is on for "The multiverse opens · 2024" in The Multiverse and its wayfinding frames, Light and Dark (`526:24010`, `526:24033`, `526:24056`, `526:24079`), each pill kept centered where it was (Changelog row: Design System `818:952`). No code ships with it. Item 2 of the Notion ticket "Figma ⇄ code after Batch 12", with Andre's go-ahead in chat on 2026-12-13.
+
+- **Turning point** (`780:909`): a **Nexus** switch, off by default. Turned on, it shows the **Nexus glyph** (`788:916`, 12px, in `reality-whatif`) 6px before the label, as the app's "The multiverse opens · 2024" pill does, because that turning point is Loki season 1's Nexus event.
+
+## DS · 2026-12-13 · Phone title row wraps
+
+Published 2026-12-13 by Andre; both components read Current, and App Screens took the update: 70 Phone instances swapped, overrides kept (Changelog row: Design System `814:903`). No code ships with it. Found while App Screens took DS · 2026-12-13 · Figma ⇄ code after Batch 12.
+
+- **Phone title row** (`63:691`): the meta line wraps as the app's does (7px × 4.5px gap, filling the text column). The Story year's dot and year are now separate items, so a long year moves to the next line and leaves the dot at the end of the first (Eyes of Wakanda's "1260 BC–1896", or a row with a Reality tag). **Phone title row · swiped** (`484:805`) follows.
+
+## DS · 2026-12-13 · Figma ⇄ code after Batch 12
+
+Published 2026-12-13 by Andre; every component and both new variables read Current (Changelog rows: Design System `809:826`, App Screens `546:2`). No code ships with it. The Notion ticket "Figma ⇄ code after Batch 12", from the Reconcile step on the Design tickets "Story eras" and "Nexus events" (V6 Batch 12).
+
+- **Variables**, Color collection: `thread-merged` (alias of `muted-foreground` in both modes, stroke) and `thread-merged-rest` (40% / 45%, opacity), the Multiverse's merged lines. They were in `src/index.css` and missing from Figma.
+- **Era header** (`779:819`), **Phone era header** (`779:824`), **Saga row** (`779:829`) and **Phone saga row** (`779:832`) take the app's line heights, gap and padding (85, 79, 71 and 75 px tall, as measured in the app).
+- **Phone title row** (`63:691`): the Story order year, a dot, an 11px hourglass and the year in `dim` at 14.6 / 400, on all three variants, behind a new **Story year** property that is on by default. **Phone title row · swiped** (`484:805`) follows, since it nests it.
+- **App Screens** (`Screens · 2026-12-13 · Figma ⇄ code after Batch 12`, row `546:2`): the Thor Guide page and Guide complete frames, Light and Dark (`17:2641`, `17:2876`, `77:7009`, `77:7439`), take the app's stop lines ("Phase 1 · Set in 2010", one reason line) and an About this guide instance. The Multiverse and its wayfinding frames, Light and Dark (`238:14712`, `238:15085`, `269:15707`, `269:15926`), get the Outside time edge cue ("1 title above") and Endgame's "the 2012 Loki escapes" bridge, landing on Loki season 1's left third, with its Nexus note. `tools/figma/screens.json` allows those frames' drawn canvas, and says why. App Screens took the update on both pages: 74 Phone and 12 Desktop instances of the six published components were swapped to the new copy, overrides kept. All ten Phone frames with title rows are in Story order, so the Story year stays on, and each row shows its title's own year from the catalog.
+
 ## DS · 2026-12-12 · Nexus events
 
 Published 2026-12-13 by Andre; all fourteen components read Current (Changelog rows: Design System `791:4725`, App Screens `536:40600`). Ships with V6 Batch 12. The Library stage of Notion "Nexus events: build the approved design" (from the Design ticket "Nexus events"; Figma Explorations 25 · Nexus events, Round 2 · v3, `768:1528`).

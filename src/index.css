@@ -686,15 +686,164 @@
 @keyframes toast-in { from { opacity: 0; transform: translate(-50%, 16px) scale(.97); } }
 /* Saving and loading spinners (status-actions.tsx, account.tsx). */
 @keyframes tsa-spin { to { transform: rotate(360deg); } }
-/* Motion set to Reduced in Settings (src/app/settings.tsx): every transition and animation is cut to
-   nothing, whatever the system says. (Auto leaves it to the system, through
-   each rule's own prefers-reduced-motion block.) The durations stay above zero
-   so transitionend still fires for the code that waits for it. */
+/* Reduce motion (src/app/settings.tsx): Reduced in Settings, or Auto with the
+   system asking for less motion, puts `reduce-motion` on <html>, and every
+   transition and animation is cut to nothing (Notion "Motion pass", one rule
+   for both, 2026-12-13: before, Auto left it to each rule's own
+   prefers-reduced-motion variant, and the drawer, the cards' glide and the
+   popovers had none). Draws appear at once and nothing staggers. The
+   durations stay above zero so transitionend still fires for the code that
+   waits for it. */
 :root.reduce-motion *, :root.reduce-motion *::before, :root.reduce-motion *::after {
   animation-duration: .01ms !important; animation-iteration-count: 1 !important;
+  animation-delay: 0ms !important;
   transition-duration: .01ms !important; transition-delay: 0ms !important;
   scroll-behavior: auto !important;
 }
+
+/* MOTION TOKENS (Notion "Motion pass", approved by Andre 2026-12-13;
+   docs/design-tokens.md "Motion"). Every animation and transition takes its
+   length and curve from these: in classes as duration-(--motion-base) and
+   ease-standard (Tailwind makes the ease-* utilities from the curves), in
+   scripts from window.MCU_MOTION (settings.tsx), which holds the same values.
+   Figma has no motion variables: the Design System's foundations page
+   documents them. `static`, so they are emitted even where only a script or
+   a keyframe rule reads them. */
+@theme static {
+  --motion-instant: 100ms;  /* press, hover color, popovers and menus */
+  --motion-fast: 160ms;     /* small exits (toasts, dialogs, hints, filtered cards, a section leaving), the tab highlight */
+  --motion-base: 240ms;     /* a surface appears; panels and sheets leave */
+  --motion-slow: 360ms;     /* panels: the details drawer, settings, unfold */
+  --motion-draw: 520ms;     /* threads and lanes drawing, list reorder, the welcome's and tour finish's rise */
+  --motion-move: 600ms;     /* layout moves and camera pans */
+  --motion-zoom: 700ms;     /* camera zoom glides only */
+  --ease-standard: cubic-bezier(.2, .8, .2, 1);  /* enters, moves, pans, draws */
+  --ease-exit: cubic-bezier(.4, 0, 1, 1);        /* everything that leaves */
+  --ease-zoom: cubic-bezier(.45, 0, .25, 1);     /* camera zoom only */
+  --ease-pop: cubic-bezier(.2, 1.5, .4, 1);      /* count badges and status icons only */
+  --stagger-step: 40ms;     /* between list rows */
+  --hold-intro: 1750ms;     /* the landing's pause on the built bird's-eye, once all of it is in */
+}
+/* Enters and exits the motion pass added: a section, a toast or a dialog
+   coming in (m-rise-in) and leaving (m-drop-out), sheets sliding away. */
+@keyframes m-rise-in { from { opacity: 0; translate: 0 8px; } }
+@keyframes m-drop-out { to { opacity: 0; translate: 0 8px; } }
+@keyframes m-fade-in { from { opacity: 0; } }
+@keyframes m-slide-down-in { from { translate: 0 -100%; } }
+@keyframes m-slide-up-in { from { translate: 0 calc(100% + 32px); } }
+@keyframes m-title-in { from { opacity: 0; translate: 0 6px; } }
+@keyframes m-slide-left-in { from { translate: calc(100% + 16px) 0; } }
+@keyframes m-line-draw { from { scale: 1 0; } }
+
+/* THE LANDING (Motion pass, Round 2 · A · v2; app.tsx, "The landing"). The
+   startup screen is taken out of #root before the first render and fades
+   out over the app (after the posters on screen have loaded, when the
+   canvas builds). <html> carries the landing's classes while it plays:
+   - landing-nav: the header and the bottom panel (the desktop time bar, the
+     phone tab bar) slide in, 120 to 360ms.
+   - intro-build (the canvas, on every page load): the bird's-eye builds.
+     The titles fade and rise left to right (each card's --intro-d, 380 to
+     900ms), then, one after another, the lanes' lines, the threads, the
+     lanes' names and notes, the Nexus badges (1150 to 2140ms; Andre,
+     2026-12-14: "just have them fading in after the cards faded in one
+     after the other in a wave effect"; a draw from the left was tried and
+     flickered).
+   A press, tap, wheel or key ends it: the classes go, and everything is
+   where it lands. Unlayered, so it wins over the components' own animation
+   utilities for its length. Under Reduce motion none of it is set. */
+/* The header slides down as one bar, white background and all, over the
+   canvas color, as the canvas fades in from the startup screen's white
+   (Andre, 2026-12-14: the background "just pops in, it should probably fade
+   in", and "the top nav should slide in with the white background all
+   together": behind the bar was the page's own white, so only its contents
+   seemed to move). */
+.landing-nav :is(.toolbar, .m-appbar) { animation: m-slide-down-in var(--motion-base) var(--ease-standard) both; }
+/* (On a desktop the canvas's dotted grey reaches the top behind the header,
+   its dots in line with the canvas's own (the header is 65px tall), and
+   fades in with it (Andre, 2026-12-14: "The grey background with dots
+   should extend all the way to the top, and the white nav bar slides over
+   it"). Phones: the app's color does it.
+   One surface: the grey stands still behind it all and a white cover over
+   it, under the header, fades away (two fades, the canvas's and the
+   strip's, made a darker band where they overlapped.) */
+.landing-nav .app.touch { animation: m-app-bg var(--motion-base) var(--ease-standard) both; }
+.landing-nav .app.touch > .viewport { animation: m-fade-in var(--motion-base) var(--ease-standard) both; }
+.landing-nav .app:not(.touch) { position: relative; }
+.landing-nav .app:not(.touch)::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle, var(--canvas-dot) 1px, transparent 1px) 0 65px / 32px 32px, var(--canvas-top); }
+.landing-nav .app:not(.touch)::after { content: ''; position: absolute; inset: 0; z-index: 65; pointer-events: none; background: var(--background); animation: m-fade-away var(--motion-base) var(--ease-standard) both; }
+@keyframes m-fade-away { to { opacity: 0; } }
+@keyframes m-app-bg { from { background-color: var(--background); } to { background-color: var(--canvas-top); } }
+.landing-nav :is(.time-veil, .time-bar, .zoom-ctl, .m-navbar) { animation: m-slide-up-in var(--motion-base) var(--ease-standard) 120ms both; }
+.landing-nav .ctx { animation: m-fade-in var(--motion-base) var(--ease-standard) 120ms both; }
+/* The app is held back while the startup screen fades out (the screen
+   lives outside #root), then the landing starts (app.tsx, landing-hold). */
+/* (All of it: the era names, their short copies and the time bar's turn
+   themselves visible once they fit, and showed over the fading startup
+   screen and the empty page, Andre, 2026-12-14: "After endgame" on wide
+   screens.) */
+.landing-hold #root, .landing-hold #root * { visibility: hidden !important; }
+.intro-build .canvas .card { animation: m-title-in var(--motion-base) var(--ease-standard) var(--intro-d, 380ms) both; }
+
+/* The lane layer's parts fade one by one, not the layer: a fading layer is
+   its own stacking context, so the Nexus badges inside it (z-21, over the
+   cards) sank behind the cards until it ended, then jumped forward (Andre,
+   2026-12-13). The badges come in once the titles have built. */
+/* After the titles, the rest comes in one after another, not all at once
+   (Andre, 2026-12-14: "Maybe do one fade in after the other? Maybe there's
+   too many things fading in at once?"): the lanes' lines (1150ms), the
+   threads (1400ms), the lanes' names and notes (1650ms), the Nexus badges
+   (1900ms). The threads fade as one layer: each thread runs its own
+   thread-draw, and a rule swapping it out restarts it when the intro ends,
+   so they'd blank and draw again. */
+.intro-build .canvas .lane-layer > .lane-tracks { animation: m-fade-in var(--motion-slow) var(--ease-standard) 1150ms both; }
+.intro-build .canvas .lane-layer > :not(.nexus-node, .lane-tracks, [data-under-era]) { animation: m-fade-in var(--motion-slow) var(--ease-standard) 1650ms both; }
+.intro-build .canvas :is(.band-label, .visit-mark),
+.intro-build :is(.era-back, .era-front, .edge-cues) { animation: m-fade-in var(--motion-move) var(--ease-standard) 300ms both; }
+.intro-build .canvas .nexus-node { animation: m-fade-in var(--motion-base) var(--ease-standard) 1900ms both; }
+.intro-build .canvas .connection-layer { opacity: 1; transition: none; animation: m-fade-in var(--motion-slow) var(--ease-standard) 1400ms both; }
+/* intro-quiet (the intro, until the camera has landed and a beat more): the
+   turning points and Up next stay out of the bird's-eye; then intro-reveal
+   fades them in. (The era names come in with the dividers, below.) Lines
+   take no hover while the camera moves under a resting pointer. */
+.intro-quiet :is(.era-turn, .spatial-overall) { opacity: 0; pointer-events: none !important; }
+.intro-quiet .canvas :is(.lane-layer, .connection-layer) * { pointer-events: none !important; }
+.intro-reveal .era-turn { animation: m-fade-in var(--motion-slow) var(--ease-standard) both; }
+/* Up next slides in from the right edge it sits against, on the draw token
+   (Andre, 2026-12-13: "Can the up next slide in? … it feels like it just
+   pops in"); the viewport clips it until it's in. */
+.intro-reveal .spatial-overall { animation: m-slide-left-in var(--motion-draw) var(--ease-standard) both; }
+/* Up next's red ring on its title: off through the bird's-eye; while the
+   panel slides in, app.tsx draws it around the card (.up-next-draw), then
+   the outline takes over. */
+:is(.intro-quiet, .intro-reveal) .canvas .card.up-next { outline-color: transparent; }
+/* The era dividers, stripes and names: away through a bird's-eye
+   (eras-quiet); once the camera has zoomed in (eras-in) the dividers draw
+   down from the top, one after another (app.tsx sets --line-d), as the
+   stripes and the names fade in, with the lanes' names (Andre, 2026-12-14:
+   "First heroes label only fades in much later on, it should be at the same
+   time as sacred timeline fades in"). */
+.eras-quiet .era-line { scale: 1 0; }
+.eras-quiet .era-span { opacity: 0; }
+.eras-quiet .era-name-box { opacity: 0; pointer-events: none !important; }
+.eras-in .era-name-box { animation: m-fade-in var(--motion-slow) var(--ease-standard) both; }
+.eras-in .era-line { transform-origin: top; animation: m-line-draw var(--motion-draw) var(--ease-standard) var(--line-d, 0ms) both; }
+.eras-in .era-span { animation: m-fade-in var(--motion-slow) var(--ease-standard) both; }
+/* A lane name's clearing takes the stripe's shade where it sits on one
+   (spatial-chrome.tsx, haloFor): none while the stripes are away, and it
+   fades back with them, so no label sits on a darker box (Andre,
+   2026-12-13: "a noticeable darker grey box behind them"). */
+@property --era-shade { syntax: '<percentage>'; inherits: true; initial-value: 3.5%; }
+.eras-quiet { --era-shade: 0%; }
+.eras-in { transition: --era-shade var(--motion-slow) var(--ease-standard); }
+/* An exit copy (MCU_MOTION.leaveCopy) plays only its own exit: the CSS
+   entrances it was cloned with (a toast's toast-in, a sheet's rise) would
+   start again from nothing for a frame and blink. */
+.m-leaving, .m-leaving * { animation: none !important; transition: none !important; }
+/* A poster that arrives after its box is on screen fades in (Motion pass);
+   one already loaded (cached) is simply there: poster.tsx marks it loaded
+   before its first frame. */
+.poster-img { opacity: 0; transition: opacity var(--motion-base) var(--ease-standard); }
+.poster-img.loaded { opacity: 1; }
 /* The startup screen's spinner (index.html), the refocus flash and a pinned
    character's thread drawing itself (src/app/shell.tsx). */
 @keyframes boot-spin { to { transform: rotate(360deg); } }

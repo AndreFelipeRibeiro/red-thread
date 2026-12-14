@@ -7,8 +7,10 @@
 // <figma.json> is what tools/figma/components-dump.js returns from use_figma;
 // <code.json> is what tools/figma/components-capture.mjs prints. Both hold one
 // fingerprint per entry of tools/figma/components.json
-// (components-fingerprint.mjs says what a fingerprint holds). Exits 1 when a
-// component differs, 0 when every one agrees.
+// (components-fingerprint.mjs says what a fingerprint holds). An entry's
+// `known` names properties that differ on purpose (the same look built
+// another way), each with its reason: they are listed as known, not as
+// differences. Exits 1 when a component differs, 0 when every one agrees.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -35,12 +37,12 @@ const results = [];
 for (const e of reg.entries) {
   const f = figma.entries.find((x) => x.figma === e.figma && x.name === e.name);
   const c = code.entries.find((x) => x.figma === e.figma && x.name === e.name);
-  const r = { name: e.name, figma: e.figma, diffs: [], error: null };
+  const r = { name: e.name, figma: e.figma, diffs: [], known: [], error: null };
   if (!f || f.error) r.error = `Figma: ${f ? f.error : 'not in the dump'}`;
   else if (!c || c.error) r.error = `app: ${c ? c.error : 'not captured'}`;
   else {
     const F = f.fp; const C = c.fp;
-    const d = (what, fv, cv) => r.diffs.push({ what, figma: fv, code: cv });
+    const d = (what, fv, cv) => ((e.known && e.known[what]) ? r.known : r.diffs).push({ what, figma: fv, code: cv });
     if (e.size.includes('w') && !same(F.w, C.w)) d('width', F.w, C.w);
     if (e.size.includes('h') && !same(F.h, C.h)) d('height', F.h, C.h);
     if (F.layout !== C.layout) d('layout', F.layout, C.layout);
@@ -66,8 +68,10 @@ else {
     if (r.error) out.push(`  - couldn't compare: ${r.error}`);
     for (const x of r.diffs) out.push(`  - ${x.what}: Figma ${JSON.stringify(x.figma)}; code ${JSON.stringify(x.code)}`);
   }
+  const known = results.filter((r) => !r.error && !r.diffs.length && r.known.length);
+  if (known.length) out.push(`\nKnown, documented differences (\`known\` in components.json): ${known.map((r) => `${r.name} (${r.known.map((x) => x.what).join(', ')})`).join('; ')}.`);
   const ok = results.length - differing.length;
-  out.push(`\n${ok} agree, ${differing.length} differ.`);
+  out.push(`\n${ok} agree${known.length ? ` (${known.length} of them with known differences only)` : ''}, ${differing.length} differ.`);
   console.log(out.join('\n'));
 }
 process.exit(differing.length ? 1 : 0);

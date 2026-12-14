@@ -248,6 +248,10 @@ const tagErrors = (html, label, url) => {
         const want = win.TITLES.filter(o => o.id !== id && o.cast.some(c => mine.has(prime(c)))).length;
         const got = ((((text || '').split('<h2>Titles connected to ')[1] || '').split('<h2>')[0]).match(/<li>/g) || []).length;
         if (got !== want) errors.push(`title ${id}: the page text lists ${got} connected titles, not ${want}`);
+        // Story eras (Notion "Story eras in the page text"): the Saga leads
+        // the facts line, and the era and its years follow it.
+        if (!/<\/h1><p>(The Infinity Saga|The Multiverse Saga|After Secret Wars) · Phase \d · /.test(text || '')) errors.push(`title ${id}: the facts line does not start with its Saga and Phase`);
+        if (!/<p>Era: [^<]+ · [^<]+<\/p>/.test(text || '')) errors.push(`title ${id}: the page text has no "Era: <name> · <years>" line`);
       }
       {
         const g = jsonLd(html);
@@ -274,6 +278,38 @@ const tagErrors = (html, label, url) => {
     expect(loki.includes('<h2>Loki in the MCU: every appearance, in release order</h2>'), 'char loki: no "Loki in the MCU" heading');
     const co = (loki.split('<h2>Shares the most titles with</h2>')[1] || '').match(/<li><a href="\/characters\/([a-z0-9-]+)">/);
     expect(co && co[1] === 'thor', 'char loki: Thor is not first among who Loki shares the most titles with: ' + (co && co[1]));
+  }
+
+  // Story eras (Notion "Story eras in the page text"): the turning points on
+  // the pages of the titles they sit on, with the titles on each side, in
+  // English and Portuguese; the Titles index by Saga and by era.
+  {
+    const read = (rel) => pageText(fs.readFileSync(path.join(SITE, 'og', rel), 'utf8')) || '';
+    const end = read('title/endgame.html');
+    expect(end.includes('<p>Era: The Blip · 2018–2023</p>'), 'title endgame: no "Era: The Blip · 2018–2023" line');
+    expect(end.includes('</h1><p>The Infinity Saga · Phase 3 · '), 'title endgame: the facts line does not start "The Infinity Saga · Phase 3"');
+    expect(end.includes('<h2>The Snap · 2018</h2><p>Thanos uses the six Infinity Stones'), 'title endgame: no The Snap heading with its sentence');
+    expect(end.includes('<p>The last title in Divided: <a href="/titles/infinity-war">'), 'title endgame: The Snap does not link Infinity War as the last title in Divided');
+    expect(end.includes('<h2>The return · 2023</h2>') && end.includes('<p>The first title in After Endgame: <a href="/titles/wandavision">'), 'title endgame: The return does not link WandaVision as the first title in After Endgame');
+    const iw = read('title/infinity-war.html');
+    expect(iw.includes('<p>Era: Divided · 2016–2018</p>') && iw.includes('<h2>The Snap · 2018</h2>') && iw.includes('<p>The first title in The Blip: <a href="/titles/endgame">'), 'title infinity-war: no era line, The Snap or its link to Endgame');
+    const loki = read('title/loki-s1.html');
+    const sentence = 'the Sacred Timeline branches without limit.';
+    expect(loki.includes('<h2>The multiverse opens · 2024</h2>') && loki.split(sentence).length === 2, 'title loki-s1: The multiverse opens is missing, or its sentence is said more than once (the Nexus event says it)');
+    const ironMan = read('title/iron-man.html');
+    expect(ironMan.includes('<p>Era: First heroes · Before 2012</p>') && !/<h2>The (Snap|return)/.test(ironMan), 'title iron-man: not in First heroes, or carries a turning point it does not sit on');
+    const ptEnd = read('pt/title/' + PT_SLUGS.title.endgame + '.html');
+    expect(ptEnd.includes('<p>Era: O Blip · 2018–2023</p>') && ptEnd.includes('</h1><p>A Saga do Infinito · Fase 3 · ') && ptEnd.includes('<h2>O Estalo · 2018</h2>')
+      && ptEnd.includes(`<p>O último título da era Divididos: <a href="/pt/titulos/${PT_SLUGS.title['infinity-war']}">`), 'pt title endgame: the era, Saga or O Estalo is missing or not in Portuguese');
+    const idx = read('index/titles.html');
+    const sagas = [...idx.matchAll(/<h2>([^<]+)<\/h2><p>(Phases? [^<]+)<\/p>/g)].map(m => m[1]);
+    expect(sagas.join() === 'The Infinity Saga,The Multiverse Saga,After Secret Wars', 'index titles: the Saga headings are [' + sagas.join() + ']');
+    const eras = [...idx.matchAll(/<h3>([^<]+)<\/h3>/g)].map(m => m[1]);
+    expect(eras.join() === 'First heroes,Assembled,Divided,The Blip,After Endgame,The Multiverse,After Secret Wars', 'index titles: the era headings are [' + eras.join() + ']');
+    expect(idx.includes('<p>The Snap · 2018: Thanos uses') && idx.includes('<h3>The Blip</h3><p>2018–2023 · 1 title</p><ol><li><a href="/titles/endgame">'), 'index titles: The Snap or The Blip with Endgame is missing');
+    const ptIdx = read('pt/index/titles.html');
+    expect(ptIdx.includes('<h2>A Saga do Infinito</h2>') && ptIdx.includes('<h3>Depois de Ultimato</h3>') && ptIdx.includes('<p>O multiverso se abre · 2024: '), 'pt index titles: the Sagas, eras or turning points are not in Portuguese');
+    out.eras = { endgame: (end.match(/<p>Era: [^<]+<\/p>/) || [])[0], eraHeadings: eras.length, sagaHeadings: sagas.length };
   }
 
   // ---- The index pages and the home page's text (Findability 4) -------------
@@ -307,6 +343,20 @@ const tagErrors = (html, label, url) => {
     expect(win.GUIDES.every(g => guideLinks.has(g.id)), `index.html: the home page's text links ${guideLinks.size} of ${win.GUIDES.length} guides`);
   }
   out.biggestImageKB = Math.round(biggest / 1024);
+
+  // Another cut, and an Earth seen only in it (Notion "Search: find Earths,
+  // eras, turning points, Nexus events and Sagas"): Endgame's page says its
+  // Encore cut, and Earth-1127 with the line Andre approved, in English and
+  // Portuguese.
+  {
+    const read = (rel) => pageText(fs.readFileSync(path.join(SITE, 'og', rel), 'utf8')) || '';
+    const end = read('title/endgame.html'), ptEnd = read('pt/title/' + PT_SLUGS.title.endgame + '.html');
+    expect(/<p>Also available: Encore \(20\d\d\) · about \d+ minutes? of new scenes<\/p>/.test(end), 'title endgame: no "Also available: Encore" line');
+    expect(end.includes('<h2>Earth-1127</h2><p>A new TVA scene in the Encore cut of Avengers: Endgame shows it on a screen beside Earth-10005'), 'title endgame: no Earth-1127 heading with its line');
+    expect(ptEnd.includes('<h2>Terra-1127</h2><p>Uma nova cena da AVT na versão Encore'), 'pt title endgame: Earth-1127 is missing or not in Portuguese');
+    expect(!read('title/infinity-war.html').includes('1127'), 'title infinity-war: Earth-1127 is on a page that does not show it');
+    out.earth1127 = (end.match(/<p>Also available: [^<]+<\/p>/) || [])[0];
+  }
 
   // ---- The guide layouts, 3 to 14 stops -------------------------------------
   // (Notion "Guide link preview: a layout for more than ten stops", 2026-11-23.)

@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { EmptyState, ScoreChip, XS, THUMB } from './list-parts';
 import { PosterSeal } from './nexus';
+import { sagaOfPhase } from '../data/eras-data';
 
 // The desktop Titles list (Notion "Titles 1/5 (desktop): the order bar,
 // sortable columns and phase groups", revised after Andre's reviews on
@@ -71,7 +72,7 @@ const FLAT = { title: true, imdb: true, rt: true };
 // today. Phases carry their Saga (The Infinity Saga over Phases 1–3, The
 // Multiverse Saga over 4–6, After Secret Wars over 7), and the first phase of
 // each Saga in the order draws the Saga's row above its own heading.
-const sagaOf = (phase) => (phase <= 3 ? 1 : phase <= 6 ? 2 : 3);
+const sagaOf = sagaOfPhase;
 function dlGroups(titles, sort) {
   if (FLAT[sort]) return [{ key: 'flat', id: 'flat', flat: true, items: titles }];
   const I = window.MCU_I18N;

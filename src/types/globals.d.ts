@@ -307,6 +307,10 @@ declare global {
     MCU_lanesView?: boolean;
     /** The bird's-eye hold every flight uses, in ms (app.tsx). */
     MCU_BIRDS_EYE_HOLD?: number;
+    /** Set by a QA check to watch the landing intro an automated browser skips (app.tsx). */
+    MCU_FORCE_INTRO?: boolean;
+    /** Set by a QA check to watch the exits and section changes an automated browser skips (settings.tsx). */
+    MCU_FORCE_MOTION?: boolean;
     SettingsPanel: SettingsModule['SettingsPanel'];
     SettingsSheet: SettingsModule['SettingsSheet'];
     SettingsButton: SettingsModule['SettingsButton'];

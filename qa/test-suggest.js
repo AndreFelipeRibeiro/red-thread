@@ -32,6 +32,102 @@ const ART = "Object.defineProperty(window, 'MEDIA', { configurable: true, set(v)
   await box.type('i'); out.reopen = await page.locator('.ss-pop').count();
   await page.mouse.click(700, 600); await page.waitForTimeout(200); out.blurClosed = await page.locator('.ss-pop').count();
   out.aria = await page.evaluate(() => { const i = document.querySelector('.search-wrap input'); return [i.getAttribute('role'), i.getAttribute('aria-expanded')]; });
+  // Earths, eras and Sagas, turning points and Nexus events (Notion "Search:
+  // find Earths, eras, turning points, Nexus events and Sagas"): one query per
+  // group, and Earth-1127 in every spelling, each under its heading.
+  const rowIn = (list, head, row) => { const h = list.indexOf('# ' + head); return h !== -1 && list.slice(h + 1).some(x => x.slice(2).startsWith(row)); };
+  const ask = async (q) => { await box.click(); await box.fill(''); await box.type(q); await page.waitForTimeout(150); return items(page); };
+  out.places = {};
+  for (const [q, head, row] of [
+    ['1127', 'Earths', 'Earth-1127 | On a TVA screen · Avengers: Endgame (Encore cut)'],
+    ['E1127', 'Earths', 'Earth-1127 | '], ['Earth 1127', 'Earths', 'Earth-1127 | '], ['Earth-1127', 'Earths', 'Earth-1127 | '],
+    ['earth-616', 'Earths', 'Sacred Timeline | Earth-616'],
+    ['838', 'Earths', 'Earth-838 | Visited in Doctor Strange in the Multiverse of Madness'],
+    ['blip', 'Eras and Sagas', 'The Blip | 2018–2023'],
+    ['infinity saga', 'Eras and Sagas', 'The Infinity Saga | Phases 1–3'],
+    ['snap', 'Turning points and Nexus events', 'The Snap | Turning point · 2018'],
+    ['nexus', 'Turning points and Nexus events', 'The 2012 Loki escapes | Nexus event · 2012'],
+    ['multiverse opens', 'Turning points and Nexus events', 'The multiverse opens | Turning point · Nexus event · 2024'],
+  ]) {
+    const list = await ask(q);
+    out.places[q] = list.filter(x => x.startsWith('# ') || !x.includes('| Film') && !x.includes('| Series'));
+    if (!rowIn(list, head, row)) errors.push('search "' + q + '": no "' + row + '" under ' + head);
+  }
+  // Picking one goes to the Multiverse (Andre, 2026-12-13 and 2026-12-14),
+  // in Story order, with nothing selected (no ring, no Details), no filter
+  // and the box cleared (its text would filter the place away), and the
+  // camera on it: an Earth's lane, an era's or a Saga's first title, a
+  // turning point's boundary with its card open, a Nexus event's title. Each
+  // starts from a selected title, as Andre did (Eyes of Wakanda selected,
+  // then Earth-10005 opened Deadpool & Wolverine in its ring).
+  const landing = () => page.evaluate(() => ({ value: document.querySelector('.search-wrap input').value, open: document.querySelectorAll('.ss-pop').length, count: (document.querySelector('.ctx-count') || {}).textContent || '', url: location.pathname + location.search, selected: (document.querySelector('.card.selected .card-title') || {}).textContent || '', drawer: (document.querySelector('.drawer.open .drawer-title') || {}).textContent || '', turn: (document.querySelector('.turn-pop') || {}).textContent || '' }));
+  const onScreen = (re, w, h) => page.evaluate(([src, w, h]) => { const c = [...document.querySelectorAll('.card')].find(x => new RegExp(src).test((x.querySelector('.card-title') || x).textContent)); if (!c) return false; const r = c.getBoundingClientRect(); return r.right > 0 && r.left < w && r.bottom > 0 && r.top < h; }, [re, w, h]);
+  const selectOne = async (q, name) => { await ask(q); await page.locator('.ss-item[data-kind="title"]', { hasText: name }).first().click(); await page.waitForTimeout(900); };
+  const go = async (q, kind) => { await ask(q); await page.locator('.ss-item[data-kind="' + kind + '"]').first().click(); await page.waitForTimeout(1400); return landing(); };
+  const neutral = (l, what) => {
+    if (l.value || l.open) errors.push(what + ': the box or the list stayed: ' + JSON.stringify(l));
+    if (l.selected || l.drawer || l.url.indexOf('/titles/') !== -1) errors.push(what + ': a title was selected or opened: ' + JSON.stringify(l));
+    if (l.url.indexOf('phase=') !== -1 || !/^72 /.test(l.count)) errors.push(what + ': the canvas is filtered: ' + JSON.stringify(l));
+  };
+  out.landings = {};
+  for (const [q, kind, card, what] of [
+    ['10005', 'earth', 'Deadpool & Wolverine', 'Earth-10005 (one title)'],
+    ['sacred timeline', 'earth', 'Eyes of Wakanda', 'the Sacred Timeline (62 titles)'],
+    ['blip', 'era', 'Avengers: Endgame', 'The Blip'],
+    ['infinity saga', 'era', '', 'The Infinity Saga'],
+    ['loki escapes', 'moment', 'Avengers: Endgame', 'The 2012 Loki escapes'],
+    ['snap', 'moment', 'Avengers: Endgame', 'The Snap'],
+    ['838', 'earth', '', 'Earth-838 (no lane)'],
+  ]) {
+    await selectOne('eyes', 'Eyes of Wakanda');
+    const l = out.landings[what] = await go(q, kind);
+    neutral(l, 'picking ' + what);
+    if (card && !(await onScreen(card, 1440, 900))) errors.push('picking ' + what + ': ' + card + ' is not on screen');
+    if (what === 'The Snap') {
+      if (l.turn.indexOf('The Snap') === -1) errors.push('picking The Snap did not open its turning point card: ' + JSON.stringify(l));
+      await page.screenshot({ path: path.join(S, 'shots', 'suggest-d1440-snap.png'), clip: { x: 0, y: 0, width: 1440, height: 900 } });
+    }
+    if (what === 'Earth-10005 (one title)') await page.screenshot({ path: path.join(S, 'shots', 'suggest-d1440-earth10005.png'), clip: { x: 0, y: 0, width: 1440, height: 900 } });
+  }
+  // From the Multiverse with nothing selected, where no other change moves
+  // the camera (Andre, 2026-12-14: The Battle of New York opened its card off
+  // screen): Earth-10005's lane at 2024, then back to 2012.
+  await go('10005', 'earth');
+  out.landings.neutralBattle = await go('battle of new york', 'moment');
+  neutral(out.landings.neutralBattle, 'picking The Battle of New York from the Multiverse');
+  if (out.landings.neutralBattle.turn.indexOf('The Battle of New York') === -1) errors.push('picking The Battle of New York did not open its card: ' + JSON.stringify(out.landings.neutralBattle));
+  if (!(await onScreen('^The Avengers$', 1440, 900))) errors.push('picking The Battle of New York from the Multiverse did not move the camera to The Avengers');
+  // A Nexus event opens its card by its seal once the camera arrives
+  // (Andre, 2026-12-14), and a click on it follows the bridge.
+  out.landings.nexusCard = (await go('loki escapes', 'moment'), await page.waitForTimeout(800), await page.evaluate(() => (document.querySelector('.nexus-tap-card') || {}).textContent || ''));
+  if (out.landings.nexusCard.indexOf('2012') === -1) errors.push('picking The 2012 Loki escapes did not open its Nexus card: ' + JSON.stringify(out.landings.nexusCard));
+  await page.screenshot({ path: path.join(S, 'shots', 'suggest-d1440-nexus.png'), clip: { x: 0, y: 0, width: 1440, height: 900 } });
+  await page.mouse.click(700, 140); await page.waitForTimeout(300);
+  // Typing and not picking (Andre, 2026-12-13: "Yes, do that"): titles that
+  // match filter the canvas ("iron"); text no title matches but a suggestion
+  // does ("earth", "blip", "10005") leaves the canvas as it is (no count, no
+  // chip, no empty state, also once the list closes), and Enter picks the top
+  // suggestion; text nothing matches ("xyzzy") says so.
+  const typed = () => page.evaluate(() => ({ count: (document.querySelector('.ctx-count') || {}).textContent || '', chips: [...document.querySelectorAll('.ctx-chip')].map(c => c.textContent).join(' / '), empty: (document.querySelector('.spatial-empty-t') || {}).textContent || '', open: document.querySelectorAll('.ss-pop').length, cards: document.querySelectorAll('.card').length }));
+  out.typing = {};
+  out.typing.iron = (await ask('iron'), await page.waitForTimeout(600), await typed());
+  if (/^72 /.test(out.typing.iron.count) || out.typing.iron.empty) errors.push('typing "iron" did not filter the canvas to its titles: ' + JSON.stringify(out.typing.iron));
+  for (const q of ['earth', 'blip', '10005']) {
+    await ask(q); await page.waitForTimeout(600);
+    const open = out.typing[q] = await typed();
+    await box.press('Escape'); await page.waitForTimeout(300);
+    const closed = out.typing[q + ' closed'] = await typed();
+    for (const [st, when] of [[open, 'with the list open'], [closed, 'after the list closed']]) {
+      if (!/^72 /.test(st.count) || st.chips.indexOf(q) !== -1 || st.empty) errors.push('typing "' + q + '" changed the canvas ' + when + ': ' + JSON.stringify(st));
+    }
+  }
+  await ask('earth'); await box.press('Enter'); await page.waitForTimeout(1400);
+  out.enterEarth = await landing();
+  neutral(out.enterEarth, 'Enter on "earth"');
+  if (!(await onScreen('Eyes of Wakanda', 1440, 900))) errors.push('Enter on "earth" did not open the Sacred Timeline, its top suggestion');
+  out.typing.xyzzy = (await ask('xyzzy'), await page.waitForTimeout(600), await typed());
+  if (out.typing.xyzzy.empty !== 'Nothing matches \u201cxyzzy\u201d') errors.push('typing "xyzzy" did not say nothing matches: ' + JSON.stringify(out.typing.xyzzy));
+  await box.fill('');
   out.errors = errors; await ctx.close();
   // pt-BR: names in either language
   ({ ctx, page, errors } = await ctxPage(browser, { viewport: { width: 1100, height: 900 }, locale: 'pt-BR' }, ART + SEED));
@@ -39,7 +135,44 @@ const ART = "Object.defineProperty(window, 'MEDIA', { configurable: true, set(v)
   await page.locator('.search-wrap input').click(); await page.locator('.search-wrap input').type('iron');
   out.ptIron = await items(page);
   await page.locator('.search-wrap input').fill(''); await page.locator('.search-wrap input').type('vinga'); out.ptVinga = await items(page);
+  out.ptPlaces = {};
+  for (const [q, head, row] of [
+    ['terra-1127', 'Terras', 'Terra-1127 | Numa tela da AVT · Vingadores: Ultimato (versão Encore)'],
+    ['linha do tempo', 'Terras', 'Linha do Tempo Sagrada | Terra-616'],
+    ['o blip', 'Eras e Sagas', 'O Blip | 2018–2023'],
+    ['saga do infinito', 'Eras e Sagas', 'A Saga do Infinito | Fases 1–3'],
+    ['estalo', 'Pontos de virada e eventos Nexus', 'O Estalo | Ponto de virada · 2018'],
+    ['evento nexus', 'Pontos de virada e eventos Nexus', 'O Loki de 2012 escapa | Evento Nexus · 2012'],
+  ]) {
+    await page.locator('.search-wrap input').fill(''); await page.locator('.search-wrap input').type(q); await page.waitForTimeout(150);
+    const list = await items(page);
+    out.ptPlaces[q] = list.filter(x => x.startsWith('# ') || !x.includes('| Filme') && !x.includes('| Série'));
+    const h = list.indexOf('# ' + head);
+    if (h === -1 || !list.slice(h + 1).some(x => x.slice(2).startsWith(row))) errors.push('pt search "' + q + '": no "' + row + '" under ' + head);
+  }
   await page.screenshot({ path: path.join(S, 'shots', 'suggest-d1100-pt.png'), clip: { x: 0, y: 0, width: 1100, height: 600 } });
+  // Typing in Portuguese: a title match filters, an Earth leaves the canvas
+  // alone, nothing at all says so.
+  const ptTyped = async (q) => { await page.locator('.search-wrap input').fill(''); await page.locator('.search-wrap input').type(q); await page.waitForTimeout(600); return page.evaluate(() => ({ count: (document.querySelector('.ctx-count') || {}).textContent || '', empty: (document.querySelector('.spatial-empty-t') || {}).textContent || '' })); };
+  out.ptTyping = { ferro: await ptTyped('ferro'), terra: await ptTyped('terra'), xyzzy: await ptTyped('xyzzy') };
+  if (/^72 /.test(out.ptTyping.ferro.count)) errors.push('pt: typing "ferro" did not filter the canvas: ' + JSON.stringify(out.ptTyping.ferro));
+  if (!/^72 /.test(out.ptTyping.terra.count) || out.ptTyping.terra.empty) errors.push('pt: typing "terra" changed the canvas: ' + JSON.stringify(out.ptTyping.terra));
+  if (out.ptTyping.xyzzy.empty !== 'Nada encontrado para \u201cxyzzy\u201d') errors.push('pt: typing "xyzzy" did not say nothing matches: ' + JSON.stringify(out.ptTyping.xyzzy));
+  await page.locator('.search-wrap input').fill('');
+  // The landings in Portuguese, from a selected title.
+  const ptBox = page.locator('.search-wrap input');
+  const ptAsk = async (q) => { await ptBox.click(); await ptBox.fill(''); await ptBox.type(q); await page.waitForTimeout(150); };
+  out.ptLandings = {};
+  for (const [q, kind, card] of [['terra-10005', 'earth', 'Deadpool & Wolverine'], ['linha do tempo sagrada', 'earth', 'Olhos de Wakanda']]) {
+    await ptAsk('olhos'); await page.locator('.ss-item[data-kind="title"]', { hasText: 'Olhos de Wakanda' }).first().click(); await page.waitForTimeout(900);
+    await ptAsk(q); await page.locator('.ss-item[data-kind="' + kind + '"]').first().click(); await page.waitForTimeout(1400);
+    const l = out.ptLandings[q] = await page.evaluate((card) => {
+      const c = [...document.querySelectorAll('.card')].find(x => (x.querySelector('.card-title') || x).textContent.indexOf(card) !== -1), r = c && c.getBoundingClientRect();
+      return { value: document.querySelector('.search-wrap input').value, url: location.pathname + location.search, selected: (document.querySelector('.card.selected .card-title') || {}).textContent || '', drawer: (document.querySelector('.drawer.open .drawer-title') || {}).textContent || '', seen: !!r && r.right > 0 && r.left < innerWidth && r.bottom > 0 && r.top < innerHeight };
+    }, card);
+    if (l.value || l.selected || l.drawer || l.url.indexOf('/titulos/') !== -1 || l.url.indexOf('/titles/') !== -1) errors.push('pt: picking "' + q + '" selected or opened a title, or kept the text: ' + JSON.stringify(l));
+    if (!l.seen) errors.push('pt: picking "' + q + '" did not bring ' + card + ' on screen');
+  }
   out.ptErrors = errors; await ctx.close();
   // mobile
   ({ ctx, page, errors } = await ctxPage(browser, { viewport: { width: 390, height: 760 }, hasTouch: true, isMobile: true }, ART + SEED));
@@ -54,6 +187,42 @@ const ART = "Object.defineProperty(window, 'MEDIA', { configurable: true, set(v)
   await mb.fill(''); await mb.type('wakanda'); await page.waitForTimeout(300);
   await page.locator('.ss-item', { hasText: 'Forever' }).first().tap(); await page.waitForTimeout(800);
   out.mTitle = { sheet: await page.evaluate(() => (document.querySelector('.m-sh-title, .m-sheet h2, [class*="sheet"] h2') || {}).textContent || null), focus: await page.evaluate(() => document.activeElement.tagName) };
+  // An Earth on the phone: the phone Multiverse on its lane, nothing
+  // selected and no sheet, from the title just opened.
+  await page.keyboard.press('Escape').catch(() => {}); await page.waitForTimeout(300);
+  if (!(await mb.isVisible())) { await page.locator('.m-search-btn').tap(); await page.waitForTimeout(300); }
+  await mb.tap(); await mb.fill(''); await mb.type('10005'); await page.waitForTimeout(300);
+  await page.locator('.ss-item[data-kind="earth"]').first().tap(); await page.waitForTimeout(1500);
+  out.mEarth = await page.evaluate(() => {
+    const c = [...document.querySelectorAll('.card')].find(x => x.textContent.indexOf('Deadpool') !== -1), r = c && c.getBoundingClientRect();
+    return { url: location.pathname + location.search, value: document.querySelector('.m-searchbar input') ? document.querySelector('.m-searchbar input').value : null, card: r ? [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)] : null };
+  });
+  if (out.mEarth.url.indexOf('/titles/') !== -1) errors.push('phone: picking Earth-10005 opened a title: ' + JSON.stringify(out.mEarth));
+  if (!out.mEarth.card || out.mEarth.card[2] < 0 || out.mEarth.card[0] > 390 || out.mEarth.card[3] < 0 || out.mEarth.card[1] > 760) errors.push('phone: picking Earth-10005 did not bring Deadpool & Wolverine on screen: ' + JSON.stringify(out.mEarth));
+  // Then a turning point from there, where only the pick moves the camera.
+  await mb.tap(); await mb.fill(''); await mb.type('battle of new york'); await page.waitForTimeout(300);
+  await page.locator('.ss-item[data-kind="moment"]').first().tap(); await page.waitForTimeout(1500);
+  out.mBattle = await page.evaluate(() => {
+    const c = [...document.querySelectorAll('.card')].find(x => /^The Avengers$/.test(((x.querySelector('.card-title') || x).textContent || '').trim())), r = c && c.getBoundingClientRect();
+    return { url: location.pathname + location.search, card: r ? [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)] : null };
+  });
+  if (out.mBattle.url.indexOf('/titles/') !== -1 || !out.mBattle.card || out.mBattle.card[2] < 0 || out.mBattle.card[0] > 390 || out.mBattle.card[3] < 0 || out.mBattle.card[1] > 760) errors.push('phone: picking The Battle of New York did not bring The Avengers on screen: ' + JSON.stringify(out.mBattle));
+  // Its card opens below The Avengers (phones have no era layer), and a
+  // Nexus event's card as a tap on its seal opens it (Andre, 2026-12-14).
+  await page.waitForTimeout(800);
+  out.mBattleCard = await page.evaluate(() => (document.querySelector('.turn-tap-card') || {}).textContent || '');
+  if (out.mBattleCard.indexOf('The Battle of New York') === -1) errors.push('phone: picking The Battle of New York did not open its card: ' + JSON.stringify(out.mBattleCard));
+  await page.screenshot({ path: path.join(S, 'shots', 'suggest-m390-battle.png'), clip: { x: 0, y: 0, width: 390, height: 760 } });
+  await mb.tap(); await mb.fill(''); await mb.type('loki escapes'); await page.waitForTimeout(300);
+  await page.locator('.ss-item[data-kind="moment"]').first().tap(); await page.waitForTimeout(2300);
+  out.mNexusCard = await page.evaluate(() => (document.querySelector('.nexus-tap-card') || {}).textContent || '');
+  if (out.mNexusCard.indexOf('Tap to follow') === -1) errors.push('phone: picking The 2012 Loki escapes did not open its Nexus card: ' + JSON.stringify(out.mNexusCard));
+  await page.screenshot({ path: path.join(S, 'shots', 'suggest-m390-nexus.png'), clip: { x: 0, y: 0, width: 390, height: 760 } });
+  // Its X, top right, closes it (Andre, 2026-12-14).
+  await page.locator('.nexus-tap-x').tap(); await page.waitForTimeout(300);
+  out.mCardClosed = await page.locator('.nexus-tap-card').count();
+  if (out.mCardClosed) errors.push('phone: the X did not close the card');
+  await page.screenshot({ path: path.join(S, 'shots', 'suggest-m390-earth10005.png'), clip: { x: 0, y: 0, width: 390, height: 760 } });
   out.mErrors = errors; await ctx.close();
   // Enter with typed text and no suggestion highlighted, on Guides (Notion
   // "Search: Enter on the Guides page does nothing"): Guides has nothing to
