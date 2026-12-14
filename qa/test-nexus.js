@@ -3,7 +3,8 @@
 // lane note, the node on each bridge where it leaves its card (22px, never
 // under 16 on screen), its label and combined card, the split on a shared
 // edge (mirrored in End to start), the turning point's (i), the phone stub
-// and its card, the Details row and its link, the seal on list posters, and
+// and its card, the Details row (since "Turning points in Details", a row of
+// its list of moments; test-moments has the rest), the seal on list posters, and
 // the title pages' text, in English and Portuguese.
 const QA_PORT = +process.env.PORT || 8188; // regress/quick give each check its own port
 const base = require('fs').readFileSync(__dirname + '/test-jit2.js', 'utf8');
@@ -103,20 +104,21 @@ const along = (page, id) => page.evaluate((id) => {
   {
     const { ctx, page, errors: pe } = await ctxPage(browser, DESKTOP, prefs('chrono', 'spatial'));
     await page.goto(URL + '?title=endgame'); await settle(page); await page.waitForTimeout(600);
-    out.row = await page.evaluate(() => (document.querySelector('.drawer.open .td-nexus') || {}).textContent || null);
-    expect(out.row === 'Nexus event · 2012A Loki from 2012 escapes with the Tesseract and branches off the Sacred Timeline. The TVA catches him in Loki.Leads to Loki ›', 'Endgame\\'s Details row: ' + out.row);
-    out.order = await page.evaluate(() => { const s = document.querySelector('.drawer.open .td-synopsis'), n = document.querySelector('.drawer.open .td-nexus'); return !!(s && n && (s.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING)); });
+    out.row = await page.evaluate(() => (document.querySelector('.drawer.open .td-moment[data-moment="nendgame"]') || {}).textContent || null);
+    expect(out.row === 'The 2012 Loki escapesNexus event · 2012 · leads to Loki', 'Endgame\\'s Details row: ' + out.row);
+    out.order = await page.evaluate(() => { const s = document.querySelector('.drawer.open .td-synopsis'), n = document.querySelector('.drawer.open .td-moments'); return !!(s && n && (s.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING)); });
     expect(out.order, 'the row comes after the synopsis');
-    await page.click('.drawer.open .td-nexus-go'); await page.waitForTimeout(1200);
-    out.leads = await page.evaluate(() => ({ title: (document.querySelector('.drawer.open .td-title') || {}).textContent, path: location.pathname, sel: !!document.querySelector('.canvas .card[data-id="loki-s1"].selected') }));
-    expect(out.leads.title === 'Loki' && out.leads.path === '/titles/loki-s1' && out.leads.sel, '"Leads to Loki" goes to Loki on Connections: ' + JSON.stringify(out.leads));
-    out.lokiRow = await page.evaluate(() => (document.querySelector('.drawer.open .td-nexus') || {}).textContent || null);
-    expect(/^Nexus event · 2024/.test(out.lokiRow || '') && /Leads to What If…\\? ›$/.test(out.lokiRow || ''), 'Loki\\'s row: ' + out.lokiRow);
+    await page.click('.drawer.open .td-moment[data-moment="nendgame"]'); await page.waitForTimeout(2200);
+    out.leads = await page.evaluate(() => ({ drawer: !!document.querySelector('.drawer.open'), card: (document.querySelector('.nexus-tap-card') || {}).textContent || '' }));
+    expect(!out.leads.drawer && /The 2012 Loki escapes/.test(out.leads.card), 'the row closes Details and opens the Nexus card: ' + JSON.stringify(out.leads));
+    await page.goto(URL + '?title=loki-s1'); await settle(page); await page.waitForTimeout(600);
+    out.lokiRow = await page.evaluate(() => [...document.querySelectorAll('.drawer.open .td-moment')].map(b => b.textContent).join(' / '));
+    expect(out.lokiRow === 'The multiverse opensTurning point · Nexus event · 2024', 'Loki\\'s row, one for both: ' + out.lokiRow);
     await page.goto(URL + '?title=what-if-s2'); await settle(page); await page.waitForTimeout(600);
     out.whatIf = await page.evaluate(() => (document.querySelector('.drawer.open .td-nexus') || {}).textContent || null);
     expect(/^Nexus event/.test(out.whatIf || '') && /Peggy Carter/.test(out.whatIf || '') && !/Leads to/.test(out.whatIf || ''), 'What If…? season 2 carries the lane note: ' + out.whatIf);
     await page.goto(URL + '?title=loki-s2'); await settle(page); await page.waitForTimeout(600);
-    out.loki2 = await page.evaluate(() => !!document.querySelector('.drawer.open .td-nexus'));
+    out.loki2 = await page.evaluate(() => !!document.querySelector('.drawer.open .td-nexus, .drawer.open .td-moments'));
     expect(!out.loki2, 'Loki season 2 has no Nexus row');
     // The Titles table: the seal bottom right on the two posters.
     await page.goto(URL + 'titles?sort=chrono'); await settle(page); await page.waitForTimeout(600);
@@ -180,8 +182,8 @@ const along = (page, id) => page.evaluate((id) => {
     out['rows' + width] = await page.evaluate(() => [...document.querySelectorAll('.m-lthumb .poster-nexus')].map(s => s.dataset.nexus + ':' + s.getAttribute('aria-label')).join());
     expect(out['rows' + width] === 'endgame:Evento Nexus,loki-s1:Evento Nexus', width + ': the phone rows seal the two posters: ' + out['rows' + width]);
     await page.locator('.m-lrow:has(.poster-nexus[data-nexus="endgame"]) .m-lrow-open').click(); await page.waitForTimeout(800);
-    out['sheet' + width] = await page.evaluate(() => (document.querySelector('.m-sheet .td-nexus') || {}).textContent || null);
-    expect(/^Evento Nexus · 2012Um Loki de 2012 escapa/.test(out['sheet' + width] || '') && /Leva a Loki ›$/.test(out['sheet' + width] || ''), width + ': the sheet\\'s row in Portuguese: ' + out['sheet' + width]);
+    out['sheet' + width] = await page.evaluate(() => (document.querySelector('.m-sheet .td-moment[data-moment="nendgame"]') || {}).textContent || null);
+    expect(out['sheet' + width] === 'O Loki de 2012 escapaEvento Nexus · 2012 · leva a Loki', width + ': the sheet\\'s row in Portuguese: ' + out['sheet' + width]);
     expect(!pe.length, 'console errors (phone ' + width + '): ' + pe.join(' | '));
     await ctx.close();
   }

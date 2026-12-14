@@ -23,7 +23,7 @@ import type { Title } from '../types/catalog';
 import { LEADS } from '@/data/leads';
 import { thingPath, type AddressLang } from '../share-card/addresses';
 import { whereItFits } from '../share-card/where-it-fits';
-import { NexusRow } from './nexus';
+import { MomentsList } from './nexus';
 
 const I18N = () => window.MCU_I18N;
 const tr = (key: string, vars?: Record<string, unknown>) => window.MCU_I18N.tr(key, vars);
@@ -430,7 +430,7 @@ function DetailScores({ title }: { title: Title }) {
 //   3. scores (or why there are none)
 //   4. facts: budget
 //   5. your status: Seen / Watchlist, and Share
-//   6. synopsis, then its Nexus event where it has one (nexus.tsx NexusRow)
+//   6. synopsis, then its turning points and Nexus event (nexus.tsx MomentsList)
 //   7. slots: Where to watch, Part of (Guides)
 //   8. cast (the surface's own list)
 //   9. surface extras (phones: See connections in Spatial)
@@ -523,8 +523,8 @@ export function TitleDetailsBody({ title, surface, search, headingRef, headingId
         )}
         {window.GuideDetailsSkip && <window.GuideDetailsSkip title={title}/>}
         <Synopsis title={title} className={cn('td-synopsis mt-3.5', c.synopsis)}/>
-        {/* Nexus events (approved 2026-12-12): where the timeline branches. */}
-        <NexusRow title={title} className="mt-3.5"/>
+        {/* Its turning points and Nexus event (approved 2026-12-14). */}
+        <MomentsList title={title} className="mt-3.5"/>
         <DetailSlot name="watch" title={title}/>
         <DetailSlot name="guides" title={title}/>
         <WhereItFits title={title}/>

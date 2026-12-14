@@ -5181,7 +5181,22 @@ function App() {
   // Not for a link to a title, a character or a guide, not during the first
   // visit's tour, not with Reduce motion, and any press, touch or wheel stops
   // it (stopGlide). Automated browsers skip it unless a check asks for it.
+  // Set once a page opened at an address has passed on its intro (introDue).
+  const linkIntroSkipRef = useRef(false);
   const introDue = () => {
+    // A page opened at a title's, character's or guide's address has had its
+    // intro this session: its subject lands a render or two after the
+    // canvas first frames itself (applyURLSubject), so the selection and
+    // drawer refs below are still empty then, and the bird's-eye (the
+    // landing's, or a later reframe's) glided the camera off the selected
+    // title's ring and its hold's reframe left it at the reading zoom
+    // elsewhere (Notion "A direct title link draws the ring tiny in the
+    // corner", 2026-12-14). Another order and back plays it again, as before.
+    if (!linkIntroSkipRef.current && linkedThing(urlAtLoad)) {
+      linkIntroSkipRef.current = true;
+      try { sessionStorage.setItem(INTRO_KEY, '1'); } catch (e) { /* storage off: the check below says no */ }
+      return false;
+    }
     if (!timeBarOn || !spatialShown || isTouch || guide || tour || highlightedChar) return false;
     if (drawerIdRef.current || selectedIdRef.current || window.MCU_MOTION.reduced()) return false;
     if (navigator.webdriver && !window.MCU_FORCE_INTRO) return false;
