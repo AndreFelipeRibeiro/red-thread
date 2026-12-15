@@ -96,6 +96,20 @@ const dockTop = (viewport, rect) => {
 const BAND_LABEL_H = 58;
 // Space between the two titles of the pair view (room for the labels).
 const PAIR_GAP = 380;
+// The canvas's own labels that fade under a character's name (FloatingConnections).
+const UNDER_NAMES = '.canvas :is(.band-label, .lane-label, .lane-note, .visit-mark, .phase-heading, .era-turn, .era-name-box, .edge-chip)';
+// Phones (Andre, 2026-12-14: "the pair views looks quite small and hard to
+// read on mobile"): the two titles sit closer, so the camera comes in as far
+// as the screen allows, and the shared characters' names keep their full
+// size on screen. PAIR_NAMES_W is the room the names take between the cards
+// on screen (a long name such as "Natasha Romanoff" and the cards' margins),
+// PAIR_EDGE the margin at each side: about 0.6 at 375px, where the pair was
+// 0.47.
+const PAIR_NAMES_W = 152, PAIR_EDGE = 10;
+const phonePair = (w) => {
+  const scale = Math.max(0.4, Math.min(1, (w - 2 * PAIR_EDGE - PAIR_NAMES_W) / (CARD_W * 2)));
+  return { gap: PAIR_NAMES_W / scale, scale, names: 1 / scale };
+};
 // Desktop, following a title's thread (Notion "Explore E 4/5", Andre
 // 2026-11-16): its connected titles in one row by release, this far apart.
 const LINE_GAP = 48;
@@ -670,7 +684,9 @@ const LINE_W = 1.5, MERGED_HOVER = 1.25;
 // order", Andre, 2026-12-01). At rest the timelines (Release, Story, By Phase)
 // draw at most LINE_CAP of their characters' lines between two titles; the
 // rest fold into one gray line, MORE_LINE, which opens the pair view like any
-// line and is named "+N more" with the others.
+// line and is named "+N more" with the others. On desktop only: phones draw
+// one quiet gray line per pair in every order (Notion "Connections: quiet
+// lines in every order", Andre, 2026-12-14: "I want that just on mobile").
 const LINE_CAP = 6, MORE_LINE = '__more';
 // A line hover on touch screens: none (see onHoverConnection).
 const NO_HOVER = () => {};
@@ -744,7 +760,7 @@ const zoomEase = (() => {
 const lerpGeom = (f, g, e) => ({ x1: f.x1 + (g.x1 - f.x1) * e, y1: f.y1 + (g.y1 - f.y1) * e, cx: f.cx + (g.cx - f.cx) * e, cy: f.cy + (g.cy - f.cy) * e, x2: f.x2 + (g.x2 - f.x2) * e, y2: f.y2 + (g.y2 - f.y2) * e });
 const geomPath = (c) => `M ${c.x1} ${c.y1} Q ${c.cx} ${c.cy} ${c.x2} ${c.y2}`;
 
-function FloatingConnections({ visibleTitles, positions, hoveredTitle, activeChar, activeChars, litIds, onHoverConnection, hoveredConnection, selectedId, focusId, pair, onPickConnection, shownIds, route, drawChar, spokes = null, dragId = null, glide = true, onRingAll = null, restBox = null, drawAll = null, merged = null, lineOrder = null, capBundles = false, hubBox = null, noNames = false, zoomedOut = null, screenW = null }) {
+function FloatingConnections({ visibleTitles, positions, hoveredTitle, activeChar, activeChars, litIds, onHoverConnection, hoveredConnection, selectedId, focusId, pair, onPickConnection, shownIds, route, drawChar, spokes = null, dragId = null, glide = true, onRingAll = null, restBox = null, drawAll = null, merged = null, lineOrder = null, capBundles = false, hubBox = null, noNames = false, zoomedOut = null, screenW = null, pairNames = 1 }) {
   // `merged` (The Multiverse, Realities Round 8, Andre, 2026-11-30): one gray
   // line per pair of titles, only between cards on screen (merged is that
   // part of the canvas), named by the cards' faces rather than on the line; a
@@ -1336,12 +1352,15 @@ function FloatingConnections({ visibleTitles, positions, hoveredTitle, activeCha
       // In a ring only the hovered card's spoke is named, so it lists every
       // shared character (up to eight) before it falls back to three.
       const levels = n > 1 && adjacent ? (spokes || bd.isPair ? [Math.min(n, 8), 3, 2, 1] : [3, 2, 1]) : [1];
+      // The pair view's names on a phone are drawn larger by this much, so they
+      // keep their full size on screen (phonePair).
+      const k = bd.isPair ? pairNames : 1;
       for (const lvl of levels) {
         const rows = lvl === 1
           ? [{ text: I18N.charName(chs[0]) + (n > 1 ? ' +' + (n - 1) : ''), color: bd.colors[chs[0]] }]
           : [...chs.slice(0, lvl).map(c => ({ text: I18N.charName(c), color: bd.colors[c] })),
              ...(n > lvl ? [{ text: tr('labels.more', { n: n - lvl }), color: null }] : [])];
-        rows.forEach(r => { r.w = labelPillWidth(r.text); });
+        rows.forEach(r => { r.w = labelPillWidth(r.text) * k; });
         // Along the curve first; a hovered card's spoke in the ring can run
         // behind other cards, so its names may then sit under the card, or
         // above it.
@@ -1355,17 +1374,17 @@ function FloatingConnections({ visibleTitles, positions, hoveredTitle, activeCha
         // name sits on one.
         if (bd.isPair) [0.58, 0.5, 0.42].forEach(t => {
           const pt = pointOnCurve(bd.p1, bd.p2, bd.off0, t, bd.lane0, bd.isPair);
-          spots.unshift([pt.x, pt.y + 22 + Math.abs(bd.off0) / 2]);
+          spots.unshift([pt.x, pt.y + 22 * k + Math.abs(bd.off0) / 2]);
         });
         if (hp) {
           spots.push([hp.x + CARD_W / 2, hp.y + CARD_H + 22]);
           spots.push([hp.x + CARD_W / 2, hp.y - 22 - (rows.length - 1) * 27]);
         }
         for (const [cx, cy] of spots) {
-          const rects = rows.map((r, i) => [cx - r.w / 2, cy - 11 + i * 27, cx + r.w / 2, cy + 11 + i * 27]);
+          const rects = rows.map((r, i) => [cx - r.w / 2, cy - 11 * k + i * 27 * k, cx + r.w / 2, cy + 11 * k + i * 27 * k]);
           if (rects.every(r => fits(...r))) {
             rects.forEach(r => keep(...r));
-            rows.forEach((r, i) => labels.push({ x: cx, y: cy + i * 27, w: r.w, h: 22, color: r.color, text: r.text, key: bd.a + '__' + bd.b + '__' + i, rest: bd.rest }));
+            rows.forEach((r, i) => labels.push({ x: cx, y: cy + i * 27 * k, w: r.w, h: 22 * k, k, color: r.color, text: r.text, key: bd.a + '__' + bd.b + '__' + i, rest: bd.rest }));
             return;
           }
         }
@@ -1374,8 +1393,11 @@ function FloatingConnections({ visibleTitles, positions, hoveredTitle, activeCha
 
   // A count ("+4 more") is the same pill in the border's
   // gray, with no dot, its text centered.
-  const labelEls = labels.map(l => (
-    <g key={'lbl_' + l.key} data-label={l.color ? 'name' : 'count'} className={l.rest ? S.REST_NAME : undefined} style={{pointerEvents:'none'}}>
+  // A pill drawn larger (the pair view's names on a phone) is the same pill,
+  // scaled about its center.
+  const labelEls = labels.map(({ k = 1, ...l }) => { if (k !== 1) { l.w /= k; l.h /= k; } return (
+    <g key={'lbl_' + l.key} data-label={l.color ? 'name' : 'count'} className={l.rest ? S.REST_NAME : undefined} style={{pointerEvents:'none'}}
+      transform={k !== 1 ? `translate(${l.x} ${l.y}) scale(${k}) translate(${-l.x} ${-l.y})` : undefined}>
       <rect x={l.x - l.w/2} y={l.y - l.h/2 + 2} width={l.w} height={l.h} rx={l.h/2} fill="#000" opacity="0.45"/>
       <rect x={l.x - l.w/2} y={l.y - l.h/2} width={l.w} height={l.h} rx={l.h/2}
         style={{ fill: 'var(--background)', ...(l.color ? {} : { stroke: 'var(--border)' }) }} stroke={l.color || undefined} strokeWidth="1.2" opacity="0.97"/>
@@ -1383,7 +1405,32 @@ function FloatingConnections({ visibleTitles, positions, hoveredTitle, activeCha
       {/* The canvas's art size for a line of metadata (src/index.css). */}
       <text className="text-card-meta" x={l.color ? l.x - l.w/2 + 20 : l.x} textAnchor={l.color ? undefined : 'middle'} y={l.y + 3.6} fontWeight="500" style={{ fill: 'var(--foreground)', fontFamily: 'var(--font-sans)' }}>{l.text}</text>
     </g>
-  ));
+  ); });
+  // The characters' names come first (Andre, 2026-12-14: "The character
+  // names should take precedent over the other 'ever green' items"): the
+  // canvas's own labels (a Phase or row pill, a lane's name, its notes such
+  // as "Earth-828 begins" with their dashed line and dot, a year gap, a
+  // visit mark, a turning point, an era's name) fade while a name sits on
+  // them, in every order, and come back when it moves. Checked after each
+  // render, from where both are on screen: the camera's moves render too.
+  useLayoutEffect(() => {
+    const root = labelsRef.current;
+    const marked = [...document.querySelectorAll('[data-under-names]')];
+    const boxes = root ? [...root.querySelectorAll('g[data-label]')].map(g => g.getBoundingClientRect()).filter(r => r.width) : [];
+    if (!boxes.length) { marked.forEach(el => { delete el.dataset.underNames; }); return; }
+    const hit = (r) => boxes.some(b => r.left < b.right + 4 && b.left < r.right + 4 && r.top < b.bottom + 4 && b.top < r.bottom + 4);
+    const under = new Set();
+    document.querySelectorAll(UNDER_NAMES).forEach(el => {
+      const r = el.getBoundingClientRect();
+      if (!r.width || !hit(r)) return;
+      under.add(el);
+      // A lane's start is one marker: its note, dashed line and dot go together.
+      const m = /^begins-l-(.+)$/.exec(el.getAttribute('data-path') || '');
+      if (m) document.querySelectorAll(`[data-path="begins-${m[1]}"], [data-path="begins-dot-${m[1]}"]`).forEach(x => under.add(x));
+    });
+    marked.forEach(el => { if (!under.has(el)) delete el.dataset.underNames; });
+    under.forEach(el => { el.dataset.underNames = '1'; });
+  });
 
   return (
     <>
@@ -1396,6 +1443,8 @@ function FloatingConnections({ visibleTitles, positions, hoveredTitle, activeCha
     </svg>
     {/* Labels above the cards (z-index: shell.tsx), so none hides behind one. */}
     <svg ref={labelsRef} className={S.LABELS} style={{position:'absolute', top:0, left:0, width:'100%', height:'100%', pointerEvents:'none', overflow:'visible'}}>
+      {/* Each label keeps its own opacity transition, so it fades out and back. */}
+      <style>{'[data-under-names] { opacity: 0 !important; pointer-events: none !important; }'}</style>
       {labelEls}
     </svg>
     {ringMore && (
@@ -2644,8 +2693,12 @@ function App() {
   // 2026-12-01): the orders laid out in time draw their characters' threads,
   // capped; the others (Title, IMDb, Rotten Tomatoes) draw one quiet gray line
   // between neighboring titles, as the Multiverse does, in their reading order.
+  // Phones draw the quiet line in the timelines too (Notion "Connections:
+  // quiet lines in every order", Andre, 2026-12-14: "I want that just on
+  // mobile. Desktop with the colorful lines look fine […] It just gets
+  // unusable on phone"): about 2.5 cards across, the bundles read as a mesh.
   const timeSort = sort === 'release' || sort === 'chrono' || sort === 'phase';
-  const quietLines = !timeSort && !threadLine;
+  const quietLines = (!timeSort || isTouch) && !threadLine;
   const lineOrder = useMemo(() => new Map(sortTitles(filtered, sort, sortDir).map((t, i) => [t.id, i])), [filtered, sort, sortDir]);
 
   // Phones (E 5/5): while a title's details are open over the canvas, the
@@ -2677,7 +2730,7 @@ function App() {
     if (pair && basePositions[pair.a] && basePositions[pair.b]) {
       const pa = basePositions[pair.a], pb = basePositions[pair.b];
       const mx = (pa.x + pb.x) / 2 + CARD_W / 2, my = (pa.y + pb.y) / 2 + CARD_H / 2;
-      const gap = PAIR_GAP;
+      const gap = isTouch ? phonePair(viewportRef.current ? viewportRef.current.clientWidth : window.innerWidth).gap : PAIR_GAP;
       focusLayout = { [pair.a]: { x: mx - gap / 2 - CARD_W / 2, y: my }, [pair.b]: { x: mx + gap / 2 + CARD_W / 2, y: my } };
     } else
     // Desktop, following the thread: the title and its connected titles in
@@ -4353,9 +4406,14 @@ function App() {
   // glide each frame and hide the lines throughout (a new layout hides them
   // until the cards land). Held, the bar's 85% zoom leaves the gap as it
   // was (the bar's lane rows and landings read these lanes). Reduce Motion
-  // moves at once.
+  // moves at once. Not while the pair view is open: its own glide zooms out,
+  // and the lanes re-spacing under it is a new layout, which closes the pair
+  // view (Andre, 2026-12-14: a tap on a gray line showed the pair's names,
+  // then lost them as the zoom ended; a second tap worked). The gap settles
+  // once the pair view closes.
   useEffect(() => {
     if (!isTouch || !lanesCanvas) { if (laneGap) setLaneGap(0); return undefined; }
+    if (pair) return undefined;
     let timer = 0;
     const settle = () => {
       if (touchRef.current || barHold) { timer = window.setTimeout(settle, 200); return; }
@@ -4385,7 +4443,7 @@ function App() {
     // character: the lane names jump and vanish", 2026-12-08).
     timer = window.setTimeout(settle, glideZoomRef.current ? 0 : 220);
     return () => clearTimeout(timer);
-  }, [isTouch, lanesCanvas, view.scale, laneGap, barHold]);
+  }, [isTouch, lanesCanvas, view.scale, laneGap, barHold, !!pair]);
 
   // Desktop Settings takes the details drawer's place, so a title opened while
   // it is up would load behind it (Notion V4 Tasks, "Close Settings when a
@@ -6428,6 +6486,31 @@ function App() {
     setHoveredConnection(null);
     setPair(c);
   };
+  // Phones: closing the pair view takes the camera back to where it was when
+  // the pair opened (Andre, 2026-12-14: "The cards are still showing the
+  // enlarged fonts once you exit the paired view"; the pair's zoom sits just
+  // under the overview's, PHONE_OVERVIEW_BELOW). Not after a new layout (a
+  // new order or filter closed it) or when a title is now selected.
+  // While that glide runs the cards keep the pair's text and take the
+  // overview's when it lands (pairBack), or its larger title shows on cards
+  // still pair-sized (Andre, 2026-12-14: "the large font still flashes for a
+  // second when transitioning from paired view back into the Multiverse").
+  const pairFromRef = useRef(null);
+  const [pairBack, setPairBack] = useState(false);
+  const pairBackTimer = useRef(null);
+  // Before paint, so no frame shows the cards at the pair's zoom with no pair.
+  useLayoutEffect(() => {
+    if (pair) { clearTimeout(pairBackTimer.current); setPairBack(false); if (!pairFromRef.current) pairFromRef.current = { view: { ...viewRef.current }, base: basePositions }; return; }
+    const from = pairFromRef.current;
+    pairFromRef.current = null;
+    if (!from || !isTouch || from.base !== basePositions || selectedIdRef.current) return;
+    if (window.MCU_MOTION.reduced()) { setView(from.view); return; }
+    glideTo(from.view);
+    setPairBack(true);
+    clearTimeout(pairBackTimer.current);
+    pairBackTimer.current = setTimeout(() => setPairBack(false), ZOOM_GLIDE_MS + 60);
+  }, [pair]);
+  useEffect(() => () => clearTimeout(pairBackTimer.current), []);
   useEffect(() => {
     if (!pair || !viewportRef.current) return;
     const pa = basePositions[pair.a], pb = basePositions[pair.b];
@@ -6435,7 +6518,7 @@ function App() {
     const rect = viewportRef.current.getBoundingClientRect();
     const side = !isTouch && drawerId ? drawerW() : 0;
     const span = PAIR_GAP + CARD_W * 2 + 80;
-    const scale = Math.min(1, Math.max(viewRef.current.scale, 0.6), (rect.width - side) / span);
+    const scale = isTouch ? phonePair(rect.width).scale : Math.min(1, Math.max(viewRef.current.scale, 0.6), (rect.width - side) / span);
     const mx = (pa.x + pb.x) / 2 + CARD_W / 2, my = (pa.y + pb.y) / 2 + CARD_H / 2;
     cameraFramedRef.current = true;
     glideTo({ x: (rect.width - side) / 2 - mx * scale, y: rect.height / 2 - my * scale, scale });
@@ -6761,6 +6844,7 @@ function App() {
           noNames={!!overviewLinePos}
           zoomedOut={overviewLinePos || ((lanesOn || !timeSort) && view.scale < CARDS_ABOVE) ? 1 / view.scale : null}
           screenW={isTouch && lanesOn ? 1.25 / view.scale : null}
+          pairNames={isTouch && pair && viewportRef.current ? phonePair(viewportRef.current.clientWidth).names : 1}
           glide={!linesSettling && !overviewLinePos && !camFar}
           hoveredTitle={hoveredTitle}
           activeChar={activeChar}
@@ -6811,10 +6895,11 @@ function App() {
             return { x0: -view.x / view.scale, y0: -view.y / view.scale, x1: (vp.clientWidth - view.x) / view.scale, y1: (vp.clientHeight - view.y) / view.scale };
           })() : null}
           // At rest the timelines (Release, Story, By Phase) cap each pair at
-          // LINE_CAP lines plus one gray "+N more"; the orders without time
-          // (Title, IMDb, Rotten Tomatoes) draw one gray line between
-          // neighboring titles, in their grid's reading order.
-          capBundles={timeSort && !lanesCanvas}
+          // LINE_CAP lines plus one gray "+N more" on desktop; the orders
+          // without time (Title, IMDb, Rotten Tomatoes), and every order on a
+          // phone, draw one gray line between neighboring titles, in their
+          // reading order.
+          capBundles={timeSort && !lanesCanvas && !isTouch}
           lineOrder={quietLines ? lineOrder : null}
         />
         {filtered.map(t => {
@@ -6868,7 +6953,10 @@ function App() {
               searchQuery={search}
               scale={view.scale}
               touch={isTouch}
-              overview={isTouch && view.scale < PHONE_OVERVIEW_BELOW}
+              // Not in the pair view: it opens near the overview's zoom, and
+              // its cards keep their title and year at the canvas size (Andre,
+              // 2026-12-14: the overview's larger title read too big there).
+              overview={isTouch && !pair && !pairBack && !pairFromRef.current && view.scale < PHONE_OVERVIEW_BELOW}
             />
           );
         })}

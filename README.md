@@ -496,7 +496,12 @@ It is switched on in the Vercel project's Analytics tab.
   the browser's Back button (each open sheet owns one history entry).
 - Spatial timelines have labelled rows: Release by phase, Chronological by
   in-story era (Before 2008, 2008–2012, … 2027–2028), so both read as a
-  left-to-right staircase. Character labels on a hovered or selected title's
+  left-to-right staircase. On a phone every order draws one quiet gray line
+  at rest between two neighboring titles whose cards are both on screen
+  (since 2026-12-14 the timelines too); a tap lights the tapped title's own
+  lines on screen. Desktop's timelines keep their colored lines, at most six
+  per pair and a gray "+N more".
+  Character labels on a hovered or selected title's
   connections draw above the cards and avoid covering them; hovering a line
   highlights the two titles it joins and names them in its tooltip. Clicking a
   connection brings its two titles side by side (Escape or a background click

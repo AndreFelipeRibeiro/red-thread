@@ -325,7 +325,11 @@ const tagErrors = (html, label, url) => {
     expect(text.includes(`<h1>${name}</h1>`), `index ${seg}: h1 is not ${name}`);
     const linked = new Set([...text.matchAll(new RegExp(`<a href="/${seg}/([a-z0-9-]+)">`, 'g'))].map(m => m[1]));
     const pages = sets[kind].map(([id]) => id).filter(id => fs.existsSync(path.join(SITE, 'og', kind, id + '.html')));
-    expect(pages.length && pages.every(id => linked.has(id)) && linked.size === pages.length, `index ${seg}: links ${linked.size} of ${pages.length} pages`);
+    // The Guides index also links Collections and the explainers, which have
+    // pages under /guides too but aren't guides (its ItemList stays the guides).
+    const alsoLinked = seg === 'guides' ? ['collections', ...[...fs.readFileSync(path.join(ROOT, 'src/data/explainers-data.ts'), 'utf8').matchAll(/^\s*id: '([a-z0-9-]+)',/gm)].map(m => m[1])] : [];
+    const want = pages.concat(alsoLinked);
+    expect(pages.length && want.every(id => linked.has(id)) && linked.size === want.length, `index ${seg}: links ${linked.size} of ${want.length} pages`);
     expect(stripMeta(html) === base, `index ${seg}: the page differs from index.html beyond its preview tags, title and text`);
     const ld = jsonLd(html);
     expect(ldTypes(ld) === 'ItemList,BreadcrumbList' && ld[0].numberOfItems === pages.length, `index ${seg}: structured data [${ldTypes(ld)}] with ${ld && ld[0].numberOfItems} items`);
@@ -449,6 +453,15 @@ const tagErrors = (html, label, url) => {
     want.push(...inGuides.map(id => `${PUBLIC}/guides/${id}`));
     wantPt.push(...inGuides.map(id => `${PUBLIC}/pt/guias/${PT_SLUGS.guide[id]}`));
     expect(inGuides.every(id => fs.existsSync(path.join(SITE, 'og', 'guide', id + '.html')) && fs.existsSync(path.join(SITE, 'og', 'pt', 'guide', PT_SLUGS.guide[id] + '.html'))), 'Collections or an explainer has no page of its own in the build');
+    // ...and the Guides index pages link each of them in plain HTML (Notion
+    // "Findability: link the explainer and Collections from the Guides index
+    // pages").
+    for (const [file, href] of [['og/index/guides.html', id => `/guides/${id}`], ['og/pt/index/guides.html', id => `/pt/guias/${PT_SLUGS.guide[id]}`]]) {
+      const html = fs.existsSync(path.join(SITE, file)) ? fs.readFileSync(path.join(SITE, file), 'utf8') : '';
+      const text = (/<article id="mcu-page-text"[\s\S]*?<\/article>/.exec(html) || [''])[0];
+      const missing = inGuides.filter(id => !text.includes(`href="${href(id)}"`));
+      expect(!missing.length, `${file} does not link ${missing.join(', ')} in its page text`);
+    }
     const smWant = [...want, ...wantPt];
     expect(locs.length === new Set(locs.map(l => l.loc)).size, 'sitemap.xml lists an address twice');
     expect(locs.length === smWant.length && smWant.every(u => locs.some(l => l.loc === u)), `sitemap.xml lists ${locs.length} addresses, expected ${smWant.length}`);
@@ -513,6 +526,18 @@ const tagErrors = (html, label, url) => {
       const section = full.slice(at, (full.indexOf('\n## ', at + 3) + 1 || full.length + 1) - 1);
       const n = (section.match(/^\d+\. /gm) || []).length;
       if (n !== g.stops.length) errors.push(`llms-full.txt: guide ${g.id} lists ${n} stops, not ${g.stops.length}`);
+    }
+    // Each explainer's text is in llms-full.txt too (same ticket): its title,
+    // its address and every chapter, as read from explainers-data.ts.
+    const exSrc = fs.readFileSync(path.join(ROOT, 'src/data/explainers-data.ts'), 'utf8');
+    for (const [, id, title, rest] of exSrc.matchAll(/^\s*id: '([a-z0-9-]+)',[\s\S]*?\btitle: \{ en: '([^']+)'([\s\S]*?)(?=^\s*id: '|$(?![\s\S]))/gm)) {
+      const at = full.indexOf(`## ${title}\n\n${PUBLIC}/guides/${id}\n`);
+      if (at < 0) { errors.push(`llms-full.txt has no section for explainer ${id}`); continue; }
+      const section = full.slice(at, (full.indexOf('\n## ', at + 3) + 1 || full.length + 1) - 1);
+      const chapters = [...rest.matchAll(/^ {6}title: \{ en: '([^']+)'/gm)].map(m => m[1]);
+      const lost = chapters.filter(c => !section.includes(`: ${c}\n`));
+      if (!chapters.length || lost.length) errors.push(`llms-full.txt: explainer ${id} lacks chapters ${lost.join(', ') || '(none found in the data)'}`);
+      if (section.split(/\s+/).length < 500) errors.push(`llms-full.txt: explainer ${id} has only ${section.split(/\s+/).length} words`);
     }
     out.llms = { lines: llms.split('\n').length, links: llmsLinks.length, fullLines: full.split('\n').length };
     // Off production, noindex on everything (vercel.json; Vercel matches a

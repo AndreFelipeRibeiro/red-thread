@@ -23,6 +23,11 @@ export interface ExtraPage {
   key: string;
   title: string;
   description: string;
+  /** The page's own address. */
+  url: string;
+  /** The readable text without its wrapper (back link, footer): what
+   *  llms-full.txt takes. */
+  body: string;
   text: string;
   jsonLd: Record<string, unknown>;
 }
@@ -69,12 +74,14 @@ export function guidesExtraPages(site: string, cat: Catalog, loc: LocaleTables, 
   const out: ExtraPage[] = explainers.map((ex) => {
     const name = L(ex.title);
     const url = site + thingPath('guide', ex.id, lang);
+    const body = `<h1>${esc(name)}</h1><p>${esc(tr('explainer.kicker', { n: ex.minutes }))}</p><p>${esc(L(ex.intro))}</p>`
+      + ex.chapters.map((c, i) => `<section><h2>${esc(tr('explainer.chapter', { n: i + 1 }))}: ${esc(L(c.title))}</h2>${c.blocks.map(L2).join('')}</section>`).join('');
     return {
       key: 'guide/' + ex.id,
       title: tr('og.pageTitle', { name, app }),
       description: L(ex.dek),
-      text: wrap(`<h1>${esc(name)}</h1><p>${esc(tr('explainer.kicker', { n: ex.minutes }))}</p><p>${esc(L(ex.intro))}</p>`
-        + ex.chapters.map((c, i) => `<section><h2>${esc(tr('explainer.chapter', { n: i + 1 }))}: ${esc(L(c.title))}</h2>${c.blocks.map(L2).join('')}</section>`).join('')),
+      url, body,
+      text: wrap(body),
       jsonLd: {
         '@context': 'https://schema.org', '@type': 'Article', headline: name, description: L(ex.dek),
         inLanguage: pt ? 'pt-BR' : 'en', url, datePublished: ex.published,
@@ -84,14 +91,16 @@ export function guidesExtraPages(site: string, cat: Catalog, loc: LocaleTables, 
   });
   const guideName = (g: Catalog['guides'][number]) => (pt && g.name['pt-BR']) || g.name.en;
   const coll = tr('guide.collections');
+  const collBody = `<h1>${esc(coll)}</h1>` + GROUPS.map((k) => {
+    const gs = cat.guides.filter((g) => groupOf(g) === k);
+    return gs.length ? `<h2>${esc(tr('guide.group.' + k))}</h2><ul>${gs.map((g) => `<li><a href="${thingPath('guide', g.id, lang)}">${esc(guideName(g))}</a></li>`).join('')}</ul>` : '';
+  }).join('');
   out.push({
     key: 'guide/collections',
     title: tr('og.pageTitle', { name: coll, app }),
     description: tr('page.guidesDesc'),
-    text: wrap(`<h1>${esc(coll)}</h1>` + GROUPS.map((k) => {
-      const gs = cat.guides.filter((g) => groupOf(g) === k);
-      return gs.length ? `<h2>${esc(tr('guide.group.' + k))}</h2><ul>${gs.map((g) => `<li><a href="${thingPath('guide', g.id, lang)}">${esc(guideName(g))}</a></li>`).join('')}</ul>` : '';
-    }).join('')),
+    url: site + thingPath('guide', 'collections', lang), body: collBody,
+    text: wrap(collBody),
     jsonLd: {
       '@context': 'https://schema.org', '@type': 'CollectionPage', name: coll,
       inLanguage: pt ? 'pt-BR' : 'en', url: site + thingPath('guide', 'collections', lang),
@@ -109,4 +118,38 @@ export function explainersLlms(site: string, explainers: Explainer[]): string[] 
 /** llms.txt's Indexes line for Collections, every guide by kind. */
 export function collectionsLlms(site: string): string {
   return `- [Every watch guide, by kind (Collections)](${site}${thingPath('guide', 'collections')})`;
+}
+
+/** The Guides index pages' links to the explainers and Collections (Notion
+ *  "Findability: link the explainer and Collections from the Guides index
+ *  pages"): the index's text lists the guides; these go after them, so both
+ *  new pages are one link from /guides in plain HTML. */
+export function guidesIndexExtra(loc: LocaleTables, explainers: Explainer[], lang: AddressLang = 'en'): string {
+  const tr = makeTr(loc);
+  const L = (l: Loc) => (lang === 'pt-BR' ? l['pt-BR'] : l.en);
+  const coll = tr('guide.collections');
+  return (explainers.length
+    ? `<h2>${esc(tr('guide.explainers'))}</h2><ul>${explainers.map((ex) =>
+      `<li><a href="${thingPath('guide', ex.id, lang)}">${esc(L(ex.title))}</a>: ${esc(L(ex.dek))} (${esc(tr('explainer.kicker', { n: ex.minutes }))})</li>`).join('')}</ul>`
+    : '')
+    + `<h2>${esc(coll)}</h2><p><a href="${thingPath('guide', 'collections', lang)}">${esc(coll)}</a>: ${esc(tr('page.guidesDesc'))}</p>`;
+}
+
+/** An explainer's page text as Markdown for llms-full.txt (same ticket):
+ *  headings one level down (the file's guides are `## `), lists and quotes
+ *  kept, links as absolute Markdown links. The input is the page's own
+ *  escaped HTML (guidesExtraPages), so a few patterns cover it. */
+export function explainerLlmsFull(site: string, page: ExtraPage): string {
+  const unesc = (s: string) => s.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+  let md = page.body
+    .replace(/<a href="([^"]+)">([\s\S]*?)<\/a>/g, (_m, href: string, txt: string) => `[${txt}](${href.startsWith('/') ? site + href : href})`)
+    .replace(/<ol>([\s\S]*?)<\/ol>/g, (_m, inner: string) => '\n' + inner.split('<li>').slice(1).map((li, i) => `${i + 1}. ${li.replace(/<\/li>/, '')}`).join('\n') + '\n\n')
+    .replace(/<li>/g, '\n- ').replace(/<\/(li|ul)>/g, (_m, t: string) => (t === 'ul' ? '\n\n' : ''))
+    .replace(/<h1>/g, '## ').replace(/<\/h1>/g, `\n\n${page.url}\n\n`)
+    .replace(/<h2>/g, '### ').replace(/<h3>/g, '#### ').replace(/<h4>/g, '##### ')
+    .replace(/<blockquote><p>([\s\S]*?)<\/p><\/blockquote>/g, (_m, q: string) => `> ${q}\n\n`)
+    .replace(/<\/(h2|h3|h4|p)>/g, '\n\n')
+    .replace(/<[^>]+>/g, '');
+  md = unesc(md).replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  return md + '\n';
 }

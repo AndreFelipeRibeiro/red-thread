@@ -20,7 +20,9 @@ order:
    Awaiting review or Ship approved with an empty Batch, and fix them before
    anything else (the recap and the calendar event are built from it). If
    this push makes production run a new major version, the batch also
-   carries "A new version reaching production" (below).
+   carries "A new version reaching production" (below). A ticket with
+   **Major feature** ticked carries "Major features" (below), and one that
+   looks major without the box is asked about, not ticked in silence.
 1. **Figma gate** (Andre, 2026-11-20: the library rules are always
    followed, not left to memory). For every ticket in the batch that
    changes how something looks:
@@ -133,6 +135,44 @@ row and the top of What's new don't all name its major version, so a bumped
 `package.json` without a What's new entry (or the reverse) can't pass the
 regression. It can't tell that neither was bumped: that is this list's job,
 and the recap says it was done.
+
+## Major features
+
+Andre, 2026-12-14. The Multiverse explainer reached production with no link
+from `/guides` and nothing in `llms-full.txt`, and What's new still listed only
+the Multiverse launch. He agreed that a feature visitors would come for
+gets into What's new and every way people and machines find the site, in
+the batch that ships it, not in a cleanup batch after.
+
+**Which tickets:** those with the Notion checkbox **Major feature**. The
+orchestrator ticks it when it files or routes the ticket, and Andre confirms
+it with Ship approved (he can untick it). It's for something a visitor would
+come for: a new kind of page, a new way to explore, or new content (an
+Explainer, Video Snippets, Story eras). Fixes, polish, internal work and QA
+don't get it.
+
+**What the batch carries for each one, before step 2:**
+
+- **What's new:** a line in English and Portuguese under the current
+  version in `src/app/whats-new.tsx`, using the glossary's names. Andre
+  approves the wording, which can come with Ship approved when the line is
+  on the ticket. Fold or reword older lines so the version stays readable,
+  at about nine lines.
+- **Page text:** the pages where the feature lives describe it in the
+  prerendered text that crawlers read (`src/share-card/page-text.ts`,
+  `previews.ts`, `structured-data.ts`).
+- **AI summaries:** `llms.txt` and `llms-full.txt` mention it
+  (`src/share-card/site-files.ts`).
+- **Links and addresses:** a page of its own is linked from a crawlable page
+  (Guides, a title page). It's in the sitemap, with a link preview and
+  structured data.
+
+The ticket says which of these it needed and which it didn't, and why.
+
+**After the merge to `main`:** IndexNow runs as above. The recap lists the
+new or changed addresses for Andre to request in Google Search Console, since
+only he can, and the marketing session gets a one-line heads-up in case the
+feature is worth a post.
 
 ## The full regression
 

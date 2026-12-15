@@ -333,6 +333,16 @@ Every ticket that ships in the next push joins it, however late, and a new
 batch starts only after the current one ships. Every ticket, whatever its
 track, takes a **Version** once it is scheduled.
 
+### Major features
+
+A Development ticket that adds something visitors would come for (a new kind
+of page, a new way to explore, new content) has the **Major feature**
+checkbox ticked when it is filed or routed. Andre confirms it with Ship
+approved. The batch that ships it also carries a What's new line and the
+feature's place in the page text, `llms.txt`/`llms-full.txt`, links and the
+sitemap. After the merge, Andre gets the addresses to request in Google
+Search Console (the `ship-batch` skill, "Major features"; Andre, 2026-12-14).
+
 ### V5 and V6 side by side
 
 History, kept because AGENTS.md and older tickets point here. From

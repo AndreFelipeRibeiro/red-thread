@@ -13,6 +13,29 @@ landed related files separately; each is listed rather than implying those were
 separate product releases. The merge checkpoint is included explicitly.
 
 
+## V6 Batch 17 — Quiet lines on phones, a readable pair view, the explainer findable from Guides, What's new for Version 6, and the Major feature step
+
+Recorded: 2026-12-15 00:10 EST (-0500). Pushed to `version/6.0` (V6 staging) at 00:04 on 2026-12-15, [3863263](https://github.com/AndreFelipeRibeiro/red-thread/commit/3863263), with Andre's approval in chat ("Push Batch 17"). Quiet lines, findability and What's new were Ship approved in Notion. The readable pair view was Ship approved, then reopened for two more phone fixes that Andre asked to ship with this batch ("Can we make sure this get's shipped with Batch 17?"). The Major feature step follows his "This checklist sounds good", and the What's new trim his "please feel free to adjust as you see fit". The filters audit, uncommitted in the same files (`app.tsx`, `header-controls.tsx`, `spatial-chrome.tsx`, `toolbar.tsx`, `tracking.tsx`, the locales, `checks.json`), stays out of this commit. Not merged to `main`.
+
+**Figma gate**
+- App Screens: phone Connections — Light `258:5765` and Dark `258:5950` (Release) now draw the one quiet gray line at rest (the Multiverse line's Rest look), not colored bundles. Their band label reads "The Infinity Saga · Phase 1" at the canvas zoom, 14.5 px above the cards, as the app draws it.
+- App Screens has no phone pair-view frame. The Design System is unchanged, so nothing needed publishing. What's new, findability and the workflow step change nothing in Figma.
+
+- **Connections on phones: quiet lines in every order** ([3863263](https://github.com/AndreFelipeRibeiro/red-thread/commit/3863263)): phones draw one gray line per pair at rest in Release, Chronological and By Phase too, only between cards whose centers are on screen. Desktop keeps its capped colored bundles. Also fixed: the first tap on a Multiverse gray line on a phone opened the pair view and then closed it as the zoom ended (since Batch 10).
+- **A readable pair view** ([3863263](https://github.com/AndreFelipeRibeiro/red-thread/commit/3863263)):
+  - On phones the two titles sit closer, so the pair opens at about 0.6 zoom at 375 (it was 0.47), with the names at full size on screen.
+  - The pair's cards keep their title and year, and closing the pair glides the camera back to where it was, with no flash of the overview's large title.
+  - In every order, a character name wins over the canvas's own labels (Phase pills, lane names and notes, visit marks, turning points, era names), which fade under it.
+- **Findability: the explainer from Guides** ([3863263](https://github.com/AndreFelipeRibeiro/red-thread/commit/3863263)): the Guides index pages, English and Portuguese, link The Multiverse, explained and the Collections with plain links crawlers follow, and `llms-full.txt` carries the explainer.
+- **What's new: Version 6** ([3863263](https://github.com/AndreFelipeRibeiro/red-thread/commit/3863263)): nine lines covering what shipped after the Multiverse launch (the Multiverse on phones, the Explainers, Story eras, Nexus events and Video Snippets, search, and more), in English and Portuguese. The Portuguese lines are drafts for Andre to read.
+- **Workflow: Major features** ([3863263](https://github.com/AndreFelipeRibeiro/red-thread/commit/3863263)): `ship-batch` and `docs/WORKFLOW.md` gain a step. A ticket with the new Notion checkbox **Major feature** carries, in the batch that ships it, a What's new line, its page text, `llms.txt`/`llms-full.txt`, links and the sitemap; after the merge, Andre gets the addresses to request in Google Search Console.
+- **QA** ([3863263](https://github.com/AndreFelipeRibeiro/red-thread/commit/3863263)): `test-pairtap` (the Multiverse line tap, the phone pair's size, names first, the camera back and no overview flash on close), a phone section in `test-linerule`, and the Guides links and `llms-full.txt` in `test-previews`.
+- Verified:
+  - Typecheck green on the committed tree.
+  - Full regression on the committed tree (`bb31998`, a frozen copy), JOBS=4: 19m 39s, all 122 check runs clean.
+  - Staging after the deploy: the smoke test is clean (72 cards, 72 list rows, 72 phone rows, no errors), `/guides` links `/guides/multiverse-explained` for Googlebot, and `llms-full.txt` names the explainer.
+- Not checked: the pair view and the quiet lines on a real phone.
+
 ## V6 Batch 15 — Video Snippets, a title's turning points in Details, and a direct title link that frames its ring
 
 Recorded: 2026-12-14 18:14 EST (-0500). Pushed to `version/6.0` (V6 staging) at 18:09 on 2026-12-14, [2d724bb](https://github.com/AndreFelipeRibeiro/red-thread/commit/2d724bb). Approvals, from Andre: the Video Snippets build and the turning points list in Details are Ship approved in Notion (the list's approval, "Ship approved", was given in its own session); the full-screen button and the ring fix were approved in chat ("Video Snippets full-screen button — approved", "Direct-link ring bug: … — approved"). He asked for Video Snippets to ship with the Details links ("Let's hold and push with the snippets links on the details panel"). The filters audit, quiet lines on phones and the explainer findability fix, uncommitted in the same files (`app.tsx`, `header-controls.tsx`, `spatial-chrome.tsx`, the locales, `checks.json`), stay out of this commit.

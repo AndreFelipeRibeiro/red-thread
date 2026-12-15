@@ -6,6 +6,10 @@ const QA_PORT = +process.env.PORT || 8449; // regress/quick give each check its 
 //     (data-ch "__more"). Every line is 1.5 wide.
 //   - At rest, Title, IMDb and Rotten Tomatoes draw one gray line between
 //     neighboring titles, both cards on screen.
+//   - On a phone, Release date and By Phase draw one gray line between
+//     neighboring titles at rest too, both cards on screen (Notion
+//     "Connections: quiet lines in every order", Andre, 2026-12-14: "I want
+//     that just on mobile").
 //   - A hovered card, in every order, draws one line to each connected title
 //     whose card's center is on screen, in a character's color (no gray, no
 //     bundle), and to no title off screen.
@@ -152,6 +156,26 @@ const WIDTH = '1.5';
 
   errors.push(...pageErrors);
   await ctx.close();
+
+  // ---- A phone, Release date and By Phase: one quiet gray line per pair at
+  // rest, as in the other orders (Andre, 2026-12-14: "It just gets unusable
+  // on phone"; desktop keeps its bundles, above) ----
+  const ph = await ctxPage(browser, MOBILE, "localStorage.setItem('mcu.welcome.v1','test');");
+  for (const sort of ['release', 'phase']) {
+    await ph.page.goto(URL + '?sort=' + sort); await settle(ph.page); await ph.page.waitForTimeout(900);
+    const r = R['phone_' + sort] = await ph.page.evaluate(() => {
+      const ps = [...document.querySelectorAll('path[data-ch]')];
+      const by = {};
+      ps.forEach(p => { const k = p.dataset.a + '__' + p.dataset.b; (by[k] = by[k] || []).push(p.dataset.ch); });
+      const vw = innerWidth, vh = innerHeight;
+      const center = (id) => { const c = document.querySelector(`.card[data-id="${id}"]`); if (!c) return null; const b = c.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; };
+      const off = Object.keys(by).filter(k => k.split('__').some(id => { const c = center(id); return !c || c[0] < 0 || c[0] > vw || c[1] < 0 || c[1] > vh; }));
+      return { lines: ps.length, max: Math.max(0, ...Object.values(by).map(v => v.length)), strokes: [...new Set(ps.map(p => p.getAttribute('stroke')))], off: off.length };
+    });
+    if (!r.lines || r.max !== 1 || r.strokes.join() !== 'var(--thread-merged)' || r.off) errors.push(`phone, ${sort} at rest: one gray line per pair, both cards on screen: ` + JSON.stringify(r));
+  }
+  errors.push(...ph.errors);
+  await ph.ctx.close();
   await browser.close();
   server.close();
   console.log(JSON.stringify({ errors, ...R }, null, 1));
