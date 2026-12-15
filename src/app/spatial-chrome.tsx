@@ -549,7 +549,7 @@ export function LaneLayer({ bands, positions, card, view, width, height, hot = n
           );
         })}
         {dots.map((d) => { const r = 4 * Math.min(4, k); return (
-          <svg key={d.key} className="absolute overflow-visible" style={{ left: d.x - r, top: d.y - r }} width={r * 2} height={r * 2} viewBox={`${d.x - r} ${d.y - r} ${r * 2} ${r * 2}`}>
+          <svg key={d.key} data-path={d.key} className="absolute overflow-visible" style={{ left: d.x - r, top: d.y - r }} width={r * 2} height={r * 2} viewBox={`${d.x - r} ${d.y - r} ${r * 2} ${r * 2}`}>
             <circle cx={d.x} cy={d.y} r={r} fill={d.color}/>
           </svg>
         ); })}
@@ -588,7 +588,7 @@ export function LaneLayer({ bands, positions, card, view, width, height, hot = n
         );
       })}
       {labels.filter((l) => !(over && l.key === over.key + '-l')).map((l) => (
-        <div key={l.key} ref={measure(l.key)} aria-hidden="true" data-hidden={hiddenNotes.has(l.key) ? '1' : undefined} className={cn('lane-note absolute whitespace-nowrap text-caption transition-opacity duration-150 motion-reduce:transition-none data-[under-era]:pointer-events-none! data-[under-era]:opacity-0', HALO, l.glyph && 'nexus-note inline-flex items-center gap-1.5', l.strong && 'font-semibold', hiddenNotes.has(l.key) && 'invisible', l.go && onLaneGo && 'lane-begins pointer-events-auto cursor-pointer hover:underline', l.go && stubOver === l.go && 'underline')}
+        <div key={l.key} ref={measure(l.key)} data-path={l.key} aria-hidden="true" data-hidden={hiddenNotes.has(l.key) ? '1' : undefined} className={cn('lane-note absolute whitespace-nowrap text-caption transition-opacity duration-150 motion-reduce:transition-none data-[under-era]:pointer-events-none! data-[under-era]:opacity-0', HALO, l.glyph && 'nexus-note inline-flex items-center gap-1.5', l.strong && 'font-semibold', hiddenNotes.has(l.key) && 'invisible', l.go && onLaneGo && 'lane-begins pointer-events-auto cursor-pointer hover:underline', l.go && stubOver === l.go && 'underline')}
           data-go={l.go} onMouseEnter={l.go ? () => setStubOver(l.go!) : undefined} onMouseLeave={l.go ? () => setStubOver(null) : undefined}
           onMouseDown={l.go && onLaneGo ? (e) => e.stopPropagation() : undefined} onClick={l.go && onLaneGo ? (e) => { e.stopPropagation(); setStubOver(null); onLaneGo(l.go!); } : undefined}
           style={{ left: l.x, top: l.y, color: l.color, transform: `scale(${k})${l.center ? ' translateX(-50%)' : l.end ? ' translateX(-100%)' : ''}`, transformOrigin: '0 0', '--halo': haloFor(l.x - (l.center ? 0.5 : l.end ? 1 : 0) * (sizes.current[l.key]?.w || 0) * k, sizes.current[l.key]?.w, l.y + 8 * k) } as React.CSSProperties}>{l.glyph && <NexusGlyph/>}{l.text}</div>

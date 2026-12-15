@@ -47,7 +47,7 @@ import { pageTexts, INDEXES } from '../src/share-card/page-text.ts';
 import { thingPath, indexPath, homePath, ptSlug } from '../src/share-card/addresses.ts';
 import { robotsTxt, sitemapXml, sitemapPairs, llmsTxt, llmsFullTxt } from '../src/share-card/site-files.ts';
 import { datePages, readPageDates, pageFingerprint } from '../src/share-card/page-dates.ts';
-import { guidesExtraPages, explainersLlms, collectionsLlms } from '../src/share-card/explainer-pages.ts';
+import { guidesExtraPages, explainersLlms, collectionsLlms, guidesIndexExtra, explainerLlmsFull } from '../src/share-card/explainer-pages.ts';
 import { EXPLAINERS } from '../src/data/explainers-data.ts';
 
 /** Production, under the public name (src/app/share.tsx's PUBLIC_URL). */
@@ -285,6 +285,14 @@ export async function buildPreviews({ root, outDir }) {
   const ptTr = makeTr(pt);
   mkdirSync(join(outDir, 'og', 'index'), { recursive: true });
   mkdirSync(join(outDir, 'og', 'pt', 'index'), { recursive: true });
+  // The Guides index pages also link the explainers and Collections, after
+  // the guides (Notion "Findability: link the explainer and Collections from
+  // the Guides index pages").
+  for (const [map, loc, lang] of [[texts, en, 'en'], [ptTexts, pt, 'pt-BR']]) {
+    const t = map.get('index/guides');
+    if (!t || t.split('<nav>').length !== 2) throw new Error('link previews: the ' + lang + ' Guides index text has no single <nav> to put the explainers before');
+    map.set('index/guides', t.replace('<nav>', () => guidesIndexExtra(loc, EXPLAINERS, lang) + '<nav>'));
+  }
   for (const i of INDEXES) {
     const pair = [SITE + indexPath(i.segment), SITE + indexPath(i.segment, 'pt-BR')];
     writeFileSync(join(outDir, 'og', 'index', i.segment + '.html'), finish(applyPreviewTags(index, {
@@ -346,6 +354,10 @@ export async function buildPreviews({ root, outDir }) {
   writeFileSync(join(outDir, 'llms.txt'), llmsTxt(SITE, catalog, en, pages)
     .replace(`- [Every watch guide](${SITE}/guides)`, (m) => m + '\n' + collectionsLlms(SITE))
     .replace('## Titles, in release order', () => ['## Explainers', '', ...explainersLlms(SITE, EXPLAINERS), '', '## Titles, in release order'].join('\n')));
-  writeFileSync(join(outDir, 'llms-full.txt'), llmsFullTxt(SITE, catalog, en, pages));
+  // llms-full.txt also carries each explainer's text, after the guides (same
+  // ticket).
+  const explainerMd = guidesExtraPages(SITE, catalog, en, EXPLAINERS, 'en')
+    .filter((p) => p.key !== 'guide/collections').map((p) => explainerLlmsFull(SITE, p));
+  writeFileSync(join(outDir, 'llms-full.txt'), [llmsFullTxt(SITE, catalog, en, pages), ...explainerMd].join('\n'));
   return { count: entries.length, bytes, ms: Date.now() - started };
 }
