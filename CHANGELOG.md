@@ -13,6 +13,39 @@ landed related files separately; each is listed rather than implying those were
 separate product releases. The merge checkpoint is included explicitly.
 
 
+## V6 Batch 18 — Every Spider-Man, search's empty box and Explainers, the filters audit, chips on one line, and the sitemap check
+
+Recorded: 2026-12-15 23:45 EST (-0500). Pushed to `version/6.0` (V6 staging) at 23:36 on 2026-12-15, [97dd7f0](https://github.com/AndreFelipeRibeiro/red-thread/commit/97dd7f0), with Andre's approval in chat ("Let's ship Batch 18"). All six tickets were Ship approved in Notion. The What's new wording follows his "Use both lines". Not merged to `main`.
+
+**Figma gate**
+- Every Spider-Man: Earth index group and the explainer reading text are published and read Current. App Screens has both explainers' frames and Guides with Explainers, built from library instances.
+- Search: Search suggestion (`41:759`) with the Era, Moment, Earth and Explainer kinds is published and reads Current. The approved board "✅ 31 · Search" uses library instances, and its Changed in build card lists the build's changes.
+- Filter chips on one line: the gate was waived by Andre in chat ("Waive it for this push"). The folded "N filters" chip has since been drawn in the Design System and is waiting for his publish.
+- The filters audit and the sitemap check change nothing in Figma.
+
+- **In depth: Every Spider-Man in the MCU** ([97dd7f0](https://github.com/AndreFelipeRibeiro/red-thread/commit/97dd7f0)), a Major feature: the second Explainer, in English and Portuguese, at `/guides/every-spider-man` and `/pt/guias/todos-os-homens-aranha`.
+  - The hero index shows Peter's 11 titles grouped by Earth, and the hero button is "Follow Peter's steps".
+  - More explainers is at the foot of both Explainers.
+  - On phones, the reading text is smaller and gray, with a longer line height, in both Explainers.
+  - The Guides page, the sitemap, the link previews and `llms-full.txt` carry it. What's new names both Explainers, and the search line names Explainers.
+- **Search: what the empty box shows** ([97dd7f0](https://github.com/AndreFelipeRibeiro/red-thread/commit/97dd7f0)):
+  - Your two latest searches come first, each with an X.
+  - Then picks that follow the catalog: the next release's guide, the newest Explainer, Doomsday and the latest title, an Earth (Earth-10005), the current era and its turning point.
+  - The full guide list is gone from the empty box.
+- **Search: find Explainers** ([97dd7f0](https://github.com/AndreFelipeRibeiro/red-thread/commit/97dd7f0)):
+  - Explainers have their own group and match their title in either language. They also match their Earths ("838": "matches Earth-838") and the characters in them, below the people rows.
+  - "earth" and "terra" list the Sacred Timeline, then the Explainers, then every other Earth under "More Earths".
+  - An Earth with no lane opens its one title, with that title's poster on the row.
+- **Filters and sorting audit** ([97dd7f0](https://github.com/AndreFelipeRibeiro/red-thread/commit/97dd7f0)): the edge cues sit after the chip row, or on a row of their own (Q2). The Filters sheet uses whole words, and the card shows phase progress. Portuguese plurals are fixed (Q3–Q5).
+- **Filter chips on one line** ([97dd7f0](https://github.com/AndreFelipeRibeiro/red-thread/commit/97dd7f0)): several phases make one chip ("Phases 4–6"). On the desktop canvas, a row that won't fit folds into "N filters ▾", which lists each filter with its ×.
+- **QA: every sitemap page linked and in llms-full.txt** ([97dd7f0](https://github.com/AndreFelipeRibeiro/red-thread/commit/97dd7f0)): `test-sitemaplinks` fetches every sitemap address as Googlebot. Each needs its own canonical, a link from another page and a path from home, and English pages are named in `llms-full.txt`. Its 13 known gaps are allowlisted, listed on the ticket.
+- **Also:** `test-searchempty` and `test-filtercombo` are new. `test-recastname` now counts people rows only, since Explainers that name a character now appear in search. The Figma docs gained their Explainers sections, and the Design System changelog has the Every Spider-Man and search releases.
+- Verified:
+  - Typecheck green.
+  - Full regression on a frozen copy of the tree (`6461feb`), JOBS=8, 11m 5s: 124 of 125 check runs clean. `test-recastname` failed because "Tony Stark" now also offers the two Explainers he's in, as intended. After the fix, it passes, along with `test-suggest` and `test-searchempty`. The committed tree is the tested tree plus that check and `docs/design-system-changelog.md`.
+  - Staging after the deploy: the smoke test is clean (72 cards, 72 list rows, 72 phone rows, no errors). `/guides/every-spider-man` serves its own page, `/guides` links it for Googlebot, and `llms-full.txt` names it.
+- Not checked: real iPhone Safari and Android, a screen reader on the new search rows.
+
 ## V6 Batch 17 — Quiet lines on phones, a readable pair view, the explainer findable from Guides, What's new for Version 6, and the Major feature step
 
 Recorded: 2026-12-15 00:10 EST (-0500). Pushed to `version/6.0` (V6 staging) at 00:04 on 2026-12-15, [3863263](https://github.com/AndreFelipeRibeiro/red-thread/commit/3863263), with Andre's approval in chat ("Push Batch 17"). Quiet lines, findability and What's new were Ship approved in Notion. The readable pair view was Ship approved, then reopened for two more phone fixes that Andre asked to ship with this batch ("Can we make sure this get's shipped with Batch 17?"). The Major feature step follows his "This checklist sounds good", and the What's new trim his "please feel free to adjust as you see fit". The filters audit, uncommitted in the same files (`app.tsx`, `header-controls.tsx`, `spatial-chrome.tsx`, `toolbar.tsx`, `tracking.tsx`, the locales, `checks.json`), stays out of this commit.

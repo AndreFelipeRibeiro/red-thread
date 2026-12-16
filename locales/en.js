@@ -281,7 +281,7 @@ window.MCU_LOCALES.en = {
     'filters.match': { one: '{n} of {total} title matches', other: '{n} of {total} titles match' },
     'filters.applied': 'Applied as you choose',
     // Filters: When, Where, What (Realities, Round 6).
-    'filters.clear': 'Clear',
+    'filters.clearPanel': 'Clear',
     'filters.when': 'When',
     'filters.whenHint': "phase, era, and whether it's out",
     'filters.release': 'Release',
@@ -372,6 +372,14 @@ window.MCU_LOCALES.en = {
     'collection.emptySeenSub': 'Mark a title with the check button to start tracking.',
     'collection.emptyUnseen': "You've seen everything",
     'collection.emptyUnseenSub': 'Every title matching these filters is already marked seen.',
+    // With other filters on too (Notion "Filters and sorting: audit every combination").
+    'collection.emptyWatchlistHere': 'Nothing on your Watchlist here',
+    'collection.emptyWatchlistHereSub': 'None of your Watchlist matches these filters.',
+    'collection.emptySeenHere': 'Nothing seen here yet',
+    'collection.emptySeenHereSub': 'None of the titles matching these filters is marked seen.',
+    'collection.emptyUnseenOut': 'None of these are out yet',
+    'collection.emptyUnseenOutSub': 'Unseen counts the titles you can watch now.',
+    'empty.showAll': 'Show all titles',
 
     'empty.title': 'No titles match',
     'empty.sub': 'Try clearing a filter or the search box.',
@@ -514,6 +522,8 @@ window.MCU_LOCALES.en = {
     // The minimap time bar under Story order's lanes.
     'timebar.label': 'Time in the story',
     'timebar.doomsday': 'Doomsday',
+    // Several phases in one chip, "Phases 4–6" (Notion "Filter chips: keep the row on one line", 2026-12-15).
+    'ctx.phases': 'Phases {list}',
     'ctx.onCanvas': 'On the canvas',
     'ctx.showAll': 'Show every reality',
     'ctx.openFilters': 'Open Filters ({count}, {reality})',
@@ -825,6 +835,15 @@ window.MCU_LOCALES.en = {
     'suggest.turn': 'Turning point · {year}',
     'suggest.turnNexus': 'Turning point · Nexus event · {year}',
     'suggest.cut': '{title} ({name} cut)',
+    // Search's empty box and Explainers (Notion "Search: what the empty box
+    // shows" and "Search: find Explainers", Round 2).
+    'suggest.recents': 'Recent',
+    'suggest.forget': 'Remove {name} from Recent',
+    'suggest.out': 'out {date}',
+    'suggest.explainers': 'Explainers',
+    'suggest.matches': 'Explainer · matches {name}',
+    'suggest.moreEarths': 'More Earths',
+    'suggest.covers': { one: 'Explainer · covers {n} Earth', other: 'Explainer · covers {n} Earths' },
     // Earth-1127: seen only on a TVA screen in the Encore cut of Endgame
     // (shared with the Multiverse explainer; Andre to check the wording).
     'reality.1127': 'Earth-1127',

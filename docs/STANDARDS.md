@@ -280,9 +280,10 @@ once (`/mcp`, then figma, then Authenticate). Codex adds it with
     Foundations and component pages, App Screens' Desktop and Phone, and
     each file's Changelog. A file that groups its pages into sections
     under divider or header pages (Promo Videos: the animation tests, then
-    the storyboards) keeps its sections, and the newest page is on top
-    within each section (Andre, 2026-11-28: "Keep its sections"); a piece
-    of work spread over several pages (a storyboard's 16:9 and 9:16) shares
+    the storyboards; Explorations: the feature rounds, then the explainers
+    under `EXPLAINERS`, since 2026-12-14) keeps its sections, and the
+    newest page is on top within each section (Andre, 2026-11-28: "Keep
+    its sections"); a piece of work spread over several pages (a storyboard's 16:9 and 9:16) shares
     one number. Inside a page, rounds follow the same rule: the newest
     round's section on top, 1500 px above the one before.
   - **Mockup frames are outlined and their text is kept clear** (Andre,

@@ -1567,7 +1567,13 @@ function readURLState() {
   const s = q.get('sort'); if (Object.prototype.hasOwnProperty.call(DEFAULT_SORT_DIR, s)) out.sort = s;
   const o = q.get('order'); if (o === 'asc' || o === 'desc') out.order = o;
   // One phase or several (phase=3, phase=2,3), kept in order without repeats.
-  const ph = q.get('phase'); if (/^[1-7](,[1-7])*$/.test(ph || '')) out.phase = [...new Set(ph.split(','))].sort().join(',');
+  // With at most one era after them (phase=e3, phase=2,3,e2), as Filters'
+  // era menu writes it: a reload kept the phases and dropped the era.
+  const ph = q.get('phase'); if (/^([1-7]|e\d)(,([1-7]|e\d))*$/.test(ph || '')) {
+    const toks = ph.split(','), era = toks.find(x => x[0] === 'e' && +x.slice(1) < STORY_ERAS.length);
+    const next = [...new Set(toks.filter(x => x[0] !== 'e'))].sort().concat(era ? [era] : []);
+    if (next.length) out.phase = next.join(',');
+  }
   const ty = q.get('type'); if (ty === 'film' || ty === 'series' || ty === 'special') out.type = ty;
   const b = q.get('budget'); if (['low', 'mid', 'high', 'mega'].indexOf(b) !== -1) out.budget = b;
   const rl = q.get('release'); if (rl === 'released' || rl === 'coming') out.release = rl;
@@ -2505,8 +2511,15 @@ function App() {
   const lensIds = useMemo(() => {
     if (!lensOn || !collectionReady) return null;
     const ids = filtered.filter(t => window.matchesCollection(collStatesRef.current[t.id] || 'none', collectionFilter, t)).map(t => t.id);
-    return ids.length ? new Set(ids) : null;
+    // None of these titles match (the Watchlist in Phase 1, say): an empty
+    // lens, so the canvas shows the empty state, not every card dimmed
+    // (Notion "Filters and sorting: audit every combination", 2026-12-14).
+    return ids.length || filtered.length ? new Set(ids) : null;
   }, [lensOn, collectionFilter, collectionReady, filtered]);
+  // The titles the canvas lays out: the lens's when it is on. The eras, the
+  // time bar and the edge cues read these, so with the Watchlist on they
+  // follow its few titles, not every title at its full-layout place.
+  const canvasTitles = useMemo(() => (lensIds ? filtered.filter(t => lensIds.has(t.id)) : filtered), [lensIds, filtered]);
   // The lens follows the view (Notion "Character lens on desktop", What 5,
   // approved 2026-12-07, "Approve the lens"):
   // - the grid orders pack it into their grid;
@@ -3000,6 +3013,12 @@ function App() {
     // titles now (Earths, eras), so not "No titles match".
     : !filtered.length && searchNarrows && search.trim() ? { title: tr('empty.query', { q: search.trim() }) }
     : null;
+  // With other filters on, the collection's copy names them ("Nothing on your
+  // Watchlist here"), not an empty Watchlist, and Unseen with nothing out
+  // says so; the canvas's empty lens says the same (Notion "Filters and
+  // sorting: audit every combination", 2026-12-14).
+  const collEmpty = window.collectionEmptyCopy(collectionFilter, { narrowed: filtered.length < window.TITLES.length, noneOut: !filtered.some(t => window.MCU_isReleased(t)) });
+  const listEmpty = ordered.length > 0 && visible.length === 0 ? collEmpty : emptyCopy;
 
   // Keyed by prime identity: the threading, a title's connection count, and the
   // titles a hovered or pinned character lights all go by the identity, so
@@ -4703,11 +4722,29 @@ function App() {
   const upNextEra = sort === 'chrono' && upNextInMeter && upNext && upNext.result && upNext.result.kind === 'next' && groupProgress
     ? eraOfTitle(upNext.result.title) : null;
   const eraCount = upNextEra != null ? groupProgress.byEra[upNextEra] : null;
+  // With a When, Where or What filter on, the card's count covers only those
+  // titles, so it names them as the chips do ("Phase 1 · 6/6 seen") instead
+  // of "All titles" (Notion "Filters and sorting: audit every combination",
+  // Q4, Andre, 2026-12-15). The status filter doesn't narrow the count.
+  const scopeLabel = (() => {
+    const parts = [];
+    if (phaseFilter !== 'all') {
+      // Several phases read as one, "Phases 4–6", as their chip does.
+      const toks = phaseFilter.split(','), nums = toks.filter(n => n[0] !== 'e').map(Number).sort((a, b) => a - b);
+      if (nums.length > 1) parts.push(tr('ctx.phases', { list: nums.reduce((runs, n, i) => (i && n === nums[i - 1] + 1 ? [...runs.slice(0, -1), runs[runs.length - 1].split('–')[0] + '–' + n] : [...runs, String(n)]), []).join(', ') }));
+      toks.filter(n => nums.length < 2 || n[0] === 'e').forEach(n => parts.push(window.MCU_whenLabel ? window.MCU_whenLabel(n) : tr('phase.label', { n })));
+    }
+    if (typeFilter !== 'all') parts.push(tr(typeFilter === 'film' ? 'type.films' : typeFilter === 'special' ? 'type.specials' : 'type.series'));
+    if (budgetFilter !== 'all') parts.push(tr('budget.' + budgetFilter));
+    if (releaseFilter !== 'all') parts.push(tr(releaseFilter === 'coming' ? 'filter.release.comingChip' : 'filter.release.chip'));
+    if (realityFilter !== 'all' && realityFilter !== 'none') realityFilter.split(',').forEach(id => parts.push(tr('reality.' + id)));
+    return parts.length ? parts.join(', ') : tr('progress.all');
+  })();
   const compactCard = !cardHidden && (allHeader || upNextInMeter) ? (inList) => (
     <window.SpatialOverall touch={isTouch} floating={!inList}>
       <window.AllTitlesWidget info={upNextInMeter ? upNext : null} all={allHeader ? (eraCount && eraCount.released ? eraCount : viewProgress.all) : null}
         offScreen={!inList && upNextAt && !upNextAt.on ? upNextAt.arrow : null}
-        label={eraCount && eraCount.released ? eraName(upNextEra, true) : tr('progress.all')} onClose={() => setCardHidden(true)}
+        label={eraCount && eraCount.released ? eraName(upNextEra, true) : scopeLabel} onClose={() => setCardHidden(true)}
         dock={isTouch}
         grabber={isTouch && upNextInMeter ? <Grabber label={tr('details.openTitle', { title: I18N.titleName(upNext.result.title) })} onOpen={() => upNext.onOpen(upNext.result.title.id)}/> : null}/>
     </window.SpatialOverall>
@@ -5041,7 +5078,9 @@ function App() {
       realities={!isTouch && desktopView === 'spatial' && !inList ? canvasRealities : null}
       onOpen={() => { setFiltersAt('where'); setSheet('filters'); }} zoomShown={!isTouch || zoomPeek || zoomEdit != null}/>
   );
-  const mobileShowing = viewMode === 'spatial' ? filtered.length : visible.length;
+  // What the count pill says, on the canvas too: the status lens takes its
+  // titles off the canvas now, so "Show 6 titles" under "0 of 72" was wrong.
+  const mobileShowing = visible.length;
 
   // Character highlight. Pinning a character (from the details cast list) shows
   // their photo, a Their titles / All titles switch and a stepper that visits
@@ -5582,6 +5621,12 @@ function App() {
     return () => cancelAnimationFrame(id);
   }, [collectionReady]);
   window.MCU_openGuide = openGuide;
+  // An Explainer picked in search (Notion "Search: find Explainers"): its
+  // page on Guides, as its tile there opens it.
+  window.MCU_openExplainer = (id) => {
+    if (section !== 'guides') goSection('guides');
+    openGuidesSub(id);
+  };
   // Ready: the first render is on screen and the collection has loaded. Set
   // once per page load as data-ready="1" on <html>; the QA checks wait for it
   // instead of sleeping a fixed time after each load. Never set when startup
@@ -6727,7 +6772,7 @@ function App() {
   // the canvas, names and turning points over it. Not over a selection,
   // whose rings move the cards.
   const eraRunsNow = !isTouch && !selectedId && layout.bands.length > 0 && layout.bands[0].lane
-    ? eraRunsFor(sortTitles(filtered, sort, sortDir), basePositions) : null;
+    ? eraRunsFor(sortTitles(canvasTitles, sort, sortDir), basePositions) : null;
   const vpNow = viewportRef.current;
   const eraVw = vpNow ? vpNow.clientWidth : 1440, eraVh = vpNow ? vpNow.clientHeight : 800;
   const canvasEl = (
@@ -6980,7 +7025,7 @@ function App() {
         // the story on screen; dragging or clicking it moves the camera.
         const vp = viewportRef.current;
         const vw = vp ? vp.clientWidth : 1440, vh = vp ? vp.clientHeight : 800;
-        const order = sortTitles(filtered, sort, sortDir);
+        const order = sortTitles(canvasTitles, sort, sortDir);
         // The bar follows the canvas: each title sits at its own place along
         // the story, the long jumps included (computeLayout's gaps).
         const xs = order.map(t => (basePositions[t.id] ? basePositions[t.id].x + CARD_W / 2 : null));
@@ -7039,7 +7084,7 @@ function App() {
           const shown = (b) => sy(b.y + CARD_H) > 52 && sy(b.y - 30) < cueBottom;
           if (lanes.some(shown)) lanes.filter(b => !shown(b)).forEach(b => {
             const side = sy(b.y + CARD_H) <= 52 ? 'above' : 'below';
-            const own = filtered.filter(t => (t.reality || '616') === b.lane && basePositions[t.id])
+            const own = canvasTitles.filter(t => (t.reality || '616') === b.lane && basePositions[t.id])
               .map(t => sx(basePositions[t.id].x)).filter(x => x + CARD_W * view.scale > 0 && x < vw);
             if (own.length) { cues.push({ lane: b.lane, side, x0: Math.min(...own), x1: Math.max(...own) + CARD_W * view.scale, n: own.length }); return; }
             // No title here, but its track runs through (the Sacred Timeline
@@ -7083,6 +7128,22 @@ function App() {
           if (filtering) { setPhaseFilter('all'); setTypeFilter('all'); setBudgetFilter('all'); setReleaseFilter('all'); setRealityFilter('all'); }
         }}/>;
       })()}
+      {filtered.length > 0 && !!lensIds && lensIds.size === 0 && (() => {
+        // An empty lens: the Watchlist, Seen or Unseen with none of these
+        // titles (Watchlist + Phase 1, say). It says so in the status's own
+        // words and keeps the status on: the button clears the other
+        // filters and the search, or with none on, shows every title (Notion
+        // "Filters and sorting: audit every combination", 2026-12-14).
+        const searching = !!search.trim() && searchNarrows;
+        const filtering = phaseFilter !== 'all' || typeFilter !== 'all' || budgetFilter !== 'all' || releaseFilter !== 'all' || realityFilter !== 'all';
+        const label = searching && filtering ? tr('empty.clearBoth') : searching ? tr('search.clear') : filtering ? tr('filters.clear')
+          : collEmpty && collEmpty.action ? collEmpty.action.label : tr('empty.showAll');
+        return <window.SpatialEmpty title={collEmpty ? collEmpty.title : null} sub={collEmpty ? collEmpty.sub : null} actionLabel={label} onAction={() => {
+          if (searching) setSearch('');
+          if (filtering) { setPhaseFilter('all'); setTypeFilter('all'); setBudgetFilter('all'); setReleaseFilter('all'); setRealityFilter('all'); }
+          if (!searching && !filtering) { if (collEmpty && collEmpty.action) collEmpty.action.run(); else setCollectionFilter('all'); }
+        }}/>;
+      })()}
       {/* ringIds is the selected title plus everything sharing a character
           with it — exactly the cards left standing on the canvas. */}
       {/* The summary describes filters an open guide sets aside, so it waits. */}
@@ -7114,7 +7175,7 @@ function App() {
     // Where a lane lands now: lower by the app bar's folded row while held,
     // so it stays at the same place on screen.
     const landAt = () => landTop + foldRef.current;
-    const order = sortTitles(filtered, sort, sortDir);
+    const order = sortTitles(canvasTitles, sort, sortDir);
     const xs = order.map(t => (basePositions[t.id] ? basePositions[t.id].x + CARD_W / 2 : null));
     const known = xs.filter(x => x !== null);
     const first = known.length ? Math.min(...known) : 80 + CARD_W / 2, span = Math.max(1, (known.length ? Math.max(...known) : first) - first);
@@ -7295,7 +7356,7 @@ function App() {
               onBack={() => closeGuide()} onPick={(id) => openGuide(id)} onConnections={() => goSection('explore')}/>
           )}
           {!guide && guidesPage && viewMode !== 'spatial' && <window.GuidesPage inMain onPick={(id) => openGuide(id)} {...guidesPageProps}/>}
-          {!guide && !guidesPage && viewMode === 'list' && <window.MobileList upNext={upNext} groupProgress={groupProgress} markWatch={collectionFilter !== 'watchlist'} header={narrowed ? contextSummary('line') : null} currentId={highlightedChar ? stepId : null} titles={visible} sort={sort} sortDir={sortDir} onSelect={onCardTap} charMarks={charMarks} search={search} empty={emptyCopy} orderKey={flipKey} flipPaused={sheet === 'filters'}/>}
+          {!guide && !guidesPage && viewMode === 'list' && <window.MobileList upNext={upNext} groupProgress={groupProgress} markWatch={collectionFilter !== 'watchlist'} header={narrowed ? contextSummary('line') : null} currentId={highlightedChar ? stepId : null} titles={visible} sort={sort} sortDir={sortDir} onSelect={onCardTap} charMarks={charMarks} search={search} empty={listEmpty} orderKey={flipKey} flipPaused={sheet === 'filters'}/>}
           {viewMode === 'spatial' && (
             <div className={S.M_SPATIAL_WRAP}>
               {canvasEl}
@@ -7428,6 +7489,7 @@ function App() {
         guideId={guideId}
         // Titles' second layer: the status tabs and "Mark what you've seen".
         collection={collectionFilter} setCollection={pickCollection}
+        showing={visible.length}
       />
 
       {/* An open guide shows its own module instead: at the top of the List,
@@ -7468,7 +7530,7 @@ function App() {
             // "64 titles" says something only when a search or a filter
             // narrows the list (the tabs carry their own counts).
             header={narrowed ? contextSummary('float', true) : null}
-            empty={emptyCopy} orderKey={flipKey} progress={viewProgress}/>
+            empty={listEmpty} orderKey={flipKey} progress={viewProgress}/>
         : canvasEl}
 
       {hoveredConnection && (

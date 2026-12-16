@@ -6,7 +6,9 @@
 //
 // - ExplainerPage: Back link, the hero (kicker, title, intro, Open the
 //   Multiverse map, Share, the Earth index: posters on desktop, a list on
-//   phones), "In this explainer", then the chapters. A chapter is made of
+//   phones; an explainer about one character, Every Spider-Man, follows their
+//   steps instead and indexes their titles by Earth), "In this explainer",
+//   then the chapters. A chapter is made of
 //   blocks (explainers-data.ts): paragraphs, the Era spine, a pull quote, an
 //   aside, Earth entries, groups of Earth glimpses, the posters of Marvel
 //   films outside the MCU, and the stops to start with. More explainers
@@ -62,6 +64,12 @@ function countLine(titles: Title[]) {
   return films ? tr('explainer.films', { n: films }) : tr('explainer.shows', { n: shows });
 }
 const earthTitles = (earth: string) => window.TITLES.filter(t => earthOf(t) === earth);
+/** An Earth's titles as this explainer counts them: every title on it, or,
+ *  in an explainer about one character (Every Spider-Man), only theirs. */
+const exTitles = (ex: Explainer, earth: string) => {
+  const all = earthTitles(earth);
+  return ex.subject ? all.filter(t => t.cast.includes(ex.subject!.char)) : all;
+};
 const charTitles = (id: string) => window.TITLES.filter(t => t.cast.includes(id));
 /** An Earth's name: the locales' reality name, the Sacred Timeline's number. */
 const earthName = (earth: string) => tr('reality.' + earth);
@@ -125,8 +133,15 @@ function CharLink({ id, onChar }: { id: string; onChar: (id: string) => void }) 
 }
 
 const EYEBROW = 'm-0 text-caption font-semibold tracking-[.04em] text-muted-foreground uppercase';
-const READ = 'm-0 text-read text-foreground';
+/** The reading text, in the intro's gray rather than black (Andre,
+ *  2026-12-15: "a dark grey as opposed to the current black"). */
+const READ = 'm-0 text-read text-muted-foreground';
 const CHAPTER_TITLE = 'm-0 font-display text-chapter font-normal text-foreground';
+/** Phones: the running text ends 24 px in from the page's edge (Andre,
+ *  2026-12-15, on the Every Spider-Man board: headlines and body "getting
+ *  too close to the right edge"): the title, the intro, chapter titles and
+ *  chapter paragraphs. Entries, cards and the pull quote keep their own. */
+const PHONE_INSET = 'pr-6';
 
 // ---- The Era spine ---------------------------------------------------------
 
@@ -273,23 +288,23 @@ function EraSpine({ ex, phone }: { ex: Explainer; phone: boolean }) {
 
 // ---- Earths ----------------------------------------------------------------
 
-function EntryHead({ earth, name }: { earth: string; name: string }) {
+function EntryHead({ ex, earth, name }: { ex: Explainer; earth: string; name: string }) {
   return (
     <>
       <span className="flex items-center gap-2">
         <window.RealityTag reality={earth} always className="text-caption"/>
-        <span className="text-caption text-muted-foreground tabular-nums">{countLine(earthTitles(earth))}</span>
+        <span className="text-caption text-muted-foreground tabular-nums">{countLine(exTitles(ex, earth))}</span>
       </span>
       <h3 className="m-0 text-title font-semibold text-foreground">{name}</h3>
     </>
   );
 }
 
-function EarthEntryBlock({ e, phone, h }: { e: EarthEntry; phone: boolean; h: ExplainerHandlers }) {
+function EarthEntryBlock({ ex, e, phone, h }: { ex: Explainer; e: EarthEntry; phone: boolean; h: ExplainerHandlers }) {
   return (
     <article id={'ex-earth-' + e.earth} className={cn('ex-entry flex scroll-mt-6 border-t', phone ? 'flex-col gap-5 py-8' : 'items-start gap-8 py-10')}>
       <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <EntryHead earth={e.earth} name={e.name ? loc(e.name) : earthName(e.earth)}/>
+        <EntryHead ex={ex} earth={e.earth} name={e.name ? loc(e.name) : earthName(e.earth)}/>
         <p className="m-0 text-caption text-muted-foreground">{loc(e.studio)}</p>
         <p className={READ}>{loc(e.blurb)}</p>
         <div className="flex flex-col gap-2.5 pt-3">
@@ -397,7 +412,7 @@ function Stops({ stops, h }: { stops: { title: string; why: Loc }[]; h: Explaine
 }
 
 function Block({ b, ex, phone, h }: { b: ExplainerBlock; ex: Explainer; phone: boolean; h: ExplainerHandlers }) {
-  if ('p' in b) return <p className={READ}>{loc(b.p)}</p>;
+  if ('p' in b) return <p className={cn(READ, phone && PHONE_INSET)}>{loc(b.p)}</p>;
   if ('spine' in b) {
     return (
       <div className={cn('ex-figure', phone ? 'my-6 py-2' : 'relative left-1/2 mt-16 mb-10 w-[min(70rem,calc(100vw-2*var(--grid-margin)))] -translate-x-1/2 overflow-x-auto pt-6 pb-2')}>
@@ -416,11 +431,12 @@ function Block({ b, ex, phone, h }: { b: ExplainerBlock; ex: Explainer; phone: b
     return (
       <aside className={cn('ex-aside flex flex-col gap-1.5 rounded-[14px] bg-muted', phone ? 'mt-2 p-4' : 'mt-8 px-6 py-5')}>
         <h3 className="m-0 text-label font-semibold text-foreground">{loc(b.aside.title)}</h3>
-        <p className="m-0 text-body text-muted-foreground">{loc(b.aside.body)}</p>
+        {/* On phones the aside's lines open up to the reading text's (Andre, 2026-12-15). */}
+        <p className={cn('m-0 text-body text-muted-foreground', phone && 'leading-[var(--lh-read)]')}>{loc(b.aside.body)}</p>
       </aside>
     );
   }
-  if ('entries' in b) return <div className={cn('flex flex-col', phone ? 'mt-3' : 'mt-4')}>{b.entries.map(e => <EarthEntryBlock key={e.earth} e={e} phone={phone} h={h}/>)}</div>;
+  if ('entries' in b) return <div className={cn('flex flex-col', phone ? 'mt-3' : 'mt-4')}>{b.entries.map(e => <EarthEntryBlock key={e.earth} ex={ex} e={e} phone={phone} h={h}/>)}</div>;
   if ('groups' in b) return <GlimpseGroups groups={b.groups} phone={phone} h={h}/>;
   if ('outside' in b) return <OutsideGrid films={b.outside} phone={phone}/>;
   if ('stops' in b) return <Stops stops={b.stops} h={h}/>;
@@ -429,14 +445,55 @@ function Block({ b, ex, phone, h }: { b: ExplainerBlock; ex: Explainer; phone: b
 
 // ---- The page --------------------------------------------------------------
 
+const goEarth = (earth: string) => {
+  const el = document.getElementById('ex-earth-' + earth);
+  if (el) el.scrollIntoView({ behavior: window.MCU_MOTION && window.MCU_MOTION.reduced() ? 'auto' : 'smooth', block: 'start' });
+};
+
+/** The hero's index in an explainer about one character (Every Spider-Man,
+ *  the approved Option C): all their films and shows, grouped by Earth, each
+ *  group named by its Reality tag and count. A poster opens its title; the
+ *  name goes to the Earth's entry. Desktop keeps one row, the posters 88 px
+ *  wide and smaller when the row doesn't fit (65 px at 900, the board's
+ *  "C1"); phones scroll the row sideways, 64 px posters, out to the screen's
+ *  edge. */
+function TitleIndex({ ex, phone, h }: { ex: Explainer; phone: boolean; h: ExplainerHandlers }) {
+  const groups = ex.index.map(it => ({ earth: it.earth, titles: exTitles(ex, it.earth) })).filter(g => g.titles.length);
+  const n = groups.reduce((a, g) => a + g.titles.length, 0);
+  // Desktop: every gap is fixed (8 between posters, 32 between Earths), the
+  // posters share what's left of the content width, up to 88 px.
+  const fixed = (n - groups.length) * 8 + (groups.length - 1) * 32;
+  const style = phone ? undefined : { '--ex-pw': `min(5.5rem, calc((min(100cqw, var(--content-max)) - ${fixed}px) / ${n}))` } as React.CSSProperties;
+  return (
+    <section className={cn('ex-index flex flex-col', phone ? 'gap-2.5 pt-2' : 'gap-3 pt-4')} aria-labelledby="ex-index-title">
+      <h2 id="ex-index-title" className="m-0 text-label font-semibold text-muted-foreground">{tr('explainer.indexTitle', { earths: tr('explainer.earthsWord.' + groups.length), n })}</h2>
+      <ul style={style} className={cn('m-0 flex list-none p-0',
+        phone ? '-mr-4 gap-5 overflow-x-auto pr-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden' : 'gap-8')}>
+        {groups.map(g => {
+          const count = countLine(g.titles);
+          return (
+            <li key={g.earth} className="ex-index-group flex flex-none flex-col gap-1.5">
+              <div className={cn('flex', phone ? 'gap-1.5' : 'gap-2')}>
+                {g.titles.map(t => <PosterButton key={t.id} id={t.id} onTitle={h.onTitle} className={phone ? 'w-16' : 'w-(--ex-pw)'}/>)}
+              </div>
+              <button type="button" onClick={() => goEarth(g.earth)} aria-label={tr('explainer.indexAria', { name: earthName(g.earth), count })}
+                className={cn('ex-index-item group mt-1 flex cursor-pointer flex-col items-start gap-1.5 self-start rounded-sm text-left', FOCUS)}>
+                <window.RealityTag reality={g.earth} always className="text-caption"/>
+                <span className="text-caption text-muted-foreground tabular-nums group-hover:text-foreground" aria-hidden="true">{count}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 /** The hero's Earth index: desktop, a row of posters; phones, a list. Each
  *  goes to its Earth entry. */
 function EarthIndex({ ex, phone }: { ex: Explainer; phone: boolean }) {
   const total = window.TITLES.length;
-  const go = (earth: string) => {
-    const el = document.getElementById('ex-earth-' + earth);
-    if (el) el.scrollIntoView({ behavior: window.MCU_MOTION && window.MCU_MOTION.reduced() ? 'auto' : 'smooth', block: 'start' });
-  };
+  const go = goEarth;
   const words = tr('explainer.earthsWord.' + ex.index.length);
   return (
     <section className={cn('ex-index flex flex-col', phone ? 'gap-2.5 pt-2' : 'gap-3 pt-4')} aria-labelledby="ex-index-title">
@@ -489,14 +546,16 @@ export function ExplainerPage({ id, phone = false, inMain = false, onBack, ...h 
         <header className={cn('ex-hero flex flex-col', phone ? 'gap-4 pt-3 pb-7' : 'gap-5 pt-14 pb-10')}>
           <BackLink label={tr('guide.menuTitle')} onBack={onBack}/>
           <p className="ex-kicker m-0 text-label font-semibold text-muted-foreground">{tr('explainer.kicker', { n: ex.minutes })}</p>
-          <h1 id="ex-title" className="m-0 font-display text-explainer font-normal text-foreground">{title}</h1>
-          <p className="ex-intro m-0 max-w-[47.5rem] text-dek text-muted-foreground">{loc(ex.intro)}</p>
+          <h1 id="ex-title" className={cn('m-0 font-display text-explainer font-normal text-foreground', phone && PHONE_INSET)}>{title}</h1>
+          <p className={cn('ex-intro m-0 max-w-[47.5rem] text-dek text-muted-foreground', phone && PHONE_INSET)}>{loc(ex.intro)}</p>
           <div className={cn('ex-actions flex flex-wrap gap-3', phone ? 'pt-1' : 'pt-4')}>
-            <Button variant="outline" size="lg" className={cn('ex-map gap-1.5 px-5', phone && 'w-full')} onClick={h.onMap}><MapIcon/>{tr('explainer.openMap')}</Button>
+            {ex.subject
+              ? <Button variant="outline" size="lg" className={cn('ex-follow px-5', phone && 'w-full')} onClick={() => { h.onMap(); h.onChar(ex.subject!.char); }}>{tr('trail.pin', { name: loc(ex.subject.name) })}</Button>
+              : <Button variant="outline" size="lg" className={cn('ex-map gap-1.5 px-5', phone && 'w-full')} onClick={h.onMap}><MapIcon/>{tr('explainer.openMap')}</Button>}
             {!phone && <window.ShareButton className="ex-share h-10 px-5" label={tr('share.guideLabel', { name: title })}
               payload={() => ({ params: { guide: ex.id }, text: tr('share.explainerText', { name: title }) })}/>}
           </div>
-          <EarthIndex ex={ex} phone={phone}/>
+          {ex.subject ? <TitleIndex ex={ex} phone={phone} h={h}/> : <EarthIndex ex={ex} phone={phone}/>}
         </header>
         <article className={cn('ex-article mx-auto flex w-full max-w-[42.5rem] flex-col', phone ? 'gap-5 pt-8 pb-10' : 'gap-5 pt-10 pb-10')}>
           <nav className="ex-contents flex flex-col" aria-labelledby="ex-contents">
@@ -518,7 +577,7 @@ export function ExplainerPage({ id, phone = false, inMain = false, onBack, ...h 
           {ex.chapters.map((c, i) => (
             <section key={i} id={'ex-ch-' + (i + 1)} className={cn('ex-chapter flex scroll-mt-6 flex-col gap-5', phone ? 'pt-12' : 'pt-14')} aria-labelledby={'ex-ch-title-' + (i + 1)}>
               <p className="m-0 text-caption font-semibold text-(--brand-text)">{tr('explainer.chapter', { n: i + 1 })}</p>
-              <h2 id={'ex-ch-title-' + (i + 1)} className={CHAPTER_TITLE}>{loc(c.title)}</h2>
+              <h2 id={'ex-ch-title-' + (i + 1)} className={cn(CHAPTER_TITLE, phone && PHONE_INSET)}>{loc(c.title)}</h2>
               {c.blocks.map((b, j) => <Block key={j} b={b} ex={ex} phone={phone} h={h}/>)}
             </section>
           ))}
