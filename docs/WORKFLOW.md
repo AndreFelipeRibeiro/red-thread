@@ -115,7 +115,7 @@ ticket's Idea line names a longer one ("Library states").
 | What | Where | Name |
 | --- | --- | --- |
 | Claude Design prototype | claude.ai | `<short name> · explore v1`, then `v2`… for each round |
-| Explorations page | Figma Explorations (HI-FI), one page per ticket, the newest at the top of the page list | `🚧 NN · <short name>` while its rounds are open, `✅ NN · <short name>` once the page has its approved board: the next two-digit number (`✅ 07 · Fewer labels`; [STANDARDS.md](STANDARDS.md), "Figma"; see "The page's mark" below) |
+| Explorations page | Figma Explorations (HI-FI), one page per ticket, the newest at the top of the page list. An explainer (In depth) gets its page under the `EXPLAINERS` divider instead, below the feature rounds and above the Archive divider, newest on top there, numbered in the same sequence (`✅ 17 · Multiverse explainer`; Andre, 2026-12-14) | `🚧 NN · <short name>` while its rounds are open, `✅ NN · <short name>` once the page has its approved board: the next two-digit number (`✅ 07 · Fewer labels`; [STANDARDS.md](STANDARDS.md), "Figma"; see "The page's mark" below) |
 | Exploration frames | On that page | `A · v1`, `B · v1`…; a new round of the same option is `A · v2` |
 | State frames | A ticket that draws several states, each with no alternatives | `<component> · <state> · v1` (`Guide card · not followed · v1`) |
 | The approved board | On that page, on top: one section holding every approved state, from every round and direction | `✅ <short name> · approved` (`✅ Fewer labels · approved`); the frames inside keep their round names (`B · v2`) |

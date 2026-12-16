@@ -80,6 +80,9 @@ export interface ToolbarProps {
    *  and the Filters panel's Status section. */
   collection: string; setCollection: Setter;
   search: string; setSearch: Setter;
+  /** How many titles the view shows, as its count pill says: the Filters
+   *  panel's "6 of 72 titles match" reads the same number. */
+  showing?: number;
 }
 
 // The app's three sections (Notion "Desktop: navigation for Explore, My list
@@ -115,6 +118,7 @@ type FilterProps = {
   releaseFilter: string; setReleaseFilter: Setter;
   realityFilter?: string; setRealityFilter?: Setter;
   className?: string;
+  showing?: number;
 };
 
 // Filters: the catalog filters (Notion "Rethink the Filters menu", option
@@ -122,7 +126,7 @@ type FilterProps = {
 // header on Connections and in Titles. The trigger reads "Filters · 2" when
 // filters are on; below 1280px the icon and the count. Hooks: `filters-pill`,
 // `filters-pop`, `fcount`.
-export function FiltersMenu({ collectionFilter, setCollectionFilter, phaseFilter, setPhaseFilter, typeFilter, setTypeFilter, budgetFilter, setBudgetFilter, releaseFilter, setReleaseFilter, realityFilter, setRealityFilter, className }: FilterProps) {
+export function FiltersMenu({ collectionFilter, setCollectionFilter, phaseFilter, setPhaseFilter, typeFilter, setTypeFilter, budgetFilter, setBudgetFilter, releaseFilter, setReleaseFilter, realityFilter, setRealityFilter, className, showing }: FilterProps) {
   window.useI18n();
   const f = { collectionFilter, setCollectionFilter, phaseFilter, setPhaseFilter, typeFilter, setTypeFilter, budgetFilter, setBudgetFilter, releaseFilter, setReleaseFilter, realityFilter, setRealityFilter };
   const activeFilters = activeFilterCount(f);
@@ -139,14 +143,14 @@ export function FiltersMenu({ collectionFilter, setCollectionFilter, phaseFilter
           {activeFilters ? <span className="fcount inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-label font-medium text-primary-foreground tabular-nums min-[1280px]:-ml-1 min-[1280px]:h-auto min-[1280px]:min-w-0 min-[1280px]:bg-transparent min-[1280px]:px-0 min-[1280px]:text-foreground">{activeFilters}</span> : null}
         </PopoverTrigger>
         <PopoverContent align="end" sideOffset={9} className="filters-pop w-[420px] max-w-[calc(100vw-24px)] gap-0 rounded-2xl px-6 pt-5 pb-5">
-          <FiltersPanel f={f}/>
+          <FiltersPanel f={f} showing={showing}/>
         </PopoverContent>
       </Popover>
     </div>
   );
 }
 
-export function Toolbar({ onHome, guideId, onAbout, onSettings, settingsOpen, onPickTitle, onPickPerson, onSubmitSearch, section, onSection, sort, setSort, sortDir, setSortDir, phaseFilter, setPhaseFilter, typeFilter, setTypeFilter, budgetFilter, setBudgetFilter, releaseFilter, setReleaseFilter, realityFilter, setRealityFilter, collection, setCollection, search, setSearch }: ToolbarProps) {
+export function Toolbar({ onHome, guideId, onAbout, onSettings, settingsOpen, onPickTitle, onPickPerson, onSubmitSearch, section, onSection, sort, setSort, sortDir, setSortDir, phaseFilter, setPhaseFilter, typeFilter, setTypeFilter, budgetFilter, setBudgetFilter, releaseFilter, setReleaseFilter, realityFilter, setRealityFilter, collection, setCollection, search, setSearch, showing }: ToolbarProps) {
   const { lang } = window.useI18n();
   const searchRef = useRef<HTMLDivElement | null>(null);
   // The top row's fit steps (Notion "Universal status pills": the Seen and
@@ -199,7 +203,7 @@ export function Toolbar({ onHome, guideId, onAbout, onSettings, settingsOpen, on
         {section !== 'guides' && <div className="tb-sort-control flex min-w-0 shrink-0 items-center [&_.sort-menu-trigger]:h-10">
           <Off off={guideOn}><window.SortMenu sort={sort} sortDir={sortDir} onChange={(k: string, d: string) => { setSort(k); setSortDir(d); }}/></Off>
         </div>}
-        {section !== 'guides' && <Off off={guideOn}><FiltersMenu {...{ collectionFilter: collection, setCollectionFilter: setCollection, phaseFilter, setPhaseFilter, typeFilter, setTypeFilter, budgetFilter, setBudgetFilter, releaseFilter, setReleaseFilter, realityFilter, setRealityFilter }}/></Off>}
+        {section !== 'guides' && <Off off={guideOn}><FiltersMenu {...{ collectionFilter: collection, setCollectionFilter: setCollection, phaseFilter, setPhaseFilter, typeFilter, setTypeFilter, budgetFilter, setBudgetFilter, releaseFilter, setReleaseFilter, realityFilter, setRealityFilter, showing }}/></Off>}
         {guideOn && section === 'explore' && <window.GuideOffHint/>}
         <div className="tb-end flex flex-[0_0_auto] items-center gap-2 max-[1100px]:gap-1.5 group-data-[fit=2]/toprow:gap-1.5 group-data-[fit=3]/toprow:gap-1.5 group-data-[fit=4]/toprow:gap-1.5 [&_.settings-btn]:size-10">
           <StatusCounts value={collection} onChange={setCollection} keepOn={section === 'guides'}/>

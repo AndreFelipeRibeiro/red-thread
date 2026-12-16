@@ -14,6 +14,15 @@
 // - a character link pins that character; a poster opens its title;
 // - phones from 320px, in Portuguese at Large too: nothing past an edge, the
 //   spine drawn down the page, the map button full width.
+// Every Spider-Man in the MCU (Notion "In depth: Every Spider-Man in the
+// MCU", V6 Batch 18; board "✅ Every Spider-Man · approved"):
+// - the hero index is Peter's titles grouped by Earth, the catalog's, in one
+//   row on desktop: 88px posters at 1440, smaller at 900 and still one row;
+//   on phones a strip that scrolls sideways, nothing else past an edge;
+// - the Earth entries count only Peter's titles; no spine, seven Sony posters;
+// - "Follow Peter's steps" pins him in Connections; phones inset the running
+//   text 24px on the right; Portuguese at /pt/guias/todos-os-homens-aranha;
+// - each explainer shows the other under "More explainers".
 // Every failed expectation lands in `errors`, which is what regress.sh gates on.
 const QA_PORT = +process.env.PORT || 8247; // regress/quick give each check its own port
 const { chromium } = require('playwright');
@@ -37,6 +46,7 @@ const BASE = `http://127.0.0.1:${QA_PORT}/`;
 const DESK = { viewport: { width: 1440, height: 900 } };
 const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
 const ID = 'multiverse-explained';
+const SPIDER = 'every-spider-man';
 
 async function open(browser, opts, { lang = 'en', size = null, url }) {
   const ctx = await browser.newContext(opts);
@@ -100,6 +110,42 @@ const READ = () => {
   };
 };
 
+// What Every Spider-Man shows, against the catalog: Peter's titles by Earth.
+const READ_SPIDER = () => {
+  const ex = (window.MCU_EXPLAINERS || []).find(e => e.id === 'every-spider-man');
+  const page = document.querySelector('.ex-page');
+  if (!ex || !page) return { page: !!page, data: !!ex };
+  const char = ex.subject && ex.subject.char;
+  const earthOf = (t) => t.reality || '616';
+  const want = ex.index.map(it => window.TITLES.filter(t => earthOf(t) === it.earth && t.cast.includes(char)).map(t => t.id));
+  const groups = [...page.querySelectorAll('.ex-index-group')];
+  const shown = groups.map(g => [...g.querySelectorAll('.ex-poster')].map(b => b.getAttribute('title')));
+  const names = want.map(ids => ids.map(id => window.MCU_I18N.titleName(window.TITLES.find(t => t.id === id))));
+  const num = (el) => { const n = el && [...el.querySelectorAll('.tabular-nums')].pop(); return n ? parseInt(n.textContent, 10) : NaN; };
+  const ul = page.querySelector('.ex-index ul');
+  const poster = page.querySelector('.ex-index-group .ex-poster');
+  const p = page.querySelector('.ex-chapter p.text-read');
+  return {
+    page: true, data: true,
+    h1: page.querySelector('#ex-title').textContent, path: location.pathname,
+    indexTitle: page.querySelector('#ex-index-title').textContent,
+    want: names, shown, total: want.flat().length,
+    groupCounts: groups.map(g => num(g.querySelector('.ex-index-item'))), wantCounts: want.map(w => w.length),
+    entryCounts: [...page.querySelectorAll('.ex-entry')].map(e => num(e.querySelector('span'))),
+    posterW: poster ? Math.round(poster.getBoundingClientRect().width * 10) / 10 : 0,
+    rowFits: ul.scrollWidth <= ul.clientWidth + 0.5, stripRight: Math.round(ul.getBoundingClientRect().right),
+    spine: !!page.querySelector('figure'), chapters: page.querySelectorAll('.ex-chapter').length,
+    outside: page.querySelectorAll('#ex-outside ~ ul img').length,
+    follow: (page.querySelector('.ex-follow') || {}).textContent || '', map: !!page.querySelector('.ex-map'),
+    more: [...page.querySelectorAll('.ex-more .ex-tile-open')].map(b => b.textContent),
+    textInset: p ? parseFloat(getComputedStyle(p).paddingRight) : 0,
+    hScroll: document.documentElement.scrollWidth > innerWidth,
+    // The strip runs past the right edge on purpose, clipped by its own scroll.
+    past: [...page.querySelectorAll('.ex-article *, .ex-hero *')].filter(e => e.getClientRects().length && !e.closest('.ex-index ul'))
+      .filter(e => { const b = e.getBoundingClientRect(); return b.width && (b.right > innerWidth + 0.5 || b.left < -0.5); }).length,
+  };
+};
+
 (async () => {
   await new Promise(r => server.listen(QA_PORT, r));
   const browser = await chromium.launch();
@@ -116,7 +162,7 @@ const READ = () => {
     if (r.outside.length !== 12 || r.outside.some(s => !/^https:\/\/image\.tmdb\.org\/t\/p\/w\d+\/\w+\.jpg$/.test(s))) errors.push(`${label}: outside-the-MCU posters ${JSON.stringify(r.outside)}`);
     const badChars = r.chars.filter(c => c.count !== c.titles || !c.face);
     if (!r.chars.length || badChars.length) errors.push(`${label}: character links ${JSON.stringify(badChars.length ? badChars : r.chars)}`);
-    if (r.more) errors.push(`${label}: "More explainers" shows with only one explainer`);
+    if (!r.more) errors.push(`${label}: no "More explainers" with two explainers`);
     if (phone && (r.hScroll || r.past)) errors.push(`${label}: past an edge (scroll ${r.hScroll}, ${r.past} elements)`);
     if (phone && Math.abs(r.mapWidth - r.pageWidth) > 1) errors.push(`${label}: the map button is ${r.mapWidth}px of ${r.pageWidth}px`);
   };
@@ -127,8 +173,9 @@ const READ = () => {
       const idx = await page.evaluate(() => ({ tile: document.querySelectorAll('.g-explainers .ex-tile').length, promo: !!document.querySelector('.ex-promo'), hero: !!document.querySelector('.g-hero'),
         switched: window.MCU_EXPLAINER_PROMO && window.MCU_EXPLAINER_PROMO.on }));
       out.index = idx;
-      if (idx.tile !== 1 || idx.promo || !idx.hero || idx.switched !== false) errors.push(`Guides page: ${JSON.stringify(idx)}`);
-      await page.locator('.ex-tile-open').click(); await page.waitForTimeout(700);
+      idx.explainers = await page.evaluate(() => (window.MCU_EXPLAINERS || []).length);
+      if (idx.tile !== idx.explainers || idx.tile < 2 || idx.promo || !idx.hero || idx.switched !== false) errors.push(`Guides page: ${JSON.stringify(idx)}`);
+      await page.locator('.ex-tile-open', { hasText: 'The Multiverse, explained' }).click(); await page.waitForTimeout(700);
       let r = await page.evaluate(READ);
       out.desktop = { ...r, chars: r.chars && r.chars.length, outside: r.outside && r.outside.length };
       check(r, 'desktop');
@@ -191,6 +238,70 @@ const READ = () => {
       // The spine runs down the page on a phone: taller than wide.
       const spine = await page.evaluate(() => { const f = document.querySelector('.ex-page figure').getBoundingClientRect(); return { w: Math.round(f.width), h: Math.round(f.height) }; });
       if (spine.h <= spine.w) errors.push(`${label}: the spine is ${spine.w}×${spine.h}, not drawn down the page`);
+      errors.push(...e.map(x => label + ' console: ' + x));
+      await ctx.close();
+    }
+    // 4. Every Spider-Man: desktop at 1440 and 900, phones in both languages.
+    const checkSpider = (r, label, { phone = false } = {}) => {
+      if (!r.page) { errors.push(`${label}: Every Spider-Man did not open (${JSON.stringify(r)})`); return; }
+      if (JSON.stringify(r.shown) !== JSON.stringify(r.want)) errors.push(`${label}: index posters ${JSON.stringify(r.shown)} ≠ Peter's titles ${JSON.stringify(r.want)}`);
+      if (r.total !== 11) errors.push(`${label}: Peter has ${r.total} titles in the index's Earths, expected 11`);
+      if (!r.indexTitle.includes(String(r.total))) errors.push(`${label}: the index heading "${r.indexTitle}" does not say ${r.total}`);
+      if (r.groupCounts.join() !== r.wantCounts.join() || r.entryCounts.join() !== r.wantCounts.join()) errors.push(`${label}: counts index ${r.groupCounts.join()}, entries ${r.entryCounts.join()} ≠ Peter's ${r.wantCounts.join()}`);
+      if (r.spine || r.chapters !== 5 || r.outside !== 7) errors.push(`${label}: spine ${r.spine}, ${r.chapters} chapters, ${r.outside} outside posters`);
+      if (r.map || !/Peter/.test(r.follow)) errors.push(`${label}: hero button "${r.follow}", map ${r.map}`);
+      if (r.more.join() !== (phone && /pt/.test(label) ? 'O Multiverso, explicado' : 'The Multiverse, explained')) errors.push(`${label}: More explainers ${JSON.stringify(r.more)}`);
+      if (phone) {
+        if (r.rowFits) errors.push(`${label}: the index strip doesn't scroll sideways`);
+        if (r.hScroll || r.past) errors.push(`${label}: past an edge (scroll ${r.hScroll}, ${r.past} elements)`);
+        if (r.textInset < 24) errors.push(`${label}: chapter text inset ${r.textInset}px on the right, expected 24 or more`);
+      } else {
+        if (!r.rowFits) errors.push(`${label}: the index row doesn't fit`);
+        if (r.textInset) errors.push(`${label}: chapter text inset ${r.textInset}px on desktop`);
+      }
+    };
+    {
+      const { ctx, page, errors: e } = await open(browser, DESK, { url: '?view=guides' });
+      await page.locator('.ex-tile-open', { hasText: 'Every Spider-Man in the MCU' }).click(); await page.waitForTimeout(700);
+      const r = await page.evaluate(READ_SPIDER);
+      out.spiderDesktop = { path: r.path, posterW: r.posterW, total: r.total, entryCounts: r.entryCounts };
+      checkSpider(r, 'spider desktop');
+      if (r.path !== '/guides/' + SPIDER || r.posterW !== 88) errors.push(`spider desktop: ${r.path}, posters ${r.posterW}px (expected 88)`);
+      // A group's name goes to its Earth's entry; a poster opens its title.
+      await page.locator('.ex-index-group .ex-index-item').nth(2).click(); await page.waitForTimeout(900);
+      const into = await page.evaluate(() => Math.round(document.getElementById('ex-earth-86445').getBoundingClientRect().top));
+      if (into < -2 || into > 450) errors.push(`spider desktop: Earth-86445's entry is at ${into}px after its index click`);
+      await page.locator('.ex-follow').scrollIntoViewIfNeeded();
+      // "Follow Peter's steps": Connections, Peter pinned.
+      await page.locator('.ex-follow').click(); await page.waitForTimeout(900);
+      const fol = await page.evaluate(() => ({ path: location.pathname, ex: !!document.querySelector('.ex-page') }));
+      out.spiderFollow = fol;
+      if (!/^\/characters\/peter/.test(fol.path) || fol.ex) errors.push(`spider "Follow Peter's steps": ${JSON.stringify(fol)}`);
+      errors.push(...e.map(x => 'spider desktop console: ' + x));
+      await ctx.close();
+    }
+    {
+      const { ctx, page, errors: e } = await open(browser, { viewport: { width: 900, height: 800 } }, { url: '?guide=' + SPIDER });
+      const r = await page.evaluate(READ_SPIDER);
+      out.spider900 = { posterW: r.posterW, rowFits: r.rowFits };
+      checkSpider(r, 'spider 900');
+      if (r.posterW > 68 || r.posterW < 60) errors.push(`spider 900: posters ${r.posterW}px, expected about 65`);
+      await page.locator('.ex-index-group .ex-poster').first().click(); await page.waitForTimeout(800);
+      const t = await page.evaluate(() => location.pathname);
+      if (!/^\/titles\/civil-war/.test(t)) errors.push(`spider 900: the first poster opened ${t}`);
+      errors.push(...e.map(x => 'spider 900 console: ' + x));
+      await ctx.close();
+    }
+    for (const [w, lang, size] of [[320, 'en', null], [390, 'en', null], [390, 'pt-BR', 'large']]) {
+      const label = `spider phone ${w} ${lang}${size ? ' ' + size : ''}`;
+      const { ctx, page, errors: e } = await open(browser, { ...PHONE, viewport: { width: w, height: 844 } }, { lang, size, url: '?guide=' + SPIDER });
+      const r = await page.evaluate(READ_SPIDER);
+      out[label] = { h1: r.h1, path: r.path, past: r.past, stripRight: r.stripRight, textInset: r.textInset };
+      checkSpider(r, label, { phone: true });
+      const h1 = lang === 'pt-BR' ? 'Todos os Homens-Aranha do MCU' : 'Every Spider-Man in the MCU';
+      if (r.h1 !== h1) errors.push(`${label}: title "${r.h1}"`);
+      if (lang === 'pt-BR' && r.path !== '/pt/guias/todos-os-homens-aranha') errors.push(`${label}: address ${r.path}`);
+      if (Math.abs(r.stripRight - w) > 1) errors.push(`${label}: the strip ends at ${r.stripRight}px, not the screen's edge ${w}`);
       errors.push(...e.map(x => label + ' console: ' + x));
       await ctx.close();
     }

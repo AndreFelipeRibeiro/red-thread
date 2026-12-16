@@ -147,7 +147,7 @@ surface uses them, so they have no Figma counterpart until one does.
 | Settings sheet: Settings on phones (phone design pass, 2026-12-01) | `486:3750` | `settings.tsx` `SettingsSheet` |
 | Account sheet: the account menu on phones (phone design pass, 2026-12-01) | `486:3797` | `src/app/account.tsx` `AccountSheet` |
 | Picker sheet: the Seen picker on phones, no phase dot (Neutral phases) (phone design pass, 2026-12-01) | `489:3660` | `src/app/picker.tsx` `SeenPicker` (`touch`) |
-| Search suggestion (Kind × State); a Reality switch, the reality mark after the sub line (2026-11-29) | `41:759` | `src/app/search-suggest.tsx` (one row) |
+| Search suggestion (Kind: Title, Character, Actor, Guide, Era, Moment, Earth, Explainer × State); a Reality switch, the reality mark after the sub line (2026-11-29); a Count switch and an X switch: a recent pick in the empty box is any kind with Count off and X on (Era, Moment, Earth, Explainer, Count and X added 2026-12-15, Notion "Search: find Explainers" and "Search: what the empty box shows"; unpublished until Andre publishes) | `41:759` | `src/app/search-suggest.tsx` (one row; the X is `.ss-x`) |
 | Search suggestions | `41:773` | `search-suggest.tsx` (the list) |
 | Character card (Device = Desktop; phones draw the Dock card, and the Phone variants were retired 2026-12-08 to Lists & rows' Retired section); a Realities switch, "in 3 realities" and the title's reality under it (2026-11-29); no ⋯ since Character lens (2026-12-07); a Nexus switch, the 16px Nexus seal at the poster's bottom left (2026-12-12) | `81:729` | `src/app/char-card.tsx` `CharCard` (the pinned character's floating card; B.WIDGET, B.W_* in `banners.tsx`) |
 | Retired / Character banner, Retired / Character pill | `42:655`, `43:656` | Replaced by the Character card (2026-11-18); kept until the Screens file no longer uses them |
@@ -201,6 +201,16 @@ Grid: the **Grid** collection and the grid styles Grid/Columns, Grid/Reading 112
 published library, so they follow every library update. Each screen has a
 Light and a Dark frame (the Dark one sets the Color collection to Dark),
 except the short-phone frame, drawn in Light only.
+
+The Desktop and Phone pages group their frames into one section per area:
+Loading, Welcome flow, Connections, Titles, Guides, Explainers, and Settings
+& About. **Guides** holds the Guides page with its Explainer tiles,
+Collections and the guide pages. **Explainers** holds the explainer
+(In depth) articles, Light and Dark; it sits right of Guides (Desktop
+`614:28098`, Phone `614:47045`; Andre, 2026-12-14: "Yes, reorganize both
+files"). Each new explainer's frames go there. In Explorations, each
+explainer's rounds have their own page under the `EXPLAINERS` divider
+([WORKFLOW.md](WORKFLOW.md), the names table).
 
 | Screen | Light | Dark |
 | --- | --- | --- |

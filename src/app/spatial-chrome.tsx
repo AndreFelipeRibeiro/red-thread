@@ -864,10 +864,43 @@ export type EdgeCue = { lane: string; side: 'above' | 'below'; x0: number; x1: n
 export function EdgeCues({ cues, top, bottom, width, onGo }: {
   cues: EdgeCue[]; top: number; bottom: number; width: number; onGo: (lane: string) => void;
 }) {
+  // The chips above start after the last chip of the count pill's row (the
+  // count pill, a filter's chips), never under it; with no room left there
+  // before the Up next card, they take a row of their own under the era
+  // names (Notion "Filters and sorting: audit every combination", Q2,
+  // 2026-12-15: the "↑ Outside time" cue ran under the Watchlist chip).
+  const ref = React.useRef<HTMLDivElement>(null);
+  const [lead, setLead] = React.useState<{ left: number; top: number; max: number } | null>(null);
+  React.useLayoutEffect(() => {
+    const root = ref.current, vp = root && root.parentElement;
+    if (!root || !vp) return;
+    const box = vp.getBoundingClientRect();
+    const ctx = vp.querySelector(':scope > .ctx-float');
+    const kids = ctx ? [...ctx.children].filter((k) => k.getClientRects().length > 0) : [];
+    const last = kids.length ? kids[kids.length - 1].getBoundingClientRect() : null;
+    const chips = [...root.querySelectorAll<HTMLElement>('.edge-chips[data-side="above"] .edge-chip')];
+    const need = chips.reduce((a, c) => a + c.offsetWidth, 0) + 8 * Math.max(0, chips.length - 1);
+    let next: { left: number; top: number; max: number } | null = null;
+    if (last) {
+      // A row that wrapped (long Portuguese chips) leaves no room on its
+      // first line, and its second sits over the era names' line.
+      const oneLine = last.top - box.top < 30;
+      const left = Math.max(150, Math.round(last.right - box.left + 12));
+      const room = width - left - 460;
+      if (oneLine && need <= room) next = { left, top: Math.round(last.top - box.top + (last.height - 32) / 2), max: room };
+      else {
+        const under = [...vp.querySelectorAll('.era-name-box'), ...kids]
+          .map((e) => e.getBoundingClientRect()).filter((r) => r.height > 0 && r.top - box.top < 160)
+          .reduce((a, r) => Math.max(a, r.bottom - box.top), 0);
+        next = { left: 16, top: Math.round(under + 8), max: Math.max(240, width - 16 - 460) };
+      }
+    }
+    if (JSON.stringify(next) !== JSON.stringify(lead)) setLead(next);
+  });
   if (!cues.length) return null;
   const row = (side: 'above' | 'below') => cues.filter((c) => c.side === side);
   return (
-    <div className="edge-cues pointer-events-none absolute inset-0 z-20">
+    <div ref={ref} className="edge-cues pointer-events-none absolute inset-0 z-20">
       {(['above', 'below'] as const).map((side) => row(side).map((c, i) => {
         const y = side === 'above' ? top + i * 4 : bottom - 3 - i * 4;
         return <span key={'line-' + c.lane} className="edge-line absolute h-[3px] rounded-full opacity-75" data-lane={c.lane}
@@ -883,8 +916,8 @@ export function EdgeCues({ cues, top, bottom, width, onGo }: {
           // Many lanes at once (more than three), on a narrow window: the
           // chips drop their counts, and the row above wraps before the Up
           // next card (about 440 wide in the top right; Andre, 2026-11-30).
-          <div key={side} className={cn('edge-chips absolute flex flex-wrap gap-2', side === 'above' ? '' : '-translate-x-1/2 -translate-y-full justify-center')}
-            style={side === 'above' ? { left: 150, top: top + 14, maxWidth: Math.max(240, width - 150 - 460) } : { left: Math.max(220, Math.min(width - 220, mid)), top: bottom - 14, maxWidth: width - 48 }}>
+          <div key={side} data-side={side} className={cn('edge-chips absolute flex flex-wrap gap-2', side === 'above' ? '' : '-translate-x-1/2 -translate-y-full justify-center')}
+            style={side === 'above' ? (lead ? { left: lead.left, top: lead.top, maxWidth: lead.max } : { left: 150, top: top + 14, maxWidth: Math.max(240, width - 150 - 460) }) : { left: Math.max(220, Math.min(width - 220, mid)), top: bottom - 14, maxWidth: width - 48 }}>
             {list.map((c) => (
               <button key={c.lane} type="button" data-lane={c.lane} onClick={() => onGo(c.lane)} aria-label={tr('lanes.edge.go', { reality: tr('reality.' + c.lane) })}
                 className="edge-chip pointer-events-auto inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-background pr-3 pl-2.5 text-label whitespace-nowrap shadow-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50">
@@ -1547,14 +1580,14 @@ export function SpatialOverall({ touch, floating = true, children }: { touch: bo
 /** Nothing matches: say so and offer the one action that brings titles back,
  *  instead of an empty canvas. Events stop here so the button never starts a
  *  pan or a background tap. */
-export function SpatialEmpty({ actionLabel, onAction, query = null }: { actionLabel: string | null; onAction: () => void; query?: string | null }) {
+export function SpatialEmpty({ actionLabel, onAction, query = null, title = null, sub = null }: { actionLabel: string | null; onAction: () => void; query?: string | null; title?: string | null; sub?: string | null }) {
   const stop = (e: React.SyntheticEvent) => e.stopPropagation();
   return (
     <div className={cn('spatial-empty absolute top-1/2 left-1/2 z-30 w-max max-w-[min(360px,calc(100%-32px))] -translate-1/2 rounded-xl px-6 py-[22px] text-center', FLOAT)}
       role="status" onMouseDown={stop} onTouchStart={stop} onTouchEnd={stop} onClick={stop}>
       {/* A search names what it looked for: search finds more than titles now. */}
-      <div className="spatial-empty-t text-heading font-semibold text-foreground">{query ? tr('empty.query', { q: query }) : tr('empty.title')}</div>
-      <div className="spatial-empty-s mt-1.5 text-body leading-[1.4] text-muted-foreground">{tr('empty.sub')}</div>
+      <div className="spatial-empty-t text-heading font-semibold text-foreground">{title || (query ? tr('empty.query', { q: query }) : tr('empty.title'))}</div>
+      <div className="spatial-empty-s mt-1.5 text-body leading-[1.4] text-muted-foreground">{sub || tr('empty.sub')}</div>
       {actionLabel && <Button variant="outline" className="spatial-empty-btn mt-3.5" onClick={onAction}>{actionLabel}</Button>}
     </div>
   );
@@ -1626,7 +1659,20 @@ export function ContextSummary({ variant, inList = false, showing, total, filter
   // the others.
   if (f.phaseFilter !== 'all') {
     const phases = f.phaseFilter.split(',');
-    phases.forEach((n) => chips.push(['phase-' + n, window.MCU_whenLabel ? window.MCU_whenLabel(n) : tr('phase.label', { n }), () => {
+    // Several phases make one chip, "Phases 4–6" (Notion "Filter chips: keep
+    // the row on one line", A, Andre, 2026-12-15); its × clears them and
+    // keeps an era. One phase, and an era, keep a chip of their own.
+    const nums = phases.filter((n) => n[0] !== 'e').map(Number).sort((a, b) => a - b);
+    if (nums.length > 1) {
+      const runs: string[] = [];
+      nums.forEach((n, i) => {
+        if (i > 0 && n === nums[i - 1] + 1) { const r = runs[runs.length - 1].split('–'); runs[runs.length - 1] = r[0] + '–' + n; }
+        else runs.push(String(n));
+      });
+      const eras = phases.filter((n) => n[0] === 'e');
+      chips.push(['phases', tr('ctx.phases', { list: runs.join(', ') }), () => f.setPhaseFilter(eras.length ? eras.join(',') : 'all')]);
+    }
+    phases.filter((n) => nums.length < 2 || n[0] === 'e').forEach((n) => chips.push(['phase-' + n, window.MCU_whenLabel ? window.MCU_whenLabel(n) : tr('phase.label', { n }), () => {
       const rest = phases.filter((x) => x !== n);
       f.setPhaseFilter(rest.length ? rest.join(',') : 'all');
     }]));
@@ -1665,9 +1711,40 @@ export function ContextSummary({ variant, inList = false, showing, total, filter
   const pillShown = shownRealities;
   const pillNote = hiddenNote;
   const floatChips = realities && !inList ? chips.filter(([k]) => !k.startsWith('where-')) : chips;
+  // On the canvas the row stays on one line, clear of the Up next card: when
+  // its chips won't fit, they fold into one "N filters" pill that lists
+  // them, as the phone's pill does (Notion "Filter chips: keep the row on one line", B, Andre,
+  // 2026-12-15: a wrapped row sat on the era names). Measured before paint;
+  // a new set of chips or a new width tries the full row again.
+  const rowRef = React.useRef<HTMLDivElement>(null);
+  const [folded, setFolded] = React.useState(false);
+  const foldable = variant === 'float' && !inList;
+  const rowSig = floatChips.map(([k, l]) => k + ':' + l).join('|') + '|' + count + '|' + (pillNote || '');
+  React.useLayoutEffect(() => { setFolded(false); }, [rowSig]);
+  React.useLayoutEffect(() => {
+    const el = rowRef.current;
+    if (!foldable || folded || !el || floatChips.length < 2) return;
+    const kids = [...el.children] as HTMLElement[];
+    if (kids.length < 2) return;
+    const last = kids[kids.length - 1].getBoundingClientRect();
+    // It wrapped, or it runs under the Up next card in the top right.
+    const card = el.parentElement && el.parentElement.querySelector('.spatial-overall');
+    const cr = card ? card.getBoundingClientRect() : null;
+    const underCard = !!cr && cr.width > 0 && last.right > cr.left - 8 && last.top < cr.bottom;
+    if (kids[kids.length - 1].offsetTop > kids[0].offsetTop + 4 || underCard) setFolded(true);
+  });
+  React.useEffect(() => {
+    const host = rowRef.current && rowRef.current.parentElement;
+    if (!foldable || !host || typeof ResizeObserver === 'undefined') return;
+    let w = host.clientWidth;
+    const ro = new ResizeObserver(() => { if (host.clientWidth !== w) { w = host.clientWidth; setFolded(false); } });
+    ro.observe(host);
+    return () => ro.disconnect();
+  }, [foldable]);
   if (variant === 'float') {
+    const showFold = foldable && folded && floatChips.length > 1;
     return (
-      <div className={cn('ctx ctx-float pointer-events-none absolute top-3.5 left-4 z-40 flex max-w-[min(760px,calc(100%-32px))] flex-wrap items-center gap-x-2 gap-y-1.5 text-label [&>*]:pointer-events-auto',
+      <div ref={rowRef} data-folded={showFold ? '' : undefined} className={cn('ctx ctx-float pointer-events-none absolute top-3.5 left-4 z-40 flex max-w-[min(760px,calc(100%-32px))] flex-wrap items-center gap-x-2 gap-y-1.5 text-label [&>*]:pointer-events-auto',
         inList && 'ctx-static static mb-1.5 max-w-none')} onMouseDown={stop} onWheel={stop}>
         {realities && !inList ? (
           // The count pill (Realities, Round 6): a white pill with 8px corners
@@ -1716,7 +1793,22 @@ export function ContextSummary({ variant, inList = false, showing, total, filter
             aria-label={tr('ctx.showAll')} title={tr('ctx.showAll')} onClick={() => f.setRealityFilter!('all')}>×</button>}
           </span>
         ) : <span className="ctx-count inline-flex h-7 items-center rounded-md border border-border bg-background px-[11px] text-label font-medium whitespace-nowrap text-foreground tabular-nums" role="status">{count}</span>}
-        {floatChips.map(([key, label, onClear]) => (
+        {showFold ? (
+          <Popover>
+            <PopoverTrigger render={<button type="button"/>}
+              className="ctx-fold inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border border-border bg-background pr-2 pl-[11px] text-label font-medium whitespace-nowrap text-foreground shadow-xs outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50">
+              {tr('context.filters', { n: floatChips.length })}<ChevronDownIcon className="size-3.5 text-muted-foreground" aria-hidden="true"/>
+            </PopoverTrigger>
+            <PopoverContent align="start" sideOffset={6} className="ctx-fold-menu w-[264px] gap-0.5 p-2">
+              {floatChips.map(([key, label, onClear]) => (
+                <button key={key} type="button" onClick={onClear} title={tr('context.remove', { label })} aria-label={tr('context.remove', { label })}
+                  className="ctx-fold-item flex w-full cursor-pointer items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-label text-foreground outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50">
+                  <span className="min-w-0 truncate">{label}</span><span aria-hidden="true" className="text-heading leading-none text-muted-foreground">×</span>
+                </button>
+              ))}
+            </PopoverContent>
+          </Popover>
+        ) : floatChips.map(([key, label, onClear]) => (
           <Button key={key} variant="outline" onClick={onClear} title={tr('context.remove', { label })} aria-label={tr('context.remove', { label })}
             className="ctx-chip h-7 gap-1.5 rounded-full pr-2 pl-[11px] text-label font-medium [&_span]:text-heading [&_span]:leading-none [&_span]:opacity-60 hover:[&_span]:opacity-100">
             {label}<span aria-hidden="true">×</span>

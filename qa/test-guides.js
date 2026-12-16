@@ -286,10 +286,12 @@ const DATA = () => {
   // keeps the typed text (Andre, 2026-12-07: the search bar shouldn't clear).
   ({ ctx, page, errors } = await ctxPage(browser, DESKTOP, seedJs({})));
   await page.goto(URL + '?view=list'); await settle(page);
-  // An empty, focused box lists every guide under Guides.
+  // An empty, focused box opens on Guides, one or two of them, not the full
+  // list (Notion "Search: what the empty box shows"; the rest of the empty
+  // box is test-searchempty's).
   await page.locator('.toolbar input').first().focus(); await page.waitForTimeout(300);
-  const empty = await page.evaluate(() => ({ heads: [...document.querySelectorAll('.ss-pop .ss-head')].map(h => h.textContent), rows: document.querySelectorAll('.ss-pop .ss-item').length }));
-  if (empty.heads.join() !== (await page.evaluate(() => window.MCU_I18N.tr('suggest.guides'))) || empty.rows !== data.guides.length) err(`search: an empty box shows ${JSON.stringify(empty)}, expected the ${data.guides.length} guides`);
+  const empty = await page.evaluate(() => ({ heads: [...document.querySelectorAll('.ss-pop .ss-head')].map(h => h.textContent), guides: document.querySelectorAll('.ss-pop .ss-item[data-kind="guide"]').length }));
+  if (empty.heads[0] !== (await page.evaluate(() => window.MCU_I18N.tr('suggest.guides'))) || empty.guides < 1 || empty.guides > 2) err(`search: an empty box shows ${JSON.stringify(empty)}, expected Guides first with one or two guides`);
   await page.locator('.toolbar input').first().fill(plan.query); await page.waitForTimeout(400);
   const sug = await page.evaluate(() => ({
     heads: [...document.querySelectorAll('.ss-pop .ss-head')].map(h => h.textContent),

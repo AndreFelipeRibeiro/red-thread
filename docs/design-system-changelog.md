@@ -23,6 +23,39 @@ Those entries are rebuilt from CHANGELOG.md, the git history of
 Notion tickets. To see one of those states in Figma, open the file's version
 history (File → Show version history) at the entry's date.
 
+## DS · 2026-12-15 · Search rows
+
+Published 2026-12-15 by Andre; Search suggestion reads Current (Changelog row: Design System `915:714`). Code: the search build (Batch 18), from the approved Round 2 on Explorations "✅ 31 · Search" (Andre in chat, 2026-12-15: "31. Search approved", then "Start the build"). Notion "Search: what the empty box shows" and "Search: find Explainers".
+
+- **Search suggestion** (`41:759`, App bar & navigation) gains four kinds, each Default and Active: **Era** (an era or a Saga: its first title's poster, and a count), **Moment** (a turning point or Nexus event: its title's poster), **Earth** (its reality's dot, `reality-visited`, on a `muted` disc, and a count) and **Explainer** (two of its posters, the front one with a `popover` ring). The set is 8 kinds wide now; its section (`348:861`) widened to fit.
+- Two switches on every row: **Count** (on by default; the count on Character, Actor, Era and Earth) and **X** (off by default; an `icon/close` at 16 in a 32 frame, last in the row). A recent pick in the empty box is any kind with Count off and X on.
+- These replace the round's local Parts set on Explorations (`966:1053`, "Parts · Search row · Earths, eras, moments, Explainers and recents (local, this round only)"): after the publish, the approved board's rows on "✅ 31 · Search" were swapped for library instances.
+- **Follow-up, not in the library yet:** Round 3 · B (Andre in chat, 2026-12-15: "Switch it to B"), built in Batch 18: an Earth with no lane shows the poster of the one title it opens, with its reality dot on the corner. The Earth kind still draws the dot only; the Earth-with-poster variant is a follow-up. So is the "More Earths" heading (`suggest.moreEarths`) that "earth" now shows. Both are listed on the approved board's "Changed in build" card.
+- **App Screens**: unchanged. Its search frames (`19:3906` / `19:4033`) show typed results ("thor"), which look the same after this build; the empty box isn't drawn there.
+
+## DS · 2026-12-15 · Explainer reading text
+
+Published 2026-12-15 by Andre; Earth entry reads Current (Changelog row: Design System `910:1020`; App Screens row `632:48951`). App Screens took it the same day: the Earth entries in both explainers' eight frames show the gray blurb, 15px at 155% on phones. Andre in chat (2026-12-15), reviewing Every Spider-Man on a phone: the intro "somewhat tight", the chapter text "a bit spaced out, or maybe the font is a bit big", the aside "increase the line height", and "a dark grey as opposed to the current black"; then "This grey is fine, as long as it passes accessibility contrast" (5.5:1 Light, 7.6:1 Dark) and "Yes, update both". Notion "In depth: Every Spider-Man in the MCU", V6 Batch 18.
+
+- **Earth entry**: the blurb is `muted-foreground`, and on Size=Phone it's 15px at 155%.
+- **App Screens**: both explainers' phone frames (intro, chapter text, asides) and desktop frames (chapter text color).
+
+## DS · 2026-12-15 · Every Spider-Man
+
+Published 2026-12-15 by Andre; Earth index group reads Current (Changelog row: Design System `905:1108`; App Screens row `627:48674`). Andre in chat (2026-12-15): "Approved, go build" on the Every Spider-Man board (Explorations, ✅ 29 · Every Spider-Man, Option C) and "Yes, do it now" for the library. Notion "In depth: Every Spider-Man in the MCU", V6 Batch 18.
+
+- **Earth index group** (`905:1105`, Guides & Up next, its own section `905:1053`): new. Device = Desktop, Phone, with a Count property. Code: `src/app/explainer.tsx`, TitleIndex.
+- **App Screens**: Explainer · Every Spider-Man in the MCU, desktop and phone, Light and Dark (`626:27825`, `626:28385`, `627:19295`, `627:19774`), built from the approved board with library instances only. Its twelve hero groups are Earth index group instances. Guides with Explainers, desktop and phone, shows the Every Spider-Man tile before The Multiverse, as in the app. `tools/figma/screens.json` lists the two new screens.
+
+## Screens · 2026-12-14 · Explainers section
+
+App Screens only, no publish (Changelog row: App Screens `615:283`): no component, variable or style changed. Andre in chat (2026-12-14): "Yes, reorganize both files. Create a subthread V6 – Explainers and cover that there." The explainer series is grouped apart from feature work.
+
+- **Desktop** (`0:1`): a new **Explainers** section (`614:28098`) right of Guides holds The Multiverse, explained (`580:26465` / `584:27208`). Guides (`254:15724`) keeps the Guides page, the guide pages, Guides with Explainers and Collections, and is fitted to them.
+- **Phone** (`1:2`): a new **Explainers** section (`614:47045`) right of Guides holds `585:18027` / `586:18858`. Guides (`574:16841`) is fitted, and Settings & About (`254:21454`) moved right to make room.
+- Frames moved only: nothing redrawn, node ids unchanged, so `tools/figma/screens.json` still matches.
+- **Explorations** (not a library file, noted here because it moved with this change): a `----` line page (`944:949`) and an **EXPLAINERS** divider page (`944:950`) now sit below the feature rounds and above the Archive divider, and `✅ 17 · Multiverse explainer` (`459:2058`) moved under them.
+
 ## DS · 2026-12-14 · Explainer hover states and spacing
 
 Published 2026-12-14 by Andre (Changelog rows: Design System `887:1034`, App Screens `607:47104`). Code: the Multiverse explainer build (Batch 16), after Andre's review of it in chat (2026-12-14): "more clear hover states on some of the new elements: Posters, table of contents", "the rest feels a bit too crammed", "Table of contents on mobile looks big", "The spacement on the vertical timeline feels off", then "These are approved, update everything and ship it". Notion "A multiverse explainer guide".

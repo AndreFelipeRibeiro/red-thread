@@ -77,7 +77,6 @@ const ART = "Object.defineProperty(window, 'MEDIA', { configurable: true, set(v)
     ['infinity saga', 'era', '', 'The Infinity Saga'],
     ['loki escapes', 'moment', 'Avengers: Endgame', 'The 2012 Loki escapes'],
     ['snap', 'moment', 'Avengers: Endgame', 'The Snap'],
-    ['838', 'earth', '', 'Earth-838 (no lane)'],
   ]) {
     await selectOne('eyes', 'Eyes of Wakanda');
     const l = out.landings[what] = await go(q, kind);
@@ -89,6 +88,14 @@ const ART = "Object.defineProperty(window, 'MEDIA', { configurable: true, set(v)
     }
     if (what === 'Earth-10005 (one title)') await page.screenshot({ path: path.join(S, 'shots', 'suggest-d1440-earth10005.png'), clip: { x: 0, y: 0, width: 1440, height: 900 } });
   }
+  // An Earth with no lane (838) opens its one title, selected with its
+  // details, and the box clears (Andre, 2026-12-15: "when you click one of
+  // these others nothing happen"; Round 3 · Earth rows, A).
+  await selectOne('eyes', 'Eyes of Wakanda');
+  out.landings['Earth-838 (no lane)'] = await go('838', 'earth');
+  { const l = out.landings['Earth-838 (no lane)'];
+    if (l.value || l.open || l.url !== '/titles/multiverse-madness' || l.drawer !== 'Doctor Strange in the Multiverse of Madness') errors.push('picking Earth-838 (no lane) did not open its title: ' + JSON.stringify(l));
+    if (!(await onScreen('Multiverse of Madness', 1440, 900))) errors.push('picking Earth-838 (no lane): its title is not on screen'); }
   // From the Multiverse with nothing selected, where no other change moves
   // the camera (Andre, 2026-12-14: The Battle of New York opened its card off
   // screen): Earth-10005's lane at 2024, then back to 2012.
@@ -121,12 +128,15 @@ const ART = "Object.defineProperty(window, 'MEDIA', { configurable: true, set(v)
       if (!/^72 /.test(st.count) || st.chips.indexOf(q) !== -1 || st.empty) errors.push('typing "' + q + '" changed the canvas ' + when + ': ' + JSON.stringify(st));
     }
   }
+  out.typing.xyzzy = (await ask('xyzzy'), await page.waitForTimeout(600), await typed());
+  if (out.typing.xyzzy.empty !== 'Nothing matches \u201cxyzzy\u201d') errors.push('typing "xyzzy" did not say nothing matches: ' + JSON.stringify(out.typing.xyzzy));
+  // Enter picks the top suggestion: for "earth", the Sacred Timeline, which
+  // leads even though the Explainers that cover Earths are listed too
+  // (Andre, 2026-12-15: "Open an Earth").
   await ask('earth'); await box.press('Enter'); await page.waitForTimeout(1400);
   out.enterEarth = await landing();
   neutral(out.enterEarth, 'Enter on "earth"');
   if (!(await onScreen('Eyes of Wakanda', 1440, 900))) errors.push('Enter on "earth" did not open the Sacred Timeline, its top suggestion');
-  out.typing.xyzzy = (await ask('xyzzy'), await page.waitForTimeout(600), await typed());
-  if (out.typing.xyzzy.empty !== 'Nothing matches \u201cxyzzy\u201d') errors.push('typing "xyzzy" did not say nothing matches: ' + JSON.stringify(out.typing.xyzzy));
   await box.fill('');
   out.errors = errors; await ctx.close();
   // pt-BR: names in either language

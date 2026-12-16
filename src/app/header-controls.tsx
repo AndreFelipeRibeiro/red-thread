@@ -78,6 +78,11 @@ export const MENU_HEAD = cn('menu-head px-2 py-1.5 font-semibold tracking-[.04em
 // An option with an icon shows only the icon until it is picked, then the icon
 // and its word (Andre, 2026-11-16: four words truncated on a phone); the
 // picked option takes the room it needs and the others share the rest.
+// Options share the width equally; one whose word doesn't fit in its share
+// keeps its full width and the others give up the room (min-w-max; Notion
+// "Filters and sorting: audit every combination", Q3, Andre, 2026-12-15:
+// "Coming so…" and "Especiai…" at 375px). Only when the words can't all fit
+// (the sort menu's "Mais recentes primeiro") do they shrink and truncate.
 export function MenuSwitch({ options, value, onChange, label, tall = false, className }: {
   options: { value: string; label: string; icon?: React.ReactNode; iconClass?: string; attrs?: Record<string, string> }[];
   value: string;
@@ -86,15 +91,31 @@ export function MenuSwitch({ options, value, onChange, label, tall = false, clas
   tall?: boolean;
   className?: string;
 }) {
+  const ref = React.useRef<HTMLDivElement>(null);
+  const [fit, setFit] = React.useState(true);
+  const sig = options.map((o) => o.label).join('|') + '|' + value;
+  React.useLayoutEffect(() => { setFit(true); }, [sig]);
+  React.useLayoutEffect(() => {
+    const el = ref.current;
+    if (el && fit && el.scrollWidth > el.clientWidth + 1) setFit(false);
+  });
+  React.useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    let w = el.clientWidth;
+    const ro = new ResizeObserver(() => { if (el.clientWidth !== w) { w = el.clientWidth; setFit(true); } });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   return (
-    <div role="radiogroup" aria-label={label} className={cn('menu-switch flex gap-0.5 rounded-lg bg-muted p-[3px]', className)}>
+    <div ref={ref} role="radiogroup" aria-label={label} data-fit={fit ? undefined : 'tight'} className={cn('menu-switch flex gap-0.5 rounded-lg bg-muted p-[3px]', className)}>
       {options.map((o) => {
         const on = o.value === value;
         const iconOnly = !!o.icon && !on;
         return (
           <button key={o.value} type="button" role="radio" aria-checked={on} {...o.attrs} title={iconOnly ? o.label : undefined}
-            className={cn('flex min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2 text-label whitespace-nowrap outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 [&_svg]:size-4 [&_svg]:flex-none',
-              o.icon && on ? 'flex-[1_0_auto] px-3' : 'flex-1',
+            className={cn('flex cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2 text-label whitespace-nowrap outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 [&_svg]:size-4 [&_svg]:flex-none',
+              o.icon && on ? 'flex-[1_0_auto] px-3' : fit ? 'flex-1' : 'flex-[1_1_auto]', fit ? 'min-w-max' : 'min-w-0',
               tall ? 'h-[max(40px,2.5rem)]' : 'h-[max(32px,2rem)]',
               on ? 'on bg-(--segment-on) font-semibold text-foreground shadow-sm' : 'font-medium text-muted-foreground hover:text-foreground')}
             onClick={() => { if (!on) onChange(o.value); }}>
@@ -365,7 +386,9 @@ export function TurnCard({ n, year }: { n: number; year: number }) {
 export function FiltersPanel({ f, phone = false, showing, onDone, focus = null }: {
   f: FilterValues;
   phone?: boolean;
-  /** Phones: how many titles the view will show (the button's count). */
+  /** How many titles the view will show, as its count pill says: the
+   *  phone's button and the desktop footer (Watchlist + Phase 1 read "0 of
+   *  72" in the pill and "6 of 72 titles match" here). */
   showing?: number;
   onDone?: () => void;
   /** Phones, V6: 'where' when the count pill opened the sheet. */
@@ -428,7 +451,7 @@ export function FiltersPanel({ f, phone = false, showing, onDone, focus = null }
     <div ref={rootRef} className="filters-panel flex flex-col gap-6">
       <div className="flex items-center gap-2">
         <div className="flex-1 text-heading leading-[1.3] font-semibold text-foreground">{tr('filters.title')}</div>
-        {n > 0 && <button type="button" className="pop-clear cursor-pointer rounded-md text-label font-semibold text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50" onClick={clearAll}>{tr('filters.clear')}</button>}
+        {n > 0 && <button type="button" className="pop-clear cursor-pointer rounded-md text-label font-semibold text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50" onClick={clearAll}>{tr('filters.clearPanel')}</button>}
       </div>
       {f.setCollectionFilter && (
         <MenuSwitch label={tr('filters.status')} value={f.collectionFilter || 'all'} tall onChange={f.setCollectionFilter} className="-mt-2"
@@ -463,7 +486,7 @@ export function FiltersPanel({ f, phone = false, showing, onDone, focus = null }
                   <SelectGroup>
                     <SelectLabel className="text-caption font-semibold">{tr('saga.' + (gi + 1))}</SelectLabel>
                     {ps.map((p) => (
-                      <SelectItem key={p} value={p} data-phase={p} className="pr-3 text-label data-selected:pr-8">
+                      <SelectItem key={p} value={p} data-phase={p} className="pr-3 text-label data-[selected]:pr-8">
                         <span className="flex-1">{tr('phase.label', { n: p })}</span>
                         <span className="text-caption text-muted-foreground tabular-nums">{phaseYears(p)}</span>
                       </SelectItem>
@@ -480,7 +503,7 @@ export function FiltersPanel({ f, phone = false, showing, onDone, focus = null }
             <SelectContent className="f-era-list" alignItemWithTrigger={false} align="start" sideOffset={6}>
               <SelectItem value="any" data-era="any" className="text-label">{tr('era.any')}</SelectItem>
               {SE && SE.eras.map((_, i) => (
-                <SelectItem key={i} value={'e' + i} data-era={i} className="pr-3 text-label data-selected:pr-8">
+                <SelectItem key={i} value={'e' + i} data-era={i} className="pr-3 text-label data-[selected]:pr-8">
                   <span className="flex-1">{SE.name(i)}</span>
                   <span className="text-caption text-muted-foreground tabular-nums">{SE.years(i)}</span>
                 </SelectItem>
@@ -533,7 +556,7 @@ export function FiltersPanel({ f, phone = false, showing, onDone, focus = null }
         ? <Button className="m-apply h-auto min-h-[max(44px,2.75rem)] w-full" onClick={onDone}>{tr('filters.show', { n: showing != null ? showing : match })}</Button>
         : (
           <div className="flex items-center gap-2.5 text-caption leading-[1.4]">
-            <span className="f-match flex-1 font-medium text-muted-foreground tabular-nums" role="status">{tr('filters.match', { n: match, total })}</span>
+            <span className="f-match flex-1 font-medium text-muted-foreground tabular-nums" role="status">{tr('filters.match', { n: showing != null ? showing : match, total })}</span>
             <span className="text-muted-foreground/80">{tr('filters.applied')}</span>
           </div>
         )}
