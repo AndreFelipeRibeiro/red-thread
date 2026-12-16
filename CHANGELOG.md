@@ -15,7 +15,9 @@ separate product releases. The merge checkpoint is included explicitly.
 
 ## V6 Batch 18 — Every Spider-Man, search's empty box and Explainers, the filters audit, chips on one line, and the sitemap check
 
-Recorded: 2026-12-15 23:45 EST (-0500). Pushed to `version/6.0` (V6 staging) at 23:36 on 2026-12-15, [97dd7f0](https://github.com/AndreFelipeRibeiro/red-thread/commit/97dd7f0), with Andre's approval in chat ("Let's ship Batch 18"). All six tickets were Ship approved in Notion. The What's new wording follows his "Use both lines". Not merged to `main`.
+Recorded: 2026-12-15 23:45 EST (-0500). Pushed to `version/6.0` (V6 staging) at 23:36 on 2026-12-15, [97dd7f0](https://github.com/AndreFelipeRibeiro/red-thread/commit/97dd7f0), with Andre's approval in chat ("Let's ship Batch 18"). All six tickets were Ship approved in Notion. The What's new wording follows his "Use both lines".
+
+Merged to `main` (production) at 23:40 on 2026-12-15 as [e4f2746](https://github.com/AndreFelipeRibeiro/red-thread/commit/e4f2746), with Andre's approval in chat ("Merge to main"). `version/6.0` was fast-forwarded to it. The merged tree is the staged tree plus CHANGELOG.md, so only the smoke test ran: clean on redthread.tv (72 cards, 72 list rows, 72 phone rows, no errors). `/guides` links `/guides/every-spider-man` for Googlebot, and `llms-full.txt` names it. IndexNow: 4 new or changed addresses since e8e3b66 (`/guides`, `/pt/guias`, `/guides/every-spider-man`, `/pt/guias/todos-os-homens-aranha`), accepted (200). After the merge, the Design System changelog and `docs/figma-library.md` gained the two releases Andre published after the push (filter chips on one line, the Earth search row). Status updated 2026-12-15 23:43 EST (-0500).
 
 **Figma gate**
 - Every Spider-Man: Earth index group and the explainer reading text are published and read Current. App Screens has both explainers' frames and Guides with Explainers, built from library instances.

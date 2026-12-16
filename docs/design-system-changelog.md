@@ -23,6 +23,24 @@ Those entries are rebuilt from CHANGELOG.md, the git history of
 Notion tickets. To see one of those states in Figma, open the file's version
 history (File → Show version history) at the entry's date.
 
+## DS · 2026-12-15 · Filter chips on one line
+
+Published 2026-12-15 by Andre; Context chip and Context chip menu read Current (Changelog row: Design System `917:714`). Code: Batch 18. Notion "Filter chips: keep the row on one line" (Andre in chat, 2026-12-15: "A then B"). Drawn after the push, since Andre waived the gate for it ("Waive it for this push").
+
+- **Context chip** (`628:912`, App bar & navigation) gains **Kind = Folded** (`916:986`): "N filters" and `icon/chevron-down` at 14, 28 tall, full corners, `background` fill, `border` edge, `shadow-xs`. The desktop canvas folds its chips into it when they won't fit on one line before the Up next card.
+- New component **Context chip menu** (`916:991`): the list the Folded chip opens, one row per filter with its ×; `popover`, `popover-ring`, `shadow-md`, `radius-md`, 264 wide.
+- Several phases share one Kind = Filter chip, "Phases 4–6": no new variant, since Label carries it. Two examples beside the set show both (`916:1007`, `916:1036`).
+- **App Screens**: unchanged. No desktop frame shows several phase chips or a row long enough to fold.
+
+## DS · 2026-12-15 · Earth search row with its title
+
+Published 2026-12-15 by Andre; Search suggestion reads Current (Changelog row: Design System `916:975`). Code: built in Batch 18 (Round 3 · B on Explorations "✅ 31 · Search", Andre in chat, 2026-12-15). Drawn after the push, at Andre's "Can you also start updating the Figma stuff that needed to be updated?" Notion "Search: what the empty box shows".
+
+- **Search suggestion** (`41:759`, App bar & navigation) gains **Kind = Earth (no lane)**, Default and Active (`916:949`, `916:962`): an Earth with no lane on the Multiverse (838, 96283, 120703, the Void, the X-Men's, 1127) shows the poster of the one title it opens, with its reality's dot (`reality-visited`) on the corner, ringed in `popover` (`accent` when active), in a 32-wide thumb so its name lines up with the other Earths. Text, Count and X as the Earth kind. The set is 9 kinds wide; its section (`348:861`) widened to fit.
+- The "More Earths" heading needs no library change: search group headings are text in the **Search suggestions** popover (`41:773`), not a part of their own.
+- Round 3 · B's six local poster rows on Explorations "✅ 31 · Search" swap to the new kind after the publish.
+- **App Screens**: unchanged (its search frames show typed results for "thor").
+
 ## DS · 2026-12-15 · Search rows
 
 Published 2026-12-15 by Andre; Search suggestion reads Current (Changelog row: Design System `915:714`). Code: the search build (Batch 18), from the approved Round 2 on Explorations "✅ 31 · Search" (Andre in chat, 2026-12-15: "31. Search approved", then "Start the build"). Notion "Search: what the empty box shows" and "Search: find Explainers".
