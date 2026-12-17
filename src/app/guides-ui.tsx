@@ -1727,7 +1727,7 @@ function GuideHeader({ guide, includeOptional, setIncludeOptional, phone, onBack
   );
   return (
     <section className={cn('g-head relative flex min-w-0', phone ? 'flex-col items-start gap-3' : 'flex-wrap items-start gap-x-10 gap-y-4')} aria-label={name}>
-      <div ref={colRef} className={cn('flex min-w-0 flex-col items-start gap-3', phone ? 'w-full' : 'min-w-[min(100%,44rem)] flex-1')}>
+      <div ref={colRef} className={cn('g-head-main flex min-w-0 flex-col items-start gap-3', phone ? 'w-full' : 'min-w-[min(100%,44rem)] flex-1')}>
       {phone ? <div className="flex w-full items-center justify-between">{back}<GuideShare guide={guide} className="g-share h-10 px-3.5"/></div> : back}
       <p className={cn('g-kind m-0 text-label font-semibold tracking-[.04em] uppercase', p.complete ? 'done text-(--seen-text)' : BRAND_TEXT)}>{kicker}</p>
       <h2 ref={titleRef} className="g-title-h m-0 text-display leading-[1.12] font-semibold tracking-tight text-foreground">
