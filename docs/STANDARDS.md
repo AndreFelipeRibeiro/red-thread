@@ -286,6 +286,14 @@ once (`/mcp`, then figma, then Authenticate). Codex adds it with
     its sections"); a piece of work spread over several pages (a storyboard's 16:9 and 9:16) shares
     one number. Inside a page, rounds follow the same rule: the newest
     round's section on top, 1500 px above the one before.
+  - **Every new explainer is drawn where people find it** (Andre,
+    2026-12-17: "For every new explainer, can we please make sure to
+    explore also how they would look like on the guides page"). Its rounds
+    include its tile on the Guides page's Explainers shelf and its card
+    under More explainers at the end of another explainer, on desktop and
+    phone, before it's approved for build. When an explainer reaches past
+    the catalog (the complete guide, Every Earth), the round also explores
+    its thumbnail, since one catalog poster would undersell it.
   - **Mockup frames are outlined and their text is kept clear** (Andre,
     2026-12-06), in every exploration and design page. The rule exists so
     the layout doesn't blend into the section's background and the text
