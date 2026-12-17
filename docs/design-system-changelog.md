@@ -23,6 +23,36 @@ Those entries are rebuilt from CHANGELOG.md, the git history of
 Notion tickets. To see one of those states in Figma, open the file's version
 history (File → Show version history) at the entry's date.
 
+## Screens · 2026-12-17 · Explainers side by side
+
+Named version saved by Andre ("Saved"). Layout only, no library change. Andre, in chat, 2026-12-17: "let's have the explainer pages side by side on the App Screen files, not on top of each other".
+
+- **Desktop, Explainers** (`614:28098`): Every Spider-Man's Light and Dark pair (`626:27825`, `626:28385`) moved to the right of The Multiverse, explained, 300 px apart, tops aligned. The section is now 6580 × 9406.
+- **Phone, Explainers** (`614:47045`): the same for `627:19295` and `627:19774`. The section is now 2300 wide, and **Settings & About** (`254:21454`) moved right to keep its 70 px gap.
+- **Changelog page** row `678:2`. The rule for new explainers is in [figma-library.md](figma-library.md).
+
+## DS · 2026-12-17 · Outside poster card
+
+Published 2026-12-17 by Andre, with a named version of the same name ("Published and saved"); Outside poster card reads Current. Notion "Design System: an Outside poster set for the 73 Marvel works outside the MCU, next to Poster", part 2 (Andre, via the V6 orchestrator, 2026-12-17: "Add the card").
+
+- **Cards & posters**, Outside poster section: **Outside poster card** (`983:1293`, new). One Marvel work outside the MCU, as `OutsideRows` (`src/app/explainer.tsx`) draws it in an open studio line's grid.
+  - It has a nested Outside poster, swapped with the Poster property (an instance swap, with Outside poster as its preferred values).
+  - The poster sits in the Rounded poster treatment: `radius-md`, `muted` behind it, and a 1 px inside edge in `border`, with no shadow, as in the build.
+  - Under it are Title (`text-caption` at `fs-caption`, Semi Bold, `foreground`) and Studio and year (`text-caption`, `muted-foreground`), 8 apart (`spacing-2`).
+  - It's 158 wide in the desktop grid and 108 on phones; the poster keeps 2:3 at any width. Not a link.
+- **Poster outside the catalog** (`850:988`) stays in this release. Explorations' ✅ 32 · Spoilers still uses it 315 times (112 on the approved board, 203 in its history), all of them Sony's Spider-Man and Spider-Verse films. The other Explorations pages and App Screens don't use it.
+- **After the publish:** in Explorations, the 211 "Outside poster card · …" frames become instances of the card, each keeping its poster and captions.
+
+## DS · 2026-12-17 · Outside poster
+
+Published 2026-12-17 by Andre, with a named version of the same name ("Published and saved"); Outside poster and the stand-in read Current. Notion "Design System: an Outside poster set for the 73 Marvel works outside the MCU, next to Poster" (Andre, via the V6 orchestrator, 2026-12-17: "Move them now"). Source: the local "Outside poster" set (`1052:1597`) on Explorations' Titles page (`1135:14351`).
+
+- **Cards & posters**, new section **Outside poster** (`979:765`), below Poster:
+  - **Outside poster** (`979:844`; Title: 73 variants, one per work id in Notion's "Marvel on screen: Works"): each work's TMDB poster at 2:3, 168 × 252 like Poster, over a dark backdrop, clipped, no corner radius. Rows are the 12 studio lines in Works order, each with its name, count and studios; each caption gives the title, year, kind and studio. The posters were read from Works' Poster column (image.tmdb.org, w342) on 2026-12-17 and uploaded, since Figma can't load TMDB images. Not a link: these works have no page in the app. Code: plain images in `OutsideRows` and `GuideBanner` (`src/app/explainer.tsx`), from `OUTSIDE_MCU` in `src/data/explainers-data.ts`.
+  - The Retired section moved down to make room.
+- **Guides & Up next**: **Poster outside the catalog** (`850:988`), the gray stand-in, is retired. Its description now begins "Replaced by Outside poster". It's deleted once Outside poster is published and no file uses it: 35 instances on Explorations' Every Spider-Man page (the approved board and its history) and 26 on 🚧 34's history; on 🚧 33, 54 in Round 1, 36 in Round 2 and 60 in Round 5. App Screens has none.
+- **After the publish:** the boards on the Titles page and 🚧 33's rounds swap from the local set to Outside poster, then the local set goes.
+
 ## DS · 2026-12-17 · Spider-Man actor photos
 
 Published 2026-12-17 by Andre, twice (Changelog row: Design System `952:1277`): the second publish carried a fix, because Earth entry's two Portrait=Yes variants had lost their Name, Studio, Blurb, Count and Note bindings when they were cloned, so instances showed the placeholders. Earth entry, Earth glimpse and Who card read Current in App Screens. Code: Batch 20, uncommitted. Notion "Every Spider-Man: show each Spider-Man's actor photo larger" (Design approved in chat, Andre, 2026-12-17: "Design approved", then "This is approved, let's build and update the page that's live"). Source: Explorations "✅ 35 · Spider-Man actor photos", the approved board (`1112:7031`).

@@ -84,6 +84,8 @@ surface uses them, so they have no Figma counterpart until one does.
 | Score chip (IMDb, RT) | `24:25` | `src/app/list-parts.tsx` `ScoreChip` |
 | Phase badge (1–6): retired 2026-11-30, in Cards & posters' Retired section (phases have no color; no replacement) | `24:44` | none (`PhaseBadge` removed) |
 | Poster (Title: one variant per catalog title id, 72 (8 added 2026-12-07, Every official release); on the Posters page, 168 × 252, live TMDB posters at w500 over the poster's own color, checked 2026-11-19) | `100:696` | `src/app/poster.tsx` `PosterArt`; paths in `src/data/media-data.ts` |
+| Outside poster (Title: one variant per work id in Notion's "Marvel on screen: Works", 73 in 12 studio lines; in Cards & posters' Outside poster section, 168 × 252, live TMDB posters at w342 over a dark backdrop, read 2026-12-17; not a link). Replaces the gray stand-in "Poster outside the catalog" (`850:988`, Guides & Up next), which stays until every instance is swapped (2026-12-17) | `979:844` | `src/app/explainer.tsx` `OutsideRows`, `GuideBanner` (plain `<img>`); paths in `OUTSIDE_MCU`, `src/data/explainers-data.ts` |
+| Outside poster card (Poster: instance swap from Outside poster; Title, Studio and year): one work outside the MCU in an explainer's open studio line, a nested Outside poster in the Rounded poster treatment (radius-md, muted, 1 px inside edge in border), then the title (text-caption, Semi Bold, foreground) and "Studio · year" (text-caption, muted-foreground), 8 apart (spacing-2); 158 wide on desktop, 108 on phones, poster at 2:3; not a link (2026-12-17) | `983:1293` | `src/app/explainer.tsx` `OutsideRows` (`.ex-outside`) |
 | List row (Seen × Up next; Up next is the row with the brand tint and the Up next pill; a Char mark switch shows the Char mark under the caption, V5 Batch 26); a Reality switch, the reality mark after the meta line (2026-11-29); a Nexus switch, the 16px Nexus seal in the poster corner (2026-12-12) | `16:61` | `src/app/desktop-list.tsx` (row), `status-actions.tsx` (buttons) |
 | List header | `16:82` | `desktop-list.tsx` `DlSortHeader` |
 | Phase header (no dot since 2026-11-30: phases have no color; Count switch, off for After Secret Wars, 2026-12-07) | `16:87` | `desktop-list.tsx` `GroupHeader` |
@@ -138,8 +140,9 @@ surface uses them, so they have no Figma counterpart until one does.
 | Earth entry (Size: Desktop, Phone × Portrait: No, Yes): an Earth with films and shows in an explainer; Portrait=Yes adds a round picture beside the heading, 88 px (72 on phones), ringed 2 px inside in the Earth color, and a Pictured line (2026-12-17, Every Spider-Man actor photos; unpublished until Andre publishes) | `851:1097` | `explainer.tsx` `EarthEntryBlock`, `Face` |
 | Earth glimpse (Portrait: No, Yes): an Earth with no films or shows of its own; Portrait=Yes adds a 64 px picture beside the how line and name (a set since 2026-12-17; the old component is Portrait=No, so instances stay linked) | `951:1292` | `explainer.tsx` `Glimpse` |
 | Who card (Kind: Person, Held × Size: Desktop, Phone): one person in an explainer hero's who's who, a 4:5 picture, the name, the Reality tag and a line; Held stands in for the cards First watch leaves out (2026-12-17; unpublished until Andre publishes) | `952:1271` | `explainer.tsx` `WhoStrip` |
-| Studio line row (Size: Desktop, Phone × State: Closed, Open; Name, Meta, More): one related studio line in an explainer's "Outside the MCU" chapter, the name, the meta ("6 films and 1 series · Sony Pictures"), "+N" before six thumbnails, and a chevron; Open hides the strip (2026-12-17) | `949:1225` | `src/app/explainer.tsx` `OutsideRows` |
-| Marvel on screen banner (Size: Desktop, Phone; Kicker, Title, Blurb): after an explainer's studio lines, six Rounded posters (four on phones), "Explainer · 145 films and series", an Instrument Serif title, the blurb and Button lg "Open the guide" (2026-12-17) | `949:1283` | `explainer.tsx` `GuideBanner` |
+| Studio line row (Size: Desktop, Phone × State: Closed, Open; Name, Meta, More): one related studio line in an explainer's "Outside the MCU" chapter, the name, the meta ("6 films and 1 series · Sony Pictures"), "+N" before six thumbnails, and a chevron; Open hides the strip (2026-12-17); the complete guide's era rows take the same shape | `949:1225` | `src/app/explainer.tsx` `AccordionRow` (`OutsideRows`, `EraRows`) |
+| Marvel on screen banner (Size: Desktop, Phone; Kicker, Title, Blurb): after an explainer's studio lines, six Rounded posters (four on phones), "Explainer · 145 films and series", an Instrument Serif title, the blurb and Button lg "Open the guide" (2026-12-17) | `949:1283` | `explainer.tsx` `MarvelBanner` (`GuideBanner`, `ExplainerBanner`) |
+| Explainer card (Size: Large): an explainer under another's More explainers, its posters on a band, the kicker (read time, or "Coming soon"), an Instrument Serif title and the dek; 548 wide, two to a row (2026-12-17, The Complete Guide) | `850:1040` | `explainer.tsx` `ExplainerCard` |
 | Picker poster (Seen) | `23:13` | `src/app/picker.tsx` |
 | Picker dialog | `23:43` | `picker.tsx` |
 | Phone app bar (Sort, then Filters, since 2026-11-29; a set since 2026-12-01, State: Default, Guides, Search open, Filter on; the old component is its Default variant, so App Screens' instances stay linked. Since 2026-12-02 its description gives Sort's fit steps: on a 375px phone a shorter word, Story, RT, Estreia, before the label is dropped; not drawn) | `473:961` (Default `34:662`) | `src/app/phone-header.tsx` `MobileTopBar` |
@@ -217,7 +220,12 @@ Loading, Welcome flow, Connections, Titles, Guides, Explainers, and Settings
 Collections and the guide pages. **Explainers** holds the explainer
 (In depth) articles, Light and Dark; it sits right of Guides (Desktop
 `614:28098`, Phone `614:47045`; Andre, 2026-12-14: "Yes, reorganize both
-files"). Each new explainer's frames go there. In Explorations, each
+files"). Each new explainer's frames go there, **side by side**: each
+explainer's Light and Dark pair sits to the right of the one before, 300
+px apart, all tops aligned, in publishing order (Andre, 2026-12-17: "let's
+have the explainer pages side by side on the App Screen files, not on top
+of each other"). Widen the section to fit, and move the Settings & About
+section right so it keeps its gap. In Explorations, each
 explainer's rounds have their own page under the `EXPLAINERS` divider
 ([WORKFLOW.md](WORKFLOW.md), the names table).
 
