@@ -385,12 +385,19 @@ function EraSpine({ ex, phone }: { ex: Explainer; phone: boolean }) {
       {/* The line: the Sacred Timeline, then the stretch ahead. */}
       <span className="absolute top-16 left-0 h-0.5 w-full -translate-y-1/2 bg-foreground" aria-hidden="true"/>
       <span className="absolute top-16 -left-[3px] size-1.5 -translate-y-1/2 rounded-full bg-foreground" aria-hidden="true"/>
-      {eras.map((e, i) => (
-        <div key={i} className="absolute top-[4.75rem] flex flex-col" style={{ left: i ? `calc(${pct(ERA_X[i])} + 10px)` : 0 }}>
-          <span className="text-label font-semibold whitespace-nowrap text-foreground">{e.name}</span>
+      {/* The last era's name may wrap, so a longer one (Portuguese: "Depois
+          de Guerras Secretas") stays inside the figure instead of making it
+          scroll sideways; there's room for two lines above the branches. */}
+      {eras.map((e, i) => {
+        const last = i === eras.length - 1;
+        return (
+        <div key={i} className="absolute top-[4.75rem] flex flex-col"
+          style={{ left: i ? `calc(${pct(ERA_X[i])} + 10px)` : 0, ...(last && i ? { maxWidth: `calc(100% - ${pct(ERA_X[i])} - 10px)` } : {}) }}>
+          <span className={cn('text-label font-semibold text-foreground', !last && 'whitespace-nowrap')}>{e.name}</span>
           <span className="text-caption whitespace-nowrap text-muted-foreground">{e.years}</span>
         </div>
-      ))}
+        );
+      })}
       {turns.map((t, i) => {
         if (!i) return null;
         const high = i % 2 === 1;
@@ -1196,8 +1203,12 @@ function Block({ b, ex, phone, h }: { b: ExplainerBlock; ex: Explainer; phone: b
   const sp = useSpoilers();
   if ('p' in b) return <p className={cn(READ, phone && PHONE_INSET)}>{withEarths(loc(b.p), h.onTitle)}</p>;
   if ('spine' in b) {
+    // Desktop: the figure scrolls sideways only when the window is narrower
+    // than it, never up and down (overflow-x alone would make it a vertical
+    // scroll box too, Notion "the simplified timeline gets its own small
+    // vertical scroll"); pb-8 leaves room for a Saga name on three lines.
     return (
-      <div className={cn('ex-figure', phone ? 'my-6 py-2' : 'relative left-1/2 mt-16 mb-10 w-[min(70rem,calc(100vw-2*var(--grid-margin)))] -translate-x-1/2 overflow-x-auto pt-6 pb-2')}>
+      <div className={cn('ex-figure', phone ? 'my-6 py-2' : 'relative left-1/2 mt-16 mb-10 w-[min(70rem,calc(100vw-2*var(--grid-margin)))] -translate-x-1/2 overflow-x-auto overflow-y-hidden pt-6 pb-8')}>
         <EraSpine ex={ex} phone={phone}/>
       </div>
     );
