@@ -788,7 +788,7 @@ function GuidesHero({ guide, followed, onPick, phone = false }) {
         {/* The countdown beside About this guide (Notion countdown ticket,
             desktop A). */}
         <div ref={actsRef} className="g-hero-act group/acts flex w-full flex-nowrap items-center gap-x-4 gap-y-3 data-[fit=1]:flex-wrap in-[.app.touch]:hidden">
-          <Button variant="outline" className="g-hero-about h-[38px] px-3.5 text-label" onClick={() => onPick(guide.id)}>{gtr('guide.about')}</Button>
+          <Button variant="outline" className="g-hero-about h-[38px] text-label" onClick={() => onPick(guide.id)}>{gtr('guide.about')}</Button>
           <GuideTicker title={upcoming} now={MCU_GUIDE.phase(guide) === 'now'} complete={p.complete} divider/>
         </div>
       </div>
@@ -1761,7 +1761,7 @@ function GuideHeader({ guide, includeOptional, setIncludeOptional, phone, onBack
             2026-11-18): Connections with the guide open, landing as a shared
             guide link (/guides/<id>) does. */}
         {onConnections && (
-          <Button variant="outline" className="g-connections h-10 gap-1.5 px-3.5 text-body [&_svg]:size-3.5 in-[.g-desk]:h-(--step-control-h)"
+          <Button variant="outline" className="g-connections h-10 gap-1.5 text-body [&_svg]:size-3.5 in-[.g-desk]:h-(--step-control-h)"
             onClick={onConnections}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="8" r="2.5"/><circle cx="10" cy="18" r="2.5"/><path d="M8.4 6.5 15.6 7.5M7 8.4 9.2 15.6M16.5 10.1 11.6 16.2"/></svg>
             {gtr('guide.seeConnections')}
@@ -2118,7 +2118,7 @@ function GuidePanel({ guide, includeOptional = false, headingRef = null, heading
         {!phone && (
           <div className="mt-2 flex flex-wrap items-center gap-2">
             {next && (
-              <Button className="g-panel-start h-10 px-3.5 text-body" onClick={() => onOpen(next.id)}>
+              <Button className="g-panel-start h-10 text-body" onClick={() => onOpen(next.id)}>
                 {gtr(p.ess.seen ? 'guide.continueWith' : 'guide.startWith', { i: next.n })}
               </Button>
             )}
@@ -2141,7 +2141,7 @@ function GuidePanel({ guide, includeOptional = false, headingRef = null, heading
       {phone && (
         <div className="g-panel-actions flex flex-wrap items-center gap-2">
           {next && (
-            <Button className="g-panel-start h-10 flex-[1_0_auto] px-2.5 text-body" onClick={() => onOpen(next.id)}>
+            <Button className="g-panel-start h-10 flex-[1_0_auto] text-body" onClick={() => onOpen(next.id)}>
               {p.ess.seen ? gtr('guide.continueWith', { i: next.n }) : gtr('guide.start')}
             </Button>
           )}
