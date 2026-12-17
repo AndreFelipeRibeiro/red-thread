@@ -1993,6 +1993,15 @@ function App() {
   // Desktop's floor rose from 5% to 15% with the phase overview (Notion
   // "Connections: zoom levels"); phones keep theirs.
   const ZOOM_MIN = isTouch ? 0.05 : 0.15;
+  // A pinch, by finger or on a trackpad, zooms by the fingers' spread raised
+  // to this power, so one pinch reaches the floor from 100% (Notion "Canvas:
+  // pinching to zoom out is too slow", Andre, 2026-12-16: "you need to pinch
+  // several time to see more"). At 1 the zoom matched the spread, and a pinch
+  // from 250 to 50 px apart only got from 77% to 15% on a phone; at 1.75 it
+  // reaches 5%. A trackpad pinch arrives as a wheel with Ctrl, its deltaY
+  // -100 × ln(the gesture's scale) (Chrome, Firefox), so the same power
+  // applies to it. A mouse wheel, with or without Ctrl or ⌘, keeps its step.
+  const PINCH_GAIN = 1.75;
   // Zoom levels: every zoom (wheel, pinch, the zoom control) goes through
   // zoomStepRef, so leaving the phase overview can land the title under the
   // pointer, and zoomSettleRef then settles a zoom that stopped halfway
@@ -3404,8 +3413,13 @@ function App() {
     const mx = e.clientX - rect.left;
     const my = e.clientY - rect.top;
     const delta = -e.deltaY * 0.0015;
+    // A trackpad pinch: Ctrl (the browser adds it), pixel deltas, and small
+    // ones (a mouse notch is 100 or more). It follows the fingers' spread at
+    // PINCH_GAIN; everything else keeps the wheel's step.
+    const pinch = e.ctrlKey && e.deltaMode === 0 && Math.abs(e.deltaY) < 50;
+    const factor = pinch ? Math.exp(-e.deltaY / 100 * PINCH_GAIN) : 1 + delta;
     setView(v => {
-      const newScale = Math.min(2, Math.max(Math.min(ZOOM_MIN, v.scale), v.scale * (1 + delta)));
+      const newScale = Math.min(2, Math.max(Math.min(ZOOM_MIN, v.scale), v.scale * factor));
       if (zoomStepRef.current) return zoomStepRef.current(v, newScale, mx, my);
       const ratio = newScale / v.scale;
       // zoom toward cursor
@@ -4365,9 +4379,13 @@ function App() {
     if (s.mode === 'pinch' && e.touches.length === 2) {
       const a = e.touches[0], b = e.touches[1];
       const d = Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY) || 1;
-      const ns = Math.min(2, Math.max(ZOOM_MIN, s.scale * (d / s.d)));
+      // The spread at PINCH_GAIN (see there), and the point that was between
+      // the fingers stays between them as they move.
+      const ns = Math.min(2, Math.max(ZOOM_MIN, s.scale * Math.pow(d / s.d, PINCH_GAIN)));
       const ratio = ns / s.scale;
-      setView({ x: s.mx - (s.mx - s.vx) * ratio, y: s.my - (s.my - s.vy) * ratio, scale: ns });
+      const rect = viewportRef.current.getBoundingClientRect();
+      const mx = (a.clientX + b.clientX) / 2 - rect.left, my = (a.clientY + b.clientY) / 2 - rect.top;
+      setView({ x: mx - (s.mx - s.vx) * ratio, y: my - (s.my - s.vy) * ratio, scale: ns });
       peekZoom();
     } else if (s.mode === 'pan' && e.touches.length === 1) {
       const t = e.touches[0];
