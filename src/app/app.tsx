@@ -4916,6 +4916,11 @@ function App() {
     // My list is the person's own list: an open guide closes (it stays one
     // click away in Guides).
     if (next === 'mylist' && guideId) closeGuide();
+    // Guides closes a character's steps, as opening a guide sets them aside:
+    // on phones the stepper otherwise stayed docked over the guide or
+    // explainer being read (Andre, 2026-12-17: "the stepper over the tutorial
+    // content doesn't make much sense"). The explainer's Follow brings it back.
+    if (next === 'guides' && highlightedChar) unpinCharacter();
     setGuidesPage(next === 'guides');
     if (isTouch) {
       if (next === 'explore') setViewMode('spatial');

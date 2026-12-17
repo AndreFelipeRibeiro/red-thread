@@ -63,7 +63,21 @@ const DATA = () => {
   const seenIds = new Set();
   const langs = ['en', 'pt-BR'];
   const groups = ['coming', 'stories', 'characters', 'teams', 'corners', 'animation'];
+  // A text's two versions: `full` (Rewatching), `first` (First watch) and the
+  // titles the full one spoils. `spoils` is required where `required`.
+  const firstWatch = (where, full, first, spoils, what, required = true) => {
+    if (spoils === undefined) { if (required) errs.push(`${where}: no spoils list for its ${what} ([] if it gives nothing away)`); if (first) errs.push(`${where}: a First watch ${what} with no spoils list`); return; }
+    if (!Array.isArray(spoils)) return errs.push(`${where}: spoils is not a list`);
+    spoils.forEach(id => { if (!ids.has(id)) errs.push(`${where}: spoils "${id}", which is not a title`); });
+    if (new Set(spoils).size !== spoils.length) errs.push(`${where}: a title is listed twice in spoils`);
+    if (!spoils.length) { if (first) errs.push(`${where}: a First watch ${what} but spoils is empty`); return; }
+    langs.forEach(l => {
+      if (!first || !first[l] || first[l].length < 8) errs.push(`${where}: spoils ${spoils.join(', ')} but has no First watch ${what} in ${l}`);
+      else if (full && first[l] === full[l]) errs.push(`${where}: the First watch ${what} in ${l} is the same as the full one`);
+    });
+  };
   (window.GUIDES || []).forEach(g => {
+    firstWatch(g.id, g.blurb, g.blurbFirst, g.blurbSpoils, 'blurb', false);
     if (seenIds.has(g.id)) errs.push(`guide id ${g.id} is used twice`);
     seenIds.add(g.id);
     if (!/^[a-z0-9-]+$/.test(g.id)) errs.push(`${g.id}: ids are lower-case words joined by hyphens (they go in addresses)`);
@@ -84,6 +98,12 @@ const DATA = () => {
       // 2026-11-16: a guide is the titles that matter for its storyline).
       if (s.weight !== 'essential') errs.push(`${g.id}/${s.id}: weight "${s.weight}" (guides have no optional stops)`);
       langs.forEach(l => { if (!s.why || !s.why[l] || s.why[l].length < 8) errs.push(`${g.id}/${s.id}: no reason in ${l}`); });
+      // First watch and Rewatching (Notion "Spoilers: a first-watch mode…",
+      // guides.ts): every stop says what its reason spoils. `spoils: []` means
+      // `why` is spoiler-free and serves both modes; otherwise `whyFirst` is the
+      // First watch version in both languages, different from `why`, and every
+      // id in `spoils` is a title.
+      firstWatch(`${g.id}/${s.id}`, s.why, s.whyFirst, s.spoils, 'reason');
       const t = window.TITLES.find(x => x.id === s.id);
       if (t && !g.order && t.release < last) errs.push(`${g.id}: ${s.id} is out of release order`);
       if (t) last = t.release;

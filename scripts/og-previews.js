@@ -49,6 +49,7 @@ import { robotsTxt, sitemapXml, sitemapPairs, llmsTxt, llmsFullTxt } from '../sr
 import { datePages, readPageDates, pageFingerprint } from '../src/share-card/page-dates.ts';
 import { guidesExtraPages, explainersLlms, collectionsLlms, guidesIndexExtra, explainerLlmsFull } from '../src/share-card/explainer-pages.ts';
 import { EXPLAINERS } from '../src/data/explainers-data.ts';
+import { CHAR_PORTRAITS } from '../src/data/portraits.ts';
 
 /** Production, under the public name (src/app/share.tsx's PUBLIC_URL). */
 export const SITE = 'https://redthread.tv';
@@ -180,20 +181,24 @@ export async function buildPreviews({ root, outDir }) {
     if (!media.posters[id]) throw new Error('link previews: no poster for title ' + id + ' in src/data/media-data.ts');
     return media.poster_base + media.posters[id];
   };
+  // The faces the app hosts itself (src/data/portraits.ts) win over TMDB's,
+  // as they do in the app.
+  const ownPortrait = (id) => CHAR_PORTRAITS[id]
+    && 'data:image/jpeg;base64,' + readFileSync(join(root, 'src/assets/portraits', CHAR_PORTRAITS[id])).toString('base64');
   const portraitURL = (id) => {
     if (!media.actors[id]) throw new Error('link previews: no portrait for character ' + id + ' in src/data/media-data.ts');
     return PROFILE_BASE + media.actors[id];
   };
   const fetched = await fetchImages([
     ...catalog.titles.filter((t) => !awaiting.has(t.id)).map((t) => posterURL(t.id)),
-    ...Object.keys(catalog.characters).filter((id) => media.actors[id]).map(portraitURL),
+    ...Object.keys(catalog.characters).filter((id) => media.actors[id] && !CHAR_PORTRAITS[id]).map(portraitURL),
   ], join(root, 'node_modules', '.cache', 'og-images'));
   // Settled before the drawing below, which holds the event loop for half a
   // minute and would otherwise time the request out.
   const { live, note } = await livePageDates;
   const images = {
     poster: (id) => (awaiting.has(id) ? { src: '', color: colors.card } : { src: fetched.get(posterURL(id)), color: media.poster_color[id] || colors.card }),
-    portrait: (id) => fetched.get(portraitURL(id)),
+    portrait: (id) => ownPortrait(id) || fetched.get(portraitURL(id)),
   };
   const en = loadLocale(root, 'en');
   const entries = previewEntries(catalog, en, colors, SITE.replace(/^https:\/\//, ''), images, 'en');

@@ -23,6 +23,8 @@ order:
    carries "A new version reaching production" (below). A ticket with
    **Major feature** ticked carries "Major features" (below), and one that
    looks major without the box is asked about, not ticked in silence.
+   If the batch touches the titles data, MCU or outside, it also carries
+   "Counts in copy" (below).
 1. **Figma gate** (Andre, 2026-11-20: the library rules are always
    followed, not left to memory). For every ticket in the batch that
    changes how something looks:
@@ -173,6 +175,25 @@ The ticket says which of these it needed and which it didn't, and why.
 new or changed addresses for Andre to request in Google Search Console, since
 only he can, and the marketing session gets a one-line heads-up in case the
 feature is worth a post.
+
+## Counts in copy
+
+Andre, 2026-12-16, relayed by the Beyond MCU thread: "Let's make sure that
+these in-page counts are always check in future releases, site updates in
+which we touch the titles DB (MCU and out)".
+
+A batch that adds, removes or reclassifies a title, in the MCU catalog
+(`src/data/`) or outside it (`OUTSIDE_MCU` in `src/data/explainers-data.ts`,
+and later the Works and Earths databases), finds every number shown on a page
+that counts titles, works, Earths or studio lines and updates it in the same
+batch, in English and Portuguese. Look in the Explainers' text (for example
+"the 72 this explainer counts"), section kickers and eyebrows ("144 films and
+series"), per-line counts, guide and page text, `llms.txt`/`llms-full.txt`,
+link previews and structured data, What's new, and the Figma boards that
+show the copy. Prefer counts derived from the data over numbers typed into
+the copy; a typed count that stays says so in a code comment naming its
+source. The batch's recap says the counts were checked, or that the batch
+touched no titles.
 
 ## The full regression
 

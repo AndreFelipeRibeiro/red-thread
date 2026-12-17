@@ -66,6 +66,10 @@ const { pathToFileURL } = require('url');
 
 const S = __dirname;
 const ROOT = path.join(S, '..');
+// The explainer pages are the ones EXPLAINERS lists, so only the source
+// above it counts: COMPLETE_GUIDE's id below it names a guide page that
+// isn't built yet (its banner opens the Guides page until then).
+const explainerPagesSrc = () => fs.readFileSync(path.join(ROOT, 'src/data/explainers-data.ts'), 'utf8').split(/^export const EXPLAINERS\b/m)[0];
 const SITE = process.env.SITE ? path.join(S, process.env.SITE) : path.join(ROOT, 'dist');
 const PUBLIC = 'https://redthread.tv';
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
@@ -327,7 +331,7 @@ const tagErrors = (html, label, url) => {
     const pages = sets[kind].map(([id]) => id).filter(id => fs.existsSync(path.join(SITE, 'og', kind, id + '.html')));
     // The Guides index also links Collections and the explainers, which have
     // pages under /guides too but aren't guides (its ItemList stays the guides).
-    const alsoLinked = seg === 'guides' ? ['collections', ...[...fs.readFileSync(path.join(ROOT, 'src/data/explainers-data.ts'), 'utf8').matchAll(/^\s*id: '([a-z0-9-]+)',/gm)].map(m => m[1])] : [];
+    const alsoLinked = seg === 'guides' ? ['collections', ...[...explainerPagesSrc().matchAll(/^\s*id: '([a-z0-9-]+)',/gm)].map(m => m[1])] : [];
     const want = pages.concat(alsoLinked);
     expect(pages.length && want.every(id => linked.has(id)) && linked.size === want.length, `index ${seg}: links ${linked.size} of ${want.length} pages`);
     expect(stripMeta(html) === base, `index ${seg}: the page differs from index.html beyond its preview tags, title and text`);
@@ -449,7 +453,7 @@ const tagErrors = (html, label, url) => {
     expect(locs.every(l => (l.alt.match(/hreflang="(en|pt-BR|x-default)"/g) || []).length === 3), 'sitemap.xml: an entry without its three hreflang alternates');
     // The pages within Guides that aren't guides (Notion "A multiverse
     // explainer guide"): Collections and each explainer.
-    const inGuides = ['collections', ...[...fs.readFileSync(path.join(ROOT, 'src/data/explainers-data.ts'), 'utf8').matchAll(/^\s*id: '([a-z0-9-]+)',/gm)].map(m => m[1])];
+    const inGuides = ['collections', ...[...explainerPagesSrc().matchAll(/^\s*id: '([a-z0-9-]+)',/gm)].map(m => m[1])];
     want.push(...inGuides.map(id => `${PUBLIC}/guides/${id}`));
     wantPt.push(...inGuides.map(id => `${PUBLIC}/pt/guias/${PT_SLUGS.guide[id]}`));
     expect(inGuides.every(id => fs.existsSync(path.join(SITE, 'og', 'guide', id + '.html')) && fs.existsSync(path.join(SITE, 'og', 'pt', 'guide', PT_SLUGS.guide[id] + '.html'))), 'Collections or an explainer has no page of its own in the build');
@@ -529,7 +533,7 @@ const tagErrors = (html, label, url) => {
     }
     // Each explainer's text is in llms-full.txt too (same ticket): its title,
     // its address and every chapter, as read from explainers-data.ts.
-    const exSrc = fs.readFileSync(path.join(ROOT, 'src/data/explainers-data.ts'), 'utf8');
+    const exSrc = explainerPagesSrc();
     for (const [, id, title, rest] of exSrc.matchAll(/^\s*id: '([a-z0-9-]+)',[\s\S]*?\btitle: \{ en: '([^']+)'([\s\S]*?)(?=^\s*id: '|$(?![\s\S]))/gm)) {
       const at = full.indexOf(`## ${title}\n\n${PUBLIC}/guides/${id}\n`);
       if (at < 0) { errors.push(`llms-full.txt has no section for explainer ${id}`); continue; }

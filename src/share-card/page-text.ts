@@ -60,6 +60,16 @@ export function pageTexts(cat: Catalog, loc: LocaleTables, lang: AddressLang = '
     return d.toLocaleDateString(pt ? 'pt-BR' : 'en-US', m[3] ? { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' } : { year: 'numeric', month: 'long', timeZone: 'UTC' });
   };
   const titleLink = (t: Title) => `<a href="${path('title', t.id)}">${esc(titleName(t))} (${t.year})</a>`;
+  /** First watch (Notion "Spoilers: a first-watch mode…"): a text with a
+   *  spoiler-free version reads that first, then the full one, labeled with
+   *  the titles it gives away, so search still sees both (Andre, "Both
+   *  versions on page") and nobody meets a spoiler unwarned. */
+  const andList = (ids: string[]) => {
+    const names = ids.map((id) => { const t = byId.get(id); return t ? titleName(t) : id; });
+    return names.length < 2 ? names.join('') : names.slice(0, -1).join(', ') + ` ${tr('spoilers.and')} ` + names[names.length - 1];
+  };
+  const both = (full: Localized, first: Localized | undefined, spoils: string[] | undefined) =>
+    first && spoils && spoils.length ? `${esc(L(first))} (${esc(tr('spoilers.label', { titles: andList(spoils) }))}: ${esc(L(full))})` : esc(L(full));
   /** A character's titles, as the character preview counts them. */
   const appearances = (id: string) => byRelease.filter((t) => t.cast.some((x) => prime(x) === prime(id)));
   const hasPage = (id: string) => !!cat.characters[id] && appearances(id).length > 0;
@@ -117,10 +127,10 @@ export function pageTexts(cat: Catalog, loc: LocaleTables, lang: AddressLang = '
     if (minutes) facts.push(tr('runtime.about', { t: hm(minutes) }));
     const items = stops.map(({ s, t }) => {
       const extra = s.weight === 'essential' ? '' : ` (${esc(tr('guide.optionalTag'))})`;
-      return `<li>${titleLink(t)}, ${esc(kindWord(t))}${extra}: ${esc(L(s.why))}</li>`;
+      return `<li>${titleLink(t)}, ${esc(kindWord(t))}${extra}: ${both(s.why, s.whyFirst, s.spoils)}</li>`;
     }).join('');
     out.set('guide/' + g.id, wrap(
-      `<h1>${esc(L(g.name))}</h1><p>${esc(L(g.blurb))}</p>`
+      `<h1>${esc(L(g.name))}</h1><p>${both(g.blurb, g.blurbFirst, g.blurbSpoils)}</p>`
       // About this guide, as the Guide page shows it (Findability 18).
       + (g.about ? `<h2>${esc(tr('guide.about'))}</h2>` + L(g.about).split(/\n\s*\n/).map((t) => `<p>${esc(t.trim())}</p>`).join('') : '')
       + `<p>${esc(facts.join(' · '))}</p>`

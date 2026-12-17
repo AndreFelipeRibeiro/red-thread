@@ -13,6 +13,65 @@ landed related files separately; each is listed rather than implying those were
 separate product releases. The merge checkpoint is included explicitly.
 
 
+## V6 Batch 20 — Explainers' studio line rows and guide banner, Spider-Man actor photos, clickable Earths, wider buttons, and three fixes
+
+Recorded: 2026-12-17 03:12 EST (-0500). Pushed to `version/6.0` (V6 staging) at 03:08 on 2026-12-17, [fd2864a](https://github.com/AndreFelipeRibeiro/red-thread/commit/fd2864a). All seven tickets were Ship approved by Andre: six on the board ("all of these should be good to ship"), then clickable Earths in chat ("Ship approved"). He held the push until clickable Earths was done ("Wait for clickable Earths"). He re-approved the banner revision that fixed two checks ("Ship approved", "Match the library"). He approved the merge to `main` once it was on staging ("Once in staging, merge it to main"). Merged to `main` (production) on 2026-12-17, with Batch 19.
+
+**Figma gate**
+- The Button set (`11:243`), Studio line row (`949:1225`), Marvel on screen banner (`949:1283`), Earth entry, Earth glimpse and Who card all read Current in the Design System after Andre's publishes. App Screens' Button instances carry the new padding, and the studio rows and banner were pulled into App Screens. Every release is logged in `docs/design-system-changelog.md`.
+- The stepper fix and the overlap cleanup change nothing in Figma. The switch-track fix restores the approved Spoilers design.
+- No ticket is a Major feature, so What's new is unchanged.
+
+**Counts in copy:** this batch adds Spider-Noir (TMDB tv/220102) to Sony's Spider-Man Universe line. The counts were rechecked: Every Spider-Man reads "3 Sony lines · 14 films and series" and the Sony row "6 films and 1 series · Sony Pictures". The banner's "145" is computed from the data (the catalog's 72 plus 73 outside the MCU). The Multiverse explainer's "3 studio lines · 20 films" carries a code comment naming its source.
+
+- **Button: wider side padding** ([89dbe26](https://github.com/AndreFelipeRibeiro/red-thread/commit/89dbe26)): xs 10, sm 12, default 14 and lg 16 px, 2 px less on the side next to an inline icon, matching the Design System. The overrides the new scale made redundant are removed from the guide hero, Connections, the panel's Start buttons, Explore in Details and Undo.
+- **Spoilers: the mode switch's gray track** ([bd3872d](https://github.com/AndreFelipeRibeiro/red-thread/commit/bd3872d)): `src/app/spoilers.tsx` joins Tailwind's `@source` list, so the switch's track shows again. The guide header's main column is named `g-head-main` for the components check.
+- **Guides closes a character's steps** ([0e2ad7d](https://github.com/AndreFelipeRibeiro/red-thread/commit/0e2ad7d)): going to Guides unpins the character, so the stepper no longer stays docked over a guide or explainer on phones. Titles keeps it, and an explainer's Follow brings it back.
+- **Every Spider-Man: actor photos** ([32eada7](https://github.com/AndreFelipeRibeiro/red-thread/commit/32eada7), [fcccf59](https://github.com/AndreFelipeRibeiro/red-thread/commit/fcccf59)): a who's who under the intro. Rewatching shows five cards; First watch shows three plus "Two more" until No Way Home is Seen. Round portraits sit beside the Earth entries. The approved faces are hosted in `src/assets/portraits/` and replace TMDB's everywhere the three Peters appear, link previews included.
+- **Explainers: the overlap review** ([fcccf59](https://github.com/AndreFelipeRibeiro/red-thread/commit/fcccf59)): the Multiverse explainer's Outside the MCU now lists Fox's X-Men, Sony's Spider-Man and Spider-Verse only, so Blade, Daredevil, Elektra and Fantastic Four (2005) no longer point at Deadpool & Wolverine's cameos. The Animated Earths card and repeated lines are gone.
+- **Explainers: studio line rows and the guide banner** ([fcccf59](https://github.com/AndreFelipeRibeiro/red-thread/commit/fcccf59)): one row per studio line, with "+N" before six thumbnails, opening one at a time to its poster grid. Spider-Noir is on Sony's line. After the rows comes the banner, "Explainer · 145 films and series", with an Instrument Serif title in the new `text-banner` role (52 on desktop, 40 on phones), the kicker in `brand-text`, and "Open the guide", which opens the Guides page until the complete guide has a page of its own.
+- **Explainers: clickable Earths** ([fcccf59](https://github.com/AndreFelipeRibeiro/red-thread/commit/fcccf59)): on the era spine, each Earth scrolls down the page to its entry, with focus on its heading and the hash set. In First watch, a hidden visitor goes to its group heading instead. In eyebrows and text, Earths open the Multiverse, followed by a "Left the explainer" toast whose "Back to the explainer" button returns to the section. Earths without a lane open their title in Details.
+- **Records** ([a303fb5](https://github.com/AndreFelipeRibeiro/red-thread/commit/a303fb5)): the library doc and the Design System changelog for this batch's releases, their components check entries, and the STANDARDS rule that every new explainer is drawn on the Guides page and under More explainers.
+- **QA:**
+  - `test-explainer` covers the rows, the banner, the who's who and the Earth links.
+  - `test-typescale` knows `text-banner`.
+  - `test-previews` reads only `EXPLAINERS` for pages.
+  - `test-searchempty` accepts a series as the next release ([fd2864a](https://github.com/AndreFelipeRibeiro/red-thread/commit/fd2864a)): since 2026-12-17 the next release in its seed is the second season of Your Friendly Neighborhood Spider-Man.
+- Verified:
+  - Full regression on a frozen copy of tree `2db4180` (the tree of [a303fb5](https://github.com/AndreFelipeRibeiro/red-thread/commit/a303fb5)), JOBS=8, 13m 26s: 115 of 120 check runs clean, and the accessibility scan found no violations in English, Portuguese or dark mode.
+  - The five failures:
+    - Four checks killed at the 300s cap (`test-promo`, `test-threads`, `test-phonelanes`, `test-phonetimebar`) all passed on a rerun with JOBS=2.
+    - `test-searchempty` failed on its Portuguese "Filme · estreia" expectation, which no longer holds since the calendar moved on, not because of this batch. After the fix in [fd2864a](https://github.com/AndreFelipeRibeiro/red-thread/commit/fd2864a) it is clean.
+  - The pushed tree is the tested tree plus that one check change.
+  - Staging after the deploy: the smoke test is clean (72 list rows, 72 phone rows, no errors).
+- Not checked: real iPhone Safari and Android, and dark mode for the clickable Earths.
+
+## V6 Batch 19 — First watch and Rewatching, the full X-Men list, Outside the MCU, and the two-mindsets and counts rules
+
+Recorded: 2026-12-16 21:07 EST (-0500). Pushed to `version/6.0` (V6 staging) at 21:04 on 2026-12-16, [f5b0e9f](https://github.com/AndreFelipeRibeiro/red-thread/commit/f5b0e9f), with Andre's approval in chat ("Release the batch"). He held the batch earlier "until we figure out what's going to happen on Outside the MCU section", then released it with the 24-film list after Round 2 and Round 3 of that section were drawn. Merged to `main` (production) on 2026-12-17, with Batch 20, on Andre's approval ("Once in staging, merge it to main").
+
+**Figma gate**
+- Spoilers: the approved board "✅ Spoilers · approved" (`1064:22794`) exists. The library and App Screens promotion is under way, and the gate was waived for this push by Andre in chat ("Waive it for this push"). The Design System's Spoilers release is logged in `docs/design-system-changelog.md`.
+- The X-Men list, the section rename and the two rules change nothing in Figma.
+- Spoilers isn't a Major feature (Andre: "Not major"), so What's new is unchanged.
+
+- **Spoilers: First watch and Rewatching** ([f5b0e9f](https://github.com/AndreFelipeRibeiro/red-thread/commit/f5b0e9f)):
+  - Settings has a Spoilers section first. If you haven't chosen, you get First watch.
+  - Guides: a card beside the title names the titles you haven't seen and asks once. On phones it's a quiet row with a Change sheet. Stop reasons and guide blurbs show spoiler-free versions until you've seen the titles they spoil, or in Rewatching.
+  - Explainers: a card beside the headline. In First watch, a chapter that spoils an unseen title shows its First watch heading and summary, and every block inside swaps to its own First watch text.
+  - Public text follows "Both versions on page": guide page text and `llms-full.txt` give the spoiler-free line, then the full one labeled "Spoilers for …". Link previews, structured data and `llms.txt` use the spoiler-free line.
+  - The Captain America guide is now "Captain America" / "Capitão América". The addresses are unchanged.
+- **Multiverse explainer: every Fox X-Men film** ([f5b0e9f](https://github.com/AndreFelipeRibeiro/red-thread/commit/f5b0e9f)): the outside-the-MCU list now has 24 films in their studio lines. Both Explainers' "Outside the MCU" chapters are facts only, so who crosses into No Way Home and Deadpool & Wolverine is no longer named there.
+- **Explainers: "What counts as the MCU" renamed** ([f5b0e9f](https://github.com/AndreFelipeRibeiro/red-thread/commit/f5b0e9f)): the chapter is "Outside the MCU", and the Spider-Verse subsection is "Animated Earths outside the MCU" / "Terras animadas fora do MCU".
+- **Two mindsets** ([f5b0e9f](https://github.com/AndreFelipeRibeiro/red-thread/commit/f5b0e9f)): `AGENTS.md`, `docs/STANDARDS.md` and the glossary now say that every feature and every piece of writing is checked through First watch and Rewatching.
+- **Counts in copy** ([f5b0e9f](https://github.com/AndreFelipeRibeiro/red-thread/commit/f5b0e9f)): the ship-batch skill now has every batch that touches the titles data, MCU or outside, recheck each title count shown on a page in the same batch. This batch's counts were checked: the Multiverse explainer's "72 this explainer counts" still matches the catalog.
+- **QA:** `test-spoilers` is new. `test-explainer` fails any chapter without a spoils list. `test-guides` and `test-settings` are updated.
+- Verified:
+  - Full regression on a frozen copy of the tree (`c3459cb`), JOBS=8, 20m 23s, on a busy machine: 116 of 125 check runs clean. The nine failures were 4 checks killed at the 300s cap (`test-overflow`, `test-threads`, `test-phonelanes`, `test-phonetimebar`) and 5 timing checks (`test-realities`, `test-cards`, `test-motion`, `test-promo`, `test-cel`). Rerun on the same copy with JOBS=3, eight passed. `test-cel` failed again on its star-pop timing, as it has under load since 2026-12-07, and passed on its own.
+  - The committed tree is the tested tree plus documentation, the ship-batch skill and `tools/figma/icons.js`.
+  - Staging after the deploy: the smoke test is clean (72 cards, 72 list rows, 72 phone rows, no errors), and `llms-full.txt` carries 49 "Spoilers for" lines.
+- Not checked: real iPhone Safari and Android. Open on the spoilers ticket: in dark mode the switch's track barely shows, at 375 px the phone row wraps, and the 18 guide About texts and the phase blurbs have no First watch versions yet.
+
 ## V6 Batch 18 — Every Spider-Man, search's empty box and Explainers, the filters audit, chips on one line, and the sitemap check
 
 Recorded: 2026-12-15 23:45 EST (-0500). Pushed to `version/6.0` (V6 staging) at 23:36 on 2026-12-15, [97dd7f0](https://github.com/AndreFelipeRibeiro/red-thread/commit/97dd7f0), with Andre's approval in chat ("Let's ship Batch 18"). All six tickets were Ship approved in Notion. The What's new wording follows his "Use both lines".

@@ -61,6 +61,7 @@
 @source "./app/explainer.tsx";
 @source "./app/snippet.tsx";
 @source "./app/nexus.tsx";
+@source "./app/spoilers.tsx";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -179,6 +180,8 @@
     --text-tile--line-height: 1.1;
     --text-promo: var(--fs-promo);
     --text-promo--line-height: 1.05;
+    --text-banner: var(--fs-banner);
+    --text-banner--line-height: 1.05;
     --text-dek: var(--fs-dek);
     --text-dek--line-height: var(--lh-dek);
     --text-read: var(--fs-read);
@@ -640,6 +643,7 @@
     --fs-pullquote: 2.25rem; /* 36px: its pull quotes */
     --fs-tile: 1.875rem;    /* 30px: the Explainer tile's title */
     --fs-promo: 3.5rem;     /* 56px: the Explainer promo's title */
+    --fs-banner: 3.25rem;   /* 52px: the complete guide banner's title */
     --fs-dek: 1.25rem;      /* 20px: the paragraph under an explainer's title */
     --fs-read: 1.0625rem;   /* 17px: an explainer's reading text */
     --lh-dek: 1.3;          /* their line heights, here so phones can set their own */
@@ -670,7 +674,7 @@
        were tight, and the reading text, left at the desktop 17px, set larger
        than the intro): 16px at 1.45 and 15px at 1.55, so both run on about
        the same 26px line at the default text size. */
-    :root { --fs-explainer: 3rem; --fs-chapter: 2.5rem; --fs-pullquote: 1.75rem; --fs-tile: 1.375rem; --fs-promo: 2.5rem; --fs-dek: 1rem; --fs-read: 0.9375rem; --lh-dek: 1.45; --lh-read: 1.55; }
+    :root { --fs-explainer: 3rem; --fs-chapter: 2.5rem; --fs-pullquote: 1.75rem; --fs-tile: 1.375rem; --fs-promo: 2.5rem; --fs-banner: 2.5rem; --fs-dek: 1rem; --fs-read: 0.9375rem; --lh-dek: 1.45; --lh-read: 1.55; }
     html:not([data-text-size]), html[data-text-size="default"] { font-size: 112.5%; --fs-chrome-scale: calc(17 / 18); }
     html[data-text-size="small"] { font-size: 100%; --fs-chrome-scale: 1; }
     html[data-text-size="large"] { font-size: 125%; --fs-chrome-scale: 0.9; }

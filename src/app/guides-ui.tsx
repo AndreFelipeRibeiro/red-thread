@@ -14,6 +14,7 @@ import * as B from './banners';
 import * as S from './shell';
 import { GuideTicker } from './countdown';
 import { PosterSeal } from './nexus';
+import { useSpoilers, SpoilerCard, SpoilerRow, type Spoilers } from './spoilers';
 
 // On the design system since Notion "shadcn pass 6" (this file is listed with
 // `@source` in src/index.css). Same content,
@@ -54,11 +55,19 @@ const MCU_GUIDE = {
   get: (id) => (window.GUIDES || []).find(g => g.id === id) || null,
   name: (g) => gloc(g.name),
   short: (g) => gloc(g.short) || gloc(g.name),
-  blurb: (g) => gloc(g.blurb),
+  // First watch (Notion "Spoilers: a first-watch mode…"): with the visitor's
+  // useSpoilers(), the spoiler-free version until its titles are Seen.
+  blurb: (g, sp?: Spoilers) => gloc(sp ? sp.pick(g.blurb, g.blurbFirst, g.blurbSpoils) : g.blurb),
   // A title as the promo names it ("Name: Subtitle" → "Subtitle", "… Season 2"
   // → "… S2" when short); qa/test-ctafit.js fits every one in the Continue button.
   coverName: (t, short) => promoCoverName(t, short),
-  why: (s) => gloc(s.why),
+  why: (s, sp?: Spoilers) => gloc(sp ? sp.pick(s.why, s.whyFirst, s.spoils) : s.why),
+  /** Every title a guide gives away (its stops' and its blurb's), in order:
+   *  what the Spoilers card names. */
+  spoils: (g, includeOptional = true): string[] => [...new Set([
+    ...(g.blurbSpoils || []),
+    ...(g.stops || []).filter(s => includeOptional || !s.optional).flatMap(s => s.spoils || []),
+  ])],
   title: (id) => (window.TITLES || []).find(t => t.id === id) || null,
   // The stops with their titles and numbers. Essential stops are numbered
   // 1..n in order; optional ones carry no number, so switching them on never
@@ -689,6 +698,7 @@ const HERO_DROP = ['',
   'group-data-[fit=6]/strip:hidden',
 ];
 function GuidesHero({ guide, followed, onPick, phone = false }) {
+  const sp = useSpoilers();
   const { statusOf, states, toggleSeen, toggleWatchlist } = window.useCollection();
   useGuideSkips();
   const [said, setSaid] = React.useState('');
@@ -772,13 +782,13 @@ function GuidesHero({ guide, followed, onPick, phone = false }) {
           <button type="button" className={cn('g-row g-hero-title cursor-pointer rounded-sm text-left', FOCUS)} onClick={() => onPick(guide.id)}>{name}</button>
         </h2>
         <p className="g-hero-blurb m-0 max-w-[480px] text-body leading-[1.45] text-muted-foreground in-[.app.touch]:hidden">
-          {done ? <>{gloc(guide.done) && <b className="text-(--seen-text)">{gloc(guide.done)} </b>}{gtr('guide.allEssentialSeen')}</> : MCU_GUIDE.blurb(guide)}
+          {done ? <>{gloc(guide.done) && <b className="text-(--seen-text)">{gloc(guide.done)} </b>}{gtr('guide.allEssentialSeen')}</> : MCU_GUIDE.blurb(guide, sp)}
         </p>
         {prog('in-[.app.touch]:hidden')}
         {/* The countdown beside About this guide (Notion countdown ticket,
             desktop A). */}
         <div ref={actsRef} className="g-hero-act group/acts flex w-full flex-nowrap items-center gap-x-4 gap-y-3 data-[fit=1]:flex-wrap in-[.app.touch]:hidden">
-          <Button variant="outline" className="g-hero-about h-[38px] px-3.5 text-label" onClick={() => onPick(guide.id)}>{gtr('guide.about')}</Button>
+          <Button variant="outline" className="g-hero-about h-[38px] text-label" onClick={() => onPick(guide.id)}>{gtr('guide.about')}</Button>
           <GuideTicker title={upcoming} now={MCU_GUIDE.phase(guide) === 'now'} complete={p.complete} divider/>
         </div>
       </div>
@@ -1291,6 +1301,7 @@ function GuideWidget({ guide, p, next, current = null, stepIndex = -1, currentId
 }
 
 function GuideModule({ guide, layout = 'list', includeOptional, setIncludeOptional, stepIndex, stepCount, currentId = null, onOpenNext, onSeenNext, onOpenPage, onPrev, onNext, onJump = null, onClose }) {
+  const sp = useSpoilers();
   window.useI18n();
   const { statusOf, states } = window.useCollection();
   useGuideSkips();
@@ -1374,7 +1385,7 @@ function GuideModule({ guide, layout = 'list', includeOptional, setIncludeOption
           <div className="gm-gtext min-w-0">
             <div className={cn('gm-kind text-label font-medium [&>span]:text-muted-foreground', complete ? 'done text-(--seen-text)' : 'text-foreground')}>{complete ? gtr('guide.complete') : MCU_GUIDE.kind(guide)} <span>· {sub.join(' · ')}</span></div>
             <h2 className="gm-name mt-[5px] text-title leading-[1.25] font-bold">{MCU_GUIDE.name(guide)}</h2>
-            <p className={cn('gm-blurb mt-1.5 line-clamp-2 text-body leading-normal', DIM)}>{MCU_GUIDE.blurb(guide)}</p>
+            <p className={cn('gm-blurb mt-1.5 line-clamp-2 text-body leading-normal', DIM)}>{MCU_GUIDE.blurb(guide, sp)}</p>
           </div>
         </div>
         <div className="gm-where flex min-w-0 flex-col justify-center gap-3 border-l border-(--gm-line) px-5 py-4 max-[1100px]:border-t max-[1100px]:border-l-0">
@@ -1659,7 +1670,8 @@ function GuideSwitcher({ guide, phone, onPick, onAll }) {
 // title (the switcher), the blurb, progress, then Following / Stop
 // following, Share and Include optional. "Mark N more seen" stays at the end
 // of the progress row (the bulk action, with its Undo; Andre to confirm).
-function GuideHeader({ guide, includeOptional, setIncludeOptional, phone, onBack, onPick, onConnections = null }) {
+function GuideHeader({ guide, includeOptional, setIncludeOptional, phone, onBack, onPick, onConnections = null, onOpen = null }) {
+  const sp = useSpoilers();
   const { statusOf } = window.useCollection();
   useGuideSkips();
   useFollowedGuides();
@@ -1685,6 +1697,27 @@ function GuideHeader({ guide, includeOptional, setIncludeOptional, phone, onBack
     if (followed) { MCU_GUIDE.unfollow(guide.id); setSaid(gtr('guide.unfollowedSaid', { name })); }
     else { MCU_GUIDE.follow(guide.id); setSaid(gtr('guide.followedSaid', { name })); }
   };
+  // The Spoilers card (Round 3): right of the title on desktop, its top on
+  // the title's (Andre, 2026-12-17: "align the spoilers box with the top of
+  // the headline"), and under everything when the row is too narrow (the
+  // column keeps 44rem, so Portuguese at 1100 still fits the countdown beside
+  // the buttons, test-countdown); phones
+  // get one quiet row with a sheet (Option 1, Andre: "Approved").
+  const spoils = MCU_GUIDE.spoils(guide, includeOptional);
+  const colRef = React.useRef<HTMLDivElement>(null), titleRef = React.useRef<HTMLHeadingElement>(null), cardRef = React.useRef<HTMLDivElement>(null);
+  const [cardTop, setCardTop] = React.useState(0);
+  React.useLayoutEffect(() => {
+    if (phone || !spoils.length) return;
+    const measure = () => {
+      const col = colRef.current, title = titleRef.current, card = cardRef.current;
+      if (!col || !title || !card) return;
+      setCardTop(card.offsetLeft > col.offsetLeft + 8 ? title.offsetTop : 0);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    if (colRef.current) ro.observe(colRef.current);
+    return () => ro.disconnect();
+  }, [phone, spoils.length]);
   const back = (
     <button type="button" onClick={onBack} aria-label={gtr('guide.backAria')}
       className={cn('g-back -ml-1 inline-flex h-9 cursor-pointer items-center gap-1 rounded-md px-1 text-body text-muted-foreground hover:text-foreground [&_svg]:size-4', FOCUS)}>
@@ -1693,15 +1726,16 @@ function GuideHeader({ guide, includeOptional, setIncludeOptional, phone, onBack
     </button>
   );
   return (
-    <section className="g-head flex min-w-0 flex-col items-start gap-3" aria-label={name}>
+    <section className={cn('g-head relative flex min-w-0', phone ? 'flex-col items-start gap-3' : 'flex-wrap items-start gap-x-10 gap-y-4')} aria-label={name}>
+      <div ref={colRef} className={cn('g-head-main flex min-w-0 flex-col items-start gap-3', phone ? 'w-full' : 'min-w-[min(100%,44rem)] flex-1')}>
       {phone ? <div className="flex w-full items-center justify-between">{back}<GuideShare guide={guide} className="g-share h-10 px-3.5"/></div> : back}
       <p className={cn('g-kind m-0 text-label font-semibold tracking-[.04em] uppercase', p.complete ? 'done text-(--seen-text)' : BRAND_TEXT)}>{kicker}</p>
-      <h2 className="g-title-h m-0 text-display leading-[1.12] font-semibold tracking-tight text-foreground">
+      <h2 ref={titleRef} className="g-title-h m-0 text-display leading-[1.12] font-semibold tracking-tight text-foreground">
         <GuideSwitcher guide={guide} phone={phone} onPick={onPick} onAll={onBack}/>
       </h2>
       {p.complete
         ? <p className="g-ready m-0 max-w-[560px] text-body leading-[1.45] text-muted-foreground [&_b]:text-(--seen-text)">{gloc(guide.done) && <><b>{gloc(guide.done)}</b> </>}{gtr('guide.allEssentialSeen')}</p>
-        : <p className="g-blurb m-0 max-w-[560px] text-body leading-[1.45] text-muted-foreground">{MCU_GUIDE.blurb(guide)}</p>}
+        : <p className="g-blurb m-0 max-w-[560px] text-body leading-[1.45] text-muted-foreground">{MCU_GUIDE.blurb(guide, sp)}</p>}
       {/* Desktop: Mark all seen right beside the count (Findability 18,
           the library's Guide header without the spacer). */}
       <div className={cn('g-meter flex w-full flex-wrap items-center gap-x-3 gap-y-2 text-label font-semibold text-muted-foreground tabular-nums', phone && 'max-w-[560px]')}>
@@ -1727,7 +1761,7 @@ function GuideHeader({ guide, includeOptional, setIncludeOptional, phone, onBack
             2026-11-18): Connections with the guide open, landing as a shared
             guide link (/guides/<id>) does. */}
         {onConnections && (
-          <Button variant="outline" className="g-connections h-10 gap-1.5 px-3.5 text-body [&_svg]:size-3.5 in-[.g-desk]:h-(--step-control-h)"
+          <Button variant="outline" className="g-connections h-10 gap-1.5 text-body [&_svg]:size-3.5 in-[.g-desk]:h-(--step-control-h)"
             onClick={onConnections}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="8" r="2.5"/><circle cx="10" cy="18" r="2.5"/><path d="M8.4 6.5 15.6 7.5M7 8.4 9.2 15.6M16.5 10.1 11.6 16.2"/></svg>
             {gtr('guide.seeConnections')}
@@ -1749,6 +1783,13 @@ function GuideHeader({ guide, includeOptional, setIncludeOptional, phone, onBack
         {!phone && <GuideTicker title={upcoming} now={MCU_GUIDE.phase(guide) === 'now'} complete={p.complete} divider/>}
       </div>
       <span className="story-sr" aria-live="polite">{said}</span>
+      {phone && <div className="w-full max-w-[560px]"><SpoilerRow spoils={spoils} onTitle={onOpen || undefined}/></div>}
+      </div>
+      {!phone && spoils.length > 0 && (
+        <div ref={cardRef} className="g-spoilers w-[21rem] max-w-full shrink-0" style={{ marginTop: cardTop }}>
+          <SpoilerCard kind="guide" spoils={spoils} onTitle={onOpen || undefined}/>
+        </div>
+      )}
     </section>
   );
 }
@@ -1879,6 +1920,7 @@ function GuideDest({ guide, phone, current, onOpen }) {
 // with its number and its reason. Skip and Unskip as before. The phone List
 // (`surface` phone) and the desktop list.
 function GuideView({ guide, includeOptional, setIncludeOptional, surface, currentId, openId, onOpen, onFollow, onBack, onPick, onConnections = null }) {
+  const sp = useSpoilers();
   const { statusOf } = window.useCollection();
   window.useI18n();
   // Desktop: ↑ ↓ / Home / End between stops, as in the List.
@@ -1919,7 +1961,7 @@ function GuideView({ guide, includeOptional, setIncludeOptional, surface, curren
     const skipped = isSkipped(s);
     const isNext = !!next && next.id === s.id;
     const t = s.title;
-    const why = MCU_GUIDE.why(s);
+    const why = MCU_GUIDE.why(s, sp);
     const joins = joinsDest && i === stops.length - 1;
     const numLabel = s.optional
       ? gtr(seen ? 'guide.optSeenAria' : skipped ? 'guide.optSkippedAria' : 'guide.optAria')
@@ -1994,7 +2036,7 @@ function GuideView({ guide, includeOptional, setIncludeOptional, surface, curren
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentId, guide.id]);
   const announcer = <><span className="story-sr" aria-live="polite">{said}</span><span className="story-sr" aria-live="polite">{stepSaid}</span></>;
-  const header = <GuideHeader guide={guide} includeOptional={includeOptional} setIncludeOptional={setIncludeOptional} phone={phone} onBack={onBack} onPick={onPick} onConnections={onConnections}/>;
+  const header = <GuideHeader guide={guide} includeOptional={includeOptional} setIncludeOptional={setIncludeOptional} phone={phone} onBack={onBack} onPick={onPick} onConnections={onConnections} onOpen={onOpen}/>;
   const dest = <GuideDest guide={guide} phone={phone} current={!!guide.target && currentId === guide.target} onOpen={onOpen}/>;
 
   if (phone) {
@@ -2031,6 +2073,7 @@ function GuideView({ guide, includeOptional, setIncludeOptional, surface, curren
 // Start with the next stop and Follow, About this guide, then every stop with
 // its sentence. A stop opens that title in the drawer.
 function GuidePanel({ guide, includeOptional = false, headingRef = null, headingId = 'drawer-title', onOpen, phone = false }) {
+  const sp = useSpoilers();
   const { statusOf } = window.useCollection();
   window.useI18n();
   useGuideSkips();
@@ -2075,7 +2118,7 @@ function GuidePanel({ guide, includeOptional = false, headingRef = null, heading
         {!phone && (
           <div className="mt-2 flex flex-wrap items-center gap-2">
             {next && (
-              <Button className="g-panel-start h-10 px-3.5 text-body" onClick={() => onOpen(next.id)}>
+              <Button className="g-panel-start h-10 text-body" onClick={() => onOpen(next.id)}>
                 {gtr(p.ess.seen ? 'guide.continueWith' : 'guide.startWith', { i: next.n })}
               </Button>
             )}
@@ -2098,7 +2141,7 @@ function GuidePanel({ guide, includeOptional = false, headingRef = null, heading
       {phone && (
         <div className="g-panel-actions flex flex-wrap items-center gap-2">
           {next && (
-            <Button className="g-panel-start h-10 flex-[1_0_auto] px-2.5 text-body" onClick={() => onOpen(next.id)}>
+            <Button className="g-panel-start h-10 flex-[1_0_auto] text-body" onClick={() => onOpen(next.id)}>
               {p.ess.seen ? gtr('guide.continueWith', { i: next.n }) : gtr('guide.start')}
             </Button>
           )}
@@ -2114,7 +2157,7 @@ function GuidePanel({ guide, includeOptional = false, headingRef = null, heading
         <ol className="-mx-2 my-0 flex list-none flex-col gap-1 p-0">
           {stops.map(st => {
             const seen = statusOf(st.id) === 'seen';
-            const why = MCU_GUIDE.why(st);
+            const why = MCU_GUIDE.why(st, sp);
             return (
               <li key={st.id}>
                 <button type="button" onClick={() => onOpen(st.id)} data-title={st.id}
@@ -2427,6 +2470,7 @@ function GuideCaughtUp({ promo, touch, onClose }) {
 }
 
 function GuidePromoOffer({ promo, touch, onStart, onClose }) {
+  const sp = useSpoilers();
   const { statusOf } = window.useCollection();
   useGuideSkips();
   window.useI18n();
@@ -2484,7 +2528,7 @@ function GuidePromoOffer({ promo, touch, onStart, onClose }) {
       <div className={P.body}>
         {started && <GuideMeter guide={g} includeOptional={false} className="gp-meter mb-3.5"/>}
         <h2 id="gp-title" className={P.h}>{MCU_GUIDE.name(g)}</h2>
-        <p className={P.b}>{MCU_GUIDE.blurb(g)}</p>
+        <p className={P.b}>{MCU_GUIDE.blurb(g, sp)}</p>
         <div className={P.foot}>
           <span className={P.meta}>{MCU_GUIDE.size(g)}</span>
           {!touch && later}

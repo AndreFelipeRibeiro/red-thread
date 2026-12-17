@@ -349,6 +349,14 @@ hand.
 
 ## Open threads and what's next
 
+- **V7 is planned, after Doomsday week** (Andre, 2026-12-16): the content
+  layer (Explainers, the Earths, spoiler modes), search and Details panels
+  for Marvel titles and characters outside the MCU, and later one view with
+  every Marvel title. Until the split, V7 work stays Version V6 in Notion,
+  but every ticket that belongs to V7 is added to the "Moves to V7" list on
+  Notion "V7: the content layer and the wider Marvel, split from V6 after
+  Doomsday week", which also holds the split plan.
+
 - **Waiting on Andre: run the `user_preferences` section of `schema.sql`** in
   the Supabase SQL editor (the whole file is idempotent). Until then Settings
   keep preferences on each device for signed-in visitors too, and the console

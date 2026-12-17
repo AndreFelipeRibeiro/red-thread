@@ -23,6 +23,58 @@ Those entries are rebuilt from CHANGELOG.md, the git history of
 Notion tickets. To see one of those states in Figma, open the file's version
 history (File → Show version history) at the entry's date.
 
+## DS · 2026-12-17 · Spider-Man actor photos
+
+Published 2026-12-17 by Andre, twice (Changelog row: Design System `952:1277`): the second publish carried a fix, because Earth entry's two Portrait=Yes variants had lost their Name, Studio, Blurb, Count and Note bindings when they were cloned, so instances showed the placeholders. Earth entry, Earth glimpse and Who card read Current in App Screens. Code: Batch 20, uncommitted. Notion "Every Spider-Man: show each Spider-Man's actor photo larger" (Design approved in chat, Andre, 2026-12-17: "Design approved", then "This is approved, let's build and update the page that's live"). Source: Explorations "✅ 35 · Spider-Man actor photos", the approved board (`1112:7031`).
+
+- **Guides & Up next**:
+  - **Earth entry** (`851:1097`): a Portrait property. Portrait=Yes (`951:1187` desktop, `951:1213` phone) puts a round picture beside the meta, name and studio, 88 px (72 on phones), 18 / 14 apart, ringed 2 px inside in the Earth's `--reality-*` color, and an optional Pictured line under the studio (text property Pictured, boolean Show pictured): "Art from the show · voiced by Hudson Thames". The old variants are Portrait=No.
+  - **Earth glimpse** (`951:1292`): now a set. Portrait=No is the old component (`851:988`); Portrait=Yes (`951:1277`) puts a 64 px picture, no ring, beside the how line and name, 12 apart. Combining renamed the set's properties (Name, Blurb, Seen in, Show seen in, How): check that App Screens' glimpses keep their text once they take the update.
+  - **Who card** (`952:1271`, new; Kind Person / Held × Size Desktop / Phone; text properties Name, Line, Held text; booleans Show tag, Show line): one person in an explainer hero's who's who. A 4:5 picture (160 × 200, 124 × 155 on phones, 10 px corners), the name (15 Semi Bold), the Reality tag and a caption line. Held is First watch's stand-in for the cards that spoil an unseen title, an eye-off icon and a line in the muted box. Code: `WhoStrip` in `src/app/explainer.tsx`.
+- **App Screens** (2026-12-17): the four Every Spider-Man explainer frames (desktop and phone, Light and Dark; `626:27825`, `626:28385`, `627:19295`, `627:19774`) have the who's who after the headline row (after the Spoilers card on phones, a strip running to the screen edge), in the unanswered state: three Who cards and Held. Their three Earth entries are Portrait=Yes with the hosted pictures, ringed in `reality-616`, `reality-whatif` and `reality-86445`. Tom Holland's face is the hosted circle everywhere in the file: 134 places on Desktop, 20 on Phone (Connections, the Multiverse, Character lens, search toasts, Character pinned, the welcome steps, both explainers). No frame shows Tobey Maguire's or Andrew Garfield's face.
+
+## DS · 2026-12-17 · Explainer studio rows and banner
+
+Published twice by Andre on 2026-12-17; Studio line row and Marvel on screen banner read Current (Changelog rows: Design System `949:1290`, App Screens `664:49276`, "Screens · 2026-12-17 · Explainer studio rows and banner"). The second publish carries a fix: the two Phone row variants were stuck at 80 px tall, so the strip spilled out, and now hug their content (126 Closed, 71 Open). App Screens took that update, so all 12 phone rows hug at 126 from the component and the hand sizing is gone. Code: Batch 20, uncommitted. Notion "Explainers' Outside the MCU: related studio line rows and the complete guide banner (🚧 33 Round 5)" (Design approved, Andre, 2026-12-17: "This is approved", then "Lets match the number placement"). Source: Explorations 🚧 33 · Beyond the MCU, Round 5 (`1072:6476`).
+
+- **Guides & Up next**, new components:
+  - **Studio line row** (`949:1225`; Size Desktop / Phone × State Closed / Open; text properties Name, Meta, More): one related studio line in an explainer's "Outside the MCU" chapter. The name (Semi Bold 16), the meta (13, muted: "13 films · 20th Century Fox", "6 films and 1 series · Sony Pictures"), "+N" (12, muted) before six 32 × 48 thumbnails (30 × 45 on phones), and a chevron; 16 top and bottom padding on desktop, 14 on phones, a bottom border. Open hides the strip. Code: `OutsideRows` in `src/app/explainer.tsx`.
+  - **Marvel on screen banner** (`949:1283`; Size Desktop / Phone; text properties Kicker, Title, Blurb): muted, radius 14, padding 32 (20 on phones), six Rounded posters at 96 × 144 (four at 73 × 110 on phones), the kicker (brand, 13 Semi Bold, uppercase), an Instrument Serif title at 52 (40 on phones) and 1.05, the blurb (15, muted) and Button lg. Code: `GuideBanner` in `src/app/explainer.tsx`, switched on, with "Open the guide" opening the Guides page until the complete guide has a page (Andre, 2026-12-17: "Open Guides page"). The set's frame hugs its variants.
+- **App Screens** (by V6/V7 - Beyond MCU, 2026-12-17): all eight explainer frames show the new chapter 4, "Outside the MCU": the code's paragraphs, the count line, three rows with TMDB thumbnails, and the banner. Chapter 3's "Outside the MCU" group is gone. Desktop `580:26465`, `584:27208`, `626:27825`, `626:28385`; phone `585:18027`, `586:18858`, `627:19295`, `627:19774`.
+- `tools/figma/components.json` gains rows for Studio line row (Desktop Closed and Phone Closed) and both banner sizes.
+
+## DS · 2026-12-17 · Button side padding
+
+Unpublished: waiting for Andre to publish (Changelog row: Design System `942:1014`). Code: Batch 20, uncommitted. Notion "Button: widen side padding in code and the Design System" (Andre, via the Beyond MCU thread, 2026-12-17: "padding left and right on some of these ctas feel a bit tight").
+
+- **Button** (`11:243`, all 24 variants): side padding is now xs 10, sm 12, default 14 and lg 16 px, bound to `spacing-2_5`, `spacing-3`, `spacing-3_5` and `spacing-4` (it was 8, 10, 10, 10). `src/components/ui/button.tsx` matches; in code the side next to an inline icon is 2px less. The set's description records the scale.
+- **App Screens**: no frames redrawn. Its Button instances pick up the new padding once the library is published and accepted.
+
+## DS · 2026-12-17 · Spoilers phone scale
+
+Published 2026-12-17 by Andre; Spoiler row and Spoiler mode switch read Current (Changelog rows: Design System `943:1167`, App Screens `647:20037`, "Screens · 2026-12-17 · Spoilers phone scale", published by Andre the same day). A fix from the components check on "DS · 2026-12-17 · Spoilers" (Andre in chat, 2026-12-17: "Fix them"). Notion "Spoilers: a first-watch mode for Guides, Explainers and Settings".
+
+- **Spoiler row** (`931:1154`, `931:1170`) and **Spoiler mode switch**, Size = Large (`929:1093`, `929:1107`, `929:1071`), redrawn at the phone text scale (×1.125), as Phone guide header (`172:1008`) is: text 14.6 and 15.8, the row 61 tall with 5 / 5 / 5 / 14 padding and 16 corners, the switch track 16, Ask's buttons 11. As on the other phone components the sizes are raw values (no variable is 5, 14 or 16), and the fs-label, text-label, spacing and radius-xl bindings they replace are gone. No new tokens.
+- `tools/figma/components.json` gains rows for every Spoilers variant and the Settings panel; Guide header reads only the header's left column (`.g-head-main`), since the Spoiler card beside it is its own component. All 17 entries compared then agree except the Settings panel's close button (a text × in the app, `icon/close` in Figma), which was there before.
+- **App Screens** ("Screens · 2026-12-17 · Spoilers phone scale"): the four phone Explainer frames (`627:19295` / `627:19774`, `585:18027` / `586:18858`) took the update; their Spoiler cards (Ask) now show the phone-scale switch, 358 × 236 and 358 × 272, the content below moved down by the growth. No new fill overrides.
+
+## DS · 2026-12-17 · Spoilers
+
+Published 2026-12-17 by Andre; icon/first-watch, icon/repeat, Spoiler mode switch, Spoiler card, Spoiler row, Settings panel and Settings sheet read Current (Changelog rows: Design System `933:714`, App Screens `642:49593`, "Screens · 2026-12-17 · Spoilers", published by Andre the same day). Code: Batch 19, uncommitted. Notion "Spoilers: a first-watch mode for Guides, Explainers and Settings" (Design approved, Andre in chat, 2026-12-17: "Design approved, promote it to the library and App Screens"). Source: Explorations "✅ 32 · Spoilers", the approved board `1064:22794`.
+
+- **Icons**: `icon/first-watch` (`927:718`), icon A, an eye with a filled sparkle in its corner; `icon/repeat` (`927:724`), lucide's repeat, for Rewatching. Both 2px round strokes on `foreground`, and in `tools/figma/icons.js`.
+- **Guides & Up next**, new components:
+  - **Spoiler mode switch** (`929:1121`), State: Ask, First watch, Rewatching × Size: Default 36, Large 44. `switch-track`, `segment-on`, `shadow-sm`.
+  - **Spoiler card** (`930:1190`), Kind: Guide, Explainer × State: Ask, First watch, Rewatching, Seen. `muted` fill, `border` edge, `radius-xl`, `text-label` and `text-caption`; copy word for word from `locales/en.js` (`spoilers.*`).
+  - **Spoiler row** (`931:1184`), First watch, Rewatching: the phone guide's quiet row with Change, at least 48 tall.
+- **Settings panel** (`40:810`) and **Settings sheet** (`486:3750`) open with a Spoilers section: First watch / Rewatching, First watch chosen, and the `settings.spoilersHint` footnote.
+- Variables and styles used: `foreground`, `muted-foreground`, `muted`, `border`, `switch-track`, `segment-on`, `radius-xl`, `radius-lg`, the spacing scale, `fs-label`; `text-label`, `text-caption`, `shadow-sm`. No new tokens.
+- **App Screens** ("Screens · 2026-12-17 · Spoilers"), with instances swapped to the published components by key (the plugin API can't accept library updates):
+  - desktop Guide pages, the Spoiler card right of the title: Thor (`17:2641` / `17:2876`) in First watch, naming Thor: Ragnarok and Avengers: Endgame; Guide complete (`77:7009` / `77:7439`) and Before Doomsday (`82:7456` / `97:7866`) in Seen;
+  - Explainers, the card in Ask, right of the headline and lede on desktop (Every Spider-Man `626:27825` / `626:28385`, The Multiverse `580:26465` / `584:27208`) and under the lede on phones (`627:19295` / `627:19774`, `585:18027` / `586:18858`), with every chapter in its First watch text;
+  - Settings (`16:5024` / `16:5152`) opens with Spoilers.
+  - No fill overrides from this change. No phone Guide page or phone Settings frame exists, so the Spoiler row and the sheet's section aren't shown there. Before Doomsday Dark (`97:7866`) still shows an older 8-stop guide and the Every Spider-Man frames still name chapter 4 "What counts as the MCU": both predate this release.
+
 ## DS · 2026-12-15 · Filter chips on one line
 
 Published 2026-12-15 by Andre; Context chip and Context chip menu read Current (Changelog row: Design System `917:714`). Code: Batch 18. Notion "Filter chips: keep the row on one line" (Andre in chat, 2026-12-15: "A then B"). Drawn after the push, since Andre waived the gate for it ("Waive it for this push").

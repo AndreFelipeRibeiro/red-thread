@@ -186,6 +186,8 @@ them already gives (2026-11-26, Notion "Tokens: second consolidation pass").
   `text-chapter` (a chapter's title, 48 / 40, 1), `text-pullquote` (36 / 28,
   1.2, italic in use), `text-tile` (an explainer tile's title, 30 / 22,
   1.1), `text-promo` (the Explainer promo's title, 56 / 40, 1.05),
+  `text-banner` (the complete guide banner's title after an explainer's
+  studio lines, 52 / 40, 1.05; 2026-12-17),
   `text-dek` (the standfirst under a title, in Inter, 20 / 15, 1.3) and
   `text-read` (the article's running text, in Inter, 17px, 1.6). Not yet
   Figma variables or text styles: the frames set these sizes directly.

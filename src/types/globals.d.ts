@@ -122,7 +122,8 @@ declare global {
     CONTINUITY: Record<string, ContinuityMark>;
     MEDIA: Media;
     mediaURL(kind: string, key: string, fallback?: string): string | undefined;
-    /** Filled by the host page when posters are served locally. */
+    /** Overrides for window.mediaURL: the faces the app hosts itself
+     *  (src/app/portraits.ts). */
     __resources?: Record<string, string>;
     MCU_credit(title: Title, charId: string): string;
     /** Every performer credited for each character, with how many titles each
