@@ -143,7 +143,9 @@ const RECENT = 'mcu.searchRecent.v1';
   const pask = async (q) => { await pbox.click(); await pbox.fill(''); if (q) await pbox.type(q); await page.waitForTimeout(200); return items(page); };
   out.ptFirst = await pask('');
   if (heads(out.ptFirst).slice(0, 3).join('|') !== 'Guias|Explicativos|Títulos') errors.push('pt: the empty box headings are ' + JSON.stringify(heads(out.ptFirst)));
-  if (!/Filme · estreia /.test(under(out.ptFirst, 'Títulos')[0] || '')) errors.push('pt: the next release does not say when it opens: ' + under(out.ptFirst, 'Títulos')[0]);
+  // The next release can be a film or a series (with this seed, since
+  // 2026-12-17, Seu Amigão da Vizinhança's season 2).
+  if (!/(Filme|Série) · estreia /.test(under(out.ptFirst, 'Títulos')[0] || '')) errors.push('pt: the next release does not say when it opens: ' + under(out.ptFirst, 'Títulos')[0]);
   out.ptMulti = await pask('multiverso');
   if (!under(out.ptMulti, 'Explicativos').some(x => x.includes('O Multiverso, explicado | Explicativo · 8 min de leitura'))) errors.push('pt: "multiverso" does not find O Multiverso, explicado: ' + JSON.stringify(out.ptMulti));
   out.ptTerraAll = await pask('terra');
