@@ -8,7 +8,7 @@
 import type { Title } from '../types/catalog';
 import { makeTr, type Catalog, type LocaleTables } from './previews';
 import { thingPath, indexPath, type AddressLang } from './addresses';
-import type { Explainer, Loc, ExplainerBlock } from '../data/explainers-data';
+import { STUDIO_LINES, type Explainer, type Loc, type ExplainerBlock } from '../data/explainers-data';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 /** Visually hidden, still read (as page-text.ts). */
@@ -66,7 +66,9 @@ export function guidesExtraPages(site: string, cat: Catalog, loc: LocaleTables, 
         + (it.seenIn ? `<p>${esc(tr('explainer.seenIn'))}: ${titleLink(it.seenIn)}${it.seenNote ? ' ' + esc(L(it.seenNote)) : ''}</p>` : '')).join('')}</section>`).join('');
     }
     if ('outside' in b) {
-      return `<h3>${esc(tr('explainer.outsideTitle'))}</h3><ul>${b.outside.map((f) => `<li>${esc(L(f.name))} (${esc(f.studio)}, ${f.year})</li>`).join('')}</ul>`;
+      // Each studio line with its films, as the app's rows list them open.
+      return STUDIO_LINES.map((l) => ({ l, films: b.outside.filter((f) => f.line === l.id) })).filter((x) => x.films.length)
+        .map(({ l, films }) => `<h3>${esc(L(l.name))}</h3><ul>${films.map((f) => `<li>${esc(L(f.name))} (${esc(f.studio)}, ${f.year})</li>`).join('')}</ul>`).join('');
     }
     if ('stops' in b) return `<ol>${b.stops.map((s) => `<li>${titleLink(s.title)}: ${esc(L(s.why))}</li>`).join('')}</ol>`;
     return '';

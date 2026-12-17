@@ -10,7 +10,7 @@ export const TEXT_SIZES = [
   'display', 'display-sm', 'title', 'heading', 'body', 'label', 'caption',
   'card-title', 'card-title-lg', 'card-title-pop', 'card-title-ov', 'card-meta', 'card-meta-lg', 'card-meta-pop', 'card-micro',
   'tag', 'numeral', 'numeral-word', 'ticker', 'ticker-unit',
-  'explainer', 'chapter', 'pullquote', 'tile', 'promo', 'dek', 'read',
+  'explainer', 'chapter', 'pullquote', 'tile', 'promo', 'banner', 'dek', 'read',
 ];
 
 export const cn = createCn({ extend: { classGroups: { 'font-size': [{ text: TEXT_SIZES }] } } });

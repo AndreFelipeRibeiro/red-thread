@@ -9,9 +9,11 @@
 // - the Earth index: six Earths whose counts are the catalog's (each Earth's
 //   titles), a click scrolling to that Earth's entry;
 // - five chapters, the era spine with its branches, the saga names not
-//   running into each other at 1024px, the 24 outside-the-MCU posters in
-//   their four studio lines (Sony's Spider-Man, Sony Animation, Fox's X-Men,
-//   more) under "Outside the MCU", the Earth-10005 entry's line naming the
+//   running into each other at 1024px, the outside-the-MCU rows (🚧 33,
+//   Round 5) for the three studio lines it names (Fox's X-Men 13, Sony's
+//   Spider-Man 5, Spider-Verse 2; not the "other" films, which would point
+//   at Deadpool & Wolverine's cameos), closed with their strips, one opening
+//   at a time, and the complete guide banner after them, whose button opens the Guides page until the guide has one; the Earth-10005 entry's line naming the
 //   Fox films, every character link with its portrait and the catalog's count;
 // - a character link pins that character; a poster opens its title;
 // - phones from 320px, in Portuguese at Large too: nothing past an edge, the
@@ -21,8 +23,8 @@
 // - the hero index is Peter's titles grouped by Earth, the catalog's, in one
 //   row on desktop: 88px posters at 1440, smaller at 900 and still one row;
 //   on phones a strip that scrolls sideways, nothing else past an edge;
-// - the Earth entries count only Peter's titles; no spine, seven Sony posters
-//   in two studio lines;
+// - the Earth entries count only Peter's titles; no spine, Sony's three
+//   studio lines as rows (5, 6 and 2 films);
 // - "Follow Peter's steps" pins him in Connections; phones inset the running
 //   text 24px on the right; Portuguese at /pt/guias/todos-os-homens-aranha;
 // - each explainer shows the other under "More explainers".
@@ -100,8 +102,10 @@ const READ = () => {
     entries: [...page.querySelectorAll('[id^="ex-earth-"]')].map(e => e.id.slice('ex-earth-'.length)),
     chapters: page.querySelectorAll('.ex-chapter').length,
     spine: !!page.querySelector('figure'),
-    outside: [...page.querySelectorAll('.ex-outside img')].map(i => i.getAttribute('src') || ''),
-    lines: [...page.querySelectorAll('.ex-outside-line')].map(l => l.dataset.line + ':' + l.querySelectorAll('.ex-outside').length).join(),
+    // Chapter 4's rows, all closed: each line's strip of up to six posters.
+    outside: [...page.querySelectorAll('.ex-outside-line img')].map(i => i.getAttribute('src') || ''),
+    lines: [...page.querySelectorAll('.ex-outside-line')].map(l => l.dataset.line + ':' + l.dataset.count).join(),
+    banner: !!page.querySelector('.ex-guide-banner'),
     films10005: !!page.querySelector('#ex-earth-10005 .ex-entry-films'),
     oldTitle: [...page.querySelectorAll('.ex-chapter h2')].some(h => /What counts|O que conta/.test(h.textContent)),
     chars, sagaOverlap: overlap,
@@ -137,18 +141,24 @@ const READ_SPIDER = () => {
     indexTitle: page.querySelector('#ex-index-title').textContent,
     want: names, shown, total: want.flat().length,
     groupCounts: groups.map(g => num(g.querySelector('.ex-index-item'))), wantCounts: want.map(w => w.length),
-    entryCounts: [...page.querySelectorAll('.ex-entry')].map(e => num(e.querySelector('span'))),
+    entryCounts: [...page.querySelectorAll('.ex-entry')].map(e => num(e.querySelector('span:not([aria-hidden="true"])'))), // past the portrait
     posterW: poster ? Math.round(poster.getBoundingClientRect().width * 10) / 10 : 0,
     rowFits: ul.scrollWidth <= ul.clientWidth + 0.5, stripRight: Math.round(ul.getBoundingClientRect().right),
     spine: !!page.querySelector('figure'), chapters: page.querySelectorAll('.ex-chapter').length,
-    outside: page.querySelectorAll('.ex-outside img').length,
-    lines: [...page.querySelectorAll('.ex-outside-line')].map(l => l.dataset.line).join(),
+    outside: page.querySelectorAll('.ex-outside-line img').length,
+    lines: [...page.querySelectorAll('.ex-outside-line')].map(l => l.dataset.line + ':' + l.dataset.count).join(),
     follow: (page.querySelector('.ex-follow') || {}).textContent || '', map: !!page.querySelector('.ex-map'),
     more: [...page.querySelectorAll('.ex-more .ex-tile-open')].map(b => b.textContent),
     textInset: p ? parseFloat(getComputedStyle(p).paddingRight) : 0,
+    // The who's who and the portraits (✅ 35 · Spider-Man actor photos).
+    who: [...page.querySelectorAll('.ex-who-card')].map(c => c.dataset.earth).join(), held: !!page.querySelector('.ex-who-held'),
+    whoLoaded: [...page.querySelectorAll('.ex-who-card img')].every(i => /\/portraits\/|\/assets\/card-/.test(i.src)),
+    entryFaces: [...page.querySelectorAll('.ex-entry-who img')].map(i => i.src.split('/').pop()),
+    glimpseFaces: page.querySelectorAll('.ex-glimpse-who img').length,
+    peterPill: ((page.querySelector('.ex-char[data-char="peter"] img') || {}).src || '').includes('circle-peter'),
     hScroll: document.documentElement.scrollWidth > innerWidth,
-    // The strip runs past the right edge on purpose, clipped by its own scroll.
-    past: [...page.querySelectorAll('.ex-article *, .ex-hero *')].filter(e => e.getClientRects().length && !e.closest('.ex-index ul'))
+    // The strips run past the right edge on purpose, clipped by their own scroll.
+    past: [...page.querySelectorAll('.ex-article *, .ex-hero *')].filter(e => e.getClientRects().length && !e.closest('.ex-index ul') && !e.closest('.ex-who ul'))
       .filter(e => { const b = e.getBoundingClientRect(); return b.width && (b.right > innerWidth + 0.5 || b.left < -0.5); }).length,
   };
 };
@@ -253,8 +263,9 @@ const SPOILERS = () => {
     if (r.entries.join() !== r.earths.join()) errors.push(`${label}: Earth entries ${r.entries.join()} ≠ the index ${r.earths.join()}`);
     if (r.chapters !== 5) errors.push(`${label}: ${r.chapters} chapters, expected 5`);
     if (!r.spine) errors.push(`${label}: no era spine`);
-    if (r.outside.length !== 24 || r.outside.some(s => !/^https:\/\/image\.tmdb\.org\/t\/p\/w\d+\/\w+\.jpg$/.test(s))) errors.push(`${label}: outside-the-MCU posters ${JSON.stringify(r.outside)}`);
-    if (r.lines !== 'sony-spider-man:5,sony-animation:2,fox-x-men:13,other:4') errors.push(`${label}: outside-the-MCU studio lines ${r.lines}`);
+    if (r.outside.length !== 13 || r.outside.some(s => !/^https:\/\/image\.tmdb\.org\/t\/p\/w\d+\/\w+\.jpg$/.test(s))) errors.push(`${label}: outside-the-MCU strip posters ${JSON.stringify(r.outside)}`);
+    if (r.lines !== 'fox-x-men:13,sony-spider-man:5,sony-animation:2') errors.push(`${label}: outside-the-MCU studio lines ${r.lines}`);
+    if (!r.banner) errors.push(`${label}: no complete guide banner after the studio lines`);
     if (!r.films10005) errors.push(`${label}: the Earth-10005 entry doesn't name the Fox films`);
     if (r.oldTitle) errors.push(`${label}: a chapter is still called "What counts as the MCU"`);
     const badChars = r.chars.filter(c => c.count !== c.titles || !c.face);
@@ -276,6 +287,15 @@ const SPOILERS = () => {
       let r = await page.evaluate(READ);
       out.desktop = { ...r, chars: r.chars && r.chars.length, outside: r.outside && r.outside.length };
       check(r, 'desktop');
+      // Outside the MCU's rows open one at a time, to their poster grids.
+      const rows = () => page.evaluate(() => [...document.querySelectorAll('.ex-outside-line')].map(l => l.dataset.line + ':' + (l.dataset.open ? 'open' : '') + ':' + l.querySelectorAll('.ex-outside').length).join());
+      await page.locator('.ex-outside-line[data-line="fox-x-men"] .ex-outside-row').click(); await page.waitForTimeout(250);
+      const rowsA = await rows();
+      await page.locator('.ex-outside-line[data-line="sony-spider-man"] .ex-outside-row').click(); await page.waitForTimeout(250);
+      const rowsB = await rows();
+      await page.locator('.ex-outside-line[data-line="sony-spider-man"] .ex-outside-row').click(); await page.waitForTimeout(250);
+      const rowsC = await rows();
+      if (rowsA !== 'fox-x-men:open:13,sony-spider-man::0,sony-animation::0' || rowsB !== 'fox-x-men::0,sony-spider-man:open:5,sony-animation::0' || rowsC !== 'fox-x-men::0,sony-spider-man::0,sony-animation::0') errors.push(`desktop: outside-the-MCU rows ${rowsA} / ${rowsB} / ${rowsC}`);
       if (r.h1 !== 'The Multiverse, explained' || r.title !== 'The Multiverse, explained · Red Thread' || r.path !== '/guides/' + ID) errors.push(`desktop: ${r.h1} / ${r.title} / ${r.path}`);
       // An Earth in the index scrolls to its entry.
       await page.locator('.ex-index-item').nth(3).click(); await page.waitForTimeout(900);
@@ -303,8 +323,24 @@ const SPOILERS = () => {
         await page.locator('.ex-promo button', { hasText: 'Read the explainer' }).click(); await page.waitForTimeout(600);
         if (!(await page.locator('.ex-page').count())) errors.push('the promo did not open the explainer');
       }
+      // The Earths are links (Batch 20): every Earth on the spine, and the
+      // first mention of a numbered MCU Earth in reading text.
+      const links = await page.evaluate(() => ({
+        spine: [...document.querySelectorAll('.ex-spine [data-earth-link]')].map(b => b.dataset.earthLink).join(),
+        words: document.querySelectorAll('.ex-earth-word').length,
+      }));
+      out.earthLinks = links;
+      if (links.spine !== '616,tva,whatif,828,10005,86445,838,96283,120703') errors.push(`spine Earth links: ${links.spine}`);
+      if (!links.words) errors.push('no Earth links in the reading text');
+      // A spine Earth goes down the page to its entry or glimpse, not to the
+      // Multiverse (Andre, 2026-12-17).
+      const before = await page.evaluate(() => location.pathname);
+      await page.locator('.ex-spine [data-earth-link="838"]').click(); await page.waitForTimeout(900);
+      const down = await page.evaluate(() => ({ path: location.pathname, hash: location.hash, focus: document.activeElement && document.activeElement.textContent }));
+      out.spineDown = down;
+      if (down.path !== before || down.hash !== '#ex-glimpse-838' || down.focus !== 'Earth-838') errors.push(`spine Earth-838 went to ${JSON.stringify(down)}`);
       // A poster opens its title; a character link pins its character.
-      await page.locator('#ex-earth-tva button[aria-label^="Open"]').first().click(); await page.waitForTimeout(800);
+      await page.locator('#ex-earth-tva .ex-poster').first().click(); await page.waitForTimeout(800);
       const drawer = await page.evaluate(() => location.pathname);
       if (!/^\/titles\/loki/.test(drawer)) errors.push(`a TVA poster opened ${drawer}`);
       errors.push(...e.map(x => 'desktop console: ' + x));
@@ -345,7 +381,7 @@ const SPOILERS = () => {
       if (r.total !== 11) errors.push(`${label}: Peter has ${r.total} titles in the index's Earths, expected 11`);
       if (!r.indexTitle.includes(String(r.total))) errors.push(`${label}: the index heading "${r.indexTitle}" does not say ${r.total}`);
       if (r.groupCounts.join() !== r.wantCounts.join() || r.entryCounts.join() !== r.wantCounts.join()) errors.push(`${label}: counts index ${r.groupCounts.join()}, entries ${r.entryCounts.join()} ≠ Peter's ${r.wantCounts.join()}`);
-      if (r.spine || r.chapters !== 5 || r.outside !== 7 || r.lines !== 'sony-spider-man,sony-animation') errors.push(`${label}: spine ${r.spine}, ${r.chapters} chapters, ${r.outside} outside posters in ${r.lines}`);
+      if (r.spine || r.chapters !== 5 || r.outside !== 13 || r.lines !== 'sony-spider-man:5,sony-spider-man-universe:7,sony-animation:2') errors.push(`${label}: spine ${r.spine}, ${r.chapters} chapters, ${r.outside} outside posters in ${r.lines}`);
       if (r.map || !/Peter/.test(r.follow)) errors.push(`${label}: hero button "${r.follow}", map ${r.map}`);
       if (r.more.join() !== (phone && /pt/.test(label) ? 'O Multiverso, explicado' : 'The Multiverse, explained')) errors.push(`${label}: More explainers ${JSON.stringify(r.more)}`);
       if (phone) {
@@ -364,6 +400,28 @@ const SPOILERS = () => {
       out.spiderDesktop = { path: r.path, posterW: r.posterW, total: r.total, entryCounts: r.entryCounts };
       checkSpider(r, 'spider desktop');
       if (r.path !== '/guides/' + SPIDER || r.posterW !== 88) errors.push(`spider desktop: ${r.path}, posters ${r.posterW}px (expected 88)`);
+      // Sony's Spider-Man Universe mixes films and a series (Spider-Noir), and
+      // its "+1" comes before the six thumbnails (🚧 33, Round 5).
+      const ssu = await page.evaluate(() => {
+        const row = document.querySelector('.ex-outside-line[data-line="sony-spider-man-universe"] .ex-outside-row');
+        const strip = row && row.querySelector('[aria-hidden="true"]');
+        return { meta: row ? row.innerText.split('\n')[1] : null, first: strip && strip.firstElementChild ? strip.firstElementChild.textContent : null,
+          count: (document.getElementById('ex-outside') || {}).textContent };
+      });
+      out.spiderSony = ssu;
+      if (ssu.meta !== '6 films and 1 series · Sony Pictures' || ssu.first !== '+1' || ssu.count !== '3 Sony lines · 14 films and series') errors.push(`spider desktop: Sony's Spider-Man Universe row ${JSON.stringify(ssu)}`);
+      // The who's who: with nothing Seen, No Way Home's two Peters stay out and
+      // a card says so; Rewatching shows all five. Each Earth entry has its
+      // ringed portrait, and Peter's pill the face the app hosts itself.
+      const whoFirst = { who: r.who, held: r.held, loaded: r.whoLoaded, faces: r.entryFaces, pill: r.peterPill };
+      if (r.who !== '616,whatif,86445' || !r.held || !r.whoLoaded) errors.push(`spider desktop First watch: who's who ${JSON.stringify(whoFirst)}`);
+      const faces = ['circle-peter', 'circle-zombie-hunter', 'circle-earth-86445'];
+      if (r.entryFaces.length !== 3 || !faces.every((f, i) => r.entryFaces[i].startsWith(f)) || !r.peterPill) errors.push(`spider desktop: portraits ${JSON.stringify(whoFirst)}`);
+      // Unanswered, the switch is two buttons; answered, a radio track.
+      await page.getByRole('button', { name: 'Rewatching' }).or(page.getByRole('radio', { name: 'Rewatching' })).first().click(); await page.waitForTimeout(600);
+      const rw = await page.evaluate(READ_SPIDER);
+      out.spiderWho = { first: whoFirst, rewatching: { who: rw.who, held: rw.held, glimpses: rw.glimpseFaces } };
+      if (rw.who !== '616,whatif,86445,96283,120703' || rw.held || rw.glimpseFaces !== 2) errors.push(`spider desktop Rewatching: who's who ${JSON.stringify(out.spiderWho.rewatching)}`);
       // A group's name goes to its Earth's entry; a poster opens its title.
       await page.locator('.ex-index-group .ex-index-item').nth(2).click(); await page.waitForTimeout(900);
       const into = await page.evaluate(() => Math.round(document.getElementById('ex-earth-86445').getBoundingClientRect().top));
@@ -386,6 +444,13 @@ const SPOILERS = () => {
       await page.locator('.ex-index-group .ex-poster').first().click(); await page.waitForTimeout(800);
       const t = await page.evaluate(() => location.pathname);
       if (!/^\/titles\/civil-war/.test(t)) errors.push(`spider 900: the first poster opened ${t}`);
+      // "Open the guide" opens the Guides page until the complete guide has a
+      // page (Andre, 2026-12-17: "Open Guides page").
+      await page.goto(page.url().replace(/\/titles\/.*$/, '/guides/' + SPIDER)); await page.waitForTimeout(900);
+      await page.locator('.ex-guide-banner button').click(); await page.waitForTimeout(800);
+      const gb = await page.evaluate(() => ({ path: location.pathname, ex: !!document.querySelector('.ex-page'), shelf: !!document.querySelector('.ex-tile-open') }));
+      out.spiderGuideBanner = gb;
+      if (gb.ex || !gb.shelf) errors.push(`spider 900: "Open the guide" went to ${JSON.stringify(gb)}`);
       errors.push(...e.map(x => 'spider 900 console: ' + x));
       await ctx.close();
     }

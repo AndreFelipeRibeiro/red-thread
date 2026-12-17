@@ -46,15 +46,16 @@
 export type Loc = { en: string; 'pt-BR': string };
 
 /** The studio lines Marvel's films outside the MCU come from, in the order
- *  the grid lists them (Notion "Multiverse explainer: the outside-the-MCU
- *  films list only 5 of Fox's X-Men films"). */
-export type StudioLine = 'sony-spider-man' | 'sony-animation' | 'fox-x-men' | 'other';
+ *  chapter 4 lists them as rows (Explorations 🚧 33, Round 5). The names and
+ *  studios are Marvel on screen: Works'. */
+export type StudioLine = 'fox-x-men' | 'sony-spider-man' | 'sony-spider-man-universe' | 'sony-animation' | 'other';
 
-export const STUDIO_LINES: { id: StudioLine; name: Loc }[] = [
-  { id: 'sony-spider-man', name: { en: 'Sony’s Spider-Man', 'pt-BR': 'O Homem-Aranha da Sony' } },
-  { id: 'sony-animation', name: { en: 'Sony Pictures Animation’s Spider-Verse', 'pt-BR': 'O Aranhaverso da Sony Pictures Animation' } },
-  { id: 'fox-x-men', name: { en: 'Fox’s X-Men', 'pt-BR': 'Os X-Men da Fox' } },
-  { id: 'other', name: { en: 'More Marvel films', 'pt-BR': 'Outros filmes da Marvel' } },
+export const STUDIO_LINES: { id: StudioLine; name: Loc; studio: Loc; animated?: true }[] = [
+  { id: 'fox-x-men', name: { en: 'Fox’s X-Men', 'pt-BR': 'Os X-Men da Fox' }, studio: { en: '20th Century Fox', 'pt-BR': '20th Century Fox' } },
+  { id: 'sony-spider-man', name: { en: 'Sony’s Spider-Man', 'pt-BR': 'O Homem-Aranha da Sony' }, studio: { en: 'Sony Pictures', 'pt-BR': 'Sony Pictures' } },
+  { id: 'sony-spider-man-universe', name: { en: 'Sony’s Spider-Man Universe', 'pt-BR': 'O Universo Homem-Aranha da Sony' }, studio: { en: 'Sony Pictures', 'pt-BR': 'Sony Pictures' } },
+  { id: 'sony-animation', name: { en: 'Spider-Verse', 'pt-BR': 'Aranhaverso' }, studio: { en: 'Sony Pictures Animation', 'pt-BR': 'Sony Pictures Animation' }, animated: true },
+  { id: 'other', name: { en: 'More Marvel films', 'pt-BR': 'Outros filmes da Marvel' }, studio: { en: 'Other studios', 'pt-BR': 'Outros estúdios' } },
 ];
 
 /** A Marvel film or series made outside the MCU: shown with its TMDB poster,
@@ -93,6 +94,12 @@ export type EarthEntry = {
   note?: Loc;
   /** Up to three catalog title ids. */
   posters: string[];
+  /** A round picture beside the heading, ringed in the Earth's color: a
+   *  file in src/assets/portraits/ (src/data/portraits.ts). */
+  portrait?: string;
+  /** Said under the studio when the picture needs explaining ("Art from the
+   *  show · voiced by Hudson Thames"). */
+  portraitNote?: Loc;
 } & FirstWatchItem;
 
 /** First watch versions of an Earth entry or glimpse: in a chapter that
@@ -121,6 +128,8 @@ export type EarthGlimpse = {
   seenIn?: string;
   /** Said after the title's name ("(Encore cut)"). */
   seenNote?: Loc;
+  /** A round picture beside the heading, as in an Earth entry. */
+  portrait?: string;
 } & FirstWatchItem;
 
 /** A group of glimpses. A group whose very subject is a spoiler (No Way
@@ -136,6 +145,26 @@ export type GlimpseGroup = {
   subFirst?: Loc;
 };
 
+/** One card in the hero's who's who: a person and the Earth they're from.
+ *  `card` is a 4:5 picture in src/assets/portraits/. `role` says what the
+ *  line under the name is: none, the Earth's Reality tag; `voice`, the tag
+ *  and "Voice · art from the show" (an animated character, shown in art from
+ *  their show, named by who voices them); `visitor`, "<Earth> · visitor" in
+ *  place of the tag. A card whose very presence spoils a title has `spoils`,
+ *  and First watch leaves it out until those titles are Seen. */
+export type WhoCard = { name: string; earth: string; card: string; role?: 'voice' | 'visitor'; spoils?: string[] };
+
+/** The hero's who's who (Every Spider-Man, "✅ 35 · Spider-Man actor
+ *  photos"): the people the explainer is about, side by side. While cards
+ *  are left out, First watch says so in a card of its own (`held`), and
+ *  uses `titleFirst`. */
+export type WhoStrip = {
+  title: Loc;
+  titleFirst?: Loc;
+  cards: WhoCard[];
+  held?: { name: Loc; note: Loc; body: Loc };
+};
+
 export type ExplainerBlock =
   | { p: Loc }
   | { spine: true }
@@ -143,7 +172,9 @@ export type ExplainerBlock =
   | { aside: { title: Loc; body: Loc; titleFirst?: Loc; bodyFirst?: Loc }; spoils?: string[] }
   | { entries: EarthEntry[] }
   | { groups: GlimpseGroup[] }
-  | { outside: OutsideFilm[] }
+  /** Chapter 4's studio line rows: the films, and how the count line names
+   *  their lines ("3 studio lines", or "3 Sony lines" in Every Spider-Man). */
+  | { outside: OutsideFilm[]; lines?: 'studio' | 'sony' }
   | { stops: ExplainerStop[] };
 
 /** A "Where to start" stop: `why` is the full (Rewatching) reason. */
@@ -193,6 +224,8 @@ export type Explainer = {
    *  (trail.pin) instead of opening the Multiverse map. `name` is the short
    *  name the button uses ("Follow Peter's steps", the approved board). */
   subject?: { char: string; name: Loc };
+  /** The hero's who's who, under the intro. */
+  who?: WhoStrip;
   chapters: ExplainerChapter[];
   published: string;
 };
@@ -206,6 +239,15 @@ export const OUTSIDE_MCU: OutsideFilm[] = [
   { id: 'spider-man-3', line: 'sony-spider-man', kind: 'film', tmdb: 559, name: { en: 'Spider-Man 3', 'pt-BR': 'Homem-Aranha 3' }, studio: 'Sony Pictures', year: 2007, poster: '/qFmwhVUoUSXjkKRmca5yGDEXBIj.jpg', returnsIn: ['no-way-home'] },
   { id: 'amazing-spider-man', line: 'sony-spider-man', kind: 'film', tmdb: 1930, name: { en: 'The Amazing Spider-Man', 'pt-BR': 'O Espetacular Homem-Aranha' }, studio: 'Sony Pictures', year: 2012, poster: '/3zbb5XD0hEA8IpAcUmv1J9Rej3B.jpg', returnsIn: ['no-way-home'] },
   { id: 'amazing-spider-man-2', line: 'sony-spider-man', kind: 'film', tmdb: 102382, name: { en: 'The Amazing Spider-Man 2', 'pt-BR': 'O Espetacular Homem-Aranha 2: A Ameaça de Electro' }, studio: 'Sony Pictures', year: 2014, poster: '/bU7nTmvmy0h3VUP01v1T2imgH6N.jpg', returnsIn: ['no-way-home'] },
+  // Sony's Spider-Man Universe, in release order (Marvel on screen: Works, TMDB 2026-12-16).
+  { id: 'venom-2018', line: 'sony-spider-man-universe', kind: 'film', tmdb: 335983, name: { en: 'Venom', 'pt-BR': 'Venom' }, studio: 'Sony Pictures', year: 2018, poster: '/2uNW4WbgBXL25BAbXGLnLqX71Sw.jpg' },
+  { id: 'venom-let-there-be-carnage', line: 'sony-spider-man-universe', kind: 'film', tmdb: 580489, name: { en: 'Venom: Let There Be Carnage', 'pt-BR': 'Venom: Tempo de Carnificina' }, studio: 'Sony Pictures', year: 2021, poster: '/pzKsRuKLFmYrW5Q0q8E8G78Tcgo.jpg', returnsIn: ['no-way-home'] },
+  { id: 'morbius', line: 'sony-spider-man-universe', kind: 'film', tmdb: 526896, name: { en: 'Morbius', 'pt-BR': 'Morbius' }, studio: 'Sony Pictures', year: 2022, poster: '/Av8Z2jZhEm1FLkFzMThzz9hndJF.jpg' },
+  { id: 'madame-web', line: 'sony-spider-man-universe', kind: 'film', tmdb: 634492, name: { en: 'Madame Web', 'pt-BR': 'Madame Teia' }, studio: 'Sony Pictures', year: 2024, poster: '/rULWuutDcN5NvtiZi4FRPzRYWSh.jpg' },
+  { id: 'venom-the-last-dance', line: 'sony-spider-man-universe', kind: 'film', tmdb: 912649, name: { en: 'Venom: The Last Dance', 'pt-BR': 'Venom: A Última Rodada' }, studio: 'Sony Pictures', year: 2024, poster: '/vGXptEdgZIhPg3cGlc7e8sNPC2e.jpg' },
+  { id: 'kraven-the-hunter', line: 'sony-spider-man-universe', kind: 'film', tmdb: 539972, name: { en: 'Kraven the Hunter', 'pt-BR': 'Kraven: O Caçador' }, studio: 'Sony Pictures', year: 2024, poster: '/1GvBhRxY6MELDfxFrete6BNhBB5.jpg' },
+  // Spider-Noir: Sony's first Spider-Man Universe series (Andre, "lets add", 2026-12-17).
+  { id: 'spider-noir', line: 'sony-spider-man-universe', kind: 'series', tmdb: 220102, name: { en: 'Spider-Noir', 'pt-BR': 'Spider-Noir' }, studio: 'Sony Pictures Television', year: 2026, poster: '/oD8WSVqz84ZRfelkr7JPeJwR9Iv.jpg' },
   // Sony Pictures Animation.
   { id: 'into-the-spider-verse', line: 'sony-animation', kind: 'film', tmdb: 324857, name: { en: 'Spider-Man: Into the Spider-Verse', 'pt-BR': 'Homem-Aranha no Aranhaverso' }, studio: 'Sony Pictures Animation', year: 2018, poster: '/iiZZdoQBEYBv6id8su7ImL0oCbD.jpg' },
   { id: 'across-the-spider-verse', line: 'sony-animation', kind: 'film', tmdb: 569094, name: { en: 'Spider-Man: Across the Spider-Verse', 'pt-BR': 'Homem-Aranha: Através do Aranhaverso' }, studio: 'Sony Pictures Animation', year: 2023, poster: '/8Vt6mWEReuy4Of61Lnj5Xj704m8.jpg' },
@@ -418,7 +460,7 @@ export const MULTIVERSE: Explainer = {
     {
       title: { en: 'Earths seen only in passing', 'pt-BR': 'Terras vistas só de passagem' },
       // The Illuminati's fate, The Marvels' ending, No Way Home's visitors, the
-      // Encore cut's TVA screen. (Its "Animated Earths outside the MCU" group spoils nothing.)
+      // Encore cut's TVA screen.
       spoils: ['multiverse-madness', 'marvels', 'no-way-home', 'endgame'],
       summaryFirst: {
         en: 'A few more Earths turn up only inside other stories, when MCU characters visit them or people from them cross over, and one is only ever seen on a TVA screen.',
@@ -426,8 +468,8 @@ export const MULTIVERSE: Explainer = {
       },
       blocks: [
         { p: {
-          en: 'Some Earths only turn up inside another Earth’s story. MCU characters spend part of a film there, or people from there come to the Sacred Timeline. One is only ever seen on a TVA screen. No film or show is set on them. A few more come from Marvel films made outside the MCU.',
-          'pt-BR': 'Algumas Terras só aparecem dentro da história de outra Terra. Personagens do MCU passam parte de um filme nelas, ou pessoas de lá vêm para a Linha do Tempo Sagrada. Uma só é vista numa tela da AVT. Nenhum filme ou série se passa nelas. Algumas outras vêm de filmes da Marvel feitos fora do MCU.',
+          en: 'Some Earths only turn up inside another Earth’s story. MCU characters spend part of a film there, or people from there come to the Sacred Timeline. One is only ever seen on a TVA screen. No film or show is set on them.',
+          'pt-BR': 'Algumas Terras só aparecem dentro da história de outra Terra. Personagens do MCU passam parte de um filme nelas, ou pessoas de lá vêm para a Linha do Tempo Sagrada. Uma só é vista numa tela da AVT. Nenhum filme ou série se passa nelas.',
         } },
         { groups: [
           {
@@ -474,15 +516,15 @@ export const MULTIVERSE: Explainer = {
               {
                 earth: '96283', how: 'visitors', seenIn: 'no-way-home', chars: ['peter-raimi'],
                 blurb: {
-                  en: 'Tobey Maguire’s Spider-Man. He crosses into No Way Home along with his old enemies Doctor Octopus, the Green Goblin and Sandman. His own trilogy is outside the MCU.',
-                  'pt-BR': 'O Homem-Aranha de Tobey Maguire. Ele atravessa para Sem Volta Para Casa junto com seus velhos inimigos Doutor Octopus, Duende Verde e Homem-Areia. A trilogia dele está fora do MCU.',
+                  en: 'Tobey Maguire’s Spider-Man. He crosses into No Way Home along with his old enemies Doctor Octopus, the Green Goblin and Sandman.',
+                  'pt-BR': 'O Homem-Aranha de Tobey Maguire. Ele atravessa para Sem Volta Para Casa junto com seus velhos inimigos Doutor Octopus, Duende Verde e Homem-Areia.',
                 },
               },
               {
                 earth: '120703', how: 'visitors', seenIn: 'no-way-home', chars: ['peter-webb'],
                 blurb: {
-                  en: 'Andrew Garfield’s Spider-Man, also pulled into No Way Home, with Electro and the Lizard. His two films are outside the MCU.',
-                  'pt-BR': 'O Homem-Aranha de Andrew Garfield, também puxado para Sem Volta Para Casa, com Electro e o Lagarto. Os dois filmes dele estão fora do MCU.',
+                  en: 'Andrew Garfield’s Spider-Man, also pulled into No Way Home, with Electro and the Lizard.',
+                  'pt-BR': 'O Homem-Aranha de Andrew Garfield, também puxado para Sem Volta Para Casa, com Electro e o Lagarto.',
                 },
               },
             ],
@@ -506,21 +548,6 @@ export const MULTIVERSE: Explainer = {
               },
             ],
           },
-          {
-            title: { en: 'Animated Earths outside the MCU', 'pt-BR': 'Terras animadas fora do MCU' },
-            sub: { en: 'Mentioned for context. These films aren’t part of the MCU.', 'pt-BR': 'Citadas para contexto. Estes filmes não fazem parte do MCU.' },
-            items: [
-              {
-                how: 'outside',
-                name: { en: 'Earth-1610, Earth-65, Earth-928 and more', 'pt-BR': 'Terra-1610, Terra-65, Terra-928 e outras' },
-                blurb: {
-                  en: 'Miles Morales lives on Earth-1610, Gwen Stacy on Earth-65, and the Spider Society meets on Earth-928. It is a separate animated multiverse, outside the MCU, so this explainer only mentions it.',
-                  'pt-BR': 'Miles Morales vive na Terra-1610, Gwen Stacy na Terra-65, e a Sociedade Aranha se reúne na Terra-928. É um multiverso animado à parte, fora do MCU, então este explicativo só o menciona.',
-                },
-                spoils: [],
-              },
-            ],
-          },
         ] },
       ],
     },
@@ -534,11 +561,16 @@ export const MULTIVERSE: Explainer = {
           en: 'The MCU, the Marvel Cinematic Universe, is the shared story Marvel Studios began with Iron Man in 2008: the films and Disney+ shows that follow one continuity. Those are the 72 this explainer counts.',
           'pt-BR': 'O MCU, o Universo Cinematográfico Marvel, é a história compartilhada que a Marvel Studios começou com Homem de Ferro em 2008: os filmes e as séries do Disney+ que seguem uma só continuidade. São os 72 que este explicativo conta.',
         } },
+        // "Three" is typed: the studio lines the filter below keeps (ship-batch,
+        // "Counts in copy").
         { p: {
-          en: 'Marvel characters also star in films other studios made, each with its own continuity: Sony’s Spider-Man films with Tobey Maguire and Andrew Garfield, Fox’s X-Men films, and the animated Spider-Verse films. They aren’t part of the MCU, but the multiverse lets some of them in.',
-          'pt-BR': 'Personagens da Marvel também estrelam filmes feitos por outros estúdios, cada um com sua própria continuidade: os filmes do Homem-Aranha da Sony com Tobey Maguire e Andrew Garfield, os filmes dos X-Men da Fox e os filmes animados do Aranhaverso. Eles não fazem parte do MCU, mas o multiverso deixa alguns entrarem.',
+          en: 'Marvel characters also star in films and series other studios made, each with its own continuity. Three of those studio lines come up in this explainer. They aren’t part of the MCU.',
+          'pt-BR': 'Personagens da Marvel também estrelam filmes e séries feitos por outros estúdios, cada um com sua própria continuidade. Três dessas linhas de estúdio aparecem neste explicativo. Elas não fazem parte do MCU.',
         } },
-        { outside: OUTSIDE_MCU },
+        // Only the lines this explainer names. Blade, Daredevil, Elektra and
+        // Fantastic Four (2005) would point at Deadpool & Wolverine's cameos
+        // (Beyond MCU's overlap review, Andre: "Apply all").
+        { outside: OUTSIDE_MCU.filter((f) => f.line === 'fox-x-men' || f.line === 'sony-spider-man' || f.line === 'sony-animation') },
       ],
     },
     {
@@ -607,6 +639,27 @@ export const SPIDER_MAN: Explainer = {
   spineNotes: [],
   sagas: [],
   subject: { char: 'peter', name: { en: 'Peter', 'pt-BR': 'Peter' } },
+  // Explorations "✅ 35 · Spider-Man actor photos", the approved board
+  // (Andre, 2026-12-17). The two Sony Peters are No Way Home's to show.
+  who: {
+    title: { en: 'The five Peters', 'pt-BR': 'Os cinco Peters' },
+    titleFirst: { en: 'The Peters', 'pt-BR': 'Os Peters' },
+    cards: [
+      { name: 'Tom Holland', earth: '616', card: 'card-holland.jpg' },
+      { name: 'Hudson Thames', earth: 'whatif', card: 'card-zombie-hunter.jpg', role: 'voice' },
+      { name: 'Hudson Thames', earth: '86445', card: 'card-earth-86445.jpg', role: 'voice' },
+      { name: 'Tobey Maguire', earth: '96283', card: 'card-maguire.jpg', role: 'visitor', spoils: ['no-way-home'] },
+      { name: 'Andrew Garfield', earth: '120703', card: 'card-garfield.jpg', role: 'visitor', spoils: ['no-way-home'] },
+    ],
+    held: {
+      name: { en: 'Two more', 'pt-BR': 'Mais dois' },
+      note: { en: 'Hidden in First watch', 'pt-BR': 'Ocultos no Primeira vez' },
+      body: {
+        en: 'Two more Peters arrive in Spider-Man: No Way Home. They show up here once you’ve seen it.',
+        'pt-BR': 'Mais dois Peters chegam em Homem-Aranha: Sem Volta para Casa. Eles aparecem aqui depois que você assistir.',
+      },
+    },
+  },
   chapters: [
     {
       title: { en: 'One name, five Peter Parkers', 'pt-BR': 'Um nome, cinco Peter Parkers' },
@@ -669,6 +722,7 @@ export const SPIDER_MAN: Explainer = {
             },
             chars: ['peter', 'tony', 'happy', 'strange'],
             posters: ['homecoming', 'no-way-home', 'brand-new-day'],
+            portrait: 'circle-peter.jpg',
             // The spell, and Brand New Day "on his own", give No Way Home away.
             spoils: ['no-way-home'],
             blurbFirst: {
@@ -687,6 +741,8 @@ export const SPIDER_MAN: Explainer = {
             },
             chars: ['peter', 'scott', 'hope', 'kamala'],
             posters: ['what-if', 'marvel-zombies'],
+            portrait: 'circle-zombie-hunter.jpg',
+            portraitNote: { en: 'Art from the show · voiced by Hudson Thames', 'pt-BR': 'Arte da série · voz de Hudson Thames' },
             // That he's still standing, and back in Marvel Zombies.
             spoils: ['what-if'],
             blurbFirst: {
@@ -704,6 +760,8 @@ export const SPIDER_MAN: Explainer = {
             },
             chars: ['peter', 'strange', 'matt'],
             posters: ['friendly-spidey', 'friendly-spidey-s2'],
+            portrait: 'circle-earth-86445.jpg',
+            portraitNote: { en: 'Art from the show · voiced by Hudson Thames', 'pt-BR': 'Arte da série · voz de Hudson Thames' },
             spoils: [],
           },
         ] },
@@ -727,13 +785,13 @@ export const SPIDER_MAN: Explainer = {
       spoils: ['no-way-home'],
       titleFirst: { en: 'Other Earths, in passing', 'pt-BR': 'Outras Terras, de passagem' },
       summaryFirst: {
-        en: 'Other Earths the MCU only brushes past, and the animated Spider-Verse, which sits outside the MCU.',
-        'pt-BR': 'Outras Terras por onde o MCU só passa de raspão, e o Aranhaverso animado, que fica fora do MCU.',
+        en: 'Other Earths the MCU only brushes past.',
+        'pt-BR': 'Outras Terras por onde o MCU só passa de raspão.',
       },
       blocks: [
         { p: {
-          en: 'Two more Spider-Men only turn up inside Tom Holland’s story. A spell gone wrong in No Way Home pulls them onto the Sacred Timeline, along with enemies from their own films. Their Earths are never shown, and their films are outside the MCU. A few more Spider-People come from an animated multiverse that isn’t part of the MCU at all.',
-          'pt-BR': 'Mais dois Homens-Aranha só aparecem dentro da história de Tom Holland. Um feitiço que dá errado em Sem Volta para Casa os puxa para a Linha do Tempo Sagrada, junto com inimigos dos filmes deles. As Terras deles nunca aparecem, e os filmes deles estão fora do MCU. Mais alguns heróis-aranha vêm de um multiverso animado que nem faz parte do MCU.',
+          en: 'Two more Spider-Men only turn up inside Tom Holland’s story. A spell gone wrong in No Way Home pulls them onto the Sacred Timeline, along with enemies from their own films. Their Earths are never shown, and their films are outside the MCU.',
+          'pt-BR': 'Mais dois Homens-Aranha só aparecem dentro da história de Tom Holland. Um feitiço que dá errado em Sem Volta para Casa os puxa para a Linha do Tempo Sagrada, junto com inimigos dos filmes deles. As Terras deles nunca aparecem, e os filmes deles estão fora do MCU.',
         } },
         { groups: [
           {
@@ -745,33 +803,18 @@ export const SPIDER_MAN: Explainer = {
             subFirst: { en: 'No Way Home brings visitors from other Earths onto the Sacred Timeline. Who they are is the film’s to tell.', 'pt-BR': 'Sem Volta para Casa traz visitantes de outras Terras para a Linha do Tempo Sagrada. Quem eles são, o filme conta.' },
             items: [
               {
-                earth: '96283', how: 'visitors', seenIn: 'no-way-home', chars: ['peter-raimi'],
+                earth: '96283', how: 'visitors', seenIn: 'no-way-home', chars: ['peter-raimi'], portrait: 'circle-peter-raimi.jpg',
                 blurb: {
-                  en: 'Tobey Maguire’s Spider-Man, from Sam Raimi’s trilogy. He crosses into No Way Home, and so do his old enemies Doctor Octopus, the Green Goblin and Sandman. His three films are outside the MCU.',
-                  'pt-BR': 'O Homem-Aranha de Tobey Maguire, da trilogia de Sam Raimi. Ele atravessa para Sem Volta para Casa, assim como seus velhos inimigos Doutor Octopus, Duende Verde e Homem-Areia. Os três filmes dele estão fora do MCU.',
+                  en: 'Tobey Maguire’s Spider-Man, from Sam Raimi’s trilogy. He crosses into No Way Home, and so do his old enemies Doctor Octopus, the Green Goblin and Sandman.',
+                  'pt-BR': 'O Homem-Aranha de Tobey Maguire, da trilogia de Sam Raimi. Ele atravessa para Sem Volta para Casa, assim como seus velhos inimigos Doutor Octopus, Duende Verde e Homem-Areia.',
                 },
               },
               {
-                earth: '120703', how: 'visitors', seenIn: 'no-way-home', chars: ['peter-webb'],
+                earth: '120703', how: 'visitors', seenIn: 'no-way-home', chars: ['peter-webb'], portrait: 'circle-peter-webb.jpg',
                 blurb: {
-                  en: 'Andrew Garfield’s Spider-Man, from Marc Webb’s two films. He crosses into No Way Home too, and so do Electro and the Lizard. His films are outside the MCU.',
-                  'pt-BR': 'O Homem-Aranha de Andrew Garfield, dos dois filmes de Marc Webb. Ele também atravessa para Sem Volta para Casa, assim como Electro e o Lagarto. Os filmes dele estão fora do MCU.',
+                  en: 'Andrew Garfield’s Spider-Man, from Marc Webb’s two films. He crosses into No Way Home too, and so do Electro and the Lizard.',
+                  'pt-BR': 'O Homem-Aranha de Andrew Garfield, dos dois filmes de Marc Webb. Ele também atravessa para Sem Volta para Casa, assim como Electro e o Lagarto.',
                 },
-              },
-            ],
-          },
-          {
-            title: { en: 'Animated Earths outside the MCU', 'pt-BR': 'Terras animadas fora do MCU' },
-            sub: { en: 'Mentioned for context. These films aren’t part of the MCU.', 'pt-BR': 'Citadas para contexto. Estes filmes não fazem parte do MCU.' },
-            items: [
-              {
-                how: 'outside',
-                name: { en: 'Earth-1610, Earth-65, Earth-928 and more', 'pt-BR': 'Terra-1610, Terra-65, Terra-928 e outras' },
-                blurb: {
-                  en: 'Miles Morales lives on Earth-1610, Gwen Stacy on Earth-65, and the Spider Society meets on Earth-928. They belong to the animated Spider-Verse films, a separate multiverse outside the MCU, so this explainer only mentions them.',
-                  'pt-BR': 'Miles Morales vive na Terra-1610, Gwen Stacy na Terra-65, e a Sociedade Aranha se reúne na Terra-928. Eles pertencem aos filmes animados do Aranhaverso, um multiverso à parte, fora do MCU, então este explicativo só os menciona.',
-                },
-                spoils: [],
               },
             ],
           },
@@ -785,15 +828,16 @@ export const SPIDER_MAN: Explainer = {
       spoils: [],
       blocks: [
         { p: {
-          en: 'The MCU, the Marvel Cinematic Universe, is the shared story Marvel Studios began with Iron Man in 2008. Spider-Man is a special case, because Sony Pictures holds his film rights. Since a 2015 agreement, Sony and Marvel Studios make Tom Holland’s films together, which is how his Peter can stand beside the Avengers.',
-          'pt-BR': 'O MCU, o Universo Cinematográfico Marvel, é a história compartilhada que a Marvel Studios começou com Homem de Ferro em 2008. O Homem-Aranha é um caso especial, porque a Sony Pictures tem os direitos dele no cinema. Desde um acordo de 2015, a Sony e a Marvel Studios fazem juntas os filmes de Tom Holland, e é assim que o Peter dele pode lutar ao lado dos Vingadores.',
+          en: 'The MCU, the Marvel Cinematic Universe, is the shared story Marvel Studios began with Iron Man in 2008: the films and Disney+ shows that follow one continuity.',
+          'pt-BR': 'O MCU, o Universo Cinematográfico Marvel, é a história compartilhada que a Marvel Studios começou com Homem de Ferro em 2008: os filmes e as séries do Disney+ que seguem uma só continuidade.',
         } },
         { p: {
-          en: 'Sony’s other Spider-Man films each keep their own continuity: Sam Raimi’s three with Tobey Maguire, Marc Webb’s two with Andrew Garfield, and the animated Spider-Verse films. They aren’t part of the MCU. Sony’s other Marvel films, the Venom films among them, are outside the MCU too.',
-          'pt-BR': 'Os outros filmes do Homem-Aranha da Sony mantêm cada um a sua própria continuidade: os três de Sam Raimi com Tobey Maguire, os dois de Marc Webb com Andrew Garfield e os filmes animados do Aranhaverso. Eles não fazem parte do MCU. Os outros filmes da Marvel feitos pela Sony, entre eles os de Venom, também estão fora do MCU.',
+          en: 'Sony’s other Spider-Man films each keep their own continuity, and none of them is part of the MCU.',
+          'pt-BR': 'Os outros filmes do Homem-Aranha da Sony mantêm cada um a sua própria continuidade, e nenhum deles faz parte do MCU.',
         } },
-        // Sony's Spider-Man films, live action and animated.
-        { outside: OUTSIDE_MCU.filter((f) => f.line === 'sony-spider-man' || f.line === 'sony-animation') },
+        // Sony's three Spider-Man lines: live action, the Spider-Man Universe
+        // and the animated films (🚧 33, Round 5).
+        { outside: OUTSIDE_MCU.filter((f) => f.line === 'sony-spider-man' || f.line === 'sony-spider-man-universe' || f.line === 'sony-animation'), lines: 'sony' },
       ],
     },
     {
@@ -838,3 +882,28 @@ export const explainerSpoils = (ex: Explainer): string[] => {
  *  until a few weeks after Avengers: Doomsday (Andre, 2026-12-14: "let's
  *  build it, but not use it right now"). */
 export const EXPLAINER_PROMO: { on: boolean; id: string } = { on: false, id: 'multiverse-explained' };
+
+/** The banner that closes each explainer's Outside the MCU chapter, the
+ *  "see all" into the complete guide (Explorations 🚧 33, Round 5; Notion
+ *  "Explainers' Outside the MCU: related studio line rows and the complete
+ *  guide banner"). On since 2026-12-17: until the complete guide page ships
+ *  (🚧 34), its button opens the Guides page (Andre: "Open Guides page"), so
+ *  it never leads nowhere. The id isn't a page yet, so it sits below
+ *  EXPLAINERS, which qa/test-previews reads as the explainer pages. The outside counts are typed
+ *  from Marvel on screen: Works (72 works in 12 studio lines, 2026-12-16):
+ *  recheck them whenever Works changes. The MCU's count is the catalog's. */
+export const COMPLETE_GUIDE: {
+  on: boolean; id: string; outside: number; lines: number;
+  posters: string[]; phonePosters: string[]; morePosters: Record<string, string>;
+} = {
+  on: true,
+  id: 'complete-guide',
+  outside: 73,
+  lines: 12,
+  // One poster from each of six lines, as the banner draws them: OUTSIDE_MCU
+  // ids, or morePosters for a work the explainers don't list.
+  posters: ['x-men-2000', 'spider-man-2002', 'venom-2018', 'into-the-spider-verse', 'blade-1998', 'daredevil-netflix'],
+  // Phones show four.
+  phonePosters: ['x-men-2000', 'spider-man-2002', 'into-the-spider-verse', 'daredevil-netflix'],
+  morePosters: { 'daredevil-netflix': '/QWbPaDxiB6LW2LjASknzYBvjMj.jpg' },
+};
