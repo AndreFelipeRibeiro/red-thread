@@ -15,7 +15,7 @@ separate product releases. The merge checkpoint is included explicitly.
 
 ## V6 Batch 20 — Explainers' studio line rows and guide banner, Spider-Man actor photos, clickable Earths, wider buttons, and three fixes
 
-Recorded: 2026-12-17 03:12 EST (-0500). Pushed to `version/6.0` (V6 staging) at 03:08 on 2026-12-17, [fd2864a](https://github.com/AndreFelipeRibeiro/red-thread/commit/fd2864a). All seven tickets were Ship approved by Andre: six on the board ("all of these should be good to ship"), then clickable Earths in chat ("Ship approved"). He held the push until clickable Earths was done ("Wait for clickable Earths"). He re-approved the banner revision that fixed two checks ("Ship approved", "Match the library"). He approved the merge to `main` once it was on staging ("Once in staging, merge it to main").
+Recorded: 2026-12-17 03:12 EST (-0500). Pushed to `version/6.0` (V6 staging) at 03:08 on 2026-12-17, [fd2864a](https://github.com/AndreFelipeRibeiro/red-thread/commit/fd2864a). All seven tickets were Ship approved by Andre: six on the board ("all of these should be good to ship"), then clickable Earths in chat ("Ship approved"). He held the push until clickable Earths was done ("Wait for clickable Earths"). He re-approved the banner revision that fixed two checks ("Ship approved", "Match the library"). He approved the merge to `main` once it was on staging ("Once in staging, merge it to main"). Merged to `main` (production) on 2026-12-17, with Batch 19.
 
 **Figma gate**
 - The Button set (`11:243`), Studio line row (`949:1225`), Marvel on screen banner (`949:1283`), Earth entry, Earth glimpse and Who card all read Current in the Design System after Andre's publishes. App Screens' Button instances carry the new padding, and the studio rows and banner were pulled into App Screens. Every release is logged in `docs/design-system-changelog.md`.
@@ -48,7 +48,7 @@ Recorded: 2026-12-17 03:12 EST (-0500). Pushed to `version/6.0` (V6 staging) at 
 
 ## V6 Batch 19 — First watch and Rewatching, the full X-Men list, Outside the MCU, and the two-mindsets and counts rules
 
-Recorded: 2026-12-16 21:07 EST (-0500). Pushed to `version/6.0` (V6 staging) at 21:04 on 2026-12-16, [f5b0e9f](https://github.com/AndreFelipeRibeiro/red-thread/commit/f5b0e9f), with Andre's approval in chat ("Release the batch"). He held the batch earlier "until we figure out what's going to happen on Outside the MCU section", then released it with the 24-film list after Round 2 and Round 3 of that section were drawn. Not merged to `main`.
+Recorded: 2026-12-16 21:07 EST (-0500). Pushed to `version/6.0` (V6 staging) at 21:04 on 2026-12-16, [f5b0e9f](https://github.com/AndreFelipeRibeiro/red-thread/commit/f5b0e9f), with Andre's approval in chat ("Release the batch"). He held the batch earlier "until we figure out what's going to happen on Outside the MCU section", then released it with the 24-film list after Round 2 and Round 3 of that section were drawn. Merged to `main` (production) on 2026-12-17, with Batch 20, on Andre's approval ("Once in staging, merge it to main").
 
 **Figma gate**
 - Spoilers: the approved board "✅ Spoilers · approved" (`1064:22794`) exists. The library and App Screens promotion is under way, and the gate was waived for this push by Andre in chat ("Waive it for this push"). The Design System's Spoilers release is logged in `docs/design-system-changelog.md`.
