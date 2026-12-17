@@ -48,14 +48,50 @@ export type Loc = { en: string; 'pt-BR': string };
 /** The studio lines Marvel's films outside the MCU come from, in the order
  *  chapter 4 lists them as rows (Explorations 🚧 33, Round 5). The names and
  *  studios are Marvel on screen: Works'. */
-export type StudioLine = 'fox-x-men' | 'sony-spider-man' | 'sony-spider-man-universe' | 'sony-animation' | 'other';
+export type StudioLine = 'fox-x-men' | 'fox-x-men-tv' | 'fox-fantastic-four' | 'fox-daredevil-elektra' | 'sony-spider-man'
+  | 'sony-spider-man-universe' | 'new-line-blade' | 'before-mcu' | 'marvel-tv' | 'netflix-defenders' | 'sony-animation' | 'marvel-animated';
 
 export const STUDIO_LINES: { id: StudioLine; name: Loc; studio: Loc; animated?: true }[] = [
+  // Live action, then animated (Andre, 2026-12-17: "Keep live, then animated");
+  // the lanes chart sorts them by first release instead.
   { id: 'fox-x-men', name: { en: 'Fox’s X-Men', 'pt-BR': 'Os X-Men da Fox' }, studio: { en: '20th Century Fox', 'pt-BR': '20th Century Fox' } },
+  { id: 'fox-x-men-tv', name: { en: 'Fox’s X-Men on TV', 'pt-BR': 'Os X-Men da Fox na TV' }, studio: { en: 'FX and Fox', 'pt-BR': 'FX e Fox' } },
+  { id: 'fox-fantastic-four', name: { en: 'Fox’s Fantastic Four', 'pt-BR': 'O Quarteto Fantástico da Fox' }, studio: { en: '20th Century Fox', 'pt-BR': '20th Century Fox' } },
+  { id: 'fox-daredevil-elektra', name: { en: 'Fox’s Daredevil and Elektra', 'pt-BR': 'Demolidor e Elektra da Fox' }, studio: { en: '20th Century Fox', 'pt-BR': '20th Century Fox' } },
   { id: 'sony-spider-man', name: { en: 'Sony’s Spider-Man', 'pt-BR': 'O Homem-Aranha da Sony' }, studio: { en: 'Sony Pictures', 'pt-BR': 'Sony Pictures' } },
   { id: 'sony-spider-man-universe', name: { en: 'Sony’s Spider-Man Universe', 'pt-BR': 'O Universo Homem-Aranha da Sony' }, studio: { en: 'Sony Pictures', 'pt-BR': 'Sony Pictures' } },
+  { id: 'new-line-blade', name: { en: 'New Line’s Blade', 'pt-BR': 'O Blade da New Line' }, studio: { en: 'New Line Cinema and Spike', 'pt-BR': 'New Line Cinema e Spike' } },
+  { id: 'before-mcu', name: { en: 'Before the MCU', 'pt-BR': 'Antes do MCU' }, studio: { en: 'Universal, Lionsgate, Sony and others', 'pt-BR': 'Universal, Lionsgate, Sony e outros' } },
+  { id: 'marvel-tv', name: { en: 'Marvel Television', 'pt-BR': 'Marvel Television' }, studio: { en: 'ABC, Hulu and Freeform', 'pt-BR': 'ABC, Hulu e Freeform' } },
+  { id: 'netflix-defenders', name: { en: 'Netflix’s Defenders', 'pt-BR': 'Os Defensores da Netflix' }, studio: { en: 'Netflix', 'pt-BR': 'Netflix' } },
   { id: 'sony-animation', name: { en: 'Spider-Verse', 'pt-BR': 'Aranhaverso' }, studio: { en: 'Sony Pictures Animation', 'pt-BR': 'Sony Pictures Animation' }, animated: true },
-  { id: 'other', name: { en: 'More Marvel films', 'pt-BR': 'Outros filmes da Marvel' }, studio: { en: 'Other studios', 'pt-BR': 'Outros estúdios' } },
+  { id: 'marvel-animated', name: { en: 'Marvel Animated Features', 'pt-BR': 'Filmes animados da Marvel' }, studio: { en: 'Lionsgate and Marvel Animation', 'pt-BR': 'Lionsgate e Marvel Animation' }, animated: true },
+];
+
+/** The lanes chart's three posters beside each line's name (the approved
+ *  board), the MCU's under `mcu`: catalog or OUTSIDE_MCU ids. */
+export const LANE_POSTERS: Record<StudioLine | 'mcu', string[]> = {
+  'mcu': ['iron-man', 'avengers', 'endgame'],
+  'before-mcu': ['howard-the-duck', 'captain-america-1990', 'punisher-war-zone'],
+  'new-line-blade': ['blade-1998', 'blade-ii', 'blade-trinity'],
+  'fox-x-men': ['x-men-2000', 'logan', 'deadpool-2016'],
+  'sony-spider-man': ['spider-man-2002', 'spider-man-2', 'amazing-spider-man'],
+  'fox-daredevil-elektra': ['daredevil-2003', 'elektra-2005'],
+  'fox-fantastic-four': ['fantastic-four-2005', 'fantastic-four-rise-of-the-silver-surfer', 'fantastic-four-2015'],
+  'marvel-animated': ['ultimate-avengers', 'planet-hulk', 'hulk-vs'],
+  'marvel-tv': ['agents-of-shield', 'agent-carter', 'runaways'],
+  'netflix-defenders': ['daredevil-netflix', 'jessica-jones', 'luke-cage'],
+  'fox-x-men-tv': ['legion', 'the-gifted'],
+  'sony-spider-man-universe': ['venom-2018', 'morbius', 'spider-noir'],
+  'sony-animation': ['into-the-spider-verse', 'across-the-spider-verse'],
+};
+
+/** Where a line crosses into the MCU, on the lanes chart: the MCU title, and
+ *  the join's color variable. Sony's Spider-Men only visit (dashed). */
+export const LINE_JOINS: { line: StudioLine; title: string; color: string; visit?: true }[] = [
+  { line: 'fox-x-men', title: 'deadpool-3', color: '--reality-10005' },
+  { line: 'netflix-defenders', title: 'daredevil-born-again', color: '--status-watch' },
+  { line: 'sony-spider-man', title: 'no-way-home', color: '--reality-visited', visit: true },
 ];
 
 /** A Marvel film or series made outside the MCU: shown with its TMDB poster,
@@ -169,13 +205,28 @@ export type ExplainerBlock =
   | { p: Loc }
   | { spine: true }
   | { quote: Loc; spoils?: string[]; quoteFirst?: Loc }
-  | { aside: { title: Loc; body: Loc; titleFirst?: Loc; bodyFirst?: Loc }; spoils?: string[] }
+  | { aside: { title: Loc; body: Loc; titleFirst?: Loc; bodyFirst?: Loc;
+    /** A link under the body that opens another explainer. */
+    link?: { explainer: string; label: Loc } }; spoils?: string[] }
   | { entries: EarthEntry[] }
   | { groups: GlimpseGroup[] }
   /** Chapter 4's studio line rows: the films, and how the count line names
    *  their lines ("3 studio lines", or "3 Sony lines" in Every Spider-Man). */
-  | { outside: OutsideFilm[]; lines?: 'studio' | 'sony' }
-  | { stops: ExplainerStop[] };
+  | { outside: OutsideFilm[]; lines?: 'studio' | 'sony';
+      /** The complete guide's "All 73, line by line": its heading, and the
+       *  rows split into live action, then animated. */
+      grouped?: true }
+  | { stops: ExplainerStop[] }
+  /** The complete guide's seven era rows: the MCU's titles by story era,
+   *  with how many you've seen. */
+  | { eras: true }
+  /** The complete guide's lanes: every studio line by release year. The
+   *  three crossings into the MCU (their joins and legend) give `spoils`
+   *  away, so First watch leaves them out. */
+  | { lanes: true; spoils: string[] }
+  /** Another explainer's banner, at the end of a page: its id and the six
+   *  posters it draws. */
+  | { banner: string; posters: string[] };
 
 /** A "Where to start" stop: `why` is the full (Rewatching) reason. */
 export type ExplainerStop = { title: string; why: Loc; whyFirst?: Loc; spoils: string[] };
@@ -190,6 +241,9 @@ export type ExplainerChapter = {
   /** The spoiler-free summary that stands in for the chapter's paragraphs
    *  in First watch; present when `spoils` isn't empty. */
   summaryFirst?: Loc;
+  /** First watch offers "Show this chapter" under the summary (the complete
+   *  guide's chapter 3). */
+  reveal?: true;
 };
 
 export type Explainer = {
@@ -228,6 +282,12 @@ export type Explainer = {
   who?: WhoStrip;
   chapters: ExplainerChapter[];
   published: string;
+  /** The complete guide's hero: the poster skyline instead of an index, and a
+   *  button that skips to this chapter (0-based) instead of the map. */
+  skyline?: { skipTo: number };
+  /** Four posters, 2 by 2, for its Explainer tile (catalog or OUTSIDE_MCU
+   *  ids); without it the tile shows art[0]. */
+  tileArt?: string[];
 };
 
 const NOTE_616: Loc = { en: 'Home to nearly every MCU character.', 'pt-BR': 'Lar de quase todos os personagens do MCU.' };
@@ -265,11 +325,61 @@ export const OUTSIDE_MCU: OutsideFilm[] = [
   { id: 'deadpool-2', line: 'fox-x-men', kind: 'film', tmdb: 383498, name: { en: 'Deadpool 2', 'pt-BR': 'Deadpool 2' }, studio: '20th Century Fox', year: 2018, poster: '/gyfPKfFYcVW54MoqhYlwwDDIfJR.jpg', returnsIn: ['deadpool-3'] },
   { id: 'dark-phoenix', line: 'fox-x-men', kind: 'film', tmdb: 320288, name: { en: 'Dark Phoenix', 'pt-BR': 'X-Men: Fênix Negra' }, studio: '20th Century Fox', year: 2019, poster: '/cCTJPelKGLhALq3r51A9uMonxKj.jpg' },
   { id: 'new-mutants', line: 'fox-x-men', kind: 'film', tmdb: 340102, name: { en: 'The New Mutants', 'pt-BR': 'Os Novos Mutantes' }, studio: '20th Century Studios', year: 2020, poster: '/xiDGcXJTvu1lazFRYip6g1eLt9c.jpg' },
-  // Other studios' Marvel films that Deadpool & Wolverine brings a character back from.
-  { id: 'blade-1998', line: 'other', kind: 'film', tmdb: 36647, name: { en: 'Blade', 'pt-BR': 'Blade: O Caçador de Vampiros' }, studio: 'New Line Cinema', year: 1998, poster: '/oWT70TvbsmQaqyphCZpsnQR7R32.jpg', returnsIn: ['deadpool-3'] },
-  { id: 'daredevil-2003', line: 'other', kind: 'film', tmdb: 9480, name: { en: 'Daredevil', 'pt-BR': 'Demolidor: O Homem Sem Medo' }, studio: '20th Century Fox', year: 2003, poster: '/oCDBwSkntYamuw8VJIxMRCtDBmi.jpg', returnsIn: ['deadpool-3'] },
-  { id: 'elektra-2005', line: 'other', kind: 'film', tmdb: 9947, name: { en: 'Elektra', 'pt-BR': 'Elektra' }, studio: '20th Century Fox', year: 2005, poster: '/delKBZg2QeVH2FMdU7YOuZSIG4Q.jpg', returnsIn: ['deadpool-3'] },
-  { id: 'fantastic-four-2005', line: 'other', kind: 'film', tmdb: 9738, name: { en: 'Fantastic Four', 'pt-BR': 'Quarteto Fantástico' }, studio: '20th Century Fox', year: 2005, poster: '/4YMcYEFS8sFuW3soP1HVmgR3cSm.jpg', returnsIn: ['deadpool-3'] },
+  // Fox’s X-Men on TV.
+  { id: 'legion', line: 'fox-x-men-tv', kind: 'series', tmdb: 67195, name: { en: 'Legion', 'pt-BR': 'Legion' }, studio: 'FX', year: 2017, poster: '/xhJtYVTsdXQCIlB5hAXkMCPUG9y.jpg' },
+  { id: 'the-gifted', line: 'fox-x-men-tv', kind: 'series', tmdb: 69629, name: { en: 'The Gifted', 'pt-BR': 'The Gifted' }, studio: 'Fox', year: 2017, poster: '/nshCqszjTNuqhrB53vrSqWO18sE.jpg' },
+  // Fox’s Fantastic Four.
+  { id: 'fantastic-four-2005', line: 'fox-fantastic-four', kind: 'film', tmdb: 9738, name: { en: 'Fantastic Four', 'pt-BR': 'Quarteto Fantástico' }, studio: '20th Century Fox', year: 2005, poster: '/4YMcYEFS8sFuW3soP1HVmgR3cSm.jpg', returnsIn: ['deadpool-3'] },
+  { id: 'fantastic-four-rise-of-the-silver-surfer', line: 'fox-fantastic-four', kind: 'film', tmdb: 1979, name: { en: 'Fantastic Four: Rise of the Silver Surfer', 'pt-BR': 'Quarteto Fantástico e o Surfista Prateado' }, studio: '20th Century Fox', year: 2007, poster: '/9wRfzTcMyyzkQxVDqBHv8RwuZOv.jpg' },
+  { id: 'fantastic-four-2015', line: 'fox-fantastic-four', kind: 'film', tmdb: 166424, name: { en: 'Fantastic Four', 'pt-BR': 'Quarteto Fantástico' }, studio: '20th Century Fox', year: 2015, poster: '/cDroz5qSlP8xZ6tOpeYoPkBvKyL.jpg' },
+  // Fox’s Daredevil and Elektra.
+  { id: 'daredevil-2003', line: 'fox-daredevil-elektra', kind: 'film', tmdb: 9480, name: { en: 'Daredevil', 'pt-BR': 'Demolidor: O Homem Sem Medo' }, studio: '20th Century Fox', year: 2003, poster: '/oCDBwSkntYamuw8VJIxMRCtDBmi.jpg', returnsIn: ['deadpool-3'] },
+  { id: 'elektra-2005', line: 'fox-daredevil-elektra', kind: 'film', tmdb: 9947, name: { en: 'Elektra', 'pt-BR': 'Elektra' }, studio: '20th Century Fox', year: 2005, poster: '/delKBZg2QeVH2FMdU7YOuZSIG4Q.jpg', returnsIn: ['deadpool-3'] },
+  // New Line’s Blade.
+  { id: 'blade-1998', line: 'new-line-blade', kind: 'film', tmdb: 36647, name: { en: 'Blade', 'pt-BR': 'Blade: O Caçador de Vampiros' }, studio: 'New Line Cinema', year: 1998, poster: '/oWT70TvbsmQaqyphCZpsnQR7R32.jpg', returnsIn: ['deadpool-3'] },
+  { id: 'blade-ii', line: 'new-line-blade', kind: 'film', tmdb: 36586, name: { en: 'Blade II', 'pt-BR': 'Blade II: O Caçador de Vampiros' }, studio: 'New Line Cinema', year: 2002, poster: '/wAn6VYamKbnOtfyTZ6arVtkMzDv.jpg' },
+  { id: 'blade-trinity', line: 'new-line-blade', kind: 'film', tmdb: 36648, name: { en: 'Blade: Trinity', 'pt-BR': 'Blade Trinity' }, studio: 'New Line Cinema', year: 2004, poster: '/6f7iXvPOnf83MaLB1JmPzUor1rr.jpg' },
+  { id: 'blade-the-series', line: 'new-line-blade', kind: 'series', tmdb: 4619, name: { en: 'Blade: The Series', 'pt-BR': 'Blade: A Série' }, studio: 'Spike', year: 2006, poster: '/e3pnvrKkwgX3GKI0vzgQ0igFt0l.jpg' },
+  // Before the MCU: other studios’ films. Ghost Rider (2007) is ghost-rider-2007,
+  // because the catalog’s ghost-rider is the MCU’s (Works says ghost-rider).
+  { id: 'howard-the-duck', line: 'before-mcu', kind: 'film', tmdb: 10658, name: { en: 'Howard the Duck', 'pt-BR': 'Howard, o Super-Herói' }, studio: 'Universal Pictures', year: 1986, poster: '/30tnH0hy6S5FjGCfCdnkBd3wqS2.jpg' },
+  { id: 'the-punisher-1989', line: 'before-mcu', kind: 'film', tmdb: 8867, name: { en: 'The Punisher', 'pt-BR': 'O Justiceiro' }, studio: 'New World Pictures', year: 1989, poster: '/tA0O0hYyHX7Hl2Fl8VEtGtfBtjI.jpg' },
+  { id: 'captain-america-1990', line: 'before-mcu', kind: 'film', tmdb: 13995, name: { en: 'Captain America', 'pt-BR': 'Capitão América' }, studio: '21st Century Film', year: 1990, poster: '/vdHrLFfHcJX9nlvUfG3LK2a2hq4.jpg' },
+  { id: 'hulk-2003', line: 'before-mcu', kind: 'film', tmdb: 1927, name: { en: 'Hulk', 'pt-BR': 'Hulk' }, studio: 'Universal Pictures', year: 2003, poster: '/UllIft2jLSBaay3zQyMV4GNdfy.jpg' },
+  { id: 'the-punisher-2004', line: 'before-mcu', kind: 'film', tmdb: 7220, name: { en: 'The Punisher', 'pt-BR': 'O Justiceiro' }, studio: 'Lionsgate', year: 2004, poster: '/7rmA1HwYp2GKM85BL0cVwCaosGr.jpg' },
+  { id: 'man-thing', line: 'before-mcu', kind: 'film', tmdb: 18882, name: { en: 'Man-Thing', 'pt-BR': 'O Homem-Coisa: A Natureza do Medo' }, studio: 'Lionsgate', year: 2005, poster: '/kfPPnOygXSGaBFpsCUyu7xQdkoO.jpg' },
+  { id: 'ghost-rider-2007', line: 'before-mcu', kind: 'film', tmdb: 1250, name: { en: 'Ghost Rider', 'pt-BR': 'Motoqueiro Fantasma' }, studio: 'Columbia Pictures', year: 2007, poster: '/4quwR1VwZouD0YF9AaD72kQAjxH.jpg' },
+  { id: 'punisher-war-zone', line: 'before-mcu', kind: 'film', tmdb: 13056, name: { en: 'Punisher: War Zone', 'pt-BR': 'O Justiceiro: Em Zona de Guerra' }, studio: 'Lionsgate', year: 2008, poster: '/oOvKJgYUIpfswGHAdW6159bPbvM.jpg' },
+  { id: 'ghost-rider-spirit-of-vengeance', line: 'before-mcu', kind: 'film', tmdb: 71676, name: { en: 'Ghost Rider: Spirit of Vengeance', 'pt-BR': 'Motoqueiro Fantasma: Espírito de Vingança' }, studio: 'Columbia Pictures', year: 2012, poster: '/xEoBT6lYfQNpSpTm8gJMTrQytiw.jpg' },
+  // Marvel Television.
+  { id: 'agents-of-shield', line: 'marvel-tv', kind: 'series', tmdb: 1403, name: { en: 'Agents of S.H.I.E.L.D.', 'pt-BR': 'Agentes da S.H.I.E.L.D.' }, studio: 'ABC', year: 2013, poster: '/cXiETfFK1BTLest5fhTLfDLRdL6.jpg' },
+  { id: 'agent-carter', line: 'marvel-tv', kind: 'series', tmdb: 61550, name: { en: 'Agent Carter', 'pt-BR': 'Agente Carter' }, studio: 'ABC', year: 2015, poster: '/7kqIsjjDMZA5GRMH5VCdQYZJqc6.jpg' },
+  { id: 'inhumans', line: 'marvel-tv', kind: 'series', tmdb: 68716, name: { en: 'Inhumans', 'pt-BR': 'Inumanos' }, studio: 'ABC', year: 2017, poster: '/zKfGip55oJ9tdzhyd9ayGyFFhuo.jpg' },
+  { id: 'runaways', line: 'marvel-tv', kind: 'series', tmdb: 67466, name: { en: 'Runaways', 'pt-BR': 'Fugitivos' }, studio: 'Hulu', year: 2017, poster: '/hnHEhbzh0F7kN3Ah1lzRjtQuW16.jpg' },
+  { id: 'cloak-and-dagger', line: 'marvel-tv', kind: 'series', tmdb: 66190, name: { en: 'Cloak & Dagger', 'pt-BR': 'Manto & Adaga' }, studio: 'Freeform', year: 2018, poster: '/pYnRJuBPEqZO1o4fcxBTgmKNHfy.jpg' },
+  { id: 'helstrom', line: 'marvel-tv', kind: 'series', tmdb: 88987, name: { en: 'Helstrom', 'pt-BR': 'Helstrom' }, studio: 'Hulu', year: 2020, poster: '/5QmcKsepYpO9XYsWNLwsiULoaAu.jpg' },
+  // Netflix’s Defenders. Daredevil and the Punisher carry on in Daredevil: Born Again.
+  { id: 'daredevil-netflix', line: 'netflix-defenders', kind: 'series', tmdb: 61889, name: { en: 'Daredevil', 'pt-BR': 'Demolidor' }, studio: 'Netflix', year: 2015, poster: '/QWbPaDxiB6LW2LjASknzYBvjMj.jpg', returnsIn: ['daredevil-born-again'] },
+  { id: 'jessica-jones', line: 'netflix-defenders', kind: 'series', tmdb: 38472, name: { en: 'Jessica Jones', 'pt-BR': 'Jessica Jones' }, studio: 'Netflix', year: 2015, poster: '/oxnWofiE9fHOgUfs9NJa6nG6NTR.jpg' },
+  { id: 'luke-cage', line: 'netflix-defenders', kind: 'series', tmdb: 62126, name: { en: 'Luke Cage', 'pt-BR': 'Luke Cage' }, studio: 'Netflix', year: 2016, poster: '/yzM1hMB3PUJqbISX0f421b3xOjB.jpg' },
+  { id: 'iron-fist', line: 'netflix-defenders', kind: 'series', tmdb: 62127, name: { en: 'Iron Fist', 'pt-BR': 'Punho de Ferro' }, studio: 'Netflix', year: 2017, poster: '/4l6KD9HhtD6nCDEfg10Lp6C6zah.jpg' },
+  { id: 'the-defenders', line: 'netflix-defenders', kind: 'series', tmdb: 62285, name: { en: 'The Defenders', 'pt-BR': 'Os Defensores' }, studio: 'Netflix', year: 2017, poster: '/49XzINhH4LFsgz7cx6TOPcHUJUL.jpg' },
+  { id: 'the-punisher-netflix', line: 'netflix-defenders', kind: 'series', tmdb: 67178, name: { en: 'The Punisher', 'pt-BR': 'O Justiceiro' }, studio: 'Netflix', year: 2017, poster: '/tM6xqRKXoloH9UchaJEyyRE9O1w.jpg', returnsIn: ['daredevil-born-again'] },
+  // Marvel Animated Features: feature-length animated films, mostly direct to video.
+  { id: 'ultimate-avengers', line: 'marvel-animated', kind: 'film', tmdb: 14609, name: { en: 'Ultimate Avengers: The Movie', 'pt-BR': 'Os Supremos: O Filme' }, studio: 'Lionsgate', year: 2006, poster: '/iMCkGHVrYRdqKROPRPmVaJVSlg3.jpg' },
+  { id: 'ultimate-avengers-2', line: 'marvel-animated', kind: 'film', tmdb: 14611, name: { en: 'Ultimate Avengers 2', 'pt-BR': 'Os Supremos 2: Descubra o Poder da Pantera' }, studio: 'Lionsgate', year: 2006, poster: '/sMFyYZR9krqcQC99G6jnb10Zv4P.jpg' },
+  { id: 'the-invincible-iron-man', line: 'marvel-animated', kind: 'film', tmdb: 13647, name: { en: 'The Invincible Iron Man', 'pt-BR': 'O Invencível Homem de Ferro' }, studio: 'Lionsgate', year: 2007, poster: '/eebNTSRa5Hh5skPKGdGJIJpo9Ls.jpg' },
+  { id: 'doctor-strange-2007', line: 'marvel-animated', kind: 'film', tmdb: 14830, name: { en: 'Doctor Strange', 'pt-BR': 'Doutor Estranho' }, studio: 'Lionsgate', year: 2007, poster: '/7ygcpWXsWmEc83j7zE8P0lvC0Q.jpg' },
+  { id: 'next-avengers', line: 'marvel-animated', kind: 'film', tmdb: 14613, name: { en: 'Next Avengers: Heroes of Tomorrow', 'pt-BR': 'Os Novos Vingadores: Heróis do Amanhã' }, studio: 'Lionsgate', year: 2008, poster: '/1y4J9HZJoTIMdt77wCq80uXaQJ.jpg' },
+  { id: 'hulk-vs', line: 'marvel-animated', kind: 'film', tmdb: 394355, name: { en: 'Hulk Vs.', 'pt-BR': 'Hulk Vs.' }, studio: 'Lionsgate', year: 2009, poster: '/cjUNXJIXBHmKjpI0oH5MmEKgOTt.jpg' },
+  { id: 'planet-hulk', line: 'marvel-animated', kind: 'film', tmdb: 30675, name: { en: 'Planet Hulk', 'pt-BR': 'Planeta Hulk' }, studio: 'Lionsgate', year: 2010, poster: '/5wCzY3sAs6zHIzzHIcTKN2g0pu8.jpg' },
+  { id: 'thor-tales-of-asgard', line: 'marvel-animated', kind: 'film', tmdb: 63686, name: { en: 'Thor: Tales of Asgard', 'pt-BR': 'Thor: O Filho de Asgard' }, studio: 'Lionsgate', year: 2011, poster: '/nM2rBqEMrAFiNFHXKWOhUgdKK45.jpg' },
+  { id: 'iron-man-rise-of-technovore', line: 'marvel-animated', kind: 'film', tmdb: 169934, name: { en: 'Iron Man: Rise of Technovore', 'pt-BR': 'Homem de Ferro: A Batalha Contra Ezekiel Stane' }, studio: 'Madhouse', year: 2013, poster: '/eHDez1uN5X2ZAq4niX7HvhyZIIO.jpg' },
+  { id: 'iron-man-hulk-heroes-united', line: 'marvel-animated', kind: 'film', tmdb: 230896, name: { en: 'Iron Man & Hulk: Heroes United', 'pt-BR': 'Homem de Ferro e Hulk: Super-Heróis Unidos' }, studio: 'Marvel Animation', year: 2013, poster: '/xCBBQMPxXsqIlZUAbpeSo1SVj6R.jpg' },
+  { id: 'avengers-confidential', line: 'marvel-animated', kind: 'film', tmdb: 257346, name: { en: 'Avengers Confidential: Black Widow & Punisher', 'pt-BR': 'Os Vingadores Confidencial: Viúva Negra & Justiceiro' }, studio: 'Madhouse', year: 2014, poster: '/wJcyYVRPZDOZOD2w0r2R6wuZqqN.jpg' },
+  { id: 'iron-man-captain-america-heroes-united', line: 'marvel-animated', kind: 'film', tmdb: 284274, name: { en: 'Iron Man & Captain America: Heroes United', 'pt-BR': 'Homem de Ferro e Capitão América: Super-Heróis Unidos' }, studio: 'Marvel Animation', year: 2014, poster: '/CX7eRlaxFXiW3UGQBdQUoSVZRi.jpg' },
+  { id: 'hulk-where-monsters-dwell', line: 'marvel-animated', kind: 'film', tmdb: 422153, name: { en: 'Hulk: Where Monsters Dwell', 'pt-BR': 'Hulk: Onde os Monstros Habitam' }, studio: 'Marvel Animation', year: 2016, poster: '/udUnSnQKzYddDpU6WNdTMB5XVEE.jpg' },
+  { id: 'marvel-rising-secret-warriors', line: 'marvel-animated', kind: 'film', tmdb: 491633, name: { en: 'Marvel Rising: Secret Warriors', 'pt-BR': 'Marvel Rising: Guerreiros Secretos' }, studio: 'Marvel Animation', year: 2018, poster: '/rXmc4jvDBU04Wp8r5JMWy3HbhB3.jpg' },
 ];
 
 export const MULTIVERSE: Explainer = {
@@ -862,7 +972,145 @@ export const SPIDER_MAN: Explainer = {
 };
 
 /** Every explainer, newest first; the Guides page lists them all. */
-export const EXPLAINERS: Explainer[] = [SPIDER_MAN, MULTIVERSE];
+/** The complete guide to every Marvel film and series (Notion "The Complete
+ *  Guide: build", the approved board "✅ The Complete Guide", 1130:37112): the
+ *  MCU first, then every studio line outside it. Its counts are typed from the
+ *  catalog (72) and Marvel on screen: Works (73 in 12 lines, 2026-12-17):
+ *  recheck them whenever either changes. */
+export const COMPLETE: Explainer = {
+  id: 'complete-guide',
+  published: '2026-12-17',
+  minutes: 5,
+  title: { en: 'The complete guide to every Marvel film and series', 'pt-BR': 'O guia completo de todos os filmes e séries da Marvel' },
+  intro: {
+    en: 'Every Marvel film and series in one place: the MCU’s 72 titles first, then 73 more from 12 other studio lines, each with its own continuity.',
+    'pt-BR': 'Todos os filmes e séries da Marvel em um só lugar: primeiro os 72 títulos do MCU, depois mais 73 de 12 outras linhas de estúdio, cada uma com sua própria continuidade.',
+  },
+  introSpoils: [],
+  dek: {
+    en: 'The MCU’s 72 titles first, then 73 more from 12 other studio lines.',
+    'pt-BR': 'Primeiro os 72 títulos do MCU, depois mais 73 de 12 outras linhas de estúdio.',
+  },
+  dekSpoils: [],
+  promo: {
+    en: 'Every Marvel film and series in one place: the MCU’s 72 titles first, then 73 more from 12 other studio lines, each with its own continuity.',
+    'pt-BR': 'Todos os filmes e séries da Marvel em um só lugar: primeiro os 72 títulos do MCU, depois mais 73 de 12 outras linhas de estúdio, cada uma com sua própria continuidade.',
+  },
+  promoSpoils: [],
+  art: ['iron-man', 'x-men-2000', 'spider-man-2002'],
+  tileArt: ['iron-man', 'x-men-2000', 'spider-man-2002', 'blade-1998'],
+  index: [],
+  spineNotes: [],
+  sagas: [],
+  skyline: { skipTo: 1 },
+  chapters: [
+    {
+      title: { en: 'The MCU, in seven eras', 'pt-BR': 'O MCU, em sete eras' },
+      spoils: [],
+      blocks: [
+        { p: {
+          en: 'The MCU, the Marvel Cinematic Universe, is the shared story Marvel Studios began with Iron Man in 2008. It has 72 films and series so far, counting the ones announced through 2028, and they all build on one another.',
+          'pt-BR': 'O MCU, o Universo Cinematográfico Marvel, é a história compartilhada que o Marvel Studios começou com Homem de Ferro em 2008. São 72 filmes e séries até agora, contando os anunciados até 2028, e todos se apoiam uns nos outros.',
+        } },
+        { p: {
+          en: 'It began with Iron Man, not Spider-Man or the X-Men, because in the 1990s Marvel had licensed the film rights to many of its best-known characters to other studios: Spider-Man to Sony, the X-Men and the Fantastic Four to Fox, Blade to New Line. Those studios kept their characters to themselves, so Marvel Studios started with the heroes it still held.',
+          'pt-BR': 'Começou com Homem de Ferro, e não com o Homem-Aranha ou os X-Men, porque nos anos 1990 a Marvel tinha licenciado os direitos de cinema de muitos dos seus personagens mais conhecidos para outros estúdios: o Homem-Aranha para a Sony, os X-Men e o Quarteto Fantástico para a Fox, Blade para a New Line. Esses estúdios guardavam os personagens para si, então o Marvel Studios começou com os heróis que ainda tinha.',
+        } },
+        { p: {
+          en: 'Over time, Marvel brought many of them back. Sony agreed in 2015 to share Spider-Man, Disney bought Fox’s film and TV studios in 2019, and the characters from Netflix’s series came back to Marvel after their shows ended. Each deal opened the door to crossovers, and to stories with more characters in them.',
+          'pt-BR': 'Com o tempo, a Marvel trouxe muitos deles de volta. A Sony aceitou dividir o Homem-Aranha em 2015, a Disney comprou os estúdios de cinema e TV da Fox em 2019, e os personagens das séries da Netflix voltaram para a Marvel depois que elas terminaram. Cada acordo abriu caminho para crossovers, e para histórias com mais personagens.',
+        } },
+        { p: {
+          en: 'Red Thread groups them in seven story eras, from First heroes to After Secret Wars, in story order. These are the only titles you can mark Seen, and the only ones your progress counts.',
+          'pt-BR': 'O Red Thread agrupa esses títulos em sete eras da história, de Primeiros heróis a Depois de Guerras Secretas, na ordem da história. São os únicos títulos que você pode marcar como Visto, e os únicos que contam no seu progresso.',
+        } },
+        { eras: true },
+        { p: {
+          en: 'These 72 are the heart of Red Thread. You can follow them in story order, by release, or in The Multiverse, where every Earth and timeline gets its own lane. Mark the ones you’ve seen, and Red Thread keeps track of how far you are.',
+          'pt-BR': 'Estes 72 são o coração do Red Thread. Você pode segui-los na ordem da história, por lançamento ou em O Multiverso, onde cada Terra e linha do tempo tem sua própria faixa. Marque os que já viu, e o Red Thread acompanha até onde você chegou.',
+        } },
+        { aside: {
+          title: { en: 'One timeline, then many', 'pt-BR': 'Uma linha do tempo, depois muitas' },
+          body: {
+            en: 'In its later eras, the MCU’s single timeline, the Sacred Timeline, branches into many. The Multiverse, explained, follows how it happens.',
+            'pt-BR': 'Nas eras mais recentes, a única linha do tempo do MCU, a Linha do Tempo Sagrada, se divide em muitas. O Multiverso, explicado, acompanha como isso acontece.',
+          },
+          link: { explainer: 'multiverse-explained', label: { en: 'Read The Multiverse, explained', 'pt-BR': 'Ler O Multiverso, explicado' } },
+        } },
+      ],
+    },
+    {
+      title: { en: 'Beyond the MCU', 'pt-BR': 'Além do MCU' },
+      spoils: [],
+      blocks: [
+        { p: {
+          en: 'Marvel characters were on screen long before 2008, and they still are outside the MCU. Twelve other studio lines have made 73 films and series since 1986, from New Line’s Blade to Sony’s Spider-Verse.',
+          'pt-BR': 'Os personagens da Marvel estavam nas telas muito antes de 2008, e continuam fora do MCU. Doze outras linhas de estúdio fizeram 73 filmes e séries desde 1986, do Blade da New Line ao Aranhaverso da Sony.',
+        } },
+        { p: {
+          en: 'Each line keeps its own continuity, so any of them can be watched on its own. None of them count toward your progress, and they can’t be marked Seen on our site.',
+          'pt-BR': 'Cada linha tem sua própria continuidade, então qualquer uma pode ser vista por conta própria. Nenhuma delas conta no seu progresso, e elas não podem ser marcadas como Visto no site.',
+        } },
+        { lanes: true, spoils: ['no-way-home', 'deadpool-3'] },
+        { outside: OUTSIDE_MCU, grouped: true },
+      ],
+    },
+    {
+      title: { en: 'Where the lines meet the MCU', 'pt-BR': 'Onde as linhas encontram o MCU' },
+      // Which lines cross, and where, is part of the story (the approved
+      // First watch frame); Born Again carrying on Netflix's Daredevil is
+      // its premise.
+      spoils: ['no-way-home', 'deadpool-3'],
+      summaryFirst: {
+        en: 'A few of these lines cross into the MCU years later. Which ones, and where, is part of the story, so this chapter waits for Rewatching. The story keeps going: Avengers: Doomsday comes out on December 18, 2026, and Avengers: Secret Wars on December 17, 2027.',
+        'pt-BR': 'Algumas dessas linhas cruzam com o MCU anos depois. Quais, e onde, faz parte da história, então este capítulo espera pelo Revendo. A história continua: Vingadores: Doutor Destino estreia em 18 de dezembro de 2026, e Vingadores: Guerras Secretas em 17 de dezembro de 2027.',
+      },
+      reveal: true,
+      blocks: [
+        { p: {
+          en: 'Most of these lines never touch the MCU. Three do, years after their own films.',
+          'pt-BR': 'A maioria dessas linhas nunca toca o MCU. Três tocam, anos depois dos seus próprios filmes.',
+        } },
+        { p: {
+          en: 'Fox’s X-Men join the MCU in Deadpool & Wolverine, in 2024, from their own Earth, Earth-10005. Netflix’s Daredevil and the Punisher carry on in Daredevil: Born Again, in 2025. And two of Sony’s Spider-Men visit the MCU in Spider-Man: No Way Home, in 2021.',
+          'pt-BR': 'Os X-Men da Fox entram no MCU em Deadpool & Wolverine, em 2024, vindos da sua própria Terra, a Terra-10005. O Demolidor e o Justiceiro da Netflix continuam em Demolidor: Renascido, em 2025. E dois dos Homens-Aranha da Sony visitam o MCU em Homem-Aranha: Sem Volta para Casa, em 2021.',
+        } },
+        { p: {
+          en: 'Their own films stay outside the MCU. The MCU titles they cross into count like any other.',
+          'pt-BR': 'Os filmes deles continuam fora do MCU. Os títulos do MCU em que eles aparecem contam como qualquer outro.',
+        } },
+        { p: {
+          en: 'And more are on the way. Avengers: Doomsday, out December 18, 2026, brings back Fox’s X-Men: Professor X, Magneto, Beast, Nightcrawler, Mystique and Cyclops, alongside the Avengers and the Fantastic Four. Avengers: Secret Wars follows on December 17, 2027, and closes the Multiverse Saga.',
+          'pt-BR': 'E vem mais por aí. Vingadores: Doutor Destino, que estreia em 18 de dezembro de 2026, traz de volta os X-Men da Fox: Professor X, Magneto, Fera, Noturno, Mística e Ciclope, ao lado dos Vingadores e do Quarteto Fantástico. Vingadores: Guerras Secretas vem em seguida, em 17 de dezembro de 2027, e fecha a Saga do Multiverso.',
+        } },
+        { p: {
+          en: 'Forty years after Howard the Duck, more of Marvel’s characters share one story than ever before.',
+          'pt-BR': 'Quarenta anos depois de Howard, o Super-Herói, mais personagens da Marvel dividem uma mesma história do que nunca.',
+        } },
+        { banner: 'multiverse-explained', posters: ['loki-s1', 'what-if', 'multiverse-madness', 'loki-s2', 'deadpool-3', 'what-if-s2'] },
+      ],
+    },
+  ],
+};
+
+export const EXPLAINERS: Explainer[] = [COMPLETE, SPIDER_MAN, MULTIVERSE];
+
+/** An explainer still being written, shown as "Coming soon" under More
+ *  explainers when a page has room (the approved board: Every Earth). */
+export type ComingSoon = { id: string; title: Loc; dek: Loc; art: string[] };
+export const COMING_SOON: ComingSoon[] = [
+  {
+    id: 'every-earth',
+    title: { en: 'Every Earth in Marvel’s films and series', 'pt-BR': 'Todas as Terras nos filmes e séries da Marvel' },
+    dek: {
+      en: 'Every numbered Earth on screen, inside the MCU and outside it, and where each number comes from.',
+      'pt-BR': 'Cada Terra numerada nas telas, dentro e fora do MCU, e de onde vem cada número.',
+    },
+    art: ['fantastic-four', 'into-the-spider-verse', 'logan'],
+  },
+];
+
+// The Guides shelf's order (the approved board: the complete guide first).
 
 export const explainerById = (id: string) => EXPLAINERS.find((e) => e.id === id) || null;
 
@@ -886,24 +1134,20 @@ export const EXPLAINER_PROMO: { on: boolean; id: string } = { on: false, id: 'mu
 /** The banner that closes each explainer's Outside the MCU chapter, the
  *  "see all" into the complete guide (Explorations 🚧 33, Round 5; Notion
  *  "Explainers' Outside the MCU: related studio line rows and the complete
- *  guide banner"). On since 2026-12-17: until the complete guide page ships
- *  (🚧 34), its button opens the Guides page (Andre: "Open Guides page"), so
- *  it never leads nowhere. The id isn't a page yet, so it sits below
- *  EXPLAINERS, which qa/test-previews reads as the explainer pages. The outside counts are typed
- *  from Marvel on screen: Works (72 works in 12 studio lines, 2026-12-16):
+ *  guide banner"). Its button opens the complete guide (COMPLETE, above);
+ *  the guide's own page doesn't show it. The outside counts are typed from
+ *  Marvel on screen: Works (73 works in 12 studio lines, 2026-12-17):
  *  recheck them whenever Works changes. The MCU's count is the catalog's. */
 export const COMPLETE_GUIDE: {
   on: boolean; id: string; outside: number; lines: number;
-  posters: string[]; phonePosters: string[]; morePosters: Record<string, string>;
+  posters: string[]; phonePosters: string[];
 } = {
   on: true,
-  id: 'complete-guide',
-  outside: 73,
-  lines: 12,
-  // One poster from each of six lines, as the banner draws them: OUTSIDE_MCU
-  // ids, or morePosters for a work the explainers don't list.
+  id: COMPLETE.id,
+  outside: OUTSIDE_MCU.length,
+  lines: STUDIO_LINES.length,
+  // One poster from each of six lines, as the banner draws them: OUTSIDE_MCU ids.
   posters: ['x-men-2000', 'spider-man-2002', 'venom-2018', 'into-the-spider-verse', 'blade-1998', 'daredevil-netflix'],
   // Phones show four.
   phonePosters: ['x-men-2000', 'spider-man-2002', 'into-the-spider-verse', 'daredevil-netflix'],
-  morePosters: { 'daredevil-netflix': '/QWbPaDxiB6LW2LjASknzYBvjMj.jpg' },
 };

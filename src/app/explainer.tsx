@@ -30,6 +30,7 @@ import type { Title } from '../types/catalog';
 import {
   EXPLAINERS, EXPLAINER_PROMO, explainerById, type Explainer, type Loc, type EarthEntry, type EarthGlimpse,
   type GlimpseGroup, type OutsideFilm, type ExplainerBlock, type WhoCard, STUDIO_LINES, OUTSIDE_MCU, COMPLETE_GUIDE,
+  LANE_POSTERS, LINE_JOINS, COMING_SOON, type ComingSoon,
 } from '@/data/explainers-data';
 import type { ExplainerStop, ExplainerChapter } from '@/data/explainers-data';
 import { TURN_YEARS } from '@/data/eras-data';
@@ -55,8 +56,8 @@ export type ExplainerHandlers = {
   onMap: () => void;
   /** Another explainer. */
   onExplainer: (id: string) => void;
-  /** Back to the Guides page (the Back link's handler): where the complete
-   *  guide banner leads until the guide has a page of its own. */
+  /** Back to the Guides page (the Back link's handler): More explainers'
+   *  See all. */
   onGuides?: () => void;
 };
 
@@ -551,100 +552,588 @@ function GlimpseGroups({ groups, phone, h }: { groups: GlimpseGroup[]; phone: bo
  *  then one row per studio line this explainer names, each with a strip of
  *  up to six posters. One row opens at a time, to its poster grid. TMDB's
  *  posters, not links (they aren't in the catalog). */
-function OutsideRows({ films, lines: lineWord, phone }: { films: OutsideFilm[]; lines?: 'studio' | 'sony'; phone: boolean }) {
-  const base = window.MEDIA ? window.MEDIA.poster_base : '';
+// ---- Posters from either list ---------------------------------------------
+
+const OUT_BY_ID = new Map(OUTSIDE_MCU.map(f => [f.id, f]));
+const posterBase = () => (window.MEDIA ? window.MEDIA.poster_base : '');
+
+/** A rounded poster for a catalog title or an outside work, by id. */
+function AnyPoster({ id, className = '' }: { id: string; className?: string }) {
+  if (titleById(id)) return <RoundedPoster id={id} className={className}/>;
+  const f = OUT_BY_ID.get(id);
+  return (
+    <span className={cn(ROUNDED, 'aspect-[2/3]', className)}>
+      <img src={posterBase() + (f ? f.poster : '')} alt="" loading="lazy" className="object-cover"/>
+    </span>
+  );
+}
+
+/** A bare poster image (no frame) for a catalog title or an outside work. */
+function PosterImg({ id, className = '' }: { id: string; className?: string }) {
+  const t = titleById(id);
+  if (t) return <span className={cn('block overflow-hidden bg-muted [&>*]:block [&>*]:size-full [&_img]:size-full [&_img]:object-cover', className)}><window.PosterArt title={t}/></span>;
+  const f = OUT_BY_ID.get(id);
+  return <img src={posterBase() + (f ? f.poster : '')} alt="" loading="lazy" className={cn('block object-cover', className)}/>;
+}
+
+const todayISO = () => new Date().toISOString().slice(0, 10);
+
+// ---- Accordion rows (studio lines, eras) -----------------------------------
+
+/** One row of a list that opens in place (library "Studio line row"): the
+ *  name and its line of facts, up to six thumbnails with "+N" before them,
+ *  and a chevron; open, the row's grid (`children`). */
+function AccordionRow({ id, name, meta, thumbs, open, onToggle, phone, kind, children }: {
+  id: string; name: string; meta: string; thumbs: string[]; open: boolean; onToggle: () => void; phone: boolean;
+  kind: 'line' | 'era'; children: React.ReactNode;
+}) {
+  const n = thumbs.length;
+  const text = (
+    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+      <span className="text-heading font-semibold text-foreground">{name}</span>
+      <span className="text-label text-muted-foreground">{meta}</span>
+    </span>
+  );
+  const chevron = <ChevronDownIcon aria-hidden="true" className={cn('size-5 flex-none text-muted-foreground transition-transform motion-reduce:transition-none', open && 'rotate-180')}/>;
+  const strip = !open && (
+    <span className="flex items-center gap-1" aria-hidden="true">
+      {/* +N before the thumbnails on desktop, where they line up on the
+          right; after them on phones, where they start on the left. */}
+      {n > 6 && !phone && <span className="pr-0.5 text-caption text-muted-foreground tabular-nums">+{n - 6}</span>}
+      {thumbs.slice(0, 6).map(t => (
+        <span key={t} className={cn('relative block flex-none overflow-hidden rounded-xs bg-muted after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:border after:border-border', phone ? 'h-[45px] w-[30px]' : 'h-12 w-8')}>
+          <PosterImg id={t} className="size-full"/>
+        </span>
+      ))}
+      {n > 6 && phone && <span className="pl-1 text-caption text-muted-foreground tabular-nums">+{n - 6}</span>}
+    </span>
+  );
+  const listId = (kind === 'line' ? 'ex-outside-' : 'ex-era-') + id;
+  return (
+    <div className={cn(kind === 'line' ? 'ex-outside-line' : 'ex-era-row', 'scroll-mt-6 border-b border-border')} data-line={kind === 'line' ? id : undefined}
+      data-era={kind === 'era' ? id : undefined} data-count={n} data-open={open || undefined}>
+      <button type="button" aria-expanded={open} aria-controls={listId} onClick={onToggle}
+        className={cn('ex-outside-row flex w-full cursor-pointer text-left', phone ? 'flex-col items-start gap-2.5 py-3.5' : 'items-center gap-4 py-4', FOCUS)}>
+        {phone ? <span className="flex w-full items-center gap-3">{text}{chevron}</span> : <>{text}{strip}{chevron}</>}
+        {phone && strip}
+      </button>
+      {open && (
+        <ul id={listId} aria-label={name} className={cn('m-0 grid list-none gap-y-6 p-0 pt-2 pb-6', phone ? 'grid-cols-3 gap-x-[17px]' : 'grid-cols-4 gap-x-4')}>
+          {children}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/** How a studio line counts its works: "13 films", "6 series", "6 films and
+ *  1 series", "14 animated films". */
+function lineWorks(films: OutsideFilm[], animated?: boolean) {
+  const n = films.length;
+  const nSeries = films.filter(f => f.kind === 'series').length;
+  return animated ? tr('explainer.animatedFilms', { n })
+    : nSeries === n ? tr('explainer.seriesCount', { n })
+    : nSeries ? tr('explainer.filmsAndSeries', { films: tr('explainer.films', { n: n - nSeries }), series: tr('explainer.seriesCount', { n: nSeries }) })
+    : tr('explainer.films', { n });
+}
+/** "57 films and series", or "16 films" when there are no series. */
+const worksCount = (films: OutsideFilm[]) => (films.some(f => f.kind === 'series') ? tr('explainer.filmsSeries', { n: films.length }) : tr('explainer.films', { n: films.length }));
+
+/** The lanes chart opens a line's row here (and scrolls to it). */
+const OPEN_LINE = 'ex-open-line';
+
+function OutsideRows({ films, lines: lineWord, grouped, phone }: { films: OutsideFilm[]; lines?: 'studio' | 'sony'; grouped?: boolean; phone: boolean }) {
   const lines = STUDIO_LINES.map(l => ({ ...l, films: films.filter(f => f.line === l.id) })).filter(l => l.films.length);
   const [open, setOpen] = React.useState<string | null>(null);
-  const series = films.filter(f => f.kind === 'series').length;
-  const works = series ? tr('explainer.filmsSeries', { n: films.length }) : tr('explainer.films', { n: films.length });
-  const count = tr(lineWord === 'sony' ? 'explainer.outsideSonyLines' : 'explainer.outsideLines', { n: lines.length }) + ' · ' + works;
+  const ref = React.useRef<HTMLElement>(null);
+  React.useEffect(() => {
+    const on = (e: Event) => {
+      const id = (e as CustomEvent<string>).detail;
+      if (!lines.some(l => l.id === id)) return;
+      setOpen(id);
+      requestAnimationFrame(() => {
+        const row = ref.current && ref.current.querySelector<HTMLElement>('[data-line="' + id + '"]');
+        if (row) {
+          row.scrollIntoView({ behavior: window.MCU_MOTION && window.MCU_MOTION.reduced() ? 'auto' : 'smooth', block: 'start' });
+          const b = row.querySelector<HTMLElement>('button');
+          if (b) b.focus({ preventScroll: true });
+        }
+      });
+    };
+    window.addEventListener(OPEN_LINE, on);
+    return () => window.removeEventListener(OPEN_LINE, on);
+  });
+  const row = (l: typeof lines[number]) => (
+    <AccordionRow key={l.id} id={l.id} kind="line" name={loc(l.name)} meta={lineWorks(l.films, l.animated) + ' · ' + loc(l.studio)}
+      thumbs={l.films.map(f => f.id)} open={open === l.id} onToggle={() => setOpen(open === l.id ? null : l.id)} phone={phone}>
+      {l.films.map(f => (
+        <li key={f.id} className="ex-outside flex min-w-0 flex-col gap-2" data-film={f.id}>
+          <span className={cn(ROUNDED, 'aspect-[2/3] w-full')}>
+            <img src={posterBase() + f.poster} alt="" loading="lazy"/>
+          </span>
+          <span className="flex flex-col">
+            <span className="text-caption font-semibold text-foreground">{loc(f.name)}</span>
+            <span className="text-caption text-muted-foreground">{f.studio} · {f.year}</span>
+          </span>
+        </li>
+      ))}
+    </AccordionRow>
+  );
+  if (grouped) {
+    // The complete guide: live action, then animated (Andre, 2026-12-17).
+    const groups = [lines.filter(l => !l.animated), lines.filter(l => l.animated)].filter(g => g.length);
+    return (
+      <section ref={ref} className={cn('ex-outside-all flex flex-col', phone ? 'mt-4' : 'mt-6')} aria-labelledby="ex-outside">
+        <h3 id="ex-outside" className={EYEBROW}>{tr('explainer.allLines', { n: films.length })}</h3>
+        {groups.map((g, i) => {
+          const gf = g.flatMap(l => l.films);
+          const label = tr(g[0].animated ? 'explainer.groupAnimated' : 'explainer.groupLive', { lines: tr('explainer.linesCount', { n: g.length }), works: worksCount(gf) });
+          return (
+            <div key={i} className="ex-outside-group flex flex-col" role="group" aria-label={label}>
+              <p className="m-0 border-b border-border pt-4 pb-3 text-caption font-semibold text-muted-foreground">{label}</p>
+              {g.map(row)}
+            </div>
+          );
+        })}
+      </section>
+    );
+  }
+  const count = tr(lineWord === 'sony' ? 'explainer.outsideSonyLines' : 'explainer.outsideLines', { n: lines.length }) + ' · ' + worksCount(films);
   return (
-    <section className={cn('flex flex-col', phone ? 'mt-4' : 'mt-6')} aria-labelledby="ex-outside">
+    <section ref={ref} className={cn('flex flex-col', phone ? 'mt-4' : 'mt-6')} aria-labelledby="ex-outside">
       <h3 id="ex-outside" className={cn(EYEBROW, 'border-b border-border pb-3')}>{count}</h3>
-      {lines.map(l => {
-        const isOpen = open === l.id;
-        const n = l.films.length;
-        // "6 films and 1 series" when a line mixes them (🚧 33, Round 5).
-        const nSeries = l.films.filter(f => f.kind === 'series').length;
-        const works = l.animated ? tr('explainer.animatedFilms', { n })
-          : nSeries === n ? tr('explainer.seriesCount', { n })
-          : nSeries ? tr('explainer.filmsAndSeries', { films: tr('explainer.films', { n: n - nSeries }), series: tr('explainer.seriesCount', { n: nSeries }) })
-          : tr('explainer.films', { n });
-        const meta = works + ' · ' + loc(l.studio);
-        const text = (
-          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="text-heading font-semibold text-foreground">{loc(l.name)}</span>
-            <span className="text-label text-muted-foreground">{meta}</span>
-          </span>
-        );
-        const chevron = <ChevronDownIcon aria-hidden="true" className={cn('size-5 flex-none text-muted-foreground transition-transform motion-reduce:transition-none', isOpen && 'rotate-180')}/>;
-        const strip = !isOpen && (
-          <span className="flex items-center gap-1" aria-hidden="true">
-            {/* +N before the thumbnails, so the posters line up on the right. */}
-            {n > 6 && <span className="pr-0.5 text-caption text-muted-foreground tabular-nums">+{n - 6}</span>}
-            {l.films.slice(0, 6).map(f => (
-              <span key={f.id} className={cn('relative block flex-none overflow-hidden rounded-xs bg-muted after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:border after:border-border', phone ? 'h-[45px] w-[30px]' : 'h-12 w-8')}>
-                <img src={base + f.poster} alt="" loading="lazy" className="block size-full object-cover"/>
-              </span>
-            ))}
-          </span>
-        );
+      {lines.map(row)}
+    </section>
+  );
+}
+
+// ---- The complete guide: seven eras ----------------------------------------
+
+/** The MCU's titles by story era (window.MCU_storyEras), each era a row with
+ *  how many you've seen; open, its posters open their details. */
+function EraRows({ phone, h }: { phone: boolean; h: ExplainerHandlers }) {
+  const { isSeen } = window.useCollection() as unknown as { isSeen: (id: string) => boolean };
+  const [open, setOpen] = React.useState<number | null>(null);
+  const E = window.MCU_storyEras;
+  const eraOf = E.eraOf(window.TITLES);
+  const byEra = E.eras.map((_, i) => window.TITLES.filter(t => eraOf[t.id] === i).sort((a, b) => a.chronOrder - b.chronOrder));
+  return (
+    <section id="ex-eras" className={cn('ex-eras flex scroll-mt-6 flex-col', phone ? 'mt-2' : 'mt-1')} aria-labelledby="ex-eras-title">
+      <h3 id="ex-eras-title" className={cn(EYEBROW, 'pb-1')}>{tr('explainer.erasTitle', { n: byEra.length, works: tr('explainer.filmsSeries', { n: window.TITLES.length }) })}</h3>
+      {byEra.map((titles, i) => {
+        const seen = titles.filter(t => isSeen(t.id)).length;
+        const meta = [tr('explainer.titlesCount', { n: titles.length }), E.years(i), tr('explainer.seenOf', { seen, n: titles.length })].join(' · ');
         return (
-          <div key={l.id} className="ex-outside-line border-b border-border" data-line={l.id} data-count={n} data-open={isOpen || undefined}>
-            <button type="button" aria-expanded={isOpen} aria-controls={'ex-outside-' + l.id} onClick={() => setOpen(isOpen ? null : l.id)}
-              className={cn('ex-outside-row flex w-full cursor-pointer text-left', phone ? 'flex-col items-start gap-2.5 py-3.5' : 'items-center gap-4 py-4', FOCUS)}>
-              {phone ? <span className="flex w-full items-center gap-3">{text}{chevron}</span> : <>{text}{strip}{chevron}</>}
-              {phone && strip}
-            </button>
-            {isOpen && (
-              <ul id={'ex-outside-' + l.id} aria-label={loc(l.name)} className={cn('m-0 grid list-none gap-y-6 p-0 pt-2 pb-6', phone ? 'grid-cols-3 gap-x-[17px]' : 'grid-cols-4 gap-x-4')}>
-                {l.films.map(f => (
-                  <li key={f.id} className="ex-outside flex min-w-0 flex-col gap-2" data-film={f.id}>
-                    <span className={cn(ROUNDED, 'aspect-[2/3] w-full')}>
-                      <img src={base + f.poster} alt="" loading="lazy"/>
-                    </span>
-                    <span className="flex flex-col">
-                      <span className="text-caption font-semibold text-foreground">{loc(f.name)}</span>
-                      <span className="text-caption text-muted-foreground">{f.studio} · {f.year}</span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
+          <AccordionRow key={i} id={String(i)} kind="era" name={E.name(i)} meta={meta} thumbs={titles.map(t => t.id)}
+            open={open === i} onToggle={() => setOpen(open === i ? null : i)} phone={phone}>
+            {titles.map(t => (
+              <li key={t.id} className="ex-era-title flex min-w-0 flex-col gap-2" data-title={t.id}>
+                <PosterButton id={t.id} onTitle={h.onTitle} className="w-full"/>
+                <span className="flex flex-col">
+                  <span className="text-caption font-semibold text-foreground">{window.MCU_I18N.titleName(t)}</span>
+                  <span className="text-caption text-muted-foreground">{t.year}</span>
+                </span>
+              </li>
+            ))}
+          </AccordionRow>
         );
       })}
     </section>
   );
 }
 
-/** The complete guide banner, the "see all" after the rows (🚧 33, Round 5;
- *  library "Part · Marvel on screen banner"). Switched off with
- *  COMPLETE_GUIDE.on until the complete guide page ships. */
-// "Open the guide" opens the Guides page until the complete guide has a page
-// of its own (Andre, 2026-12-17: "Open Guides page"); the guide's build
-// points it at window.MCU_openGuide(COMPLETE_GUIDE.id).
-function GuideBanner({ phone, onGuides }: { phone: boolean; onGuides?: () => void }) {
-  const base = window.MEDIA ? window.MEDIA.poster_base : '';
-  const poster = (id: string) => COMPLETE_GUIDE.morePosters[id] || (OUTSIDE_MCU.find(f => f.id === id) || { poster: '' }).poster;
-  const mcu = window.TITLES.length;
-  const ids = phone ? COMPLETE_GUIDE.phonePosters : COMPLETE_GUIDE.posters;
+// ---- The complete guide: the poster skyline --------------------------------
+
+/** Measures an element's width (the charts draw to it). */
+function useWidth<T extends HTMLElement>(): [React.RefObject<T>, number] {
+  const ref = React.useRef<T>(null);
+  const [w, setW] = React.useState(0);
+  React.useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    setW(el.clientWidth);
+    const ro = new ResizeObserver(() => setW(el.clientWidth));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return [ref as React.RefObject<T>, w];
+}
+
+/** The year span both charts draw: the first outside work to the last MCU
+ *  title, and the first year from which everything is still to come. */
+function chartYears() {
+  const today = todayISO();
+  const from = Math.min(...OUTSIDE_MCU.map(f => f.year), ...window.TITLES.map(t => t.year));
+  const to = Math.max(...OUTSIDE_MCU.map(f => f.year), ...window.TITLES.map(t => t.year));
+  let upcoming = to + 1;
+  for (let y = to; y >= from; y--) {
+    const ts = window.TITLES.filter(t => t.year === y);
+    if (ts.length && ts.every(t => (t.release || '') > today)) upcoming = y; else break;
+  }
+  return { from, to, upcoming, today };
+}
+/** The years under both charts; phones drop 1990, which would touch 1986
+ *  (the board's phone frames). */
+const YEAR_TICKS = (from: number, to: number, phone: boolean) => [from, ...(phone ? [2000, 2010, 2020] : [1990, 2000, 2010, 2020]).filter(y => y > from + 2 && y < to - 2), to];
+
+/** The hero's poster skyline (the approved board, "hero figure · poster
+ *  skyline"): one column per release year, the MCU's posters stacked above
+ *  the line, the outside works below. On desktop a poster grows on hover,
+ *  pushing its neighbors aside, with its name; the side you point at stays
+ *  sharp and the other fades to 30%. A catalog poster opens its details. */
+/** On phones the whole span would leave each poster a few pixels wide, so the
+ *  chart keeps this column width and scrolls sideways, opening on the newest
+ *  years, with its two labels above and below it. */
+const SKY_PHONE_STEP = 18;
+function Skyline({ phone, h }: { phone: boolean; h: ExplainerHandlers }) {
+  const [ref, measured] = useWidth<HTMLDivElement>();
+  const scroller = React.useRef<HTMLDivElement>(null);
+  const [scrolled, setScrolled] = React.useState(false);
+  const [side, setSide] = React.useState<'mcu' | 'out' | null>(null);
+  const [hover, setHover] = React.useState<string | null>(null);
+  const { from, to, upcoming, today } = chartYears();
+  const years = to - from + 1;
+  const W = phone ? years * SKY_PHONE_STEP : measured;
+  const step = W / years;
+  const pw = Math.max(4, phone ? step - 3 : step - 6);
+  const ph = pw * 1.5;
+  const vg = phone ? 1.5 : 2;
+  const big = { w: 52, h: 78 };
+  const mcu = window.TITLES.slice().sort((a, b) => (a.release || '').localeCompare(b.release || ''));
+  const laneOrder = lanesOrder();
+  const out = OUTSIDE_MCU.slice().sort((a, b) => a.year - b.year || laneOrder.indexOf(a.line) - laneOrder.indexOf(b.line));
+  const cols = Array.from({ length: years }, (_, i) => ({
+    year: from + i,
+    mcu: mcu.filter(t => t.year === from + i),
+    out: out.filter(f => f.year === from + i),
+  }));
+  const maxUp = Math.max(...cols.map(c => c.mcu.length));
+  const maxDown = Math.max(...cols.map(c => c.out.length));
+  const above = maxUp * (ph + vg);
+  const gapUp = phone ? 4 : 8;
+  const gapDown = phone ? 18 : 28;
+  const below = maxDown * (ph + vg);
+  const axisY = above + gapUp;
+  const height = axisY + gapDown + below;
+  const hoverCol = hover ? cols.findIndex(c => c.mcu.some(t => t.id === hover) || c.out.some(f => f.id === hover)) : -1;
+  const grow = hoverCol >= 0 ? big.w - pw : 0;
+  const reduced = window.MCU_MOTION && window.MCU_MOTION.reduced();
+  const fade = (s: 'mcu' | 'out') => side && side !== s ? 'opacity-30' : '';
+  const onMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (phone || e.pointerType !== 'mouse') return;
+    const r = e.currentTarget.getBoundingClientRect();
+    setSide(e.clientY - r.top < axisY + gapDown / 2 ? 'mcu' : 'out');
+  };
+  const n = window.TITLES.length;
+  const mcuFrom = Math.min(...window.TITLES.map(t => t.year));
+  const tip = (name: string, sub: string) => (
+    <span className="pointer-events-none absolute top-1/2 left-full z-10 ml-2 flex -translate-y-1/2 flex-col rounded-md border bg-popover px-2.5 py-1.5 whitespace-nowrap shadow-card-hover">
+      <span className="text-label font-semibold text-foreground">{name}</span>
+      <span className="text-caption text-muted-foreground">{sub}</span>
+    </span>
+  );
+  const poster = (id: string, isMcu: boolean, name: string, year: number, kind: string, soon: boolean) => {
+    const on = hover === id;
+    const style = { width: on ? big.w : pw, height: on ? big.h : ph, transition: reduced ? 'none' : 'width 150ms, height 150ms, opacity 150ms' };
+    const img = <PosterImg id={id} className="size-full rounded-[2px]"/>;
+    const sub = [String(year), kind, isMcu && !phone ? tr('explainer.skyDetails') : ''].filter(Boolean).join(' · ');
+    const common = {
+      'data-sky': id, style,
+      className: cn('relative block flex-none rounded-[2px] after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:border after:border-border', soon && !on && 'opacity-50', on && 'z-10 shadow-card-hover'),
+      onMouseEnter: () => { if (!phone) setHover(id); },
+      onMouseLeave: () => setHover(null),
+    };
+    return isMcu
+      ? <button key={id} type="button" tabIndex={-1} {...common} className={cn(common.className, 'cursor-pointer')} onClick={() => h.onTitle(id)}>{img}{on && tip(name, sub)}</button>
+      : <span key={id} {...common}>{img}{on && tip(name, sub)}</span>;
+  };
+  const kindWord = (k: string) => tr(k === 'series' ? 'explainer.kindSeries' : 'explainer.kindFilm');
+  const x = (year: number) => (year - from + 0.5) * step;
+  // Phones open on the newest years; earlier ones are a swipe to the left.
+  React.useLayoutEffect(() => {
+    const el = scroller.current;
+    if (phone && el) el.scrollLeft = el.scrollWidth;
+  }, [phone]);
+  const mcuLabel = (
+    <div className={cn('pointer-events-none flex flex-col transition-opacity duration-150 motion-reduce:transition-none', !phone && 'absolute top-0 left-0', fade('mcu'))} aria-hidden="true">
+      <span className={cn('font-semibold text-foreground', phone ? 'text-label' : 'text-title')}>{tr('explainer.skyMcu')}</span>
+      <span className={cn('text-muted-foreground', phone ? 'text-caption' : 'text-label')}>{tr(phone ? 'explainer.skyMcuSubShort' : 'explainer.skyMcuSub', { n, from: mcuFrom })}</span>
+    </div>
+  );
+  const outLabel = (
+    <div className={cn('pointer-events-none flex flex-col transition-opacity duration-150 motion-reduce:transition-none', !phone && 'absolute bottom-0 left-0', fade('out'))} aria-hidden="true">
+      <span className={cn('font-semibold text-foreground', phone ? 'text-label' : 'text-title')}>{tr('explainer.skyOut')}</span>
+      <span className={cn('text-muted-foreground', phone ? 'text-caption' : 'text-label')}>
+        {tr(phone ? 'explainer.skyOutSubShort' : 'explainer.skyOutSub', { n: OUTSIDE_MCU.length, lines: STUDIO_LINES.length, from, to: Math.max(...OUTSIDE_MCU.map(f => f.year)) })}
+      </span>
+    </div>
+  );
+  const chart = (
+      <div ref={ref} className={cn('relative select-none', phone ? 'flex-none' : 'w-full')} style={{ height: W ? height : 580, width: phone ? W : undefined }}
+        onPointerMove={onMove} onPointerLeave={() => { setSide(null); setHover(null); }}>
+        {W > 0 && <>
+          {/* The two labels: top left above the line, bottom left below it
+              (on phones, above and below the scrolling chart). */}
+          {!phone && mcuLabel}
+          {!phone && outLabel}
+          {/* The line, its ticks and years; dashed where everything is still to come. */}
+          <div aria-hidden="true">
+            <span className="absolute left-0 h-px bg-foreground" style={{ top: axisY, width: (upcoming - from) * step }}/>
+            {upcoming <= to && <span className="absolute h-0 border-t border-dashed border-foreground" style={{ top: axisY, left: (upcoming - from) * step, right: 0 }}/>}
+            {YEAR_TICKS(from, to, phone).map(y => (
+              <React.Fragment key={y}>
+                <span className="absolute h-[5px] w-px bg-foreground" style={{ top: axisY, left: x(y) }}/>
+                <span className="absolute text-caption font-medium text-muted-foreground tabular-nums"
+                  style={{ top: axisY + (phone ? 4 : 7), left: y === to ? undefined : x(y), right: y === to ? 0 : undefined, transform: y === from || y === to ? undefined : 'translateX(-50%)' }}>{y}</span>
+              </React.Fragment>
+            ))}
+            {upcoming <= to && !phone && <span className="absolute right-0 text-caption text-muted-foreground" style={{ top: axisY + gapDown + 4 }}>{tr('explainer.upcoming')}</span>}
+          </div>
+          {/* The columns: a hovered poster widens its column, and the row
+              moves left by half of that, so both sides make room. */}
+          <div className="absolute inset-x-0 top-0 flex" aria-hidden="true"
+            style={{ transform: grow ? `translateX(${-grow / 2}px)` : undefined, transition: reduced ? 'none' : 'transform 150ms' }}>
+            {cols.map((c, i) => (
+              <div key={c.year} className="flex flex-none flex-col items-center" data-year={c.year}
+                style={{ width: i === hoverCol ? big.w + (step - pw) : step, transition: reduced ? 'none' : 'width 150ms' }}>
+                <div className={cn('flex flex-col-reverse items-center transition-opacity duration-150 motion-reduce:transition-none', fade('mcu'))} style={{ height: above, gap: vg }}>
+                  {c.mcu.map(t => poster(t.id, true, window.MCU_I18N.titleName(t), t.year, kindWord(t.type), (t.release || '') > today))}
+                </div>
+                <div style={{ height: gapUp + gapDown }}/>
+                <div className={cn('flex flex-col items-center transition-opacity duration-150 motion-reduce:transition-none', fade('out'))} style={{ gap: vg }}>
+                  {c.out.map(f => poster(f.id, false, loc(f.name), f.year, kindWord(f.kind), false))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </>}
+      </div>
+  );
   return (
-    <aside className={cn('ex-guide-banner flex flex-col rounded-[14px] bg-muted', phone ? 'mt-6 gap-5 p-5' : 'mt-8 gap-7 p-8')} aria-labelledby="ex-guide-banner">
-      <span className="flex gap-2" aria-hidden="true">
-        {ids.map(id => (
-          <span key={id} className={cn(ROUNDED, 'aspect-[2/3] min-w-0 flex-1', phone ? 'max-w-[73px]' : 'max-w-24')}>
-            <img src={base + poster(id)} alt="" loading="lazy"/>
-          </span>
+    <figure className={cn('ex-skyline m-0 flex flex-col', phone ? 'gap-3 pt-2' : 'gap-4 pt-4')}>
+      <figcaption className={EYEBROW}>{tr('explainer.skyTitle', { from, to })}</figcaption>
+      <p className="sr-only">{tr('explainer.skyAria', { n, outside: OUTSIDE_MCU.length, from, to })}</p>
+      {phone ? <>
+        {mcuLabel}
+        {/* Edge to edge, the left side fading once there is more to the left. */}
+        <div ref={scroller} className={cn('ex-sky-scroll -mx-4 flex overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+          scrolled && '[mask-image:linear-gradient(to_right,transparent,black_32px)]')}
+          onScroll={e => setScrolled(e.currentTarget.scrollLeft > 4)}>
+          {chart}
+        </div>
+        {outLabel}
+      </> : chart}
+    </figure>
+  );
+}
+
+// ---- The complete guide: every studio line's lane --------------------------
+
+/** The lanes' order: each line by its first release (ties keep STUDIO_LINES'
+ *  order), the MCU apart on top. */
+function lanesOrder(): string[] {
+  const first = (id: string) => Math.min(...OUTSIDE_MCU.filter(f => f.line === id).map(f => f.year));
+  return STUDIO_LINES.map((l, i) => ({ id: l.id, y: first(l.id), i })).sort((a, b) => a.y - b.y || a.i - b.i).map(l => l.id);
+}
+
+/** Every studio line by release year (the approved board, "figure · studio
+ *  line lanes"): the MCU on top, then each line from its first film to its
+ *  last, a dot per year, bigger for more titles. A line's name opens its row
+ *  below. The three crossings into the MCU (`spoils`) show in Rewatching. */
+function StudioLanes({ phone, spoils }: { phone: boolean; spoils: string[] }) {
+  const sp = useSpoilers();
+  const [ref, W] = useWidth<HTMLDivElement>();
+  const { from, to, upcoming, today } = chartYears();
+  const crossings = sp.open(spoils);
+  const ids = lanesOrder();
+  const lines = ids.map(id => {
+    const l = STUDIO_LINES.find(s => s.id === id)!;
+    return { id, name: loc(l.name), films: OUTSIDE_MCU.filter(f => f.line === id) };
+  });
+  // Geometry: desktop names on the left, the plot to their right; phones put
+  // each name above its lane, full width.
+  const x0 = phone ? 6 : 278;
+  const x1 = Math.max(x0 + 10, W - (phone ? 8 : 10));
+  const step = (x1 - x0) / (to - from);
+  const x = (y: number) => x0 + (y - from) * step;
+  const mcuY = phone ? 32 : 18;
+  const divider = phone ? 50 : 46;
+  const rowY = (i: number) => (phone ? 90 + i * 46 : 74 + i * 36);
+  const axisY = rowY(lines.length - 1) + (phone ? 26 : 24);
+  const height = axisY + 26;
+  const dot = (n: number, mcu: boolean) => (mcu ? 5.4 : 4.4) + 1.6 * n;
+  const perYear = (ys: number[]) => {
+    const m = new Map<number, number>();
+    ys.forEach(y => m.set(y, (m.get(y) || 0) + 1));
+    return [...m.entries()].sort((a, b) => a[0] - b[0]);
+  };
+  const mcuYears = perYear(window.TITLES.map(t => t.year));
+  const mcuSoon = (y: number) => window.TITLES.filter(t => t.year === y).every(t => (t.release || '') > today);
+  const open = (id: string) => window.dispatchEvent(new CustomEvent(OPEN_LINE, { detail: id }));
+  const toEras = () => {
+    const el = document.getElementById('ex-eras');
+    if (el) el.scrollIntoView({ behavior: window.MCU_MOTION && window.MCU_MOTION.reduced() ? 'auto' : 'smooth', block: 'start' });
+  };
+  const label = (id: string, name: string, count: number, top: number, onClick: () => void, mcu: boolean) => {
+    const posters = LANE_POSTERS[id as keyof typeof LANE_POSTERS] || [];
+    return (
+      <div key={id} className="absolute left-0 flex items-center" style={{ top, width: phone ? '100%' : 252, height: 27 }}>
+        <span className="relative mr-2.5 flex-none" style={{ width: 18 + (posters.length - 1) * 9, height: 27 }} aria-hidden="true">
+          {posters.map((p, i) => (
+            <span key={p} className="absolute top-0 overflow-hidden rounded-[2px] ring-1 ring-background" style={{ left: i * 9, width: 18, height: 27 }}>
+              <PosterImg id={p} className="size-full"/>
+            </span>
+          ))}
+        </span>
+        <button type="button" onClick={onClick} data-lane={id}
+          className={cn('ex-lane-link min-w-0 cursor-pointer truncate rounded-sm text-left text-label font-medium text-foreground underline decoration-1 underline-offset-[3px] hover:text-(--brand-text)', mcu && 'font-semibold', FOCUS)}>
+          {phone ? name + ' · ' + count : name}
+        </button>
+        {!phone && <span className="ml-auto pl-3 text-label text-muted-foreground tabular-nums">{count}</span>}
+      </div>
+    );
+  };
+  return (
+    <figure className={cn('ex-lanes relative m-0 flex flex-col', phone ? 'my-4 gap-3' : 'left-1/2 my-8 w-[min(70rem,calc(100vw-2*var(--grid-margin)))] -translate-x-1/2 gap-4')}>
+      <figcaption className={EYEBROW}>{tr('explainer.lanesTitle')}</figcaption>
+      <div ref={ref} className="relative w-full" style={{ height }}>
+        {W > 0 && <>
+          <svg className="absolute inset-0" width={W} height={height} aria-hidden="true" overflow="visible">
+            <line x1={0} x2={W} y1={divider + 0.5} y2={divider + 0.5} stroke="var(--border)" strokeWidth={1}/>
+            {/* Joins first, so the dots sit on top. */}
+            {crossings && LINE_JOINS.map(j => {
+              const li = lines.findIndex(l => l.id === j.line);
+              const t = titleById(j.title);
+              if (li < 0 || !t) return null;
+              const last = Math.max(...lines[li].films.map(f => f.year));
+              const y = rowY(li);
+              const dash = j.visit ? '3 3' : undefined;
+              return (
+                <g key={j.line} data-join={j.line} stroke={`var(${j.color})`} strokeWidth={1.5} fill="none">
+                  <line x1={x(last)} x2={x(t.year)} y1={y} y2={y} strokeDasharray={dash}/>
+                  <line x1={x(t.year)} x2={x(t.year)} y1={y} y2={mcuY} strokeDasharray={dash}/>
+                </g>
+              );
+            })}
+            {/* The MCU: thick, solid to the last year with a release, then dashed. */}
+            <line x1={x(mcuYears[0][0])} x2={x(Math.min(upcoming - 1, to))} y1={mcuY} y2={mcuY} stroke="var(--foreground)" strokeWidth={3}/>
+            {upcoming <= to && <line x1={x(upcoming - 1)} x2={x(to)} y1={mcuY} y2={mcuY} stroke="var(--foreground)" strokeWidth={3} strokeDasharray="3 3"/>}
+            {mcuYears.map(([y, n]) => (
+              <circle key={y} cx={x(y)} cy={mcuY} r={dot(n, true) / 2} fill="var(--background)" stroke="var(--foreground)" strokeWidth={2} opacity={mcuSoon(y) ? 0.5 : 1}/>
+            ))}
+            {crossings && LINE_JOINS.map(j => {
+              const t = titleById(j.title);
+              return t ? <circle key={j.line} cx={x(t.year)} cy={mcuY} r={3.5} fill={`var(${j.color})`}/> : null;
+            })}
+            {lines.map((l, i) => {
+              const ys = perYear(l.films.map(f => f.year));
+              const y = rowY(i);
+              return (
+                <g key={l.id} data-lane-line={l.id}>
+                  {ys.length > 1 && <line x1={x(ys[0][0])} x2={x(ys[ys.length - 1][0])} y1={y} y2={y} stroke="var(--muted-foreground)" strokeWidth={1.5}/>}
+                  {ys.map(([yr, n]) => <circle key={yr} cx={x(yr)} cy={y} r={dot(n, false) / 2} fill="var(--background)" stroke="var(--muted-foreground)" strokeWidth={1.5}/>)}
+                </g>
+              );
+            })}
+            <line x1={phone ? 0 : x0 - 10} x2={x(upcoming - 0.5)} y1={axisY + 0.5} y2={axisY + 0.5} stroke="var(--border)" strokeWidth={1}/>
+            <line x1={x(upcoming - 0.5)} x2={W} y1={axisY + 0.5} y2={axisY + 0.5} stroke="var(--border)" strokeWidth={1} strokeDasharray="3 3"/>
+          </svg>
+          {label('mcu', tr('explainer.skyMcu'), window.TITLES.length, phone ? 0 : mcuY - 13.5, toEras, true)}
+          {lines.map((l, i) => label(l.id, l.name, l.films.length, phone ? rowY(i) - 34 : rowY(i) - 13.5, () => open(l.id), false))}
+          {YEAR_TICKS(from, to, phone).map(y => (
+            <span key={y} aria-hidden="true" className="absolute text-caption text-muted-foreground tabular-nums"
+              style={{ top: axisY + 6, left: y === to ? undefined : y === from ? x(y) - (phone ? 6 : 10) : x(y), right: y === to ? 0 : undefined, transform: y === from || y === to ? undefined : 'translateX(-50%)' }}>{y}</span>
+          ))}
+        </>}
+      </div>
+      <div className="ex-lanes-legend flex flex-col gap-1.5">
+        {crossings && LINE_JOINS.map(j => (
+          <p key={j.line} className="m-0 flex items-start gap-2 text-label text-muted-foreground" data-legend={j.line}>
+            <svg width="20" height="18" viewBox="0 0 20 18" className="flex-none" aria-hidden="true">
+              <line x1="0" x2="20" y1="9" y2="9" stroke={`var(${j.color})`} strokeWidth="1.5" strokeDasharray={j.visit ? '3 3' : undefined}/>
+            </svg>
+            <span>{tr('explainer.legend.' + j.line)}</span>
+          </p>
         ))}
+        <p className="m-0 text-label text-muted-foreground">{tr('explainer.legend.note')}</p>
+      </div>
+    </figure>
+  );
+}
+
+// ---- Banners at the end of a chapter ---------------------------------------
+
+/** Library "Part · Marvel on screen banner": six posters (four on phones),
+ *  a kicker, the title, one line and a button. */
+function MarvelBanner({ phone, cls, labelId, posters, kicker, title, blurb, action, onAction }: {
+  phone: boolean; cls: string; labelId: string; posters: string[]; kicker: string; title: string; blurb: string; action: string; onAction: () => void;
+}) {
+  return (
+    <aside className={cn(cls, 'flex flex-col rounded-[14px] bg-muted', phone ? 'mt-6 gap-5 p-5' : 'mt-8 gap-7 p-8')} aria-labelledby={labelId}>
+      <span className="flex gap-2" aria-hidden="true">
+        {posters.map(id => <AnyPoster key={id} id={id} className={cn('min-w-0 flex-1', phone ? 'max-w-[73px]' : 'max-w-24')}/>)}
       </span>
       <span className="flex flex-col items-start gap-3">
-        <span className="text-label font-semibold tracking-[0.5px] text-(--brand-text) uppercase">{tr('explainer.guideKicker', { n: mcu + COMPLETE_GUIDE.outside })}</span>
-        <h3 id="ex-guide-banner" className={cn('m-0 font-display text-banner font-normal text-pretty text-foreground')}>{tr('explainer.guideTitle')}</h3>
-        <p className="m-0 text-body text-muted-foreground">{tr('explainer.guideBlurb', { mcu, outside: COMPLETE_GUIDE.outside, lines: COMPLETE_GUIDE.lines })}</p>
-        <Button size="lg" className="mt-1" onClick={() => onGuides && onGuides()}>{tr('explainer.guideOpen')}</Button>
+        <span className="text-label font-semibold tracking-[0.5px] text-(--brand-text) uppercase">{kicker}</span>
+        <h3 id={labelId} className="m-0 font-display text-banner font-normal text-pretty text-foreground">{title}</h3>
+        <p className="m-0 text-body text-muted-foreground">{blurb}</p>
+        <Button size="lg" className="mt-1" onClick={onAction}>{action}</Button>
       </span>
     </aside>
+  );
+}
+
+/** The complete guide banner, the "see all" after an explainer's studio line
+ *  rows (🚧 33, Round 5): it opens the complete guide. */
+function GuideBanner({ phone, onExplainer }: { phone: boolean; onExplainer: (id: string) => void }) {
+  const mcu = window.TITLES.length;
+  return (
+    <MarvelBanner phone={phone} cls="ex-guide-banner" labelId="ex-guide-banner" posters={phone ? COMPLETE_GUIDE.phonePosters : COMPLETE_GUIDE.posters}
+      kicker={tr('explainer.guideKicker', { n: mcu + COMPLETE_GUIDE.outside })} title={tr('explainer.guideTitle')}
+      blurb={tr('explainer.guideBlurb', { mcu, outside: COMPLETE_GUIDE.outside, lines: COMPLETE_GUIDE.lines })}
+      action={tr('explainer.guideOpen')} onAction={() => onExplainer(COMPLETE_GUIDE.id)}/>
+  );
+}
+
+/** Another explainer's banner, closing a page (the complete guide's last
+ *  chapter leads to The Multiverse, explained). */
+function ExplainerBanner({ id, posters, phone, onExplainer }: { id: string; posters: string[]; phone: boolean; onExplainer: (id: string) => void }) {
+  const sp = useSpoilers();
+  const ex = explainerById(id);
+  if (!ex) return null;
+  return (
+    <MarvelBanner phone={phone} cls="ex-next-banner" labelId={'ex-next-' + id} posters={phone ? posters.slice(0, 4) : posters}
+      kicker={tr('explainer.kicker', { n: ex.minutes })} title={loc(ex.title)} blurb={loc(sp.pick(ex.dek, ex.dekFirst, ex.dekSpoils))}
+      action={tr('explainer.read')} onAction={() => onExplainer(id)}/>
+  );
+}
+
+// ---- More explainers: Explainer cards ---------------------------------------
+
+/** Library "Explainer card" (Large; Small on phones): three whole posters on a
+ *  muted band, then the reading time (or "Coming soon"), title and one line.
+ *  A coming-soon card opens nothing. */
+function ExplainerCard({ ex, soon, phone, onOpen }: { ex?: Explainer; soon?: ComingSoon; phone: boolean; onOpen: (id: string) => void }) {
+  const sp = useSpoilers();
+  const item = ex || soon;
+  if (!item) return null;
+  const title = loc(item.title);
+  const dek = ex ? loc(sp.pick(ex.dek, ex.dekFirst, ex.dekSpoils)) : loc(item.dek);
+  return (
+    <article className={cn('ex-card group relative flex min-w-0 flex-col overflow-hidden rounded-[14px] border bg-card', !soon && 'transition-shadow hover:shadow-card-hover')} data-card={item.id} data-soon={soon ? '' : undefined}>
+      <span className={cn('flex justify-center bg-muted', phone ? 'gap-2 p-4' : 'gap-3 p-6')} aria-hidden="true">
+        {item.art.map(id => <AnyPoster key={id} id={id} className={phone ? 'w-[4.5rem]' : 'w-28'}/>)}
+      </span>
+      <div className={cn('flex flex-col gap-2', phone ? 'px-4 pt-4 pb-5' : 'px-6 pt-5 pb-6')}>
+        <p className="m-0 text-label font-semibold text-(--brand-text)">{ex ? tr('explainer.minutes', { n: ex.minutes }) : tr('explainer.comingSoon')}</p>
+        <h3 className={cn('m-0 font-display font-normal text-foreground', phone ? 'text-tile' : 'text-display', !soon && 'group-hover:text-(--brand-text)')}>
+          {ex
+            ? <button type="button" className="ex-card-open cursor-pointer text-left outline-none after:absolute after:inset-0 after:rounded-[14px] focus-visible:after:ring-3 focus-visible:after:ring-ring/50" onClick={() => onOpen(ex.id)}>{title}</button>
+            : title}
+        </h3>
+        <p className="m-0 text-body text-muted-foreground">{dek}</p>
+      </div>
+    </article>
   );
 }
 
@@ -726,12 +1215,23 @@ function Block({ b, ex, phone, h }: { b: ExplainerBlock; ex: Explainer; phone: b
         <h3 className="m-0 text-label font-semibold text-foreground">{loc(sp.pick(b.aside.title, b.aside.titleFirst, b.spoils))}</h3>
         {/* On phones the aside's lines open up to the reading text's (Andre, 2026-12-15). */}
         <p className={cn('m-0 text-body text-muted-foreground', phone && 'leading-[var(--lh-read)]')}>{withEarths(loc(sp.pick(b.aside.body, b.aside.bodyFirst, b.spoils)), h.onTitle)}</p>
+        {b.aside.link && (
+          <button type="button" onClick={() => h.onExplainer(b.aside.link!.explainer)}
+            className={cn('ex-aside-link mt-1 cursor-pointer self-start rounded-sm text-left text-body font-semibold text-foreground underline decoration-1 underline-offset-4 hover:text-(--brand-text)', FOCUS)}>
+            {loc(b.aside.link.label)}
+          </button>
+        )}
       </aside>
     );
   }
   if ('entries' in b) return <div className={cn('flex flex-col', phone ? 'mt-3' : 'mt-4')}>{b.entries.map(e => <EarthEntryBlock key={e.earth} ex={ex} e={e} phone={phone} h={h}/>)}</div>;
   if ('groups' in b) return <GlimpseGroups groups={b.groups} phone={phone} h={h}/>;
-  if ('outside' in b) return <><OutsideRows films={b.outside} lines={b.lines} phone={phone}/>{COMPLETE_GUIDE.on && <GuideBanner phone={phone} onGuides={h.onGuides}/>}</>;
+  // Every explainer's studio line rows end with the complete guide banner,
+  // but the guide's own.
+  if ('outside' in b) return <><OutsideRows films={b.outside} lines={b.lines} grouped={b.grouped} phone={phone}/>{COMPLETE_GUIDE.on && ex.id !== COMPLETE_GUIDE.id && <GuideBanner phone={phone} onExplainer={h.onExplainer}/>}</>;
+  if ('eras' in b) return <EraRows phone={phone} h={h}/>;
+  if ('lanes' in b) return <StudioLanes phone={phone} spoils={b.spoils}/>;
+  if ('banner' in b) return <ExplainerBanner id={b.banner} posters={b.posters} phone={phone} onExplainer={h.onExplainer}/>;
   if ('stops' in b) return <Stops stops={b.stops} h={h}/>;
   return null;
 }
@@ -927,16 +1427,22 @@ export function ExplainerPage({ id, phone = false, inMain = false, onBack, ...h 
   const sp = useSpoilers();
   const ex = explainerById(id);
   const pageRef = React.useRef<HTMLDivElement>(null);
-  React.useLayoutEffect(() => { if (pageRef.current) pageRef.current.scrollTop = 0; }, [id]);
+  // Chapters shown with "Show this chapter" (First watch), on this visit.
+  const [revealed, setRevealed] = React.useState<number[]>([]);
+  React.useLayoutEffect(() => { if (pageRef.current) pageRef.current.scrollTop = 0; setRevealed([]); }, [id]);
   if (!ex) return null;
   const title = loc(ex.title);
   const go = (i: number) => {
     const el = document.getElementById('ex-ch-' + (i + 1));
     if (el) el.scrollIntoView({ behavior: window.MCU_MOTION && window.MCU_MOTION.reduced() ? 'auto' : 'smooth', block: 'start' });
   };
-  const others = EXPLAINERS.filter(e => e.id !== ex.id);
+  // More explainers: the others, but the one this page's last banner names,
+  // then what's coming soon, two in all (the approved board).
+  const banners = ex.chapters.flatMap(c => c.blocks.flatMap(b => ('banner' in b ? [b.banner] : [])));
+  const others = EXPLAINERS.filter(e => e.id !== ex.id && !banners.includes(e.id));
+  const soon = COMING_SOON.slice(0, Math.max(0, 2 - others.length));
   const spoils = pageSpoils(ex);
-  const opens = ex.chapters.map(c => sp.open(c.spoils));
+  const opens = ex.chapters.map((c, i) => sp.open(c.spoils) || revealed.includes(i));
   // The Spoilers card (Round 3): right of the headline on desktop, its top
   // on the headline's (Andre, 2026-12-17); under the lede on phones.
   const card = <SpoilerCard kind="explainer" spoils={spoils} onTitle={h.onTitle} big={phone} className={phone ? 'ex-spoilers' : 'ex-spoilers w-[21rem]'}/>;
@@ -949,23 +1455,25 @@ export function ExplainerPage({ id, phone = false, inMain = false, onBack, ...h 
           <p className="ex-kicker m-0 text-label font-semibold text-muted-foreground">{tr('explainer.kicker', { n: ex.minutes })}</p>
           {/* Desktop: the card right of the headline and lede, its top on the
               headline's; phones: under the lede. */}
-          <div className={cn(!phone && spoils.length > 0 && 'flex flex-wrap items-start justify-between gap-x-10 gap-y-5')}>
+          <div className={cn(!phone && !ex.skyline && spoils.length > 0 && 'flex flex-wrap items-start justify-between gap-x-10 gap-y-5')}>
             <div className={cn('flex flex-col', phone ? 'gap-4' : 'min-w-[min(100%,24rem)] flex-1 gap-5')}>
               <h1 id="ex-title" className={cn('m-0 font-display text-explainer font-normal text-foreground', phone && PHONE_INSET)}>{title}</h1>
               <p className={cn('ex-intro m-0 max-w-[47.5rem] text-dek text-muted-foreground', phone && PHONE_INSET)}>{loc(sp.pick(ex.intro, ex.introFirst, ex.introSpoils))}</p>
             </div>
-            {!phone && card}
+            {!phone && !ex.skyline && card}
           </div>
-          {phone && card}
+          {phone && !ex.skyline && card}
           {ex.who && <WhoStrip ex={ex} phone={phone}/>}
           <div className={cn('ex-actions flex flex-wrap gap-3', phone ? 'pt-1' : 'pt-4')}>
-            {ex.subject
+            {ex.skyline
+              ? <Button variant="outline" size="lg" className={cn('ex-skip px-5', phone && 'w-full')} onClick={() => go(ex.skyline!.skipTo)}>{tr('explainer.skipTo', { name: chapterTitle(ex.chapters[ex.skyline.skipTo], opens[ex.skyline.skipTo]) })}</Button>
+              : ex.subject
               ? <Button variant="outline" size="lg" className={cn('ex-follow px-5', phone && 'w-full')} onClick={() => { h.onMap(); h.onChar(ex.subject!.char); }}>{tr('trail.pin', { name: loc(ex.subject.name) })}</Button>
               : <Button variant="outline" size="lg" className={cn('ex-map gap-1.5 px-5', phone && 'w-full')} onClick={h.onMap}><MapIcon/>{tr('explainer.openMap')}</Button>}
             {!phone && <window.ShareButton className="ex-share h-10 px-5" label={tr('share.guideLabel', { name: title })}
               payload={() => ({ params: { guide: ex.id }, text: tr('share.explainerText', { name: title }) })}/>}
           </div>
-          {ex.subject ? <TitleIndex ex={ex} phone={phone} h={h}/> : <EarthIndex ex={ex} phone={phone}/>}
+          {ex.skyline ? <Skyline phone={phone} h={h}/> : ex.subject ? <TitleIndex ex={ex} phone={phone} h={h}/> : <EarthIndex ex={ex} phone={phone}/>}
         </header>
         <article className={cn('ex-article mx-auto flex w-full max-w-[42.5rem] flex-col', phone ? 'gap-5 pt-8 pb-10' : 'gap-5 pt-10 pb-10')}>
           <nav className="ex-contents flex flex-col" aria-labelledby="ex-contents">
@@ -988,15 +1496,26 @@ export function ExplainerPage({ id, phone = false, inMain = false, onBack, ...h 
             <section key={i} id={'ex-ch-' + (i + 1)} data-first={!opens[i] || undefined} className={cn('ex-chapter flex scroll-mt-6 flex-col gap-5', phone ? 'pt-12' : 'pt-14')} aria-labelledby={'ex-ch-title-' + (i + 1)}>
               <p className="m-0 text-caption font-semibold text-(--brand-text)">{tr('explainer.chapter', { n: i + 1 })}</p>
               <h2 id={'ex-ch-title-' + (i + 1)} className={cn(CHAPTER_TITLE, phone && PHONE_INSET)}>{chapterTitle(c, opens[i])}</h2>
-              {chapterBlocks(c, opens[i]).map((b, j) => <Block key={j} b={b} ex={ex} phone={phone} h={{ ...h, onGuides: onBack }}/>)}
+              {chapterBlocks(c, opens[i]).map((b, j) => (
+                <React.Fragment key={j}>
+                  <Block b={b} ex={ex} phone={phone} h={{ ...h, onGuides: onBack }}/>
+                  {c.reveal && !opens[i] && 'p' in b && b.p === c.summaryFirst && (
+                    <Button variant="outline" className={cn('ex-reveal self-start', phone && 'w-full')} onClick={() => setRevealed(r => [...r, i])}>{tr('explainer.showChapter')}</Button>
+                  )}
+                </React.Fragment>
+              ))}
             </section>
           ))}
         </article>
-        {others.length > 0 && (
+        {others.length + soon.length > 0 && (
           <section className={cn('ex-more flex flex-col border-t', phone ? 'gap-3 pt-10 pb-8' : 'gap-5 py-20')} aria-labelledby="ex-more">
-            <h2 id="ex-more" className="m-0 text-label font-semibold tracking-[.04em] text-muted-foreground uppercase">{tr('explainer.more')}</h2>
-            <div className={cn('grid', phone ? 'grid-cols-2 gap-x-4 gap-y-7' : 'grid-cols-4 gap-6')}>
-              {others.map(o => <ExplainerTile key={o.id} ex={o} onOpen={h.onExplainer}/>)}
+            <div className="flex items-center justify-between gap-3">
+              <h2 id="ex-more" className="m-0 text-label font-semibold tracking-[.04em] text-muted-foreground uppercase">{tr('explainer.more')}</h2>
+              <Button variant="ghost" size="xs" className="ex-more-all" onClick={onBack}>{tr('explainer.seeAll')}</Button>
+            </div>
+            <div className={cn('grid items-start', phone ? 'grid-cols-1 gap-4' : 'grid-cols-2 gap-6')}>
+              {others.slice(0, 2).map(o => <ExplainerCard key={o.id} ex={o} phone={phone} onOpen={h.onExplainer}/>)}
+              {soon.map(c => <ExplainerCard key={c.id} soon={c} phone={phone} onOpen={h.onExplainer}/>)}
             </div>
           </section>
         )}
@@ -1011,7 +1530,11 @@ export function ExplainerTile({ ex, onOpen }: { ex: Explainer; onOpen: (id: stri
   const sp = useSpoilers();
   return (
     <article className="ex-tile group relative flex min-w-0 flex-col gap-2">
-      <RoundedPoster id={ex.art[0]} className={cn('w-full', LIFT)}/>
+      {ex.tileArt
+        ? <span className={cn(ROUNDED, 'grid aspect-[2/3] w-full grid-cols-2 grid-rows-2 [&>:first-child]:size-auto', LIFT)} data-tile-art="">
+            {ex.tileArt.map(id => <PosterImg key={id} id={id} className="size-full min-h-0"/>)}
+          </span>
+        : <RoundedPoster id={ex.art[0]} className={cn('w-full', LIFT)}/>}
       <span className="h-1" aria-hidden="true"/>
       <div className="flex flex-col gap-1.5 pr-4">
         <p className="m-0 text-caption font-semibold text-(--brand-text)">{tr('explainer.minutes', { n: ex.minutes })}</p>

@@ -111,7 +111,8 @@ export const PT_SLUGS: Record<ThingKind, Record<string, string>> = {
     "before-secret-wars": "antes-de-guerras-secretas",
     "collections": "colecoes",
     "multiverse-explained": "multiverso-explicado",
-    "every-spider-man": "todos-os-homens-aranha"
+    "every-spider-man": "todos-os-homens-aranha",
+    "complete-guide": "guia-completo"
   },
   "char": {
     "tony": "tony-stark",
