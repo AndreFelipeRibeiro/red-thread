@@ -132,6 +132,9 @@ surface uses them, so they have no Figma counterpart until one does.
 | Countdown (State: In progress, Complete × Moment: Counting, Release day; Days on/off): the guide countdown in the guide header and the Guides hero | `104:701` | `src/app/countdown.tsx` `GuideTicker` |
 | Guide continue card | `21:67` | `guides-ui.tsx` (Continue shelf) |
 | Guide card (State: Following, Not followed, Complete); a Realities switch, "crosses 4 realities" (2026-11-29) | `147:696` | `guides-ui.tsx` (guide shelves) |
+| Spoiler mode switch (State: Ask, First watch, Rewatching × Size: Default 36, Large 44): First watch or Rewatching; before an answer two outline buttons, after it a radio track (`switch-track`) with the chosen option a raised `segment-on` pill (Notion "Spoilers: a first-watch mode…", 2026-12-17) | `929:1121` | `src/app/spoilers.tsx` `ModeSwitch` |
+| Spoiler card (Kind: Guide, Explainer × State: Ask, First watch, Rewatching, Seen): the Spoilers card right of a guide's or explainer's title, naming the unseen titles as links; `muted` fill, `border` edge (2026-12-17) | `930:1190` | `spoilers.tsx` `SpoilerCard`; placed in `guides-ui.tsx` `GuideHeader` and `explainer.tsx` `ExplainerPage` |
+| Spoiler row (Mode: First watch, Rewatching): the phone guide's one quiet row, with Change opening a sheet of the card's copy and the switch (2026-12-17) | `931:1184` | `spoilers.tsx` `SpoilerRow` |
 | Picker poster (Seen) | `23:13` | `src/app/picker.tsx` |
 | Picker dialog | `23:43` | `picker.tsx` |
 | Phone app bar (Sort, then Filters, since 2026-11-29; a set since 2026-12-01, State: Default, Guides, Search open, Filter on; the old component is its Default variant, so App Screens' instances stay linked. Since 2026-12-02 its description gives Sort's fit steps: on a 375px phone a shorter word, Story, RT, Estreia, before the label is dropped; not drawn) | `473:961` (Default `34:662`) | `src/app/phone-header.tsx` `MobileTopBar` |
@@ -143,7 +146,7 @@ surface uses them, so they have no Figma counterpart until one does.
 | Filter chip | `36:675` | `phone-header.tsx` `ChipGroup` |
 | Filter sheet (the Filters panel's layout at the phone size since Realities Round 6, 2026-11-29, not shipped yet; each reality pill's (i) a 28 × 28 tap target; every switch one height, the release switch "All", 2026-11-30) | `36:705` | `phone-header.tsx` `FilterSheet` |
 | Details sheet (the same hero as the Details panel since 2026-11-29); a Nexus switch, the Nexus row after the synopsis (2026-12-12) | `37:801` | `title-details.tsx` `SheetFrame` + `TitleDetailsBody` (phones) |
-| Settings panel | `40:810` | `src/app/settings.tsx` `SettingsPanel` (the phone sheet shows the same content) |
+| Settings panel (Spoilers first since 2026-12-17: First watch / Rewatching and its footnote) | `40:810` | `src/app/settings.tsx` `SettingsPanel` (the phone sheet shows the same content) |
 | Sort sheet: the phone's sort choices in a sheet (phone design pass, 2026-12-01) | `470:3696` | `header-controls.tsx` `SortMenu` with `SortList` (`phone`) |
 | Settings sheet: Settings on phones (phone design pass, 2026-12-01) | `486:3750` | `settings.tsx` `SettingsSheet` |
 | Account sheet: the account menu on phones (phone design pass, 2026-12-01) | `486:3797` | `src/app/account.tsx` `AccountSheet` |

@@ -422,6 +422,38 @@ once (`/mcp`, then figma, then Authenticate). Codex adds it with
   inside the Spatial canvas uses `backdrop-filter` (keep Vega's default solid
   menus).
 
+## The two mindsets: First watch and Rewatching
+
+Andre, 2026-12-16: "Lets use these two personas or mindsets as our lenses for
+all the features and content we produce moving forward." Notion "Two mindsets,
+First watch and Rewatching: a lens for every feature and piece of writing".
+
+Every visitor comes to a title in one of two mindsets:
+
+- **First watch**: they haven't seen it yet, often a newcomer catching up
+  before a release. They want to know what to watch, in what order and why it
+  matters, without anything that would spoil the watching.
+- **Rewatching**: they've seen it and want the full context: what happens, how
+  it connects, who comes back.
+
+Check every feature and every piece of visitor-facing writing (guide stops,
+Explainers, synopses, turning points, search results, share text, promo copy)
+through both, and say in its ticket what each one sees:
+
+- **Spoilers first.** Text a First watch visitor reads names no death, twist,
+  identity reveal or ending of a title they haven't seen. Where the full
+  version is worth having, write two: a spoiler-free one and a full one. The
+  visitor's Seen marks unlock the full one, title by title (Notion "Spoilers:
+  a first-watch mode for Guides, Explainers and Settings").
+- **Then everything else.** Order, density, what's suggested next, what a
+  feature assumes the visitor already knows: a First watch visitor needs the
+  way in, a Rewatching one the connections.
+- Where something can't avoid spoiling (an Explainer is about what happens),
+  say so up front and name the titles it spoils.
+
+The names are in [glossary.md](glossary.md): First watch / Primeira vez and
+Rewatching / Revendo.
+
 ## Translated text
 
 Moved verbatim from AGENTS.md ("Language"); the naming rules stay there.

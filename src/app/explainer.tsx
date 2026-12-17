@@ -28,9 +28,11 @@ import { Button } from '@/components/ui/button';
 import type { Title } from '../types/catalog';
 import {
   EXPLAINERS, EXPLAINER_PROMO, explainerById, type Explainer, type Loc, type EarthEntry, type EarthGlimpse,
-  type GlimpseGroup, type OutsideFilm, type ExplainerBlock,
+  type GlimpseGroup, type OutsideFilm, type ExplainerBlock, STUDIO_LINES,
 } from '@/data/explainers-data';
+import type { ExplainerStop, ExplainerChapter } from '@/data/explainers-data';
 import { TURN_YEARS } from '@/data/eras-data';
+import { useSpoilers, SpoilerCard } from './spoilers';
 import { realityText } from './title-details';
 
 const tr = (key: string, vars?: Record<string, unknown>) => window.MCU_I18N.tr(key, vars);
@@ -55,6 +57,14 @@ export type ExplainerHandlers = {
 // ---- Counting from the catalog -------------------------------------------
 
 const titleById = (id: string): Title | null => window.TITLES.find(t => t.id === id) || null;
+
+/** An Earth entry or glimpse in the visitor's mode: its First watch name,
+ *  blurb and KEY CHARACTERS until the titles it gives away are Seen. */
+function useFirstItem<T extends EarthEntry | EarthGlimpse>(item: T): T {
+  const sp = useSpoilers();
+  if (sp.open(item.spoils)) return item;
+  return { ...item, name: item.nameFirst || item.name, blurb: item.blurbFirst || item.blurb, chars: item.charsFirst || item.chars };
+}
 const earthOf = (t: Title) => t.reality || '616';
 /** "62 films and shows", "2 shows", "1 film". */
 function countLine(titles: Title[]) {
@@ -169,7 +179,9 @@ function EraSpine({ ex, phone }: { ex: Explainer; phone: boolean }) {
   const E = window.MCU_storyEras;
   const eras = E.eras.map((_, i) => ({ name: E.name(i), years: E.years(i) }));
   const turns = TURN_YEARS.map((year, i) => (i ? tr('era.turnLabel', { name: tr('era.turn.' + i), year }) : ''));
-  const notes = ex.spineNotes;
+  // First watch: a note that gives a title away reads its noteFirst.
+  const sp = useSpoilers();
+  const notes = ex.spineNotes.map(n => ({ ...n, note: sp.pick(n.note, n.noteFirst, n.spoils) }));
   const branches = notes.filter(n => n.earth !== '616');
   const home = notes.find(n => n.earth === '616');
   const sagas = ex.sagas.map(loc);
@@ -300,12 +312,14 @@ function EntryHead({ ex, earth, name }: { ex: Explainer; earth: string; name: st
   );
 }
 
-function EarthEntryBlock({ ex, e, phone, h }: { ex: Explainer; e: EarthEntry; phone: boolean; h: ExplainerHandlers }) {
+function EarthEntryBlock({ ex, e: full, phone, h }: { ex: Explainer; e: EarthEntry; phone: boolean; h: ExplainerHandlers }) {
+  const e = useFirstItem(full);
   return (
     <article id={'ex-earth-' + e.earth} className={cn('ex-entry flex scroll-mt-6 border-t', phone ? 'flex-col gap-5 py-8' : 'items-start gap-8 py-10')}>
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <EntryHead ex={ex} earth={e.earth} name={e.name ? loc(e.name) : earthName(e.earth)}/>
         <p className="m-0 text-caption text-muted-foreground">{loc(e.studio)}</p>
+        {e.films && <p className="ex-entry-films m-0 text-caption text-muted-foreground">{loc(e.films)}</p>}
         <p className={READ}>{loc(e.blurb)}</p>
         <div className="flex flex-col gap-2.5 pt-3">
           <h4 className={EYEBROW}>{tr('explainer.keyChars')}</h4>
@@ -322,7 +336,8 @@ function EarthEntryBlock({ ex, e, phone, h }: { ex: Explainer; e: EarthEntry; ph
 }
 
 const HOW_KEY: Record<string, string> = { visited: 'explainer.how.visited', visitors: 'explainer.how.visitors', screen: 'explainer.how.screen', outside: 'explainer.how.outside' };
-function Glimpse({ g, h }: { g: EarthGlimpse; h: ExplainerHandlers }) {
+function Glimpse({ g: full, h }: { g: EarthGlimpse; h: ExplainerHandlers }) {
+  const g = useFirstItem(full);
   const seen = g.seenIn ? titleById(g.seenIn) : null;
   const name = g.name ? loc(g.name) : g.earth ? earthName(g.earth) : '';
   return (
@@ -345,46 +360,61 @@ function Glimpse({ g, h }: { g: EarthGlimpse; h: ExplainerHandlers }) {
 }
 
 function GlimpseGroups({ groups, phone, h }: { groups: GlimpseGroup[]; phone: boolean; h: ExplainerHandlers }) {
+  const sp = useSpoilers();
   return (
     <>
-      {groups.map((gr, i) => (
-        <section key={i} className={cn('flex flex-col gap-3', phone ? 'pt-6' : 'pt-8')}>
-          <h3 className="m-0 text-heading font-semibold text-foreground">{loc(gr.title)}</h3>
-          <p className="m-0 text-body text-muted-foreground">{loc(gr.sub)}</p>
-          <div className={cn('grid gap-6', phone ? 'grid-cols-1 gap-3' : 'grid-cols-2')}>
-            {gr.items.map((g, j) => <Glimpse key={j} g={g} h={h}/>)}
-          </div>
-        </section>
-      ))}
+      {groups.map((gr, i) => {
+        // A group whose subject is the spoiler shows only its First watch
+        // heading and line, without its items, until its titles are Seen.
+        const first = !sp.open(gr.spoils);
+        return (
+          <section key={i} className={cn('flex flex-col gap-3', phone ? 'pt-6' : 'pt-8')} data-first={first || undefined}>
+            <h3 className="m-0 text-heading font-semibold text-foreground">{loc(first && gr.titleFirst ? gr.titleFirst : gr.title)}</h3>
+            <p className="m-0 text-body text-muted-foreground">{loc(first && gr.subFirst ? gr.subFirst : gr.sub)}</p>
+            {!first && (
+              <div className={cn('grid gap-6', phone ? 'grid-cols-1 gap-3' : 'grid-cols-2')}>
+                {gr.items.map((g, j) => <Glimpse key={j} g={g} h={h}/>)}
+              </div>
+            )}
+          </section>
+        );
+      })}
     </>
   );
 }
 
 /** Marvel films outside the MCU: TMDB's posters, not links (they aren't in
- *  the catalog). */
+ *  the catalog), grouped by studio line so the grid reads as a list. */
 function OutsideGrid({ films, phone }: { films: OutsideFilm[]; phone: boolean }) {
   const base = window.MEDIA ? window.MEDIA.poster_base : '';
+  const lines = STUDIO_LINES.map(l => ({ ...l, films: films.filter(f => f.line === l.id) })).filter(l => l.films.length);
   return (
-    <section className={cn('flex flex-col gap-4', phone ? 'pt-4' : 'pt-6')} aria-labelledby="ex-outside">
+    <section className={cn('flex flex-col', phone ? 'gap-6 pt-4' : 'gap-8 pt-6')} aria-labelledby="ex-outside">
       <h3 id="ex-outside" className={EYEBROW}>{tr('explainer.outsideTitle')}</h3>
-      <ul className={cn('m-0 grid list-none gap-x-4 gap-y-6 p-0', phone ? 'grid-cols-3 gap-x-[17px]' : 'grid-cols-4')}>
-        {films.map(f => (
-          <li key={f.tmdb} className="ex-outside flex min-w-0 flex-col gap-2">
-            <span className={cn(ROUNDED, 'aspect-[2/3] w-full')}>
-              <img src={base + f.poster} alt="" loading="lazy"/>
-            </span>
-            <span className="flex flex-col">
-              <span className="text-caption font-semibold text-foreground">{loc(f.name)}</span>
-              <span className="text-caption text-muted-foreground">{f.studio} · {f.year}</span>
-            </span>
-          </li>
-        ))}
-      </ul>
+      {lines.map(l => (
+        <div key={l.id} className="ex-outside-line flex flex-col gap-3" data-line={l.id}>
+          <h4 id={'ex-outside-' + l.id} className="m-0 text-body font-semibold text-foreground">{loc(l.name)}</h4>
+          <ul aria-labelledby={'ex-outside-' + l.id} className={cn('m-0 grid list-none gap-x-4 gap-y-6 p-0', phone ? 'grid-cols-3 gap-x-[17px]' : 'grid-cols-4')}>
+            {l.films.map(f => (
+              <li key={f.id} className="ex-outside flex min-w-0 flex-col gap-2" data-film={f.id}>
+                <span className={cn(ROUNDED, 'aspect-[2/3] w-full')}>
+                  <img src={base + f.poster} alt="" loading="lazy"/>
+                </span>
+                <span className="flex flex-col">
+                  <span className="text-caption font-semibold text-foreground">{loc(f.name)}</span>
+                  <span className="text-caption text-muted-foreground">{f.studio} · {f.year}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
     </section>
   );
 }
 
-function Stops({ stops, h }: { stops: { title: string; why: Loc }[]; h: ExplainerHandlers }) {
+function Stops({ stops, h }: { stops: ExplainerStop[]; h: ExplainerHandlers }) {
+  const sp = useSpoilers();
   return (
     <ol className="-mx-2 mt-2 mb-0 flex list-none flex-col gap-1 p-0">
       {stops.map((s, i) => {
@@ -401,7 +431,7 @@ function Stops({ stops, h }: { stops: { title: string; why: Loc }[]; h: Explaine
               <span className="flex min-w-0 flex-col gap-0.5">
                 <span className="text-body leading-[1.3] font-semibold text-foreground">{window.MCU_I18N.titleName(t)}</span>
                 <span className="flex min-w-0 items-center gap-1.5 text-label text-muted-foreground tabular-nums"><window.TitleMetaLine title={t}/></span>
-                <span className="mt-0.5 text-label leading-[1.4] text-foreground">{loc(s.why)}</span>
+                <span className="mt-0.5 text-label leading-[1.4] text-foreground">{loc(sp.pick(s.why, s.whyFirst, s.spoils))}</span>
               </span>
             </button>
           </li>
@@ -411,7 +441,35 @@ function Stops({ stops, h }: { stops: { title: string; why: Loc }[]; h: Explaine
   );
 }
 
+/** A chapter in First watch, until its titles are Seen: its spoiler-free
+ *  summary stands where its paragraphs were (one paragraph, at the first
+ *  one's place) and its First watch heading, where it has one. Nothing is
+ *  folded (Andre, 2026-12-16: "Swap to safe wording"). */
+function chapterBlocks(c: ExplainerChapter, open: boolean): ExplainerBlock[] {
+  if (open || !c.summaryFirst) return c.blocks;
+  const out: ExplainerBlock[] = [];
+  let placed = false;
+  for (const b of c.blocks) {
+    if ('p' in b) { if (!placed) { out.push({ p: c.summaryFirst }); placed = true; } }
+    else out.push(b);
+  }
+  return out;
+}
+const chapterTitle = (c: ExplainerChapter, open: boolean) => loc(!open && c.titleFirst ? c.titleFirst : c.title);
+
+/** Every title the page gives away (the hero's intro, the chapters, the
+ *  stops): what its Spoilers card names. The dek and promo live elsewhere. */
+const pageSpoils = (ex: Explainer): string[] => {
+  const all = [...ex.introSpoils];
+  for (const c of ex.chapters) {
+    all.push(...(c.spoils || []));
+    for (const b of c.blocks) if ('stops' in b) for (const st of b.stops) all.push(...st.spoils);
+  }
+  return [...new Set(all)];
+};
+
 function Block({ b, ex, phone, h }: { b: ExplainerBlock; ex: Explainer; phone: boolean; h: ExplainerHandlers }) {
+  const sp = useSpoilers();
   if ('p' in b) return <p className={cn(READ, phone && PHONE_INSET)}>{loc(b.p)}</p>;
   if ('spine' in b) {
     return (
@@ -423,16 +481,16 @@ function Block({ b, ex, phone, h }: { b: ExplainerBlock; ex: Explainer; phone: b
   if ('quote' in b) {
     return (
       <blockquote className={cn('ex-quote m-0 border-l-2 border-(--brand)', phone ? 'my-6 mr-6 py-1.5 pl-5' : 'my-10 max-w-[34rem] py-2 pl-7')}>
-        <p className="m-0 font-display text-pullquote text-foreground italic">{loc(b.quote)}</p>
+        <p className="m-0 font-display text-pullquote text-foreground italic">{loc(sp.pick(b.quote, b.quoteFirst, b.spoils))}</p>
       </blockquote>
     );
   }
   if ('aside' in b) {
     return (
       <aside className={cn('ex-aside flex flex-col gap-1.5 rounded-[14px] bg-muted', phone ? 'mt-2 p-4' : 'mt-8 px-6 py-5')}>
-        <h3 className="m-0 text-label font-semibold text-foreground">{loc(b.aside.title)}</h3>
+        <h3 className="m-0 text-label font-semibold text-foreground">{loc(sp.pick(b.aside.title, b.aside.titleFirst, b.spoils))}</h3>
         {/* On phones the aside's lines open up to the reading text's (Andre, 2026-12-15). */}
-        <p className={cn('m-0 text-body text-muted-foreground', phone && 'leading-[var(--lh-read)]')}>{loc(b.aside.body)}</p>
+        <p className={cn('m-0 text-body text-muted-foreground', phone && 'leading-[var(--lh-read)]')}>{loc(sp.pick(b.aside.body, b.aside.bodyFirst, b.spoils))}</p>
       </aside>
     );
   }
@@ -529,6 +587,7 @@ const MapIcon = () => (
 
 export function ExplainerPage({ id, phone = false, inMain = false, onBack, ...h }: ExplainerHandlers & { id: string; phone?: boolean; inMain?: boolean; onBack: () => void }) {
   window.useI18n();
+  const sp = useSpoilers();
   const ex = explainerById(id);
   const pageRef = React.useRef<HTMLDivElement>(null);
   React.useLayoutEffect(() => { if (pageRef.current) pageRef.current.scrollTop = 0; }, [id]);
@@ -539,6 +598,11 @@ export function ExplainerPage({ id, phone = false, inMain = false, onBack, ...h 
     if (el) el.scrollIntoView({ behavior: window.MCU_MOTION && window.MCU_MOTION.reduced() ? 'auto' : 'smooth', block: 'start' });
   };
   const others = EXPLAINERS.filter(e => e.id !== ex.id);
+  const spoils = pageSpoils(ex);
+  const opens = ex.chapters.map(c => sp.open(c.spoils));
+  // The Spoilers card (Round 3): right of the headline on desktop, its top
+  // on the headline's (Andre, 2026-12-17); under the lede on phones.
+  const card = <SpoilerCard kind="explainer" spoils={spoils} onTitle={h.onTitle} big={phone} className={phone ? 'ex-spoilers' : 'ex-spoilers w-[21rem]'}/>;
   return (
     <div ref={pageRef} className="ex-page @container min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-(--grid-margin) pb-[72px] in-[.app.touch]:px-4 in-[.app.touch]:pb-6"
       role={inMain ? 'region' : 'main'} aria-labelledby="ex-title" data-explainer={ex.id}>
@@ -546,8 +610,16 @@ export function ExplainerPage({ id, phone = false, inMain = false, onBack, ...h 
         <header className={cn('ex-hero flex flex-col', phone ? 'gap-4 pt-3 pb-7' : 'gap-5 pt-14 pb-10')}>
           <BackLink label={tr('guide.menuTitle')} onBack={onBack}/>
           <p className="ex-kicker m-0 text-label font-semibold text-muted-foreground">{tr('explainer.kicker', { n: ex.minutes })}</p>
-          <h1 id="ex-title" className={cn('m-0 font-display text-explainer font-normal text-foreground', phone && PHONE_INSET)}>{title}</h1>
-          <p className={cn('ex-intro m-0 max-w-[47.5rem] text-dek text-muted-foreground', phone && PHONE_INSET)}>{loc(ex.intro)}</p>
+          {/* Desktop: the card right of the headline and lede, its top on the
+              headline's; phones: under the lede. */}
+          <div className={cn(!phone && spoils.length > 0 && 'flex flex-wrap items-start justify-between gap-x-10 gap-y-5')}>
+            <div className={cn('flex flex-col', phone ? 'gap-4' : 'min-w-[min(100%,24rem)] flex-1 gap-5')}>
+              <h1 id="ex-title" className={cn('m-0 font-display text-explainer font-normal text-foreground', phone && PHONE_INSET)}>{title}</h1>
+              <p className={cn('ex-intro m-0 max-w-[47.5rem] text-dek text-muted-foreground', phone && PHONE_INSET)}>{loc(sp.pick(ex.intro, ex.introFirst, ex.introSpoils))}</p>
+            </div>
+            {!phone && card}
+          </div>
+          {phone && card}
           <div className={cn('ex-actions flex flex-wrap gap-3', phone ? 'pt-1' : 'pt-4')}>
             {ex.subject
               ? <Button variant="outline" size="lg" className={cn('ex-follow px-5', phone && 'w-full')} onClick={() => { h.onMap(); h.onChar(ex.subject!.char); }}>{tr('trail.pin', { name: loc(ex.subject.name) })}</Button>
@@ -567,7 +639,7 @@ export function ExplainerPage({ id, phone = false, inMain = false, onBack, ...h 
                     className={cn('ex-contents-row group flex cursor-pointer items-baseline rounded-md text-left font-semibold transition-colors hover:bg-muted', FOCUS,
                       phone ? 'w-full gap-3 py-2.5 pr-10 text-body' : '-mx-3 w-[calc(100%+1.5rem)] gap-4 px-3 py-3 text-heading')}>
                     <span className="text-muted-foreground tabular-nums group-hover:text-(--brand-text)">{i + 1}</span>
-                    <span className="text-foreground group-hover:text-(--brand-text)">{loc(c.title)}</span>
+                    <span className="text-foreground group-hover:text-(--brand-text)">{chapterTitle(c, opens[i])}</span>
                     {!phone && <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="ml-auto flex-none self-center text-(--brand-text) opacity-0 transition-opacity group-hover:opacity-100" aria-hidden="true"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>}
                   </button>
                 </li>
@@ -575,10 +647,10 @@ export function ExplainerPage({ id, phone = false, inMain = false, onBack, ...h 
             </ol>
           </nav>
           {ex.chapters.map((c, i) => (
-            <section key={i} id={'ex-ch-' + (i + 1)} className={cn('ex-chapter flex scroll-mt-6 flex-col gap-5', phone ? 'pt-12' : 'pt-14')} aria-labelledby={'ex-ch-title-' + (i + 1)}>
+            <section key={i} id={'ex-ch-' + (i + 1)} data-first={!opens[i] || undefined} className={cn('ex-chapter flex scroll-mt-6 flex-col gap-5', phone ? 'pt-12' : 'pt-14')} aria-labelledby={'ex-ch-title-' + (i + 1)}>
               <p className="m-0 text-caption font-semibold text-(--brand-text)">{tr('explainer.chapter', { n: i + 1 })}</p>
-              <h2 id={'ex-ch-title-' + (i + 1)} className={cn(CHAPTER_TITLE, phone && PHONE_INSET)}>{loc(c.title)}</h2>
-              {c.blocks.map((b, j) => <Block key={j} b={b} ex={ex} phone={phone} h={h}/>)}
+              <h2 id={'ex-ch-title-' + (i + 1)} className={cn(CHAPTER_TITLE, phone && PHONE_INSET)}>{chapterTitle(c, opens[i])}</h2>
+              {chapterBlocks(c, opens[i]).map((b, j) => <Block key={j} b={b} ex={ex} phone={phone} h={h}/>)}
             </section>
           ))}
         </article>
@@ -598,6 +670,7 @@ export function ExplainerPage({ id, phone = false, inMain = false, onBack, ...h 
 /** Explainer tile: one poster, the read time, the title, its one line. */
 export function ExplainerTile({ ex, onOpen }: { ex: Explainer; onOpen: (id: string) => void }) {
   window.useI18n();
+  const sp = useSpoilers();
   return (
     <article className="ex-tile group relative flex min-w-0 flex-col gap-2">
       <RoundedPoster id={ex.art[0]} className={cn('w-full', LIFT)}/>
@@ -607,7 +680,7 @@ export function ExplainerTile({ ex, onOpen }: { ex: Explainer; onOpen: (id: stri
         <h3 className="m-0 font-display text-tile font-normal text-foreground group-hover:text-(--brand-text)">
           <button type="button" className="ex-tile-open cursor-pointer text-left outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-3 focus-visible:after:ring-ring/50" onClick={() => onOpen(ex.id)}>{loc(ex.title)}</button>
         </h3>
-        <p className="m-0 text-caption text-muted-foreground">{loc(ex.dek)}</p>
+        <p className="m-0 text-caption text-muted-foreground">{loc(sp.pick(ex.dek, ex.dekFirst, ex.dekSpoils))}</p>
       </div>
     </article>
   );
@@ -616,12 +689,13 @@ export function ExplainerTile({ ex, onOpen }: { ex: Explainer; onOpen: (id: stri
 /** The Explainer promo (B2): in the Guides hero slot, when switched on. */
 export function ExplainerPromo({ ex, phone = false, onOpen }: { ex: Explainer; phone?: boolean; onOpen: (id: string) => void }) {
   window.useI18n();
+  const sp = useSpoilers();
   return (
     <section className={cn('ex-promo flex rounded-[14px] bg-muted', phone ? 'flex-col-reverse gap-5 px-5 py-9' : 'items-center gap-12 px-12 py-16')} aria-labelledby="ex-promo-title">
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         <p className="m-0 text-label font-semibold tracking-[.04em] text-(--brand-text) uppercase">{tr('explainer.promoKicker', { n: ex.minutes })}</p>
         <h2 id="ex-promo-title" className="m-0 font-display text-promo font-normal text-foreground">{loc(ex.title)}</h2>
-        <p className="m-0 text-body text-muted-foreground">{loc(ex.promo)}</p>
+        <p className="m-0 text-body text-muted-foreground">{loc(sp.pick(ex.promo, ex.promoFirst, ex.promoSpoils))}</p>
         <span className="h-1" aria-hidden="true"/>
         <Button size="lg" className={cn('px-6', phone ? 'w-full' : 'self-start')} onClick={() => onOpen(ex.id)}>{tr('explainer.read')}</Button>
       </div>

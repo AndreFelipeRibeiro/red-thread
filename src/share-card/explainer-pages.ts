@@ -79,11 +79,13 @@ export function guidesExtraPages(site: string, cat: Catalog, loc: LocaleTables, 
     return {
       key: 'guide/' + ex.id,
       title: tr('og.pageTitle', { name, app }),
-      description: L(ex.dek),
+      // Link previews and lists use the spoiler-free line; the page text
+      // keeps the full chapters, for search.
+      description: L(ex.dekFirst || ex.dek),
       url, body,
       text: wrap(body),
       jsonLd: {
-        '@context': 'https://schema.org', '@type': 'Article', headline: name, description: L(ex.dek),
+        '@context': 'https://schema.org', '@type': 'Article', headline: name, description: L(ex.dekFirst || ex.dek),
         inLanguage: pt ? 'pt-BR' : 'en', url, datePublished: ex.published,
         isPartOf: { '@type': 'WebSite', name: app, url: site + '/' },
       },
@@ -112,7 +114,7 @@ export function guidesExtraPages(site: string, cat: Catalog, loc: LocaleTables, 
 
 /** llms.txt's Explainers section: each explainer, linked, with its line. */
 export function explainersLlms(site: string, explainers: Explainer[]): string[] {
-  return explainers.map((ex) => `- [${ex.title.en}](${site}${thingPath('guide', ex.id)}): ${ex.dek.en}`);
+  return explainers.map((ex) => `- [${ex.title.en}](${site}${thingPath('guide', ex.id)}): ${(ex.dekFirst || ex.dek).en}`);
 }
 
 /** llms.txt's Indexes line for Collections, every guide by kind. */
@@ -130,7 +132,7 @@ export function guidesIndexExtra(loc: LocaleTables, explainers: Explainer[], lan
   const coll = tr('guide.collections');
   return (explainers.length
     ? `<h2>${esc(tr('guide.explainers'))}</h2><ul>${explainers.map((ex) =>
-      `<li><a href="${thingPath('guide', ex.id, lang)}">${esc(L(ex.title))}</a>: ${esc(L(ex.dek))} (${esc(tr('explainer.kicker', { n: ex.minutes }))})</li>`).join('')}</ul>`
+      `<li><a href="${thingPath('guide', ex.id, lang)}">${esc(L(ex.title))}</a>: ${esc(L(ex.dekFirst || ex.dek))} (${esc(tr('explainer.kicker', { n: ex.minutes }))})</li>`).join('')}</ul>`
     : '')
     + `<h2>${esc(coll)}</h2><p><a href="${thingPath('guide', 'collections', lang)}">${esc(coll)}</a>: ${esc(tr('page.guidesDesc'))}</p>`;
 }

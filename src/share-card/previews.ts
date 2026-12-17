@@ -219,7 +219,8 @@ export function previewEntries(cat: Catalog, loc: LocaleTables, colors: PreviewC
     out.push({
       kind: 'guide', id: g.id,
       title: page(name),
-      description: shorten((lang === 'pt-BR' && g.blurb['pt-BR']) || g.blurb.en, 200),
+      // First watch: a link preview never gives a title away.
+      description: shorten((lang === 'pt-BR' && (g.blurbFirst || g.blurb)['pt-BR']) || (g.blurbFirst || g.blurb).en, 200),
       alt: tr('og.guideAlt', { name }),
       input: {
         site,

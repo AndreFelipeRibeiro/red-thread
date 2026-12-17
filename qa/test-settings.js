@@ -292,10 +292,16 @@ const PHONE = { viewport: { width: 375, height: 812 }, isMobile: true, hasTouch:
     const { ctx, page } = await open({ ...PHONE, viewport: { width: 320, height: 700 } }, "localStorage.setItem('mcu.lang.v1','pt-BR');");
     await page.goto(URL_BASE); await ready(page);
     await page.locator('.m-settings-btn').click(); await page.waitForTimeout(600);
-    const segs = await page.evaluate(() => [...document.querySelector('.settings-sheet-body [role="radiogroup"]').querySelectorAll('[role="radio"]')]
-      .map(r => ({ t: r.textContent, fits: r.scrollWidth <= r.clientWidth })));
+    // Theme is no longer the first group: Spoilers is (Notion "Spoilers: a
+    // first-watch mode…"), and its two labels must fit too.
+    const group = (id) => page.evaluate((id) => [...document.querySelectorAll(`.settings-sheet-body section[aria-labelledby="${id}"] [role="radio"]`)]
+      .map(r => ({ t: r.textContent, fits: r.scrollWidth <= r.clientWidth })), id);
+    const segs = await group('settings-appearance');
     out.narrowSegments = segs;
     expect(segs.length === 3 && segs.every(x => x.fits), 'phone 320 pt-BR: a theme label does not fit ' + JSON.stringify(segs));
+    const spoil = await group('settings-spoilers');
+    out.narrowSpoilers = spoil;
+    expect(spoil.length === 2 && spoil.every(x => x.fits), 'phone 320 pt-BR: a Spoilers label does not fit ' + JSON.stringify(spoil));
     await ctx.close();
   }
 

@@ -23,6 +23,23 @@ Those entries are rebuilt from CHANGELOG.md, the git history of
 Notion tickets. To see one of those states in Figma, open the file's version
 history (File → Show version history) at the entry's date.
 
+## DS · 2026-12-17 · Spoilers
+
+Published 2026-12-17 by Andre; icon/first-watch, icon/repeat, Spoiler mode switch, Spoiler card, Spoiler row, Settings panel and Settings sheet read Current (Changelog rows: Design System `933:714`, App Screens `642:49593`, "Screens · 2026-12-17 · Spoilers"). Code: Batch 19, uncommitted. Notion "Spoilers: a first-watch mode for Guides, Explainers and Settings" (Design approved, Andre in chat, 2026-12-17: "Design approved, promote it to the library and App Screens"). Source: Explorations "✅ 32 · Spoilers", the approved board `1064:22794`.
+
+- **Icons**: `icon/first-watch` (`927:718`), icon A, an eye with a filled sparkle in its corner; `icon/repeat` (`927:724`), lucide's repeat, for Rewatching. Both 2px round strokes on `foreground`, and in `tools/figma/icons.js`.
+- **Guides & Up next**, new components:
+  - **Spoiler mode switch** (`929:1121`), State: Ask, First watch, Rewatching × Size: Default 36, Large 44. `switch-track`, `segment-on`, `shadow-sm`.
+  - **Spoiler card** (`930:1190`), Kind: Guide, Explainer × State: Ask, First watch, Rewatching, Seen. `muted` fill, `border` edge, `radius-xl`, `text-label` and `text-caption`; copy word for word from `locales/en.js` (`spoilers.*`).
+  - **Spoiler row** (`931:1184`), First watch, Rewatching: the phone guide's quiet row with Change, at least 48 tall.
+- **Settings panel** (`40:810`) and **Settings sheet** (`486:3750`) open with a Spoilers section: First watch / Rewatching, First watch chosen, and the `settings.spoilersHint` footnote.
+- Variables and styles used: `foreground`, `muted-foreground`, `muted`, `border`, `switch-track`, `segment-on`, `radius-xl`, `radius-lg`, the spacing scale, `fs-label`; `text-label`, `text-caption`, `shadow-sm`. No new tokens.
+- **App Screens** ("Screens · 2026-12-17 · Spoilers"), with instances swapped to the published components by key (the plugin API can't accept library updates):
+  - desktop Guide pages, the Spoiler card right of the title: Thor (`17:2641` / `17:2876`) in First watch, naming Thor: Ragnarok and Avengers: Endgame; Guide complete (`77:7009` / `77:7439`) and Before Doomsday (`82:7456` / `97:7866`) in Seen;
+  - Explainers, the card in Ask, right of the headline and lede on desktop (Every Spider-Man `626:27825` / `626:28385`, The Multiverse `580:26465` / `584:27208`) and under the lede on phones (`627:19295` / `627:19774`, `585:18027` / `586:18858`), with every chapter in its First watch text;
+  - Settings (`16:5024` / `16:5152`) opens with Spoilers.
+  - No fill overrides from this change. No phone Guide page or phone Settings frame exists, so the Spoiler row and the sheet's section aren't shown there. Before Doomsday Dark (`97:7866`) still shows an older 8-stop guide and the Every Spider-Man frames still name chapter 4 "What counts as the MCU": both predate this release.
+
 ## DS · 2026-12-15 · Filter chips on one line
 
 Published 2026-12-15 by Andre; Context chip and Context chip menu read Current (Changelog row: Design System `917:714`). Code: Batch 18. Notion "Filter chips: keep the row on one line" (Andre in chat, 2026-12-15: "A then B"). Drawn after the push, since Andre waived the gate for it ("Waive it for this push").

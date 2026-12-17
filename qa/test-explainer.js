@@ -9,8 +9,10 @@
 // - the Earth index: six Earths whose counts are the catalog's (each Earth's
 //   titles), a click scrolling to that Earth's entry;
 // - five chapters, the era spine with its branches, the saga names not
-//   running into each other at 1024px, twelve outside-the-MCU posters, every
-//   character link with its portrait and the catalog's count;
+//   running into each other at 1024px, the 24 outside-the-MCU posters in
+//   their four studio lines (Sony's Spider-Man, Sony Animation, Fox's X-Men,
+//   more) under "Outside the MCU", the Earth-10005 entry's line naming the
+//   Fox films, every character link with its portrait and the catalog's count;
 // - a character link pins that character; a poster opens its title;
 // - phones from 320px, in Portuguese at Large too: nothing past an edge, the
 //   spine drawn down the page, the map button full width.
@@ -19,7 +21,8 @@
 // - the hero index is Peter's titles grouped by Earth, the catalog's, in one
 //   row on desktop: 88px posters at 1440, smaller at 900 and still one row;
 //   on phones a strip that scrolls sideways, nothing else past an edge;
-// - the Earth entries count only Peter's titles; no spine, seven Sony posters;
+// - the Earth entries count only Peter's titles; no spine, seven Sony posters
+//   in two studio lines;
 // - "Follow Peter's steps" pins him in Connections; phones inset the running
 //   text 24px on the right; Portuguese at /pt/guias/todos-os-homens-aranha;
 // - each explainer shows the other under "More explainers".
@@ -97,7 +100,10 @@ const READ = () => {
     entries: [...page.querySelectorAll('[id^="ex-earth-"]')].map(e => e.id.slice('ex-earth-'.length)),
     chapters: page.querySelectorAll('.ex-chapter').length,
     spine: !!page.querySelector('figure'),
-    outside: [...page.querySelectorAll('#ex-outside ~ ul img')].map(i => i.getAttribute('src') || ''),
+    outside: [...page.querySelectorAll('.ex-outside img')].map(i => i.getAttribute('src') || ''),
+    lines: [...page.querySelectorAll('.ex-outside-line')].map(l => l.dataset.line + ':' + l.querySelectorAll('.ex-outside').length).join(),
+    films10005: !!page.querySelector('#ex-earth-10005 .ex-entry-films'),
+    oldTitle: [...page.querySelectorAll('.ex-chapter h2')].some(h => /What counts|O que conta/.test(h.textContent)),
     chars, sagaOverlap: overlap,
     more: !!page.querySelector('.ex-more'),
     mapWidth: Math.round(page.querySelector('.ex-map').getBoundingClientRect().width),
@@ -135,7 +141,8 @@ const READ_SPIDER = () => {
     posterW: poster ? Math.round(poster.getBoundingClientRect().width * 10) / 10 : 0,
     rowFits: ul.scrollWidth <= ul.clientWidth + 0.5, stripRight: Math.round(ul.getBoundingClientRect().right),
     spine: !!page.querySelector('figure'), chapters: page.querySelectorAll('.ex-chapter').length,
-    outside: page.querySelectorAll('#ex-outside ~ ul img').length,
+    outside: page.querySelectorAll('.ex-outside img').length,
+    lines: [...page.querySelectorAll('.ex-outside-line')].map(l => l.dataset.line).join(),
     follow: (page.querySelector('.ex-follow') || {}).textContent || '', map: !!page.querySelector('.ex-map'),
     more: [...page.querySelectorAll('.ex-more .ex-tile-open')].map(b => b.textContent),
     textInset: p ? parseFloat(getComputedStyle(p).paddingRight) : 0,
@@ -146,11 +153,98 @@ const READ_SPIDER = () => {
   };
 };
 
+// First watch and Rewatching (Notion "Spoilers: a first-watch mode…";
+// explainers-data.ts): every chapter, the hero's intro, dek and promo, and
+// every stop say which titles they spoil, each a catalog title. Where the list
+// isn't empty there is a First watch text in both languages that differs from
+// the full one: a chapter's summaryFirst (and titleFirst, if present), the
+// hero field's …First, a stop's whyFirst. Where it's empty there is none.
+// Every chapter is tagged now, the outside-the-MCU ones included: a chapter
+// with no spoils list fails (it used to be listed in `untagged`).
+const SPOILERS = () => {
+  const errs = [], untagged = [], notice = {};
+  const ids = new Set(window.TITLES.map(t => t.id));
+  const langs = ['en', 'pt-BR'];
+  const two = (where, full, first, spoils, what) => {
+    if (!Array.isArray(spoils)) return errs.push(`${where}: no spoils list for its ${what} ([] if it gives nothing away)`);
+    spoils.forEach(id => { if (!ids.has(id)) errs.push(`${where}: spoils "${id}", which is not a title`); });
+    if (new Set(spoils).size !== spoils.length) errs.push(`${where}: a title is listed twice in spoils`);
+    if (!spoils.length) { if (first) errs.push(`${where}: a First watch ${what} but spoils is empty`); return; }
+    langs.forEach(l => {
+      if (!first || !first[l] || first[l].length < 8) errs.push(`${where}: spoils ${spoils.join(', ')} but has no First watch ${what} in ${l}`);
+      else if (full && first[l] === full[l]) errs.push(`${where}: the First watch ${what} in ${l} is the same as the full one`);
+    });
+  };
+  (window.MCU_EXPLAINERS || []).forEach(ex => {
+    ['intro', 'dek', 'promo'].forEach(f => two(`${ex.id} ${f}`, ex[f], ex[f + 'First'], ex[f + 'Spoils'], f));
+    const all = [...(ex.introSpoils || []), ...(ex.dekSpoils || []), ...(ex.promoSpoils || [])];
+    ex.chapters.forEach((c, i) => {
+      const where = `${ex.id} chapter ${i + 1} "${c.title.en}"`;
+      if (c.spoils === undefined) { untagged.push(where); errs.push(`${where}: no spoils list ([] if it gives nothing away)`); }
+      else {
+        two(where, null, c.summaryFirst, c.spoils, 'summary');
+        if (c.titleFirst) {
+          if (!c.spoils || !c.spoils.length) errs.push(`${where}: a First watch heading but spoils is empty`);
+          langs.forEach(l => { if (!c.titleFirst[l] || c.titleFirst[l] === c.title[l]) errs.push(`${where}: First watch heading in ${l}`); });
+        }
+        all.push(...(c.spoils || []));
+        // Nothing is folded ("Swap to safe wording", "Write them"): in a
+        // chapter that spoils, every block other than its paragraphs (which
+        // the summary stands in for) and stops says what it gives away, and
+        // has its own First watch version where it gives something away.
+        if (c.spoils && c.spoils.length) {
+          const inChapter = (w, sp) => (sp || []).forEach(id => { if (!c.spoils.includes(id)) errs.push(`${w}: spoils "${id}", which the chapter's list doesn't name`); });
+          const item = (w, it) => {
+            // An item can give itself away in its blurb, heading or character
+            // chips (Earth-TVA: only He Who Remains), so any First watch field
+            // counts; a blurbFirst still has to differ from the blurb.
+            const some = Array.isArray(it.spoils) && it.spoils.length;
+            if (some && !it.blurbFirst && (it.nameFirst || it.charsFirst)) {
+              it.spoils.forEach(id => { if (!ids.has(id)) errs.push(`${w}: spoils "${id}", which is not a title`); });
+              if (new Set(it.spoils).size !== it.spoils.length) errs.push(`${w}: a title is listed twice in spoils`);
+            } else two(w, it.blurb, it.blurbFirst, it.spoils, 'blurb');
+            inChapter(w, it.spoils);
+            if (it.nameFirst && !some) errs.push(`${w}: a First watch name but spoils is empty`);
+            if (it.charsFirst) {
+              if (!some) errs.push(`${w}: First watch characters but spoils is empty`);
+              if (it.charsFirst.some(ch => !(it.chars || []).includes(ch))) errs.push(`${w}: a First watch character that isn't in its full list`);
+            }
+          };
+          c.blocks.forEach((b, j) => {
+            const w = `${where} block ${j + 1}`;
+            if ('quote' in b) { two(`${w} quote`, b.quote, b.quoteFirst, b.spoils, 'quote'); inChapter(w, b.spoils); }
+            if ('aside' in b) { two(`${w} aside`, b.aside.body, b.aside.bodyFirst, b.spoils, 'aside'); inChapter(w, b.spoils); }
+            (b.entries || []).forEach(it => item(`${where} entry ${it.earth}`, it));
+            (b.groups || []).forEach(g => {
+              const gw = `${where} group "${g.title.en}"`;
+              if (g.spoils && g.spoils.length) { two(gw, g.sub, g.subFirst, g.spoils, 'line'); inChapter(gw, g.spoils); }
+              else g.items.forEach(it => item(`${gw} ${it.earth || it.name.en}`, it));
+            });
+            if ('spine' in b) (ex.spineNotes || []).forEach(n => { two(`${ex.id} spine note ${n.earth}`, n.note, n.noteFirst, n.spoils, 'note'); inChapter(`${ex.id} spine note ${n.earth}`, n.spoils); });
+          });
+        }
+      }
+      c.blocks.forEach(b => (b.stops || []).forEach(st => { two(`${where} stop ${st.title}`, st.why, st.whyFirst, st.spoils, 'reason'); all.push(...(st.spoils || [])); }));
+    });
+    notice[ex.id] = [...new Set(all)];
+    if (!notice[ex.id].length) errs.push(`${ex.id}: spoils nothing at all, so its notice would be empty`);
+  });
+  return { errs, untagged, notice };
+};
+
 (async () => {
   await new Promise(r => server.listen(QA_PORT, r));
   const browser = await chromium.launch();
   const errors = [];
   const out = {};
+  {
+    const { ctx, page, errors: e } = await open(browser, DESK, { url: '?view=guides' });
+    const sp = await page.evaluate(SPOILERS);
+    errors.push(...sp.errs.map(x => 'first watch: ' + x));
+    out.firstWatch = { untagged: sp.untagged, notice: sp.notice };
+    errors.push(...e.map(x => 'first watch console: ' + x));
+    await ctx.close();
+  }
   const check = (r, label, { phone = false } = {}) => {
     if (!r.page) { errors.push(`${label}: the explainer page did not open (${JSON.stringify(r)})`); return; }
     if (r.index !== 6) errors.push(`${label}: the Earth index has ${r.index} Earths, expected 6`);
@@ -159,7 +253,10 @@ const READ_SPIDER = () => {
     if (r.entries.join() !== r.earths.join()) errors.push(`${label}: Earth entries ${r.entries.join()} ≠ the index ${r.earths.join()}`);
     if (r.chapters !== 5) errors.push(`${label}: ${r.chapters} chapters, expected 5`);
     if (!r.spine) errors.push(`${label}: no era spine`);
-    if (r.outside.length !== 12 || r.outside.some(s => !/^https:\/\/image\.tmdb\.org\/t\/p\/w\d+\/\w+\.jpg$/.test(s))) errors.push(`${label}: outside-the-MCU posters ${JSON.stringify(r.outside)}`);
+    if (r.outside.length !== 24 || r.outside.some(s => !/^https:\/\/image\.tmdb\.org\/t\/p\/w\d+\/\w+\.jpg$/.test(s))) errors.push(`${label}: outside-the-MCU posters ${JSON.stringify(r.outside)}`);
+    if (r.lines !== 'sony-spider-man:5,sony-animation:2,fox-x-men:13,other:4') errors.push(`${label}: outside-the-MCU studio lines ${r.lines}`);
+    if (!r.films10005) errors.push(`${label}: the Earth-10005 entry doesn't name the Fox films`);
+    if (r.oldTitle) errors.push(`${label}: a chapter is still called "What counts as the MCU"`);
     const badChars = r.chars.filter(c => c.count !== c.titles || !c.face);
     if (!r.chars.length || badChars.length) errors.push(`${label}: character links ${JSON.stringify(badChars.length ? badChars : r.chars)}`);
     if (!r.more) errors.push(`${label}: no "More explainers" with two explainers`);
@@ -248,7 +345,7 @@ const READ_SPIDER = () => {
       if (r.total !== 11) errors.push(`${label}: Peter has ${r.total} titles in the index's Earths, expected 11`);
       if (!r.indexTitle.includes(String(r.total))) errors.push(`${label}: the index heading "${r.indexTitle}" does not say ${r.total}`);
       if (r.groupCounts.join() !== r.wantCounts.join() || r.entryCounts.join() !== r.wantCounts.join()) errors.push(`${label}: counts index ${r.groupCounts.join()}, entries ${r.entryCounts.join()} ≠ Peter's ${r.wantCounts.join()}`);
-      if (r.spine || r.chapters !== 5 || r.outside !== 7) errors.push(`${label}: spine ${r.spine}, ${r.chapters} chapters, ${r.outside} outside posters`);
+      if (r.spine || r.chapters !== 5 || r.outside !== 7 || r.lines !== 'sony-spider-man,sony-animation') errors.push(`${label}: spine ${r.spine}, ${r.chapters} chapters, ${r.outside} outside posters in ${r.lines}`);
       if (r.map || !/Peter/.test(r.follow)) errors.push(`${label}: hero button "${r.follow}", map ${r.map}`);
       if (r.more.join() !== (phone && /pt/.test(label) ? 'O Multiverso, explicado' : 'The Multiverse, explained')) errors.push(`${label}: More explainers ${JSON.stringify(r.more)}`);
       if (phone) {

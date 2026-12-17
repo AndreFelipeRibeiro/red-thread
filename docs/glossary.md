@@ -43,6 +43,8 @@ the Portuguese "Quero ver" by Andre on 2026-11-16.
 | The next title to watch | Up next | A seguir | Next up, Continue |
 | Not released yet | Coming soon; Coming {date}; "4 coming" | Em breve; Estreia em {date}; "4 a caminho" | Upcoming, "+4" alone |
 | How much is seen | "40/60 seen", or "40 of 60 seen" where there is room | "40/60 vistos", "40 de 60 vistos" | a bare "40/60 +4" |
+| The mindset of a visitor who hasn't seen a title yet; the spoiler-free mode (Notion "Spoilers: a first-watch mode…", 2026-12-16) | First watch | Primeira vez | New watch, Catching up, Spoiler-free, Newcomer (as the mode's name; "catch-up guide" stays) |
+| The mindset of a visitor who has seen it; the mode that shows everything (same ticket) | Rewatching | Revendo | Catching up, Full, Spoilers on (as the mode's name) |
 
 ## Order and grouping
 
