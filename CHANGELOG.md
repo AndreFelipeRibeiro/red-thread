@@ -15,7 +15,7 @@ separate product releases. The merge checkpoint is included explicitly.
 
 ## V6 Batch 22 — "‹ Guides" always opens Guides, no scroll in the Multiverse timeline, one-pinch zoom, and Fit to screen
 
-Recorded: 2026-12-17 15:40 EST (-0500). Pushed to `version/6.0` (V6 staging) at 15:33 on 2026-12-17, [61030e0](https://github.com/AndreFelipeRibeiro/red-thread/commit/61030e0). Andre: "Ship Batch 22, including the canvas work (pinch, fit screen)", which approves all four tickets and the merge to `main` once staging passes.
+Recorded: 2026-12-17 15:40 EST (-0500). Pushed to `version/6.0` (V6 staging) at 15:33 on 2026-12-17, [61030e0](https://github.com/AndreFelipeRibeiro/red-thread/commit/61030e0). Andre: "Ship Batch 22, including the canvas work (pinch, fit screen)", which approves all four tickets and the merge to `main` once staging passes. Merged to `main` (production) at 15:36 on 2026-12-17 as [d483652](https://github.com/AndreFelipeRibeiro/red-thread/commit/d483652). The production smoke test was clean, and IndexNow had nothing to send (no page text changed).
 
 **Figma gate**
 - "‹ Guides", the timeline and pinch change nothing in Figma: they change behavior, and the timeline looks the same in the English App Screens frames.
