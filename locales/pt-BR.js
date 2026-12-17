@@ -324,6 +324,7 @@ window.MCU_LOCALES['pt-BR'] = {
 
     'canvas.zoomIn': 'Aumentar zoom',
     'canvas.zoomOut': 'Diminuir zoom',
+    'canvas.fit': 'Ajustar à tela',
     'canvas.zoomTypeTouch': 'Toque para digitar o zoom',
     'canvas.zoomTypeDesktop': 'Clique duas vezes para digitar o zoom',
     // A linha de uma fase na visão geral abaixo de 40% de zoom (Notion "Connections: zoom levels").
