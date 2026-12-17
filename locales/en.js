@@ -345,6 +345,7 @@ window.MCU_LOCALES.en = {
 
     'canvas.zoomIn': 'Zoom in',
     'canvas.zoomOut': 'Zoom out',
+    'canvas.fit': 'Fit to screen',
     'canvas.zoomTypeTouch': 'Tap to type a zoom level',
     'canvas.zoomTypeDesktop': 'Double-click to type a zoom level',
     // A phase's line in the overview below 40% zoom (Notion "Connections: zoom levels").

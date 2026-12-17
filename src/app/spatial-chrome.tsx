@@ -21,7 +21,8 @@ import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover
 import { Checkbox } from '@/components/ui/checkbox';
 import { Tooltip as TooltipPrimitive } from '@base-ui/react/tooltip';
 import { XIcon } from 'lucide-react';
-import { ChevronDownIcon, InfoIcon } from 'lucide-react';
+import { ChevronDownIcon, InfoIcon, ScanIcon } from 'lucide-react';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { NEXUS, nexusByBridge, NexusGlyph, NexusSeal, NexusCard, LaneNoteCard, type NexusEvent } from './nexus';
 import { NEXUS_SNIPPETS } from '../data/snippets-data';
 import { VideoSnippet, snippetFull } from './snippet';
@@ -39,11 +40,14 @@ const FLOAT = 'border border-border bg-background shadow-sm';
  *  top-right on phones, where it rests hidden and shows while zooming. The
  *  value is a button: a double-click (desktop) or a tap (phone) types a zoom.
  *  Opaque in dark too (the input tint mixed into the background), so a card
- *  passing under it never shows through the value. */
-export function ZoomControl({ scale, min, max, touch, rest, edit, onEdit, onCommit, onCancel, onStep, plain = false }: {
+ *  passing under it never shows through the value. A fourth segment after +
+ *  fits the whole canvas on screen (Notion "Canvas: a \"Fit to screen\" button
+ *  beside the zoom control", Andre, 2026-12-17, picked A · scan): Lucide's
+ *  scan, its tooltip, and dimmed (disabled) once everything is on screen. */
+export function ZoomControl({ scale, min, max, touch, rest, edit, onEdit, onCommit, onCancel, onStep, onFit, fits, plain = false }: {
   scale: number; min: number; max: number; touch: boolean; rest: boolean; plain?: boolean;
   edit: string | null; onEdit: (v: string | null) => void; onCommit: () => void; onCancel: () => void;
-  onStep: (factor: number) => void;
+  onStep: (factor: number) => void; onFit: () => void; fits: boolean;
 }) {
   // Phones (Notion "The Multiverse on phones: visit marks and the reality in
   // the count pill", Andre, 2026-12-02: "Share the top, and maybe make the
@@ -66,7 +70,7 @@ export function ZoomControl({ scale, min, max, touch, rest, edit, onEdit, onComm
         ? 'touch top-3 right-3 z-22 box-border h-[max(26px,1.625rem)] transition-opacity duration-250 motion-reduce:transition-none [.viewport:has(>.canvas.cam-far)_&]:transition-none [.viewport:has(>.canvas.cam-far)_&_*]:transition-none'
         // Story order: plain − level + at the minimap's right end, no box
         // (Realities, Round 6, Z-E).
-        : plain ? 'plain z-31 right-6 bottom-[59px] border-0 bg-transparent shadow-none [&_.zoom-val]:border-x-0 [&_.zoom-val]:font-semibold [&_.zoom-val]:text-foreground [&_.zoom-btn]:w-7 [&_.zoom-btn]:rounded-md'
+        : plain ? 'plain z-31 right-3 bottom-[59px] border-0 bg-transparent shadow-none [&_.zoom-val]:border-x-0 [&_.zoom-val]:font-semibold [&_.zoom-val]:text-foreground [&_.zoom-btn]:w-7 [&_.zoom-btn]:rounded-md'
         : 'bottom-4 left-4',
       touch && rest && 'rest pointer-events-none opacity-0 focus-within:pointer-events-auto focus-within:opacity-100')}>
       <Button variant="ghost" className={cn(btn, touch && 'rounded-l-md after:-left-3 after:right-0')} onClick={() => onStep(1 / 1.15)} disabled={scale <= min + 1e-4} aria-label={tr('canvas.zoomOut')}>&minus;</Button>
@@ -78,7 +82,21 @@ export function ZoomControl({ scale, min, max, touch, rest, edit, onEdit, onComm
             onClick={touch ? () => onEdit(start) : undefined}
             onDoubleClick={touch ? undefined : () => onEdit(start)}
             title={tr(touch ? 'canvas.zoomTypeTouch' : 'canvas.zoomTypeDesktop')}>{start}%</button>}
-      <Button variant="ghost" className={cn(btn, touch && 'rounded-r-md after:left-0 after:-right-3')} onClick={() => onStep(1.15)} disabled={scale >= max - 1e-4} aria-label={tr('canvas.zoomIn')}>+</Button>
+      {/* Phones: + sits between two buttons now, so it is a full 44 wide
+          itself; the fit button takes its target past the right edge. */}
+      <Button variant="ghost" className={cn(btn, touch && 'w-11 after:inset-x-0')} onClick={() => onStep(1.15)} disabled={scale >= max - 1e-4} aria-label={tr('canvas.zoomIn')}>+</Button>
+      {/* Plain (beside the time bar): a short hairline before it, as between
+          the time bar's own groups; boxed: the segments' own border. */}
+      {plain && !touch && <span aria-hidden="true" className="zoom-sep mx-0.5 my-1.5 w-px self-stretch bg-border"/>}
+      <Tooltip>
+        <TooltipTrigger delay={400} render={
+          <Button variant="ghost" className={cn(btn, 'zoom-fit', !(plain && !touch) && 'border-l border-border', plain && !touch && 'w-6!', touch && 'rounded-r-md after:left-0 after:-right-3')}
+            onClick={onFit} disabled={fits} aria-label={tr('canvas.fit')}/>
+        }>
+          <ScanIcon aria-hidden="true" className="size-4"/>
+        </TooltipTrigger>
+        <TooltipContent side="top">{tr('canvas.fit')}</TooltipContent>
+      </Tooltip>
     </div>
   );
 }
@@ -1323,7 +1341,7 @@ export function TimeBar({ titles, places = null, rows = null, counts = null, gli
   return (
     <>
     <div className="time-veil pointer-events-none absolute right-0 bottom-0 left-0 z-29 h-[146px] bg-linear-to-t from-(--canvas-bottom) from-55% to-transparent" aria-hidden="true"/>
-    <div className="time-bar absolute right-[150px] bottom-[26px] left-6 z-30 h-[92px] select-none" onMouseDown={stop} onWheel={stop} onClick={stop}
+    <div className="time-bar absolute right-[166px] bottom-[26px] left-6 z-30 h-[92px] select-none" onMouseDown={stop} onWheel={stop} onClick={stop}
       role="group" aria-label={tr('timebar.label')}>
       {/* The year above the window, and Doomsday's name above its dot. The two
           share one baseline (Notion "Desktop time bar: the Doomsday label and
@@ -1835,7 +1853,7 @@ export function ContextSummary({ variant, inList = false, showing, total, filter
       // It shares the top row with the zoom control (top right), stopping
       // short of the zoom's targets: the reality's names truncate first.
       <div className={cn('ctx ctx-pill ctx-where absolute top-3 left-3.5 z-40 box-border inline-flex h-[max(26px,1.625rem)] items-center rounded-md border border-border bg-background shadow-xs transition-[max-width,opacity] duration-250 motion-reduce:transition-none in-[.m-main.bar-held]:pointer-events-none in-[.m-main.bar-held]:opacity-0',
-        zoomShown ? 'max-w-[calc(100%-10.75rem)]' : 'max-w-[calc(100%-1.75rem)]')} data-zoom={zoomShown ? 'shown' : 'rest'} onTouchStart={stop} onMouseDown={stop}>
+        zoomShown ? 'max-w-[calc(100%-13.5rem)]' : 'max-w-[calc(100%-1.75rem)]')} data-zoom={zoomShown ? 'shown' : 'rest'} onTouchStart={stop} onMouseDown={stop}>
         <button type="button" className="ctx-open inline-flex h-full min-w-0 cursor-pointer items-center gap-2 overflow-hidden rounded-md pr-1 pl-3 text-label outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           aria-label={tr('ctx.openFilters', { count, reality: names })} onClick={onOpen}>
           {/* Several realities' dots overlap, as a stack, so the row stays
@@ -1881,7 +1899,7 @@ export function ContextSummary({ variant, inList = false, showing, total, filter
   // 2026-12-07: "the count pill could temporary fade away").
   const row = (
     <div className={cn('ctx flex items-center gap-x-2 gap-y-1.5 text-label text-muted-foreground', `ctx-${variant}`,
-      pill && 'transition-[max-width,opacity] duration-250 motion-reduce:transition-none in-[.m-main.bar-held]:pointer-events-none in-[.m-main.bar-held]:opacity-0', pill && (zoomShown ? 'max-w-[calc(100%-10.75rem)]' : 'max-w-[calc(100%-1.75rem)]'),
+      pill && 'transition-[max-width,opacity] duration-250 motion-reduce:transition-none in-[.m-main.bar-held]:pointer-events-none in-[.m-main.bar-held]:opacity-0', pill && (zoomShown ? 'max-w-[calc(100%-13.5rem)]' : 'max-w-[calc(100%-1.75rem)]'),
       pill ? 'absolute top-3 left-3.5 z-40 box-border min-h-[max(26px,1.625rem)] rounded-md border border-border bg-background/82 px-2.5 py-0.5 backdrop-blur-[6px] has-[.ctx-clear]:pr-1'
         : '-mt-0.5 mb-2.5 min-h-[22px] justify-between')} onTouchStart={stop} onMouseDown={stop}>
       {opens ? (

@@ -6,10 +6,13 @@
 //   the hero's place and opens the explainer;
 // - the tile opens the explainer at /guides/multiverse-explained, its own tab
 //   title, and Back (the page's link and the browser's) returns to Guides;
+//   after a second explainer, Back returns to the first and "‹ Guides" still
+//   lands on Guides;
 // - the Earth index: six Earths whose counts are the catalog's (each Earth's
 //   titles), a click scrolling to that Earth's entry;
 // - five chapters, the era spine with its branches, the saga names not
-//   running into each other at 1024px, the outside-the-MCU rows (🚧 33,
+//   running into each other at 1024px and the spine never scrolling up and
+//   down (nor sideways at 1024px, Portuguese too), the outside-the-MCU rows (🚧 33,
 //   Round 5) for the three studio lines it names (Fox's X-Men 13, Sony's
 //   Spider-Man 5, Spider-Verse 2; not the "other" films, which would point
 //   at Deadpool & Wolverine's cameos), closed with their strips, one opening
@@ -328,6 +331,19 @@ const SPOILERS = () => {
       await page.goBack(); await page.waitForTimeout(600);
       at = await page.evaluate(() => ({ path: location.pathname, ex: !!document.querySelector('.ex-page') }));
       if (at.path !== '/guides' || at.ex) errors.push(`desktop Back: ${JSON.stringify(at)}`);
+      // From one explainer to the next (More explainers), the browser's Back
+      // steps back one page, and "‹ Guides" always lands on Guides (Notion
+      // "Explainers: ‹ Guides goes back to the previous Explainer", Batch 22).
+      await page.locator('.ex-tile-open', { hasText: 'The Multiverse, explained' }).click(); await page.waitForTimeout(600);
+      await page.locator('.ex-more .ex-card-open', { hasText: 'Every Spider-Man' }).click(); await page.waitForTimeout(600);
+      await page.locator('.ex-more .ex-card-open', { hasText: 'The Multiverse, explained' }).click(); await page.waitForTimeout(600);
+      await page.goBack(); await page.waitForTimeout(600);
+      at = await page.evaluate(() => ({ path: location.pathname }));
+      if (at.path !== '/guides/' + SPIDER) errors.push(`desktop Back after two explainers: ${JSON.stringify(at)}`);
+      await page.locator('.ex-hero button', { hasText: 'Guides' }).click(); await page.waitForTimeout(700);
+      at = await page.evaluate(() => ({ path: location.pathname, ex: !!document.querySelector('.ex-page'), hero: !!document.querySelector('.g-hero') }));
+      out.guidesFromSecond = at;
+      if (at.path !== '/guides' || at.ex || !at.hero) errors.push(`desktop "‹ Guides" from a second explainer: ${JSON.stringify(at)}`);
       // The promo, switched on, takes the hero's place and opens the explainer.
       await page.evaluate(() => { window.MCU_EXPLAINER_PROMO.on = true; });
       await page.locator('.g-collections-all').click(); await page.waitForTimeout(400);
@@ -368,6 +384,19 @@ const SPOILERS = () => {
       const r = await page.evaluate(READ);
       out.narrow = { sagaOverlap: r.sagaOverlap };
       if (r.sagaOverlap) errors.push('1024px: saga names overlap on the era spine');
+      // The spine's frame is no scroll box of its own (Notion "the simplified
+      // timeline gets its own small vertical scroll", Batch 22): nothing
+      // inside it is taller than it, and at 1024px nothing is wider, in
+      // English and Portuguese.
+      const box = () => page.evaluate(() => { const w = document.querySelector('.ex-figure'); return w && { oy: getComputedStyle(w).overflowY, sh: w.scrollHeight, ch: w.clientHeight, sw: w.scrollWidth, cw: w.clientWidth }; });
+      const boxEn = await box();
+      await page.evaluate(() => window.MCU_I18N.setLang('pt-BR')); await page.waitForTimeout(700);
+      const boxPt = await box();
+      await page.evaluate(() => window.MCU_I18N.setLang('en')); await page.waitForTimeout(400);
+      out.spineBox = { en: boxEn, pt: boxPt };
+      for (const [l, b] of [['en', boxEn], ['pt', boxPt]]) {
+        if (!b || b.oy !== 'hidden' || b.sh > b.ch || b.sw > b.cw) errors.push(`1024px ${l}: the era spine scrolls (${JSON.stringify(b)})`);
+      }
       await page.locator('#ex-earth-tva .ex-char').first().click(); await page.waitForTimeout(800);
       const pinned = await page.evaluate(() => location.pathname + location.search);
       if (!/characters\/loki|char=loki/.test(pinned)) errors.push(`a character link went to ${pinned}`);

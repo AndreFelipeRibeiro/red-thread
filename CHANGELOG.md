@@ -13,9 +13,30 @@ landed related files separately; each is listed rather than implying those were
 separate product releases. The merge checkpoint is included explicitly.
 
 
+## V6 Batch 22 — "‹ Guides" always opens Guides, no scroll in the Multiverse timeline, one-pinch zoom, and Fit to screen
+
+Recorded: 2026-12-17 15:40 EST (-0500). Pushed to `version/6.0` (V6 staging) at 15:33 on 2026-12-17, [61030e0](https://github.com/AndreFelipeRibeiro/red-thread/commit/61030e0). Andre: "Ship Batch 22, including the canvas work (pinch, fit screen)", which approves all four tickets and the merge to `main` once staging passes.
+
+**Figma gate**
+- "‹ Guides", the timeline and pinch change nothing in Figma: they change behavior, and the timeline looks the same in the English App Screens frames.
+- **Fit to screen: gate waived** by Andre ("Waive it for this push"). The Zoom control set (`414:678`: Default, Plain, Phone) has no Fit button yet. The canvas session adds it to the three styles and the App Screens frames after the push, and Andre publishes.
+- No Major feature.
+
+- **"‹ Guides" always lands on the Guides page** ([e7ccda3](https://github.com/AndreFelipeRibeiro/red-thread/commit/e7ccda3)): after jumping from one explainer to another, the page's link used to go back to the previous explainer. Each Collections or explainer page now records how deep it is, and the link goes back past them all. The browser's Back still steps back one page at a time.
+- **The Multiverse timeline no longer scrolls on its own** ([b5d1c74](https://github.com/AndreFelipeRibeiro/red-thread/commit/b5d1c74)): its box can't scroll up and down, the saga names fit inside it, and the Portuguese "Depois de Guerras Secretas" wraps instead of running past the edge at 1024px. Below 960px wide it still scrolls sideways, as before.
+- **One pinch zooms all the way out** ([443d38b](https://github.com/AndreFelipeRibeiro/red-thread/commit/443d38b)): on phones and trackpads the zoom moves 1.75 times as far as the fingers, so one pinch goes from 77% to the 5% floor (it stopped at 15%). The mouse wheel and the − / + buttons are unchanged.
+- **Fit to screen** ([61030e0](https://github.com/AndreFelipeRibeiro/red-thread/commit/61030e0)): a scan button after the zoom control frames everything on the canvas, in the boxed and plain controls and on phones, labeled "Fit to screen" / "Ajustar à tela". The plain control sits closer to the edge and the time bar ends earlier, so they keep a 17px gap.
+- Verified:
+  - Full regression on a frozen copy of tree `7a44485`, JOBS=6, 22m 18s: 120 check runs, all clean but three. `test-promo` and `test-phonetimebar` ran out of time under load and `test-undo` (timing-sensitive) missed a glide; all three passed when rerun one at a time on the same copy.
+  - The canvas session's own runs on the frozen tree: `test-timebarsettle`, `test-eras`, `test-pan`, `test-stepzoom`, `test-zoomlevels`, `test-phonelanes` and 12 more, all clean.
+  - Every file in the four commits matches the tested copy.
+  - In the browser: "‹ Guides" from two explainers deep on desktop and a 375px phone; the timeline at 1024, 1280, 1440 and 1920 in English and Portuguese.
+  - Staging after the deploy: the smoke test is clean (72 cards, 72 list rows, 72 phone rows, no errors).
+- Not checked: real iPhone Safari and Android, a real Mac trackpad, Safari's own trackpad pinch events, and Reduce Motion.
+
 ## V6 Batch 21 — The Complete Guide, and names and canvas links with every Figma publish
 
-Recorded: 2026-12-17 14:20 EST (-0500). Pushed to `version/6.0` (V6 staging) at 14:01 on 2026-12-17, [38e8c38](https://github.com/AndreFelipeRibeiro/red-thread/commit/38e8c38). Andre: "Ok, let's ship Batch 21". The Complete Guide was Ship approved on the board, and he confirmed it covers the day's phone changes ("Yes, ship it all"). The names ticket was Ship approved on the board. He approved the What's new wording ("Use that line"). "Ship" means staging and then the merge to `main` (Andre, 2026-12-17: "When I say ship, I usually mean staging + merge into main"), so this batch merges once staging passes.
+Recorded: 2026-12-17 14:20 EST (-0500). Pushed to `version/6.0` (V6 staging) at 14:01 on 2026-12-17, [38e8c38](https://github.com/AndreFelipeRibeiro/red-thread/commit/38e8c38). Andre: "Ok, let's ship Batch 21". The Complete Guide was Ship approved on the board, and he confirmed it covers the day's phone changes ("Yes, ship it all"). The names ticket was Ship approved on the board. He approved the What's new wording ("Use that line"). "Ship" means staging and then the merge to `main` (Andre, 2026-12-17: "When I say ship, I usually mean staging + merge into main"), so this batch merges once staging passes. Merged to `main` (production) at 14:04 on 2026-12-17 as [350d626](https://github.com/AndreFelipeRibeiro/red-thread/commit/350d626). The production smoke test was clean, and IndexNow accepted 4 addresses.
 
 **Figma gate**
 - The Complete Guide follows its approved board, "✅ 34 · The Complete Guide" (Explorations `1130:37112`), and the Design System's Studio line row, Marvel on screen banner, Explainer card and Outside poster card all read Current. The Outside poster and Outside poster card releases are logged in `docs/design-system-changelog.md`, and so is "Screens · 2026-12-17 · Explainers side by side".

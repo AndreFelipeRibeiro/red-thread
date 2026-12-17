@@ -1993,6 +1993,15 @@ function App() {
   // Desktop's floor rose from 5% to 15% with the phase overview (Notion
   // "Connections: zoom levels"); phones keep theirs.
   const ZOOM_MIN = isTouch ? 0.05 : 0.15;
+  // A pinch, by finger or on a trackpad, zooms by the fingers' spread raised
+  // to this power, so one pinch reaches the floor from 100% (Notion "Canvas:
+  // pinching to zoom out is too slow", Andre, 2026-12-16: "you need to pinch
+  // several time to see more"). At 1 the zoom matched the spread, and a pinch
+  // from 250 to 50 px apart only got from 77% to 15% on a phone; at 1.75 it
+  // reaches 5%. A trackpad pinch arrives as a wheel with Ctrl, its deltaY
+  // -100 × ln(the gesture's scale) (Chrome, Firefox), so the same power
+  // applies to it. A mouse wheel, with or without Ctrl or ⌘, keeps its step.
+  const PINCH_GAIN = 1.75;
   // Zoom levels: every zoom (wheel, pinch, the zoom control) goes through
   // zoomStepRef, so leaving the phase overview can land the title under the
   // pointer, and zoomSettleRef then settles a zoom that stopped halfway
@@ -3404,8 +3413,13 @@ function App() {
     const mx = e.clientX - rect.left;
     const my = e.clientY - rect.top;
     const delta = -e.deltaY * 0.0015;
+    // A trackpad pinch: Ctrl (the browser adds it), pixel deltas, and small
+    // ones (a mouse notch is 100 or more). It follows the fingers' spread at
+    // PINCH_GAIN; everything else keeps the wheel's step.
+    const pinch = e.ctrlKey && e.deltaMode === 0 && Math.abs(e.deltaY) < 50;
+    const factor = pinch ? Math.exp(-e.deltaY / 100 * PINCH_GAIN) : 1 + delta;
     setView(v => {
-      const newScale = Math.min(2, Math.max(Math.min(ZOOM_MIN, v.scale), v.scale * (1 + delta)));
+      const newScale = Math.min(2, Math.max(Math.min(ZOOM_MIN, v.scale), v.scale * factor));
       if (zoomStepRef.current) return zoomStepRef.current(v, newScale, mx, my);
       const ratio = newScale / v.scale;
       // zoom toward cursor
@@ -3442,6 +3456,79 @@ function App() {
     });
     if (zoomSettleRef.current) zoomSettleRef.current(dir, cx, cy);
   }, []);
+  // Fit to screen (the zoom control's fourth segment; Notion "Canvas: a \"Fit
+  // to screen\" button beside the zoom control", Andre, 2026-12-17). The room
+  // is the canvas less its chrome, as for the follow rule: the count pill and
+  // the zoom on top, the time bar (desktop or phone) and anything docked at
+  // the bottom, the details panel at the right. fitRoom gives that room,
+  // fitBox the cards' extent in canvas px, and fitTarget the view that puts
+  // the one inside the other, centered.
+  const fitRoom = () => {
+    const vp = viewportRef.current;
+    if (!vp) return null;
+    const rect = vp.getBoundingClientRect();
+    let left = 24, right = rect.width - 24, top = isTouch ? 56 : 64, bottom = rect.height - (isTouch ? 16 : 60);
+    if (!isTouch && (drawerIdRef.current || drawerSubjectRef.current)) right -= drawerW();
+    vp.querySelectorAll('.time-bar, .p-timebar, .g-dock, .char-pill, .char-card.docked, .spatial-overall.docked').forEach((el) => {
+      const r = el.getBoundingClientRect();
+      if (r.height && r.top > rect.top + rect.height / 2) bottom = Math.min(bottom, r.top - rect.top - 12);
+    });
+    // A lane's name sits over its cards: room for the top lane's.
+    if (lanesCanvas) top += isTouch ? 30 : 32;
+    return { rect, left, right, top, bottom };
+  };
+  const fitBox = (pos) => {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    Object.values(pos).forEach((p) => {
+      if (!p) return;
+      x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y);
+      x1 = Math.max(x1, p.x + CARD_W); y1 = Math.max(y1, p.y + CARD_H);
+    });
+    return x0 < x1 ? { x0, y0, x1, y1 } : null;
+  };
+  const fitTarget = () => {
+    const room = fitRoom(), box = fitBox(positionsRef.current || {});
+    if (!room || !box) return null;
+    const w = room.right - room.left, h = room.bottom - room.top;
+    // On phones the lanes part as the zoom goes out (phoneLaneGap): the last
+    // lane moves down by its index times the gap's change, so the fit is
+    // worked out for the gap at the zoom it lands on (a few rounds settle it).
+    const lanes = isTouch && lanesCanvas ? layout.bands.filter(b => b.lane).length : 0;
+    const grow = (s) => lanes > 1 ? (lanes - 1) * (phoneLaneGap(s) - laneGap) : 0;
+    let s = viewRef.current.scale;
+    for (let i = 0; i < 6; i++) s = Math.min(1, w / (box.x1 - box.x0), h / (box.y1 - box.y0 + grow(s)));
+    // Under the floor when the whole canvas needs it, as the bird's-eye
+    // (playIntro); a zoom from there only goes back in. The Multiverse on a
+    // phone needs about 2.3% (14,400 canvas px across 327).
+    s = Math.max(0.015, s);
+    const y1 = box.y1 + grow(s);
+    return {
+      view: { x: room.left + (w - (box.x1 - box.x0) * s) / 2 - box.x0 * s, y: room.top + (h - (y1 - box.y0) * s) / 2 - box.y0 * s, scale: s },
+      gap: lanes ? phoneLaneGap(s) : null,
+    };
+  };
+  const fitView = () => {
+    stopZoomTween();
+    if (isTouch) peekZoom();
+    // The desktop orders with an overview: under CARDS_ABOVE the overview is
+    // what fits, sized to the screen; zoom out to it about the middle.
+    const vp = viewportRef.current;
+    if (clusterable && overview && vp) {
+      const t = fitTarget();
+      if (!t || t.view.scale < CARDS_ABOVE) {
+        const v = viewRef.current, cx = vp.clientWidth / 2, cy = vp.clientHeight / 2;
+        zoomTween(ZOOM_MIN, { x: (cx - v.x) / v.scale, y: (cy - v.y) / v.scale }, { x: cx, y: cy }, { x: cx, y: cy });
+        return;
+      }
+    }
+    const t = fitTarget();
+    if (!t) return;
+    // The phone lanes take the gap they'll settle at now, so the view lands on
+    // the layout it was worked out for (the settle then has nothing to move).
+    if (t.gap != null && t.gap !== laneGap) { laneGapMoveRef.current = true; setLaneGap(t.gap); }
+    lastResetViewRef.current = t.view;
+    glideTo(t.view);
+  };
   const commitZoomEdit = useCallback(() => {
     setZoomEdit(cur => {
       const n = parseFloat(String(cur).replace('%', ''));
@@ -3865,6 +3952,21 @@ function App() {
   }, [ZOOM_MIN]);
   const blend = clusterable && overview ? blendAt(view.scale) : 0;
   const clustered = blend > 0.999;
+  // Whether everything is already on screen, for the Fit to screen button:
+  // the overview, or every card inside fitRoom (2px of slack). Worked out
+  // once the camera has rested 150ms, not on every frame of a pan.
+  const [fits, setFits] = useState(false);
+  useEffect(() => {
+    const id = setTimeout(() => {
+      if (clusterable && clustered) { setFits(true); return; }
+      const room = fitRoom(), box = fitBox(positionsRef.current || {});
+      if (!room || !box) { setFits(true); return; }
+      const v = viewRef.current;
+      setFits(v.x + box.x0 * v.scale >= room.left - 2 && v.x + box.x1 * v.scale <= room.right + 2
+        && v.y + box.y0 * v.scale >= room.top - 2 && v.y + box.y1 * v.scale <= room.bottom + 2);
+    }, 150);
+    return () => clearTimeout(id);
+  }, [view, positions, laneGap, clusterable, clustered, drawerId, drawerSubject]);
   // Leaving the overview (a Mini card clicked, a zoom in) drops its hover: the
   // Mini card goes away under the pointer with no leave, and its lines and
   // fading stayed on the cards (Andre, 2026-12-02: a click on Captain America
@@ -4365,9 +4467,13 @@ function App() {
     if (s.mode === 'pinch' && e.touches.length === 2) {
       const a = e.touches[0], b = e.touches[1];
       const d = Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY) || 1;
-      const ns = Math.min(2, Math.max(ZOOM_MIN, s.scale * (d / s.d)));
+      // The spread at PINCH_GAIN (see there), and the point that was between
+      // the fingers stays between them as they move.
+      const ns = Math.min(2, Math.max(ZOOM_MIN, s.scale * Math.pow(d / s.d, PINCH_GAIN)));
       const ratio = ns / s.scale;
-      setView({ x: s.mx - (s.mx - s.vx) * ratio, y: s.my - (s.my - s.vy) * ratio, scale: ns });
+      const rect = viewportRef.current.getBoundingClientRect();
+      const mx = (a.clientX + b.clientX) / 2 - rect.left, my = (a.clientY + b.clientY) / 2 - rect.top;
+      setView({ x: mx - (s.mx - s.vx) * ratio, y: my - (s.my - s.vy) * ratio, scale: ns });
       peekZoom();
     } else if (s.mode === 'pan' && e.touches.length === 1) {
       const t = e.touches[0];
@@ -5198,15 +5304,24 @@ function App() {
     if (d && ((d.kind === 'guide' && d.id !== guideId) || (d.kind === 'char' && (d.id !== highlightedChar || pinnedActor)))) setDrawerSubject(null);
   }, [guideId, highlightedChar, pinnedActor]);
   // Collections and the explainers open as a step in history of their own,
-  // so Back (and the page's Back link) returns to where the visitor was; a
-  // page opened at its own address goes back to the Guides page in place.
+  // so the browser's Back returns to where the visitor was, one page at a
+  // time. The page's "‹ Guides" link always lands on the Guides page (Notion
+  // "Explainers: ‹ Guides goes back to the previous Explainer"): each step
+  // counts how many of these pages deep it is (mcuGuidesSub), so the link
+  // goes back past all of them at once. A chain that began on a page opened
+  // at its own address (mcuGuidesRoot 'page') goes back to Guides in place.
+  // The count only holds while one of these pages is showing: a reload keeps
+  // history.state, so a page that isn't one of them starts again from 0.
   const openGuidesSub = (id) => {
+    const st = window.history.state || {};
+    const depth = guidesSub ? (st.mcuGuidesSub || 0) : 0;
     if (id) {
-      try { window.history.pushState({ mcuGuidesSub: 1 }, '', window.location.href); } catch (e) { /* the page still opens */ }
+      const root = depth ? (st.mcuGuidesRoot || 'index') : (guidesSub ? 'page' : 'index');
+      try { window.history.pushState({ mcuGuidesSub: depth + 1, mcuGuidesRoot: root }, '', window.location.href); } catch (e) { /* the page still opens */ }
       setGuidesSub(id);
       return;
     }
-    if (window.history.state && window.history.state.mcuGuidesSub) window.history.back();
+    if (depth && st.mcuGuidesRoot !== 'page') window.history.go(-depth);
     else setGuidesSub(null);
   };
   const guidesPageProps = {
@@ -7120,7 +7235,8 @@ function App() {
           the details panel (Andre, 2026-11-29). */}
       <window.ZoomControl plain={lanesShown} scale={view.scale} min={ZOOM_MIN} max={2} touch={isTouch} rest={isTouch && !zoomPeek && zoomEdit == null}
         edit={zoomEdit} onEdit={setZoomEdit} onCommit={commitZoomEdit} onCancel={() => setZoomEdit(null)}
-        onStep={(f) => { if (isTouch) peekZoom(); applyScale(s => s * f); }}/>
+        onStep={(f) => { if (isTouch) peekZoom(); applyScale(s => s * f); }}
+        onFit={fitView} fits={fits}/>
       {filtered.length === 0 && (() => {
         // Nothing matches: say so and offer the one action that brings titles
         // back, instead of an empty canvas. Events stop here so the button
