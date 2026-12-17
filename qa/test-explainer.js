@@ -328,6 +328,19 @@ const SPOILERS = () => {
       await page.goBack(); await page.waitForTimeout(600);
       at = await page.evaluate(() => ({ path: location.pathname, ex: !!document.querySelector('.ex-page') }));
       if (at.path !== '/guides' || at.ex) errors.push(`desktop Back: ${JSON.stringify(at)}`);
+      // From one explainer to the next (More explainers), the browser's Back
+      // steps back one page, and "‹ Guides" always lands on Guides (Notion
+      // "Explainers: ‹ Guides goes back to the previous Explainer", Batch 22).
+      await page.locator('.ex-tile-open', { hasText: 'The Multiverse, explained' }).click(); await page.waitForTimeout(600);
+      await page.locator('.ex-more .ex-card-open', { hasText: 'Every Spider-Man' }).click(); await page.waitForTimeout(600);
+      await page.locator('.ex-more .ex-card-open', { hasText: 'The Multiverse, explained' }).click(); await page.waitForTimeout(600);
+      await page.goBack(); await page.waitForTimeout(600);
+      at = await page.evaluate(() => ({ path: location.pathname }));
+      if (at.path !== '/guides/' + SPIDER) errors.push(`desktop Back after two explainers: ${JSON.stringify(at)}`);
+      await page.locator('.ex-hero button', { hasText: 'Guides' }).click(); await page.waitForTimeout(700);
+      at = await page.evaluate(() => ({ path: location.pathname, ex: !!document.querySelector('.ex-page'), hero: !!document.querySelector('.g-hero') }));
+      out.guidesFromSecond = at;
+      if (at.path !== '/guides' || at.ex || !at.hero) errors.push(`desktop "‹ Guides" from a second explainer: ${JSON.stringify(at)}`);
       // The promo, switched on, takes the hero's place and opens the explainer.
       await page.evaluate(() => { window.MCU_EXPLAINER_PROMO.on = true; });
       await page.locator('.g-collections-all').click(); await page.waitForTimeout(400);

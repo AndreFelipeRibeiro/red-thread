@@ -5198,15 +5198,24 @@ function App() {
     if (d && ((d.kind === 'guide' && d.id !== guideId) || (d.kind === 'char' && (d.id !== highlightedChar || pinnedActor)))) setDrawerSubject(null);
   }, [guideId, highlightedChar, pinnedActor]);
   // Collections and the explainers open as a step in history of their own,
-  // so Back (and the page's Back link) returns to where the visitor was; a
-  // page opened at its own address goes back to the Guides page in place.
+  // so the browser's Back returns to where the visitor was, one page at a
+  // time. The page's "‹ Guides" link always lands on the Guides page (Notion
+  // "Explainers: ‹ Guides goes back to the previous Explainer"): each step
+  // counts how many of these pages deep it is (mcuGuidesSub), so the link
+  // goes back past all of them at once. A chain that began on a page opened
+  // at its own address (mcuGuidesRoot 'page') goes back to Guides in place.
+  // The count only holds while one of these pages is showing: a reload keeps
+  // history.state, so a page that isn't one of them starts again from 0.
   const openGuidesSub = (id) => {
+    const st = window.history.state || {};
+    const depth = guidesSub ? (st.mcuGuidesSub || 0) : 0;
     if (id) {
-      try { window.history.pushState({ mcuGuidesSub: 1 }, '', window.location.href); } catch (e) { /* the page still opens */ }
+      const root = depth ? (st.mcuGuidesRoot || 'index') : (guidesSub ? 'page' : 'index');
+      try { window.history.pushState({ mcuGuidesSub: depth + 1, mcuGuidesRoot: root }, '', window.location.href); } catch (e) { /* the page still opens */ }
       setGuidesSub(id);
       return;
     }
-    if (window.history.state && window.history.state.mcuGuidesSub) window.history.back();
+    if (depth && st.mcuGuidesRoot !== 'page') window.history.go(-depth);
     else setGuidesSub(null);
   };
   const guidesPageProps = {
