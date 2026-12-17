@@ -506,6 +506,22 @@ the same session as the change.
      (ideally zoomed in at the top, on the update row for reading …), as well
      as a link to the page/artboard with the components that were updated").
      The same for App Screens' Changelog row and frames when they changed.
+     **Link the canvas, not just the component** (Andre, 2026-12-17: "let's
+     please always provide links here to the main canvas/artboards affected,
+     so I can more easily double check them before publishing and saving the
+     changes"): the section or artboard that holds each change, so the link
+     opens it in context. Include every affected place, not only the new
+     part: a section that moved or was resized, the Retired section when
+     something was retired, and the App Screens frames it touches. One
+     labeled link per place, listed in the publish request itself, in this
+     chat, every time.
+   - **the exact names, ready to paste**, with every request to publish or to
+     save a version (Andre, 2026-12-17: "Please always provide the title for
+     me to publish the DS, as well as to save file versions in Figma (DS, App
+     Screens, etc.)"): the publish description, and the named version for
+     each file that needs one: the Design System, App Screens, and
+     Explorations for an approved board (`<short name> · approved
+     YYYY-MM-DD`). One line per file, each in its own code span.
 3. **Andre publishes** with the release name as the publish description (App
    Screens shows it when updates are accepted), then saves a named version with
    the same name (File → Save to version history). The agent checks each
