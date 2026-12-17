@@ -13,6 +13,36 @@ landed related files separately; each is listed rather than implying those were
 separate product releases. The merge checkpoint is included explicitly.
 
 
+## V6 Batch 21 — The Complete Guide, and names and canvas links with every Figma publish
+
+Recorded: 2026-12-17 14:20 EST (-0500). Pushed to `version/6.0` (V6 staging) at 14:01 on 2026-12-17, [38e8c38](https://github.com/AndreFelipeRibeiro/red-thread/commit/38e8c38). Andre: "Ok, let's ship Batch 21". The Complete Guide was Ship approved on the board, and he confirmed it covers the day's phone changes ("Yes, ship it all"). The names ticket was Ship approved on the board. He approved the What's new wording ("Use that line"). "Ship" means staging and then the merge to `main` (Andre, 2026-12-17: "When I say ship, I usually mean staging + merge into main"), so this batch merges once staging passes.
+
+**Figma gate**
+- The Complete Guide follows its approved board, "✅ 34 · The Complete Guide" (Explorations `1130:37112`), and the Design System's Studio line row, Marvel on screen banner, Explainer card and Outside poster card all read Current. The Outside poster and Outside poster card releases are logged in `docs/design-system-changelog.md`, and so is "Screens · 2026-12-17 · Explainers side by side".
+- **Major feature:** The Complete Guide.
+  - What's new's Explainers line names it, in English and Portuguese.
+  - Its page is in the sitemap, `llms.txt` and `llms-full.txt`, with a link preview in both languages, and it's linked from the Guides shelf and the explainers' banner.
+  - At the V7 split, this content moves to "Version 7" (the V7 ticket's list).
+
+**Counts in copy:** the page's counts (72 MCU titles, 73 outside it, 145 in all, the eras and the studio lines) are computed from the data, not typed.
+
+- **The Complete Guide** ([d1af5cd](https://github.com/AndreFelipeRibeiro/red-thread/commit/d1af5cd)): `/guides/complete-guide`, and `/pt/guias/guia-completo` in Portuguese.
+  - **Hero:** the poster skyline by release year. On phones it scrolls sideways and opens on the newest years.
+  - **Chapters:** the MCU's seven eras; the studio lanes and "All 73, line by line"; and chapter 3, folded in First watch.
+  - **End:** The Multiverse banner and More explainers.
+  - **Where it's found:** its tile on the Guides shelf. The explainers' banner button now opens it.
+  - **QA:** `test-explainer` covers the page. Its phone overflow read skips what the skyline's strip clips and checks the strip itself.
+- **Docs** ([38e8c38](https://github.com/AndreFelipeRibeiro/red-thread/commit/38e8c38)):
+  - `WORKFLOW.md`: every publish or version request gives the exact names, ready to paste, and labeled links to every canvas section or artboard it changes (Andre, 2026-12-17).
+  - `figma-library.md`: rows for Outside poster, Outside poster card and Explainer card, and App Screens' explainers side by side.
+  - `design-system-changelog.md`: the two releases and the App Screens version.
+- Verified:
+  - Full regression on a frozen copy of tree `add6c37`, JOBS=6, 20m 45s: 123 check runs, all clean but `test-camera`, a timing-sensitive serial check, which passed on its own rerun. The accessibility scan found no violations.
+  - What's new's wording changed after the freeze, so `test-whatsnew`, `test-about`, `test-i18n` and `test-camera` reran on the frozen copy with it: all clean.
+  - Every file in the two commits matches the tested copy.
+  - Staging after the deploy: the smoke test is clean (72 list rows, 72 phone rows, no errors), and `llms-full.txt` names the guide.
+- Not checked: real iPhone Safari and Android.
+
 ## V6 Batch 20 — Explainers' studio line rows and guide banner, Spider-Man actor photos, clickable Earths, wider buttons, and three fixes
 
 Recorded: 2026-12-17 03:12 EST (-0500). Pushed to `version/6.0` (V6 staging) at 03:08 on 2026-12-17, [fd2864a](https://github.com/AndreFelipeRibeiro/red-thread/commit/fd2864a). All seven tickets were Ship approved by Andre: six on the board ("all of these should be good to ship"), then clickable Earths in chat ("Ship approved"). He held the push until clickable Earths was done ("Wait for clickable Earths"). He re-approved the banner revision that fixed two checks ("Ship approved", "Match the library"). He approved the merge to `main` once it was on staging ("Once in staging, merge it to main"). Merged to `main` (production) on 2026-12-17, with Batch 19.
