@@ -17,6 +17,23 @@ separate product releases. The merge checkpoint is included explicitly.
 
 V7 started on 2026-12-20 (Andre: "everything related to beyond the MCU as well as the explainers should be tagged as v7"). `version/7.0` was cut from the V6 tip, `fdbde89`, and V7 batches count from 1. That work began under V6, and those entries keep their V6 headings: the Explainers and the Guides page with Collections (V6 Batches 16, 17, 18, 20, 21 and 22), First watch and Rewatching and the X-Men list (Batch 19), and Outside the MCU (Batch 23). Notion lists those tickets as Version V7. `version/6.0` is frozen at Batch 14 with Batch 15 (Video Snippets and turning points) re-applied, tagged `v6-final`, at `red-thread-v6.vercel.app`.
 
+## V7 Batch 2 — The V7 launch: Version 7 in What's new, and the app at 7.0.0
+
+Recorded: 2026-12-20 15:23 EST (-0500). Pushed to `version/7.0` (V7 staging) at 15:23 on 2026-12-20, [46b304d](https://github.com/AndreFelipeRibeiro/red-thread/commit/46b304d). Andre: "Use these lines", then "Ship the V7 launch once checks pass" (staging and the merge to main).
+
+**Figma gate**
+- Text and the version number only: nothing the library draws changes.
+- **Major feature:** the V7 launch itself. What's new gets Version 7; the content it names already shipped in V6 Batches 16–23 and V7 Batch 1.
+
+- **The V7 launch** ([46b304d](https://github.com/AndreFelipeRibeiro/red-thread/commit/46b304d)): What's new opens with Version 7 (December 2026), four lines in English and Portuguese: Explainers, Marvel beyond the MCU, whole studio lines at a glance, and watching without spoilers. Version 6 drops its Explainers line, and its search line drops "and Explainers". `package.json` is 7.0.0, so About, the top release and Settings say Version 7.
+- **Docs** ([9c16815](https://github.com/AndreFelipeRibeiro/red-thread/commit/9c16815)): AGENTS.md, README, HANDOFF, STANDARDS, WORKFLOW and the ship-batch skill say V7: `version/7.0` staging, V6 frozen at `v6-final`, the V7 orchestrator.
+- **V6 frozen** (not on this branch): `version/6.0` holds Batch 14 with Batch 15 re-applied, one restore commit ([9556ccf](https://github.com/AndreFelipeRibeiro/red-thread/commit/9556ccf)), tagged `v6-final`, noindexed on every path. `red-thread-v6.vercel.app` serves it; `/guides/multiverse-explained` answers 404 there.
+- Verified:
+  - Full regression on a frozen copy of tree `d4e9171`, JOBS=6, 16m 39s: 130 of 131 clean; test-promo failed its 2027-02-01 case under load and was clean rerun alone (3m 21s).
+  - The pushed tree is `d4e9171`, the tree tested.
+  - V7 staging after the deploy: the smoke test is clean.
+- Not checked: real iPhone Safari and Android.
+
 ## V7 Batch 1 — Guides that say what they get you ready for and what's worth watching outside the MCU, Where it leads on phones, and studio lines as poster stacks
 
 Recorded: 2026-12-20 14:43 EST (-0500). Pushed to `version/7.0` (V7 staging, `red-thread-git-version-70-afr-bfcd.vercel.app`) at 14:42 on 2026-12-20, [74844d6](https://github.com/AndreFelipeRibeiro/red-thread/commit/74844d6). Andre: "Let's go ahead and ship batch 24" (it was Batch 24 until V7 started). Merged to `main` (production) at 14:43 on 2026-12-20, [416b504](https://github.com/AndreFelipeRibeiro/red-thread/commit/416b504); production's smoke test is clean, `/titles/deadpool-3?line=fox-x-men` answers 200, and IndexNow had nothing to send (no page added, changed or removed).
