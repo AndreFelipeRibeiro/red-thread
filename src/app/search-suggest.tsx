@@ -10,8 +10,10 @@ import ReactDOM from 'react-dom';
 import { EARTHS, earthSpellings } from '../data/earths-data';
 import { TURN_YEARS, sagaOfPhase } from '../data/eras-data';
 import { NEXUS } from '../data/nexus-data';
-import { EXPLAINERS } from '../data/explainers-data';
-import { XIcon } from 'lucide-react';
+import { EXPLAINERS, STUDIO_LINES } from '../data/explainers-data';
+import { OUTSIDE_WORKS, OUTSIDE_CHARACTERS, OUTSIDE_EARTHS } from '../data/outside-data';
+import { inTheaters } from '@/lib/in-theaters';
+import { ChevronDownIcon, XIcon } from 'lucide-react';
 
 // The suggestion list is on the design system since Notion "shadcn pass 5/5"
 // (listed with `@source` in src/index.css): the menu's look (popover surface,
@@ -210,6 +212,74 @@ function ssExplainers(q) {
   return out;
 }
 
+// Outside the MCU (Explorations, page 36, Round 3; "Outside the MCU, build
+// 3"): Marvel's films and series made outside the MCU, and the people in
+// them, as one last group under the MCU's own matches, for typed queries
+// only (never the empty box or Recent). Works match their names in every
+// language ("demolidor"); the Earths they're set on their names, nicknames
+// and every way their number is written ("miles" finds Earth-1610, Miles
+// Morales's Earth), each opening its first work by release; people their
+// names, hero names and performers. A character the MCU has as its own
+// (same: 'same', Charlie Cox's Matt) is left out: its MCU row already
+// matches. Three rows, then "N more", which
+// opens the rest in place. A row opens the outside Details panel
+// (window.MCU_openOutside, app.tsx).
+const SS_OUTSIDE_ROWS = 3;
+const ssOutsideWork = new Map(OUTSIDE_WORKS.map(w => [w.id, w]));
+function ssOutside(q) {
+  const lang = ssLang(), out = [];
+  // A name typed in full ("venom", "wolverine", "demolidor") goes first.
+  const exact = names => names.some(n => ssFold(n) === q);
+  // A studio line's name ("x-men", "spider-verse", "netflix", "aranhaverso")
+  // lists every work in it (Andre, 2026-12-19: "Match line names"). Its works
+  // share one score, the line's or its best-named work's, so they read in
+  // release order behind a name typed in full.
+  const lineScore = {};
+  STUDIO_LINES.forEach(l => {
+    const ls = ssBest(Object.values(l.name), q);
+    if (ls === null) return;
+    const named = OUTSIDE_WORKS.filter(w => w.line === l.id).map(w => ssBest(Object.values(w.name), q)).filter(x => x !== null);
+    lineScore[l.id] = Math.min(ls, ...named);
+  });
+  OUTSIDE_WORKS.forEach(w => {
+    const names = Object.values(w.name);
+    const own = ssBest(names, q);
+    const byLine = lineScore[w.line] !== undefined ? lineScore[w.line] : null;
+    const s = byLine !== null ? byLine : own;
+    if (s === null) return;
+    out.push({ kind: 'outside-work', outside: 'work', key: 'o:w:' + w.id, id: w.id, work: w, label: w.name[lang], score: exact(names) ? -1 : s, rankBy: [0, w.year] });
+  });
+  // Only the Earths outside the MCU (the others are the MCU's own Earth
+  // rows), and not for the Earth word itself ("earth", "terra"), which lists
+  // the MCU's.
+  if (!ssGeneric(q)) OUTSIDE_EARTHS.forEach(e => {
+    if (e.tier !== 'outside' || !e.name) return;
+    const names = Object.values(e.name).concat(e.nickname ? Object.values(e.nickname) : [], e.number ? earthSpellings(e.number) : []);
+    const s = ssBest(names, q);
+    if (s === null) return;
+    const work = OUTSIDE_WORKS.filter(w => w.earths.indexOf(e.id) !== -1).sort((a, b) => a.released.localeCompare(b.released))[0];
+    if (!work) return;
+    out.push({ kind: 'outside-earth', outside: 'work', key: 'o:e:' + e.id, id: work.id, earth: e, work, label: e.name[lang], score: exact(names) ? -1 : s, rankBy: [1, +work.year] });
+  });
+  OUTSIDE_CHARACTERS.forEach(c => {
+    if (c.same === 'same') return;
+    const names = [c.name].concat(c.aka ? Object.values(c.aka) : []);
+    const s = ssBest(names.concat(c.actor), q);
+    if (s === null) return;
+    const first = ssOutsideWork.get(c.works[0]);
+    out.push({ kind: 'outside-char', outside: 'char', key: 'o:c:' + c.id, id: c.id, char: c, first, label: c.name, score: exact(names) ? -1 : s, rankBy: [2, -c.works.length] });
+  });
+  // Best match; then films and series, Earths, people; then works and Earths
+  // by year, people by how many works they're in.
+  return out.sort((a, b) => a.score - b.score || a.rankBy[0] - b.rankBy[0] || a.rankBy[1] - b.rankBy[1] || window.MCU_I18N.compare(a.label, b.label));
+}
+function ssOutsideGroup(q, expanded) {
+  const all = ssOutside(q);
+  // A fourth row shows itself rather than hide behind "1 more".
+  if (expanded || all.length <= SS_OUTSIDE_ROWS + 1) return all;
+  return all.slice(0, SS_OUTSIDE_ROWS).concat({ kind: 'outside-more', outside: 'more', key: 'o:more', label: '', n: all.length - SS_OUTSIDE_ROWS });
+}
+
 // Every suggestion that matches the folded query q, unsorted. q === null
 // lists everything: the empty box picks from it, and finds recent picks in it
 // by their key.
@@ -311,7 +381,9 @@ function ssForget(key) {
 // - Guides: the guide for the next release, then the guide about the newest
 //   Explainer's subject (else the picked character's);
 // - Explainers: the newest one published;
-// - Titles: the next release, then the latest one out;
+// - Titles: the next release, then the latest one out; a film in theaters
+//   (IN_THEATERS_DAYS, src/lib/in-theaters.ts) still counts as the next
+//   release, with the one after it second;
 // - Characters: the next release's character in the most titles;
 // - Earths: Earth-10005, a fixed pick (Andre, 2026-12-15: "Switch to
 //   Earth-10005");
@@ -324,7 +396,12 @@ function ssPicks(all) {
   const isOut = t => (window.MCU_isReleased ? window.MCU_isReleased(t) : /^\d{4}-\d{2}-\d{2}$/.test(day(t)) && day(t) <= today);
   const byDay = window.TITLES.slice().sort((a, b) => day(a).localeCompare(day(b)));
   const released = byDay.filter(isOut), coming = byDay.filter(t => !isOut(t));
-  const next = coming[0] || null, latest = released[released.length - 1] || null;
+  // A film in theaters (IN_THEATERS_DAYS after its release) still leads as
+  // the next release, and the one after it comes second in its place
+  // (Andre, 2026-12-19: "Keep Doomsday a while").
+  const showing = released.filter(t => t.type === 'film' && inTheaters(day(t), today)).pop() || null;
+  const next = showing || coming[0] || null;
+  const latest = showing ? (coming[0] || null) : (released[released.length - 1] || null);
   const get = key => all.find(x => x.key === key) || null;
   const picks = [];
   const add = x => { if (x && !picks.some(p => p.key === x.key)) picks.push(x); };
@@ -340,11 +417,13 @@ function ssPicks(all) {
   add(ex && get('x:' + ex.id));
   const nextRow = next && get('t:' + next.id);
   add(nextRow && { ...nextRow, soon: true });
-  add(latest && get('t:' + latest.id));
+  const latestRow = latest && get('t:' + latest.id);
+  add(latestRow && (showing ? { ...latestRow, soon: true } : latestRow));
   add(char && all.find(x => x.kind === 'character' && x.id === char));
   add(get('e:10005'));
   const SE = window.MCU_storyEras;
-  const era = SE && latest ? SE.eraOfTitle(latest) : null;
+  const newest = released[released.length - 1] || null;
+  const era = SE && newest ? SE.eraOfTitle(newest) : null;
   if (era != null) { add(get('r:' + era)); add(get('m:t' + era)); }
   return picks;
 }
@@ -358,12 +437,16 @@ function ssEmpty() {
   return recent.concat(ssPicks(all).filter(x => !recent.some(r => r.key === x.key)));
 }
 
-function ssBuild(query) {
+// `outsideAll`: the Outside the MCU group's "N more" was opened.
+function ssBuild(query, outsideAll = false) {
   const I = window.MCU_I18N;
   const q = ssFold(query.trim());
   if (!q) return ssEmpty();
   if (q.length < 2) return [];
   const out = ssIndex(q);
+  // Last, after every MCU match, so Enter (the top row) never picks it over
+  // one; with no MCU match it is all there is, and Enter opens its first row.
+  const outside = ssOutsideGroup(q, outsideAll);
   // People: best match, then most titles. Titles: best match, then release
   // order. Explainers, Earths, eras and moments: best match, then their own
   // order.
@@ -401,9 +484,9 @@ function ssBuild(query) {
   if (ssEarthWord(q)) {
     const earths = places.filter(o => o.kind === 'earth');
     const ex = people.filter(o => o.kind === 'explainer');
-    if (earths.length && ex.length) return earths.slice(0, 1).concat(ex, earths.slice(1).map(o => ({ ...o, more: true })), people.filter(o => o.kind !== 'explainer'), titles, places.filter(o => o.kind !== 'earth'));
+    if (earths.length && ex.length) return earths.slice(0, 1).concat(ex, earths.slice(1).map(o => ({ ...o, more: true })), people.filter(o => o.kind !== 'explainer'), titles, places.filter(o => o.kind !== 'earth'), outside);
   }
-  return people.concat(titles, places);
+  return people.concat(titles, places, outside);
 }
 
 // Bold the matched part; when the shown name matched only in another language,
@@ -418,6 +501,23 @@ function SsLabel({ text, query }) {
 function SsThumb({ item }) {
   const media = window.MEDIA;
   const [failed, setFailed] = React.useState(false);
+  // Outside the MCU: a work's TMDB poster, shaped like a title's; a person's
+  // TMDB portrait, shaped like a character's (their initials where there is
+  // none); "N more" a chevron in the face's place, so the names line up.
+  if (item.kind === 'outside-work' || item.kind === 'outside-earth') return (
+    <span className="ss-thumb inline-flex h-9 w-6 flex-none overflow-hidden rounded-xs bg-muted [&_img]:block [&_img]:size-full [&_img]:object-cover">
+      {media && !failed && <img src={media.poster_base + item.work.poster} alt="" loading="lazy" onError={() => setFailed(true)}/>}
+    </span>
+  );
+  if (item.kind === 'outside-char') {
+    const initials = item.char.name.split(/\s+/).filter(w => /^\p{L}/u.test(w)).slice(0, 2).map(w => w[0]).join('');
+    return (
+      <span className="ss-thumb inline-flex size-8 flex-none items-center justify-center overflow-hidden rounded-full bg-muted text-caption font-bold text-muted-foreground [&_img]:block [&_img]:size-full [&_img]:object-cover">
+        {media && item.char.portrait && !failed ? <img src={media.profile_base + item.char.portrait} alt="" loading="lazy" onError={() => setFailed(true)}/> : <span aria-hidden="true">{initials}</span>}
+      </span>
+    );
+  }
+  if (item.kind === 'outside-more') return <span className="ss-thumb flex size-8 flex-none items-center justify-center text-muted-foreground [&_svg]:size-4" aria-hidden="true"><ChevronDownIcon/></span>;
   // An Earth with no lane on the Multiverse shows the poster of the one title
   // it opens, its reality's dot on the corner, so it reads like the title row
   // it leads to (Round 3 · Earth rows, B: Andre, 2026-12-15, "Switch it to
@@ -479,11 +579,27 @@ function SearchInput({ value, onChange, onPickTitle, onPickPerson, onSubmit, pla
   // Bumped when Recent changes; focus rebuilds too, so a pick made in the
   // other search box (desktop or phone) shows.
   const [recentN, setRecentN] = React.useState(0);
-  const items = React.useMemo(() => ssBuild(value), [value, lang, recentN, focused]);
+  // The text whose Outside the MCU group was opened past its first rows; a
+  // new text starts closed again.
+  const [outsideFor, setOutsideFor] = React.useState(null);
+  const outsideAll = outsideFor === value;
+  const items = React.useMemo(() => ssBuild(value, outsideAll), [value, lang, recentN, focused, outsideAll]);
   const open = focused && !dismissed && items.length > 0;
   React.useEffect(() => { setActive(-1); }, [value]);
 
   const pick = (item, viaKeyboard = false) => {
+    // "N more" opens the rest of Outside the MCU in place; the highlight
+    // stays where it was, now on the first row it showed.
+    if (item.outside === 'more') { setOutsideFor(value); return; }
+    // Outside the MCU opens its Details panel (app.tsx) and keeps the typed
+    // text, like a title. Not kept in Recent: the empty box is the MCU's.
+    if (item.outside) {
+      if (inputRef.current) inputRef.current.blur();
+      setDismissed(true);
+      setActive(-1);
+      window.MCU_openOutside?.(item.outside, item.id);
+      return;
+    }
     ssRemember(item.key);
     setRecentN(n => n + 1);
     // An Explainer opens its page on Guides (app.tsx); the box keeps the
@@ -593,6 +709,14 @@ function SearchInput({ value, onChange, onPickTitle, onPickPerson, onSubmit, pla
     }
   };
   const secondary = (item) => {
+    // Outside the MCU: a work's studio line and year ("Fox’s X-Men · 2003"),
+    // a person's performer and first work, as a character row names its
+    // performer.
+    if (item.kind === 'outside-work') { const l = STUDIO_LINES.find(x => x.id === item.work.line); return `${l ? l.name[ssLang()] : item.work.studio} · ${item.work.year}`; }
+    // An Earth: its nickname, else the work it opens.
+    if (item.kind === 'outside-earth') return item.earth.nickname ? item.earth.nickname[ssLang()] : item.work.name[ssLang()];
+    if (item.kind === 'outside-char') return item.first ? `${item.char.actor} · ${item.first.name[ssLang()]}` : item.char.actor;
+    if (item.kind === 'outside-more') return null;
     if (item.kind === 'guide') return `${window.MCU_GUIDE.kind(item.guide)} · ${window.MCU_GUIDE.size(item.guide)}`;
     // An Explainer found by a key word says why, the typed part in bold.
     if (item.kind === 'explainer') {
@@ -619,18 +743,19 @@ function SearchInput({ value, onChange, onPickTitle, onPickPerson, onSubmit, pla
   const pop = open ? (
     <ul className="ss-pop absolute top-[calc(100%+6px)] left-0 z-80 m-0 max-h-[min(60vh,520px)] w-full max-w-[520px] min-w-80 list-none overflow-y-auto rounded-md bg-popover p-1.5 text-popover-foreground shadow-md ring-1 ring-foreground/10 in-[.m-searchrow]:max-w-none in-[.m-searchrow]:min-w-0" id={listId} role="listbox" aria-label={tr('suggest.label')}>
       {items.map((item, i) => {
-        const group = item.recent ? 'recent' : item.more ? 'moreEarth' : item.kind;
+        const group = item.recent ? 'recent' : item.more ? 'moreEarth' : item.outside ? 'outside' : item.kind;
         const head = group !== lastKind ? tr('suggest.' + group + 's') : null;
         lastKind = group;
         return (
           <React.Fragment key={item.key}>
             {head && <li className="ss-head px-2 py-1.5 text-label font-medium text-muted-foreground" role="presentation">{head}</li>}
             <li id={`${listId}-${i}`} role="option" aria-selected={i === active} data-kind={item.kind} data-recent={item.recent ? '' : undefined}
+              aria-label={item.outside === 'more' ? tr('suggest.outsideMoreAria', { n: item.n }) : undefined}
               className={`ss-item group flex min-h-[max(44px,2.75rem)] cursor-pointer items-center gap-2.5 rounded-sm px-2 py-[5px]${i === active ? ' on bg-accent text-accent-foreground' : ''}`}
               onMouseDown={e => e.preventDefault()} onMouseEnter={() => setActive(i)} onClick={() => pick(item)}>
               <SsThumb item={item}/>
               <span className="ss-text flex min-w-0 flex-1 flex-col">
-                <span className="ss-main truncate text-body text-(--dim) [&_b]:font-bold [&_b]:text-foreground"><SsLabel text={item.label} query={value}/></span>
+                <span className="ss-main truncate text-body text-(--dim) [&_b]:font-bold [&_b]:text-foreground">{item.outside === 'more' ? tr('suggest.outsideMore', { n: item.n }) : <SsLabel text={item.label} query={value}/>}</span>
                 <span className="ss-sub flex min-w-0 items-center gap-1.5 truncate text-caption text-muted-foreground [&_b]:font-bold [&_b]:text-foreground">{secondary(item)}</span>
               </span>
               {/* A recent pick's X: on hover or highlight on desktop, always on
@@ -639,7 +764,7 @@ function SearchInput({ value, onChange, onPickTitle, onPickPerson, onSubmit, pla
               {item.recent && <span aria-hidden="true" title={tr('suggest.forget', { name: item.label })}
                 className="ss-x flex size-8 flex-none items-center justify-center rounded-sm text-muted-foreground opacity-0 group-hover:opacity-100 group-[.on]:opacity-100 hover:bg-muted hover:text-foreground [@media(hover:none)]:opacity-100 [&_svg]:size-4"
                 onMouseDown={e => e.preventDefault()} onClick={e => { e.stopPropagation(); forget(item); }}><XIcon/></span>}
-              {!item.recent && item.kind !== 'title' && item.kind !== 'guide' && item.kind !== 'moment' && item.kind !== 'explainer' && <span className="ss-count flex-none text-caption tabular-nums text-muted-foreground">{tr('header.count', { n: item.n })}</span>}
+              {!item.recent && !item.outside && item.kind !== 'title' && item.kind !== 'guide' && item.kind !== 'moment' && item.kind !== 'explainer' && <span className="ss-count flex-none text-caption tabular-nums text-muted-foreground">{tr('header.count', { n: item.n })}</span>}
             </li>
           </React.Fragment>
         );
