@@ -15,7 +15,7 @@ separate product releases. The merge checkpoint is included explicitly.
 
 ## V6 Batch 23 — Outside the MCU: a page, a panel and search results for every film, series and character; Catch up guides first in Collections
 
-Recorded: 2026-12-20 00:55 EST (-0500). Pushed to `version/6.0` (V6 staging) at 00:50 on 2026-12-20, [b10988a](https://github.com/AndreFelipeRibeiro/red-thread/commit/b10988a). Andre: "Yes, approve both and ship it" (staging and the merge to main), after approving the four outside builds, the What's new line, the Collections part of the Guides ticket and the docs ticket ("Yes").
+Recorded: 2026-12-20 00:55 EST (-0500). Pushed to `version/6.0` (V6 staging) at 00:50 on 2026-12-20, [b10988a](https://github.com/AndreFelipeRibeiro/red-thread/commit/b10988a). Merged to `main` (production) at 00:56 on 2026-12-20, [55cfa15](https://github.com/AndreFelipeRibeiro/red-thread/commit/55cfa15); production's smoke test is clean, and IndexNow accepted 973 addresses (971 new or changed, 2 removed). Andre: "Yes, approve both and ship it" (staging and the merge to main), after approving the four outside builds, the What's new line, the Collections part of the Guides ticket and the docs ticket ("Yes").
 
 **Figma gate**
 - Outside builds 1, 3 and 4, the Complete Guide revision (its Skyline legend published 2026-12-17), the Fit tooltip, the Collections order and the QA and celebrations fixes change nothing the library draws, or already match it.
