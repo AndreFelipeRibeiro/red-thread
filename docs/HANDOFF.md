@@ -19,6 +19,16 @@ because it is how most of the behaviour got here.
 
 ## Where things stand
 
+- **V7 is open** since 2026-12-20 on `version/7.0` (folder
+  `red-thread-wip`), cut from the V6 tip `fdbde89`: the content layer, the
+  Explainers, the Guides page with Collections, Marvel beyond the MCU and
+  First watch / Rewatching. Production runs its code (V7 Batch 1 merged as
+  `416b504`); What's new keeps saying Version 6 until the V7 launch batch
+  (Version 7 lines, 7.0.0). The V7 orchestrator runs pushes and merges.
+- **V6 is frozen** at the V7 split: `version/6.0` holds Batch 14 plus
+  Batch 15 (Video Snippets and turning points), tagged `v6-final`, at
+  `red-thread-v6.vercel.app`. The bullets below from before 2026-12-20 are
+  history.
 - **V5 is open** since 2026-11-14 on `version/5.0` (folder
   `red-thread-wip`), branched from `d11d5b5`: look and feel, UX/UI and
   branding. Its scope and tickets are being written in the Notion master

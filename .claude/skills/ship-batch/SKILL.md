@@ -1,6 +1,6 @@
 ---
 name: ship-batch
-description: 'Ship a Red Thread batch: the checklist every push to staging (version/6.0) or merge to production (main) runs, unasked: the Batch check, the Figma gate, the full regression (on a frozen copy), the push and smoke test, CHANGELOG entries, closing the tickets, the calendar event and the recap. Use when Andre says to commit, push or merge a batch, or when a ticket sits in Ship approved.'
+description: 'Ship a Red Thread batch: the checklist every push to staging (version/7.0) or merge to production (main) runs, unasked: the Batch check, the Figma gate, the full regression (on a frozen copy), the push and smoke test, CHANGELOG entries, closing the tickets, the calendar event and the recap. Use when Andre says to commit, push or merge a batch, or when a ticket sits in Ship approved.'
 ---
 
 # Ship a batch
@@ -17,7 +17,7 @@ order:
 
 **"Ship" and "push" mean different things** (Andre, 2026-12-17: "When I say
 ship, I usually mean staging + merge into main. When I say push that's just
-staging."). "Ship Batch N" approves both the push to `version/6.0` and the
+staging."). "Ship Batch N" approves both the push to `version/7.0` and the
 merge of that batch to `main`, once staging's smoke test passes. "Push" stops
 at staging, and the merge waits for its own word. Anything unclear is asked,
 never assumed.
@@ -107,8 +107,8 @@ commits, and the calendar log) when either is true:
 A ticket whose work isn't in production yet (uncommitted, or only on staging)
 stays Ship approved, and the recap lists it with the reason. A ticket of the
 other version's thread is that orchestrator's to close; tell it which ones.
-Since the split (2026-12-03), the V6 orchestrator runs every push and merge
-(docs/WORKFLOW.md, "Two orchestrators").
+Since the V7 split (2026-12-20), the V7 orchestrator runs every push and merge
+(before it, the V6 orchestrator; docs/WORKFLOW.md, "Two orchestrators").
 
 A merge of an already-shipped batch to production repeats steps 2 and 3
 (CHANGELOG: "merged to main"), checks that 4 and 5 were done, and does them
@@ -229,7 +229,7 @@ touched no titles.
     skills and local tooling (`.claude/`), or the Figma tools
     (`tools/figma/`); a change under `qa/` itself, `src/`, the data, the
     build or deploy files is app code for this rule. Check it with
-    `git diff --stat origin/version/6.0..HEAD`, and say in the handoff and
+    `git diff --stat origin/version/7.0..HEAD`, and say in the handoff and
     the CHANGELOG that the regression was skipped and why.
   - **Every run is logged** in `qa/history.log` (local; one line per run and
     one per failing check, written by `qa/run.js`), so over time it shows
@@ -261,9 +261,9 @@ touched no titles.
 ## CHANGELOG entries
 
 - Every committed change gets a CHANGELOG.md entry at the top:
-  `## V6 Batch <n> — <short title>`, one per ticket (older entries keep
-  their `V3`, `V4` or `V5` headings; V6 batches start at Batch 1 at the
-  split, 2026-12-03), then
+  `## V7 Batch <n> — <short title>`, one per ticket (older entries keep
+  their `V3`…`V6` headings; V7 batches start at Batch 1 at the V7 split,
+  2026-12-20), then
   `Recorded: YYYY-MM-DD HH:MM EST (-0500).` and its staging/production status,
   then bullets for the change, the verification actually performed, and the
   limits. Times are real, never estimated or written ahead: **Recorded** is

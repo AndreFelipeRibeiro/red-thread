@@ -532,6 +532,9 @@ full sweep, with 1024px and 320px, and lists every "…" for review.
 
 Moved verbatim from AGENTS.md ("Branches, deploys and approvals"). Each shipped state has a tag; create and push a tag only with the user's approval.
 
+  - `version/6.0` (tag `v6-final`), frozen at the V7 split (2026-12-20):
+    Batch 14 plus Batch 15 (Video Snippets and turning points), before the
+    Explainers and Beyond the MCU; `https://red-thread-v6.vercel.app/`.
   - `version/4.0` (tag `v4-final`), preview
     `https://red-thread-git-version-40-afr-bfcd.vercel.app/`.
   - `version/3.0` (tag `v3-final`), preview
@@ -544,7 +547,10 @@ Moved verbatim from AGENTS.md ("Branches, deploys and approvals"). Each shipped 
     `red-thread-v4.vercel.app` → `version/4.0`, `red-thread-v5.vercel.app` →
     `version/5.0`; the early versions have them too: `red-thread-v2.vercel.app`
     → `version/2.0`, `red-thread-v1b-claude.vercel.app` → `version/1b_Claude`,
-    `red-thread-v1a-codex.vercel.app` → `version/1a_Codex`. They're there to
+    `red-thread-v1a-codex.vercel.app` → `version/1a_Codex`, and since the
+    V7 split (2026-12-20) `red-thread-v6.vercel.app` → `version/6.0` (frozen,
+    tag `v6-final`) and `red-thread-v7.vercel.app` → `version/7.0` (V7
+    staging). They're there to
     protect the builds; share the
     `git-version-…` addresses. Every address of a past version answers
     noindex: each frozen branch carries one commit after its release
@@ -553,6 +559,5 @@ Moved verbatim from AGENTS.md ("Branches, deploys and approvals"). Each shipped 
     `50c163f` on V1b, `da2585e` on V1a) whose
     `vercel.json` sends `X-Robots-Tag: noindex` on `/(.*)`. (`/:path*`
     misses the home page, which is why V5's own rule didn't cover it.) A
-    future frozen version gets the same: the domain
-    (`red-thread-v6.vercel.app` → `version/6.0` once V7 starts) and the
-    noindex commit.
+    future frozen version gets the same: the domain and the noindex
+    commit (V6's is its restore commit, tagged `v6-final`).

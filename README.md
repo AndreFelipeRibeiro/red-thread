@@ -6,11 +6,15 @@ An interactive explorer for the Marvel Cinematic Universe: films and series on
 a spatial map, connected by shared actors and characters. V3 adds seen/watchlist
 tracking, Google sign-in and cloud sync across devices.
 
-- [Production](https://redthread.tv/) — V6, published from `main` since
-  2026-12-02 (tag `v6.0`). The project's own `mcu-connections.vercel.app` and
+- [Production](https://redthread.tv/) — published from `main`; V7's code
+  since 2026-12-20 (V6 since 2026-12-02, tag `v6.0`). The project's own `mcu-connections.vercel.app` and
   `www.redthread.tv` redirect there.
-- [V6 preview](https://red-thread-git-version-60-afr-bfcd.vercel.app/) — V6
-  staging, published from `version/6.0`.
+- [V7 preview](https://red-thread-git-version-70-afr-bfcd.vercel.app/) — V7
+  staging, published from `version/7.0` (also at `red-thread-v7.vercel.app`).
+- [V6 preview](https://red-thread-v6.vercel.app/) — V6 as frozen at the V7
+  split (2026-12-20): Batch 14 plus Batch 15, before the Explainers and Beyond
+  the MCU, published from `version/6.0` (tag `v6-final`, with a noindex rule
+  for every address).
 - [V5 preview](https://red-thread-git-version-50-afr-bfcd.vercel.app/) — V5 as it was left at the split (2026-12-03), published from `version/5.0` (frozen at `c40db5e`, plus `81c2b99`, a noindex rule for every address).
 - [V4 preview](https://red-thread-git-version-40-afr-bfcd.vercel.app/) — V4 as released, published from `version/4.0`.
 - [V3 preview](https://red-thread-git-version-30-afr-bfcd.vercel.app/) — V3 as released, published from `version/3.0` (rebuilt 2026-12-05 after Vercel deleted the pre-rename build; the old `mcu-connections-git-version-30` address answers 410).
@@ -18,7 +22,7 @@ tracking, Google sign-in and cloud sync across devices.
 - [V1b preview](https://red-thread-git-version-1bclaude-afr-bfcd.vercel.app/) — V1b, the Claude Code single-file explorer, published from `version/1b_Claude` (the archived HTML file as is; added 2026-12-05).
 - [V1a preview](https://red-thread-git-version-1acodex-afr-bfcd.vercel.app/) — V1a, the Codex build, published from `version/1a_Codex` (the archived May 2026 build output, committed as built; added 2026-12-05).
   See the changelog for approved maintenance changes and deployment checks.
-- Work continues on `version/6.0`; [catalog audit and sources](docs/CATALOG-AUDIT.md).
+- Work continues on `version/7.0`; [catalog audit and sources](docs/CATALOG-AUDIT.md).
   The Notion master backlog (one board for every version) is the roadmap and
   the live queue. [docs/V5-KICKOFF.md](docs/V5-KICKOFF.md) is the V5 brief
   (V4 and V3 Tasks, [docs/V4-KICKOFF.md](docs/V4-KICKOFF.md) and the original

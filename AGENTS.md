@@ -43,12 +43,20 @@ rulebook is linked, and is followed just the same:
     revising a title, and cross-checking everything that reads it (guides,
     Story order, counts, link previews), every time the library changes.
 
-This checkout is **V6** (branch `version/6.0`, folder `red-thread-wip`)
-since the split on 2026-12-03 (Andre: "nothing should be shipped to V5 any
-longer"). V5 (`version/5.0`) is frozen at `c40db5e`, the V6 release's
-staging commit; production has run V6 since the V6 release (Batch 38,
-2026-12-02, tagged `v6.0`). How the two ran side by side until then (the
-switch, the previews, batches, file ownership, the split) is in [docs/WORKFLOW.md](docs/WORKFLOW.md), "V5 and V6 side by side".
+This checkout is **V7** (branch `version/7.0`, folder `red-thread-wip`)
+since the split on 2026-12-20. V7 is the content layer: the Explainers, the
+Guides page with Collections, Marvel beyond the MCU (outside-the-MCU pages,
+panels and search) and First watch / Rewatching (Andre: "everything related
+to beyond the MCU as well as the explainers should be tagged as v7").
+`version/7.0` was cut from the V6 tip (`fdbde89`); V7's batches start at
+Batch 1. V6 (`version/6.0`) is frozen at Batch 14 with Batch 15 (Video Snippets
+and turning points) re-applied, tagged `v6-final`, at
+`red-thread-v6.vercel.app`; everything V6-only that shipped after it is in
+production and V7. Production runs V7's code; What's new says Version 6
+until the V7 launch batch bumps it to 7.0.0.
+V5 (`version/5.0`) is frozen at `c40db5e`, the V6 release's staging commit.
+How V5 and V6 ran side by side (the switch, the previews, batches, file
+ownership, the split) is in [docs/WORKFLOW.md](docs/WORKFLOW.md), "V5 and V6 side by side".
 Read [docs/V5-KICKOFF.md](docs/V5-KICKOFF.md) before V5 work: it sets out
 what V5 is, the environment and the order of work.
 [docs/V4-KICKOFF.md](docs/V4-KICKOFF.md) and docs/V4-PLAN.md are V4's
@@ -60,7 +68,7 @@ came to be.
 1. `git status` in the worktree. If there are uncommitted changes you did not
    make in this session, stop and ask the user. Never edit, stash, reset,
    discard or commit another agent's pending work.
-2. `git fetch origin`; if `version/6.0` moved, fast-forward only
+2. `git fetch origin`; if `version/7.0` moved, fast-forward only
    (`git pull --ff-only`) on a clean tree.
 3. Open the Notion master backlog's **All tasks** board (see "Backlog
    workflow"). Ship anything already in **Ship approved**
@@ -137,13 +145,16 @@ these are the rules that bite most often:
   - `red-thread-live` — `main`, production. The main checkout (it holds the
     repository's `.git`). Used only for merges to `main` and for hotfixes.
   - `red-thread-wip` — the version in progress, a linked worktree of
-    `red-thread-live`. Today `version/6.0` (since 2026-12-03); when the next version starts, this
+    `red-thread-live`. Today `version/7.0` (since 2026-12-20); when the next version starts, this
     folder switches to its new branch instead of a new folder being made.
-- `version/6.0` is **V6 staging** and the working branch since the split
-  (2026-12-03), checked out in `red-thread-wip`. Every push deploys the
-  Vercel preview `https://red-thread-git-version-60-afr-bfcd.vercel.app/`.
-  Every build, `main` (production) and every preview, is V6: the switch that
-  kept V5 and V6 apart was removed in V6 Batch 3.
+- `version/7.0` is **V7 staging** and the working branch since the split
+  (2026-12-20), checked out in `red-thread-wip`. Every push deploys the
+  Vercel preview `https://red-thread-git-version-70-afr-bfcd.vercel.app/`,
+  also at `https://red-thread-v7.vercel.app/`.
+- `version/6.0` was **V6 staging** from 2026-12-03 to the V7 split. It is
+  frozen (tag `v6-final`) at Batch 14 plus Batch 15, before the Explainers
+  and Beyond the MCU: nothing is committed or pushed to it any longer, and
+  `https://red-thread-v6.vercel.app/` shows it.
 - `version/5.0` was **V5 staging**, from 2026-11-14 (`d11d5b5`, V4 Batch 8)
   to the split. It is frozen at `c40db5e`: nothing is committed or pushed to
   it any longer, and its preview
@@ -151,7 +162,7 @@ these are the rules that bite most often:
   left it.
 - **Hotfixes to production** are made on `main` in `red-thread-live`, with
   the user's explicit approval for that change, then `main` is merged into
-  `version/6.0` so V6 carries the fix.
+  `version/7.0` so V7 carries the fix.
 - Released versions are history: branches and their Vercel previews are kept,
   and each shipped state has a tag (`v2-import`, `v3-final`, `v4.0`,
   `v4-final`; V5 gets `v5.0` at its first merge to `main`). Create and push a
@@ -160,8 +171,8 @@ these are the rules that bite most often:
   [docs/STANDARDS.md](docs/STANDARDS.md), "Released versions".
 - `main` is **production**: `https://redthread.tv/`. The project's own
   `https://mcu-connections.vercel.app/` redirects there, path and query
-  included (`vercel.json`), and so does `www`. It serves V6 since 2026-12-02
-  (`v6.0`, `9fe12c1`). Each batch reaches `main` only with the user's
+  included (`vercel.json`), and so does `www`. It served V6 from 2026-12-02
+  (`v6.0`, `9fe12c1`) and runs V7's code since 2026-12-20 (`416b504`). Each batch reaches `main` only with the user's
   explicit approval for that merge.
 - Every branch deploys automatically through Vercel's Git integration; there
   is no Vercel CLI step. Check a deploy with the commit status on GitHub.
@@ -172,8 +183,8 @@ these are the rules that bite most often:
   **Ship approved** in Notion. Prior approval does not carry over to a new revision.
   Do not push layout experiments for review.
 - **Never merge to `main` without the user's explicit approval for that merge.**
-  Merge with `git merge --no-ff version/6.0` from an up-to-date `main`, push
-  `main`, then fast-forward `version/6.0` to the merge commit so both match.
+  Merge with `git merge --no-ff version/7.0` from an up-to-date `main`, push
+  `main`, then fast-forward `version/7.0` to the merge commit so both match.
 - Work usually ships in batches: implement and verify a few tickets, push the
   batch to staging for the user to try (often on a phone), then merge when they
   approve.
@@ -257,7 +268,7 @@ Tasks** (under **Red Thread - V3**) are history; do not add tickets there.
 - Fields: **Status** (Backlog, In progress, Awaiting review, Design approved,
   Ship approved, Blocked, Deferred, Completed), **Track** (Development, Design,
   Marketing, Ops), **Assigned to** (Codex, Claude, Andre), **Type** (Bug,
-  Improvement, Feature, Maintenance, Visual, Process), **Version** (V5, V6),
+  Improvement, Feature, Maintenance, Visual, Process), **Version** (V5, V6, V7),
   **Level** (Epic, Task, Sub-task), **Parent item** / **Sub-items**,
   **Batch** (Batch 1…n), **Source**, **Figma** (frame links), **Latest commit**,
   **Completed on** (date-time), **Completion order** (number; it continues
@@ -302,8 +313,9 @@ Tasks** (under **Red Thread - V3**) are history; do not add tickets there.
     tickets or to set work aside: the next batch starts only after the
     current one ships. If the user wants part of a batch to ship first, ask
     which tickets, and ship those as the current batch.
-  - V6 tickets are active work (since 2026-11-30): they ship in the
-    current batch like any other. Unversioned ideas
+  - V7 tickets are active work (since 2026-12-20): they ship in the
+    current batch like any other. V6 is frozen: a fix to something V6
+    built is a V7 ticket. Unversioned ideas
     stay **Deferred**. Leave a
     ticket without a Version unless it says which one it is for; guessing a
     version for an idea nobody has scheduled is worse than leaving it blank.
@@ -322,7 +334,7 @@ Tasks** (under **Red Thread - V3**) are history; do not add tickets there.
   needs Ship approved. Never set it yourself.
 - **Ship approved** is the user's own flag, set by them and nobody else. It means
   they have approved *that ticket's current revision* and you may commit and
-  push it to `version/6.0` without asking again. Never set it yourself, and
+  push it to `version/7.0` without asking again. Never set it yourself, and
   never read it as approval for anything beyond that ticket.
   - It does **not** authorise a merge to `main`. That still needs the user's
     explicit approval for that merge (see "Branches, deploys and approvals").
@@ -399,8 +411,9 @@ is in [docs/STANDARDS.md](docs/STANDARDS.md), "Translated text".
   (for reliable transactional email) and on its own plan and explicit
   approval. Do not add forms, recovery handlers or SMTP settings before then.
 - V5's look and feel, UX/UI and branding work are Version = V5 tickets in
-  the Notion master backlog, and V6's (Realities and what comes after)
-  are Version = V6. Unversioned ideas stay Deferred there until the user
+  the Notion master backlog, V6's (Realities) are Version = V6, and V7's
+  (the content layer: Explainers, Beyond the MCU, spoilers, and what
+  comes after) are Version = V7. Unversioned ideas stay Deferred there until the user
   moves them.
 - Other open decisions are listed in docs/HANDOFF.md.
 - Supabase free tier: accept pauses; no keep-alive automation.
@@ -420,7 +433,7 @@ is in [docs/STANDARDS.md](docs/STANDARDS.md), "Translated text".
 
 ## Working with another agent
 
-Claude and Codex take turns in the same `version/6.0` worktree
+Claude and Codex take turns in the same `version/7.0` worktree
 (`red-thread-wip`).
 Uncommitted changes are the hand-off point; the Notion claim says who holds
 which ticket. When asked to review the other agent's work, read only
