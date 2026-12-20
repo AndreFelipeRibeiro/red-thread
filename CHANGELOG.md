@@ -19,7 +19,7 @@ V7 started on 2026-12-20 (Andre: "everything related to beyond the MCU as well a
 
 ## V7 Batch 1 — Guides that say what they get you ready for and what's worth watching outside the MCU, Where it leads on phones, and studio lines as poster stacks
 
-Recorded: 2026-12-20 14:47 EST (-0500). Pushed to `version/7.0` (V7 staging, `red-thread-git-version-70-afr-bfcd.vercel.app`) at 14:42 on 2026-12-20, [74844d6](https://github.com/AndreFelipeRibeiro/red-thread/commit/74844d6). Andre: "Let's go ahead and ship batch 24" (it was Batch 24 until V7 started).
+Recorded: 2026-12-20 14:43 EST (-0500). Pushed to `version/7.0` (V7 staging, `red-thread-git-version-70-afr-bfcd.vercel.app`) at 14:42 on 2026-12-20, [74844d6](https://github.com/AndreFelipeRibeiro/red-thread/commit/74844d6). Andre: "Let's go ahead and ship batch 24" (it was Batch 24 until V7 started). Merged to `main` (production) at 14:43 on 2026-12-20, [416b504](https://github.com/AndreFelipeRibeiro/red-thread/commit/416b504); production's smoke test is clean, `/titles/deadpool-3?line=fox-x-men` answers 200, and IndexNow had nothing to send (no page added, changed or removed).
 
 **Figma gate**
 - Studio line poster stacks and the thread header: published (DS · 2026-12-20 · Studio line poster stacks, · Studio line thread header) and in App Screens. The held row builds to the published Held row. The label and the line address change nothing the library draws.
