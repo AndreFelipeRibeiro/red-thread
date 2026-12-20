@@ -66,9 +66,12 @@ export function guidesExtraPages(site: string, cat: Catalog, loc: LocaleTables, 
         + (it.seenIn ? `<p>${esc(tr('explainer.seenIn'))}: ${titleLink(it.seenIn)}${it.seenNote ? ' ' + esc(L(it.seenNote)) : ''}</p>` : '')).join('')}</section>`).join('');
     }
     if ('outside' in b) {
-      // Each studio line with its films, as the app's rows list them open.
+      // Each studio line with its films, as the app's rows list them open,
+      // each linking its own page (Notion "Outside the MCU, build 4";
+      // outside-pages.ts).
       return STUDIO_LINES.map((l) => ({ l, films: b.outside.filter((f) => f.line === l.id) })).filter((x) => x.films.length)
-        .map(({ l, films }) => `<h3>${esc(L(l.name))}</h3><ul>${films.map((f) => `<li>${esc(L(f.name))} (${esc(f.studio)}, ${f.year})</li>`).join('')}</ul>`).join('');
+        .map(({ l, films }) => `<h3>${esc(L(l.name))}</h3><ul>${films.map((f) =>
+          `<li><a href="${thingPath('title', f.id, lang)}">${esc(L(f.name))}</a> (${esc(f.studio)}, ${f.year})</li>`).join('')}</ul>`).join('');
     }
     if ('stops' in b) return `<ol>${b.stops.map((s) => `<li>${titleLink(s.title)}: ${esc(L(s.why))}</li>`).join('')}</ol>`;
     return '';

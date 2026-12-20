@@ -19,8 +19,8 @@ export const RELEASES: Release[] = [
   { version: 6, month: '2026-12', items: [
     { en: 'The Multiverse on computers and phones: every Earth and timeline in its own lane, and every title names the reality it happens in, from the Sacred Timeline to What If…?',
       'pt-BR': 'O Multiverso no computador e no celular: cada Terra e linha do tempo na sua própria faixa, e cada título diz em que realidade se passa, da Linha do Tempo Sagrada a What If…?' },
-    { en: 'Explainers on a new Guides page with Collections: The Multiverse, explained, Every Spider-Man in the MCU and the complete guide to every Marvel film and series',
-      'pt-BR': 'Explicativos numa nova página de Guias com Coleções: O Multiverso, explicado, Todos os Homens-Aranha do MCU e o guia completo de todos os filmes e séries da Marvel' },
+    { en: 'Explainers on a new Guides page with Collections: The Multiverse, explained, Every Spider-Man in the MCU and the complete guide to every Marvel film and series, with a page for each film, series and character outside the MCU',
+      'pt-BR': 'Explicativos numa nova página de Guias com Coleções: O Multiverso, explicado, Todos os Homens-Aranha do MCU e o guia completo de todos os filmes e séries da Marvel, com uma página para cada filme, série e personagem fora do MCU' },
     { en: 'Story eras, from First heroes to After Secret Wars, with the turning points between them, like The Snap, and the Sagas over the Phases',
       'pt-BR': 'Eras da história, de Primeiros heróis a Depois de Guerras Secretas, com os pontos de virada entre elas, como O Estalo, e as Sagas acima das Fases' },
     { en: 'Nexus events where the timeline branches, and Video Snippets: official clips of turning points and Nexus events, with sound and full screen',
