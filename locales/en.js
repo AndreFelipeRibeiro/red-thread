@@ -883,6 +883,7 @@ window.MCU_LOCALES.en = {
     // Outside the MCU search group (build 3)
     'suggest.outsides': 'Outside the MCU',
     'suggest.outsideMore': '{n} more',
+    'suggest.outsideLine': 'Studio line · {count}',
     'suggest.outsideMoreAria': 'Show {n} more from outside the MCU',
     // Earth-1127: seen only on a TVA screen in the Encore cut of Endgame
     // (shared with the Multiverse explainer; Andre to check the wording).
@@ -1005,8 +1006,7 @@ window.MCU_LOCALES.en = {
     'outside.mcuSelf.unconfirmed': 'Played by the same actor as the MCU’s {name}, though never said to be the same person.',
     'outside.mcuSelf.identity': 'The same character as the MCU’s {name}, in another continuity.',
     'outside.openMcuChar': 'Open {name}',
-    'outside.meetsAria': '{title}, outside the MCU',
-    'outside.rev.label': 'Outside the MCU · {count}',
+    'outside.rev.label': 'Outside the MCU · {lines} · {count}',
     'outside.rev.how.earth': 'Its Earth',
     'outside.rev.someOf': '{n} of its {all}',
     'outside.rev.earth': '{title} is set on their Earth, {earth}.',

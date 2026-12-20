@@ -832,6 +832,7 @@ window.MCU_LOCALES['pt-BR'] = {
     // Outside the MCU search group (build 3)
     'suggest.outsides': 'Fora do MCU',
     'suggest.outsideMore': 'Mais {n}',
+    'suggest.outsideLine': 'Linha de estúdio · {count}',
     'suggest.outsideMoreAria': 'Mostrar mais {n} de fora do MCU',
     'reality.1127': 'Terra-1127',
     'earth.onScreen': 'Numa tela da AVT',
@@ -948,8 +949,7 @@ window.MCU_LOCALES['pt-BR'] = {
     'outside.mcuSelf.unconfirmed': 'Vivido pelo mesmo ator de {name} no MCU, mas nunca dito que é a mesma pessoa.',
     'outside.mcuSelf.identity': 'O mesmo personagem de {name} do MCU, em outra continuidade.',
     'outside.openMcuChar': 'Abrir {name}',
-    'outside.meetsAria': '{title}, fora do MCU',
-    'outside.rev.label': 'Fora do MCU · {count}',
+    'outside.rev.label': 'Fora do MCU · {lines} · {count}',
     'outside.rev.how.earth': 'A Terra deles',
     'outside.rev.someOf': '{n} de {all}',
     'outside.rev.earth': '{title} se passa na Terra deles, a {earth}.',

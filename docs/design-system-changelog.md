@@ -23,6 +23,45 @@ Those entries are rebuilt from CHANGELOG.md, the git history of
 Notion tickets. To see one of those states in Figma, open the file's version
 history (File → Show version history) at the entry's date.
 
+## DS · 2026-12-20 · Studio line thread header
+
+Published (Studio line thread header and Studio line row (panel) read Current, checked 2026-12-20). Andre, in chat, 2026-12-20, asked whether the header's ladder is captured in the Design System, then "Add it". Notion "Outside the MCU: a studio line is a stacked poster, and its row opens only the thread" (V6 Batch 24). Explorations 36, Round 6 v2.
+
+- **Details & thread**, section **Outside the MCU rows** (`1013:904`):
+  - **Studio line thread header** (`1026:984`, new; Level = 1–4; Title, Studio, Count): the Poster stack beside the line's name at each level, with the title role that goes with it: display at Levels 1–2 (36 desktop, 27 phones), display-sm on desktop or title on phones at Level 3 (30 / 22.5), title at Level 4. The name is tracking-tight (−2.5%), as in code. Its description holds the whole rule: start at Level 1 and step down while any word is wider than the text column or the name runs past three lines; up to three balanced lines at every level; short joining words (and, of, the; da, do, de, e, o…) stay with the next word; never break at a hyphen; never more cards than the line has works. Three examples beside it show the level the rule picks for real names. Code: `OutsideLineView` (`data-fit` on `.ex-hero`).
+  - **Studio line row (panel)** (`1019:954`): now hugs its text height. It was fixed at 90, so a three-line Why overflowed.
+  - The section's notes name the header.
+- **Changelog page** row `1028:994`. The row of the release below now reads Published.
+
+## DS · 2026-12-20 · Studio line poster stacks
+
+Published (both parts read Current, checked 2026-12-20). App Screens' Deadpool & Wolverine panels (Light and Dark) use the new rows. Notion "Outside the MCU: a studio line is a stacked poster, and its row opens only the thread" (V6 Batch 24). Design approved by Andre on 2026-12-20 (Explorations 36: Round 5's rows and parts, and Round 6 v2's thread header; "Approve Round 6", then "Go ahead and build").
+
+- **Details & thread**, section **Outside the MCU rows** (`1013:904`):
+  - **Poster stack** (`1019:953`, new; Size = Row, Level 1, Level 2, Level 3, Level 4): a studio line drawn as a stack of its first works, each card a step to the right of the one before with a 0.75px background ring (the Reality card's treatment; docs/STANDARDS.md, "A group of titles is drawn as a poster stack"). Row is 30 × 45 stepping 10, up to four. Levels 1–4 are the thread header's sizes: 72 × 108 / 4 cards, 64 × 96 / 3, 56 × 84 / 3, 48 × 72 / 2. Code: `PosterStack` in `src/app/outside-panel.tsx`.
+  - **Studio line row (panel)** (`1019:954`, new; Title, Meta, Why, Show why): a studio line in Outside the MCU on an MCU title's panel. The whole row is one button that opens the line's thread, with a Poster stack (Row) in a fixed 60 px slot so the names line up. It replaces the Panel row there; Where it meets the MCU on an outside film keeps the Panel row. Code: `LineMeetRow`.
+  - The section's notes and status line name both.
+- **Changelog page** row `1020:924`. The row of the release below now reads Published.
+
+## DS · 2026-12-20 · Outside the MCU rows
+
+Published (the Held row reads Current, checked 2026-12-20). Notion build 2 of "Films outside the MCU: a Details panel and search results for the Sony and Fox Marvel films" (shipped in V6 Batch 23, Figma gate waived for that push; this closes it). Design approved by Andre on 2026-12-19 (Explorations 36, the ✅ Outside the MCU panel board and Round 4).
+
+- **Icons**, Settings: **icon/eye-off** (`1012:719`, new), Lucide's eye-off, added to `tools/figma/icons.js`.
+- **Details & thread**, a new section **Outside the MCU rows** (`1013:904`), below Moment row:
+  - **Held row** (`1013:910`, new; Title, Note): what First watch shows in place of rows that would give a film away. An `icon/eye-off` on a muted 32 × 48 tile, a Medium title and a muted note. The shipped `HeldRow` (`src/app/outside-panel.tsx`) draws a dashed tile with no icon and a muted title instead: reported to the V6 orchestrator, not changed here.
+  - **Where it meets the MCU** is not a new component: it is the **Panel row** (`577:890`) with Kind = Stop, Number empty, num hidden and the MCU title's poster. The section shows it as an example (`1013:920`), and the Panel row's description says so.
+- **Changelog page** row `1014:917`.
+
+## Screens · 2026-12-20 · Outside the MCU panels
+
+Goes with the DS release above. The Rewatching frames use only published parts and are in the file already; the First watch frames with the Held row follow the publish.
+
+- **Desktop › Connections** (`254:15722`), a new row at y 7860: **X2**, an outside film's Details panel with Where it meets the MCU open (Light `703:29432`, Dark `703:29797`), and **Deadpool & Wolverine**, an MCU film's panel with the Outside the MCU section open (Light `704:29866`, Dark `704:30271`).
+- **Phone › Titles** (`254:21453`), a new row at y 2208: the same two as Details sheets (X2 Light `704:50849`, Dark `706:22153`; Deadpool & Wolverine Light `704:51391`, Dark `706:22282`, scrolled to the section).
+- The panels are detached frames, as on Explorations, because the library Details panel and Details sheet have no outside slots; everything inside them is a library instance.
+- **Changelog page** row `707:21573`.
+
 ## DS · 2026-12-17 · Zoom control: Fit to screen
 
 Published 2026-12-17 by Andre ("done"), with a named version of the same name; Zoom control and icon/scan read Current. Notion "Canvas: a "Fit to screen" button beside the zoom control", shipped in V6 Batch 22 (`61030e0`). Andre picked A · scan in chat on 2026-12-17, and waived the Figma gate for that push; this closes it.

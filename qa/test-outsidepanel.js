@@ -6,7 +6,7 @@
 //   watch keeps "Becomes an Earth" and drops "Crosses in"; Rewatching shows
 //   both. Its line button opens the line's thread, 13 works on one line.
 // - Deadpool & Wolverine's own panel has "Outside the MCU", closed to
-//   start: First watch shows Fox's X-Men and a gray held row for 3 more
+//   start: First watch shows Fox's X-Men and a held row (eye-off tile) for 3 more
 //   lines; Rewatching shows the 4 lines.
 // - /characters/laura-keen opens Laura's panel, 2 appearances.
 // - Phones: /titles/x2 opens the sheet. Portuguese copy.
@@ -35,6 +35,16 @@ const BASE = `http://127.0.0.1:${QA_PORT}/`;
 const DESK = { viewport: { width: 1440, height: 900 } };
 const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
 
+// The studio line thread's header: its stack, its fit level and how its name
+// sits (a word wider than its column, the number of lines).
+const READ_HEADER = () => {
+  const v = document.querySelector('.o-line'); if (!v) return null;
+  const hero = v.querySelector('.ex-hero'); const t = v.querySelector('.ex-title'); const st = hero && hero.querySelector('.o-stack');
+  const lh = t ? parseFloat(getComputedStyle(t).lineHeight) : 1;
+  return { name: t && t.textContent.replace(/\u00a0/g, ' '), fit: hero && hero.getAttribute('data-fit'), cards: st ? Number(st.getAttribute('data-cards')) : 0,
+    ring: !!(hero && [...hero.querySelectorAll('*')].some(el => /var\(--brand\)|0px 0px 0px 2px/.test(getComputedStyle(el).boxShadow) && getComputedStyle(el).boxShadow !== 'none' && /2px/.test(getComputedStyle(el).boxShadow))),
+    wide: t ? t.scrollWidth > t.clientWidth + 1 : null, lines: t ? Math.round(t.offsetHeight / lh) : null, size: t && getComputedStyle(t).fontSize };
+};
 async function open(browser, opts, { lang = 'en', url, mode = null }) {
   const ctx = await browser.newContext(opts);
   await ctx.addInitScript("if (!sessionStorage.getItem('qa-seeded')) { sessionStorage.setItem('qa-seeded', '1');"
@@ -100,10 +110,21 @@ const READ_WORK = () => {
       const l = await page.evaluate(() => { const v = document.querySelector('.o-line'); return v ? { id: v.getAttribute('data-line'), rows: v.querySelectorAll('.ex-row').length, here: (v.querySelector('.ex-row[aria-current]') || {}).getAttribute ? v.querySelector('.ex-row[aria-current]').getAttribute('data-outside') : null } : null; });
       out.line = l;
       if (!l || l.id !== 'fox-x-men' || l.rows !== 13 || l.here !== 'x2') errors.push(`line: ${JSON.stringify(l)}`);
+      // The thread has an address of its own, on the path it was opened from
+      // (Notion "a studio line's thread has an address of its own").
+      const lineAddr = await page.evaluate(() => location.pathname + location.search);
+      if (lineAddr !== '/titles/x2?line=fox-x-men') errors.push(`line: address ${lineAddr}`);
+      // The header (Explorations 36, Rounds 5 and 6): a poster stack beside
+      // the name, never one poster with a ring, and the name fits at level 1.
+      const hd = await page.evaluate(READ_HEADER);
+      out.lineHeader = hd;
+      if (!hd || hd.cards !== 4 || hd.fit !== '1' || hd.ring || hd.wide || hd.lines > 3) errors.push(`line header: ${JSON.stringify(hd)}`);
       // A row opens that work; back returns.
       await page.locator('.o-line .ex-row[data-outside="logan"]').click(); await page.waitForTimeout(400);
       const logan = await page.evaluate(READ_WORK);
       if (!logan || logan.id !== 'logan') errors.push('line: Logan row did not open Logan');
+      const loganAddr = await page.evaluate(() => location.pathname + location.search);
+      if (loganAddr !== '/titles/logan') errors.push(`line: Logan's address ${loganAddr}`);
       errors.push(...e.map(x => 'x2 console: ' + x));
       await ctx.close();
     }
@@ -126,17 +147,83 @@ const READ_WORK = () => {
         label: (document.querySelector('.td-outside button[aria-expanded]') || {}).textContent,
         lines: [...document.querySelectorAll('.td-outside .o-line-meet')].map(x => x.getAttribute('data-line')),
         held: (document.querySelector('.td-outside .o-held') || {}).textContent || null,
+        // The held row's look (Design System "Held row"): an eye-off icon on
+        // a muted tile, no dashed border, and the title in full color.
+        look: (() => {
+          const h = document.querySelector('.td-outside .o-held'); if (!h) return null;
+          const tile = h.querySelector('.o-held-tile'); const title = h.querySelector('.o-held-tile + span > span');
+          const cs = (el) => el ? getComputedStyle(el) : null;
+          return { icon: !!(tile && tile.querySelector('svg.lucide-eye-off')), dashed: cs(tile) ? cs(tile).borderStyle.includes('dashed') : null,
+            tileW: tile ? tile.getBoundingClientRect().width : 0, tileH: tile ? tile.getBoundingClientRect().height : 0,
+            titleColor: cs(title) && cs(title).color, fg: getComputedStyle(document.body).color, titleWeight: cs(title) && cs(title).fontWeight };
+        })(),
       }));
       out['dp3' + mode] = r;
-      if (!/Outside the MCU · 18 films/.test(r.label || '')) errors.push(`dp3 ${mode}: label "${r.label}"`);
+      if (!/Outside the MCU · 4 studio lines · 18 films/.test(r.label || '')) errors.push(`dp3 ${mode}: label "${r.label}"`);
       if (mode === 'first' && (r.lines.join() !== 'fox-x-men' || !/3 more studio lines/.test(r.held || ''))) errors.push(`dp3 first: ${JSON.stringify(r)}`);
+      if (mode === 'first') {
+        const k = r.look;
+        if (!k || !k.icon || k.dashed || k.tileW !== 32 || k.tileH !== 48 || k.titleColor !== k.fg || k.titleWeight !== '500') errors.push(`dp3 first: held row look ${JSON.stringify(k)}`);
+      }
       if (mode === 'rewatch' && (r.lines.length !== 4 || r.held)) errors.push(`dp3 rewatch: ${JSON.stringify(r)}`);
+      // One target per row, and a studio line drawn as a stack of its first
+      // works (up to four): no link to a single film inside the row.
+      const rows = await page.evaluate(() => [...document.querySelectorAll('.td-outside .o-line-meet')].map(li => ({
+        line: li.getAttribute('data-line'), links: li.querySelectorAll('a').length, buttons: li.querySelectorAll('button').length,
+        cards: Number((li.querySelector('.o-stack') || { getAttribute: () => 0 }).getAttribute('data-cards')) })));
+      out['dp3rows' + mode] = rows;
+      const want = mode === 'rewatch' ? { 'fox-x-men': 4, 'fox-fantastic-four': 3, 'fox-daredevil-elektra': 2, 'new-line-blade': 4 } : { 'fox-x-men': 4 };
+      rows.forEach(x => { if (x.links || x.buttons !== 1 || x.cards !== want[x.line]) errors.push(`dp3 ${mode}: row ${JSON.stringify(x)}`); });
+      // Every line's name starts at the same x, whatever its stack's width.
+      const lefts = await page.evaluate(() => [...document.querySelectorAll('.td-outside .o-line-meet button > span:last-child')].map(s => Math.round(s.getBoundingClientRect().left)));
+      if (new Set(lefts).size > 1) errors.push(`dp3 ${mode}: names don't line up ${lefts}`);
       if (mode === 'rewatch') {
         await page.locator('.td-outside .o-line-meet[data-line="fox-fantastic-four"] button').click(); await page.waitForTimeout(400);
         const l = await page.evaluate(() => (document.querySelector('.o-line') || {}).getAttribute && document.querySelector('.o-line').getAttribute('data-line'));
         if (l !== 'fox-fantastic-four') errors.push(`dp3: the Fantastic Four row opened ${l}`);
+        const a = await page.evaluate(() => location.pathname + location.search);
+        out.mcuRowAddr = a;
+        if (a !== '/titles/deadpool-3?line=fox-fantastic-four') errors.push(`dp3: the thread's address ${a}`);
       }
       errors.push(...e.map(x => `dp3 ${mode} console: ` + x));
+      await ctx.close();
+    }
+    // The header's fit on the longest name, in Portuguese: it steps down
+    // until no word is wider than its column and the name takes at most
+    // three lines; "Homem-Aranha" never breaks.
+    for (const [tag, opts] of [['desk', DESK], ['p320', { viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true }]]) {
+      const { ctx, page, errors: e } = await open(browser, opts, { lang: 'pt-BR', url: 'titles/venom-2018' });
+      await page.locator('.o-line-btn').click(); await page.waitForTimeout(500);
+      const hd = await page.evaluate(READ_HEADER);
+      out['sonyFit' + tag] = hd;
+      if (!hd || hd.name !== 'O Universo Homem-Aranha da Sony' || Number(hd.fit) < 2 || hd.wide || hd.lines > 3 || hd.ring) errors.push(`sony fit ${tag}: ${JSON.stringify(hd)}`);
+      const ptAddr = await page.evaluate(() => location.pathname + location.search);
+      out['sonyAddr' + tag] = ptAddr;
+      if (!/^\/pt\/titulos\/venom\?(.+&)?line=sony-spider-man-universe$/.test(ptAddr)) errors.push(`sony fit ${tag}: address ${ptAddr}`);
+      errors.push(...e.map(x => `sony fit ${tag} console: ` + x));
+      await ctx.close();
+    }
+    // Loading a thread's address opens it: from an MCU title on desktop, and
+    // with nothing behind it on a phone; an MCU row writes the address too.
+    {
+      const { ctx, page, errors: e } = await open(browser, DESK, { url: 'titles/deadpool-3?line=fox-x-men', mode: 'rewatch' });
+      const l = await page.evaluate(() => { const v = document.querySelector('.o-line'); return v ? { id: v.getAttribute('data-line'), inDrawer: !!v.closest('.drawer-scroll') } : null; });
+      out.lineLoad = l;
+      if (!l || l.id !== 'fox-x-men' || !l.inDrawer) errors.push(`line load: ${JSON.stringify(l)}`);
+      // Back returns to the title the address names.
+      await page.locator('.drawer-scroll button', { hasText: 'Back to details' }).first().click(); await page.waitForTimeout(500);
+      const after = await page.evaluate(() => ({ addr: location.pathname + location.search, title: (document.querySelector('.drawer-scroll .td-title') || {}).textContent || null, line: !!document.querySelector('.o-line') }));
+      out.lineBack = after;
+      if (after.addr !== '/titles/deadpool-3' || after.line || !/Deadpool/.test(after.title || '')) errors.push(`line load: back ${JSON.stringify(after)}`);
+      errors.push(...e.map(x => 'line load console: ' + x));
+      await ctx.close();
+    }
+    {
+      const { ctx, page, errors: e } = await open(browser, PHONE, { url: '?line=new-line-blade' });
+      const l = await page.evaluate(() => { const v = document.querySelector('.o-line'); return v ? v.getAttribute('data-line') : null; });
+      out.linePhone = l;
+      if (l !== 'new-line-blade') errors.push(`line phone: opened ${l}`);
+      errors.push(...e.map(x => 'line phone console: ' + x));
       await ctx.close();
     }
     // A character, Rewatching.

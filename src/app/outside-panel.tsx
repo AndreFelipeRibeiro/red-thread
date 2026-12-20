@@ -15,6 +15,7 @@
 // The desktop drawer (CastDrawer's subject) and the phone sheet render the
 // same bodies; app.tsx opens them (window.MCU_openOutside).
 import React from 'react';
+import { EyeOffIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -187,14 +188,18 @@ function MeetRowView({ row, note, onTitle }: { row: MeetRow; note: string; onTit
 }
 
 /** The gray row that stands in for a whole item First watch takes away
- *  (Explorations 🚧 36, "Part · Held in First watch row"). */
+ *  (Explorations 🚧 36, "Part · Held in First watch row"; Design System
+ *  "Held row", 1013:910): an eye-off icon on a muted tile, the title in
+ *  full color, and a short note. */
 function HeldRow({ label, gives, count }: { label: string; gives: Title[]; count?: number }) {
   const I = window.MCU_I18N;
   return (
     <li className="o-held -mx-2 flex items-start gap-3 rounded-lg px-2 py-2" data-held="first-watch">
-      <span className="h-12 w-8 flex-[0_0_32px] rounded-xs border border-dashed border-(--border-strong) bg-muted" aria-hidden="true"/>
+      <span className="o-held-tile flex h-12 w-8 flex-[0_0_32px] items-center justify-center rounded-md bg-muted" aria-hidden="true">
+        <EyeOffIcon className="size-4 text-muted-foreground"/>
+      </span>
       <span className="flex min-w-0 flex-col gap-0.5">
-        <span className="text-body leading-[1.3] font-semibold text-muted-foreground">{label}</span>
+        <span className="text-body leading-[1.3] font-medium text-foreground">{label}</span>
         <span className="text-label leading-[1.45] text-muted-foreground">{tr('outside.held.note', { titles: listOf(gives.map((t) => I.titleName(t))), n: count != null ? count : gives.length })}</span>
       </span>
     </li>
@@ -266,13 +271,57 @@ function NotOnTimeline() {
   );
 }
 
-function PosterThumb({ path, className = '' }: { path: string; className?: string }) {
+function PosterThumb({ path, className = '', style }: { path: string; className?: string; style?: React.CSSProperties }) {
   const [failed, setFailed] = React.useState(false);
   return (
-    <span className={cn('block', THUMB, className)} aria-hidden="true">
+    <span className={cn('block', THUMB, className)} style={style} aria-hidden="true">
       {path && !failed ? <img src={posterURL(path)} alt="" loading="lazy" onError={() => setFailed(true)}/> : <span className="block size-full bg-muted"/>}
     </span>
   );
+}
+
+// A studio line is drawn as a poster stack, never as one poster
+// (docs/STANDARDS.md, "A group of titles is drawn as a poster stack"; Design
+// System "Reality card"): the line's first works, each a step to the right of
+// the one before and the later one on top, a 0.75px ring in background.
+type StackSize = { w: number; step: number; r: number; max: number };
+const STACK_ROW: StackSize = { w: 30, step: 10, r: 4, max: 4 };
+/** The thread header's four levels (Explorations 36, Round 6): the header
+ *  starts at the first and steps down until the line's name fits. */
+const STACK_LEVELS: StackSize[] = [
+  { w: 72, step: 24, r: 6, max: 4 },
+  { w: 64, step: 20, r: 5, max: 3 },
+  { w: 56, step: 18, r: 5, max: 3 },
+  { w: 48, step: 16, r: 4, max: 2 },
+];
+
+function PosterStack({ works, size, className = '' }: { works: OutsideWork[]; size: StackSize; className?: string }) {
+  const shown = works.slice(0, size.max);
+  if (!shown.length) return null;
+  return (
+    <span className={cn('o-stack relative block flex-none', className)} aria-hidden="true" data-cards={shown.length}
+      style={{ width: size.w + (shown.length - 1) * size.step, height: size.w * 1.5 }}>
+      {shown.map((w, i) => (
+        <PosterThumb key={w.id} path={w.poster} className="absolute top-0 ring-[0.75px] ring-background"
+          style={{ left: i * size.step, width: size.w, height: size.w * 1.5, borderRadius: size.r }}/>
+      ))}
+    </span>
+  );
+}
+
+// A short joining word stays with the word after it, and a name never breaks
+// at its hyphen (Andre, 2026-12-20, Round 6 v2: "and" goes down with
+// Elektra, "da" with Sony). Each unit is kept whole; the spaces between units
+// are where the title may wrap.
+const GLUE = new Set(['and', 'of', 'the', 'a', 'an', 'da', 'do', 'das', 'dos', 'de', 'e', 'o', 'os', 'as', 'na', 'no', 'em']);
+function NameUnits({ text }: { text: string }) {
+  const units: string[] = [];
+  let carry = '';
+  text.split(' ').forEach((w, i, all) => {
+    carry = carry ? carry + '\u00a0' + w : w;
+    if (!GLUE.has(w.toLowerCase()) || i === all.length - 1) { units.push(carry); carry = ''; }
+  });
+  return <>{units.map((u, i) => <React.Fragment key={i}>{i ? ' ' : ''}<span className="whitespace-nowrap">{u}</span></React.Fragment>)}</>;
 }
 
 function OutsideBadge() {
@@ -513,10 +562,47 @@ export function OutsideLineView({ id, from, surface, headingRef, headingId, nav 
     const scroller = listRef.current && listRef.current.closest('.drawer-scroll, .m-sheet-body');
     if (scroller) scroller.scrollTop = 0;
   }, [id]);
+  // The header's fit (Explorations 36, Round 6 v2): start at level 1 and
+  // step down while the name has a word wider than its column or runs past
+  // three lines. Back to level 1 when the line, the language, the panel's
+  // width or the text size changes.
+  const lng = lang();
+  const [level, setLevel] = React.useState(0);
+  const [fitRun, setFitRun] = React.useState(0);
+  const heroRef = React.useRef<HTMLDivElement>(null);
+  const titleRef = React.useRef<HTMLHeadingElement | null>(null);
+  const setTitle = React.useCallback((el: HTMLHeadingElement | null) => {
+    titleRef.current = el;
+    if (typeof headingRef === 'function') headingRef(el);
+    else if (headingRef) (headingRef as React.MutableRefObject<HTMLHeadingElement | null>).current = el;
+  }, [headingRef]);
+  React.useEffect(() => {
+    const hero = heroRef.current;
+    if (!hero || typeof ResizeObserver === 'undefined') return;
+    let last = '';
+    const ro = new ResizeObserver(() => {
+      const key = Math.round(hero.clientWidth) + '/' + getComputedStyle(document.documentElement).fontSize;
+      if (last && key !== last) setFitRun((n) => n + 1);
+      last = key;
+    });
+    ro.observe(hero);
+    return () => ro.disconnect();
+  }, [id]);
+  const fitKey = id + '|' + lng + '|' + fitRun;
+  const fitFor = React.useRef(fitKey);
+  React.useLayoutEffect(() => {
+    if (fitFor.current !== fitKey) {
+      fitFor.current = fitKey;
+      if (level !== 0) { setLevel(0); return; }
+    }
+    const t = titleRef.current;
+    if (!t || !t.offsetParent || level >= STACK_LEVELS.length - 1) return;
+    const lh = parseFloat(getComputedStyle(t).lineHeight) || 1;
+    if (t.scrollWidth > t.clientWidth + 1 || Math.round(t.offsetHeight / lh) > 3) setLevel(level + 1);
+  }, [level, fitKey]);
   if (!line) return null;
   const works = lineWorks(id);
   const drawer = surface === 'drawer';
-  const lead = works.find((w) => w.id === from) || works[0];
   return (
     <div className={cn('ex-thread o-line', drawer ? 'pt-[18px]' : '')} data-line={id}>
       <div className={cn('ex-top border-b border-border pb-4', drawer ? 'px-6' : '')}>
@@ -529,12 +615,13 @@ export function OutsideLineView({ id, from, surface, headingRef, headingId, nav 
             </button>
           )}
         </div>
-        <div className="ex-hero mt-3 flex items-start gap-3.5">
-          {lead && <PosterThumb path={lead.poster} className="ex-poster h-[120px] w-20 flex-none rounded-lg shadow-[0_0_0_2px_var(--brand)]"/>}
+        <div ref={heroRef} data-fit={level + 1} className={cn('ex-hero mt-3 flex items-start', level < 2 ? 'gap-3.5' : 'gap-3')}>
+          <PosterStack works={works} size={STACK_LEVELS[level]}/>
           <div className="min-w-0 flex-1">
             <div className="text-label font-medium text-muted-foreground">{tr('outside.badge')}</div>
-            <h2 id={headingId} ref={headingRef} tabIndex={headingRef ? -1 : undefined}
-              className="ex-title m-0 text-display leading-[1.12] font-semibold tracking-tight text-balance text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 rounded-sm">{loc(line.name)}</h2>
+            <h2 id={headingId} ref={setTitle} tabIndex={headingRef ? -1 : undefined}
+              className={cn('ex-title m-0 leading-[1.12] font-semibold tracking-tight text-balance text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 rounded-sm',
+                level < 2 ? 'text-display' : level === 2 && drawer ? 'text-display-sm' : 'text-title')}><NameUnits text={loc(line.name)}/></h2>
             <div className="ex-meta mt-1 text-label text-muted-foreground">{loc(line.studio)}</div>
             <div className="ex-count mt-2.5 text-body font-semibold text-(--brand) tabular-nums">{countWords(works)}</div>
           </div>
@@ -597,8 +684,8 @@ export function outsideTouches(s: OutsideSubject | null): string[] {
 // 🚧 36, Round 4; Andre, 2026-12-19: the name "Outside the MCU", "Closed
 // everywhere"). One Panel row per studio line, not per work: the line's
 // poster and name, how it meets this title and how many of its works do, and
-// who crosses. A row opens the line's vertical thread; its poster opens that
-// work's own panel. Only on the MCU titles outside works meet.
+// who crosses. A row opens the line's vertical thread (one target; the films
+// open from there). Only on the MCU titles outside works meet.
 // ---------------------------------------------------------------------------
 
 type LineMeet = { line: StudioLine; works: OutsideWork[]; all: number; kinds: OutsideMeet['how'][]; earth: string | null; chars: string[]; mcuChars: string[] };
@@ -657,20 +744,19 @@ function LineMeetRow({ r, title, open }: { r: LineMeet; title: Title; open: bool
   const count = r.works.length === r.all ? countWords(r.works) : tr('outside.rev.someOf', { n: r.works.length, all: countWords(lineWorks(r.line)) });
   const meta = [...kinds.map((k) => tr(k === 'earth' ? 'outside.rev.how.earth' : 'outside.how.' + k)), count].join(' · ');
   const note = lineNote(shownRow, title, open);
-  const lead = r.works[0];
-  const open_ = (kind: 'work' | 'line', id: string) => (window.MCU_openOutside ? window.MCU_openOutside(kind, id, title.id) : false);
+  // One target (Explorations 36, Round 5): the whole row opens the line's
+  // thread, and the films open from there.
   return (
-    <li className="o-line-meet -mx-2 flex items-start gap-3 rounded-lg px-2 py-2 hover:bg-accent" data-line={r.line}>
-      <a href={thingPath('title', lead.id, lang())} data-outside={lead.id} aria-label={tr('outside.meetsAria', { title: workName(lead) })}
-        onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; e.preventDefault(); open_('work', lead.id); }}
-        className={cn('flex-none rounded-xs', FOCUS)}>
-        <PosterThumb path={lead.poster} className="relative h-12 w-8 rounded-xs"/>
-      </a>
-      <button type="button" onClick={() => open_('line', r.line)}
-        className={cn('flex min-w-0 flex-1 cursor-pointer flex-col gap-0.5 rounded-sm text-left', FOCUS)}>
-        <span className="text-body leading-[1.3] font-semibold text-foreground">{lineName(r.line)}</span>
-        <span className="text-label text-muted-foreground tabular-nums">{meta}</span>
-        {note && <span className="text-label leading-[1.45] text-foreground">{note}</span>}
+    <li className="o-line-meet -mx-2 rounded-lg hover:bg-accent" data-line={r.line}>
+      <button type="button" onClick={() => { if (window.MCU_openOutside) window.MCU_openOutside('line', r.line, title.id); }}
+        className={cn('flex w-full cursor-pointer items-start gap-3 rounded-lg px-2 py-2 text-left', FOCUS)}>
+        {/* A fixed slot as wide as a full stack, so every line's name lines up. */}
+        <span className="flex-none" style={{ width: STACK_ROW.w + (STACK_ROW.max - 1) * STACK_ROW.step }}><PosterStack works={lineWorks(r.line)} size={STACK_ROW}/></span>
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="text-body leading-[1.3] font-semibold text-foreground">{lineName(r.line)}</span>
+          <span className="text-label text-muted-foreground tabular-nums">{meta}</span>
+          {note && <span className="text-label leading-[1.45] text-foreground">{note}</span>}
+        </span>
       </button>
     </li>
   );
@@ -691,7 +777,7 @@ function OutsideMcuSection({ title }: { title: Title }) {
   const DetailSection = window.DetailSection;
   return (
     <DetailSection id="outside" className="td-outside border-t pt-3" labelClass="p-0 text-label font-medium text-muted-foreground" bodyClass="pt-1.5"
-      label={tr('outside.rev.label', { count: countWords([...works]) })}>
+      label={tr('outside.rev.label', { lines: tr('explainer.outsideLines', { n: rows.length }), count: countWords([...works]) })}>
       <ul className="m-0 flex list-none flex-col gap-1 p-0">
         {shown.map((r) => <LineMeetRow key={r.line} r={r} title={title} open={open}/>)}
         {held > 0 && <HeldRow label={tr('outside.held.lines', { n: held })} gives={[title]} count={held}/>}

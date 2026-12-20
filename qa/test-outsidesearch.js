@@ -3,7 +3,10 @@
 // Earths they're set on and the people in them, as one last group.
 // - It comes last, after every MCU match, and only for typed queries (never
 //   the empty box).
-// - A studio line's name ("x-men") lists every work in that line.
+// - A studio line's name ("x-men") lists every work in that line, and the
+//   line itself as a row of its own ("Studio line · 13 films", a poster
+//   stack), which opens its thread (Andre, 2026-12-20: "Studio lines and
+//   it's thread panel should be searchable").
 // - Three rows (four show in full), then "N more", which opens the rest in place, by keyboard
 //   too, the highlight moving onto the first row it showed.
 // - Enter never picks it over an MCU match ("demolidor" in Portuguese, with
@@ -46,7 +49,10 @@ const PT = "localStorage.setItem('mcu.lang.v1', 'pt-BR');";
   const xh = heads(out.xmen);
   if (xh[xh.length - 1] !== H || xh.length < 2) errors.push('"x-men": Outside the MCU is not the last group after the MCU matches: ' + JSON.stringify(xh));
   const xo = under(out.xmen, H);
-  if (xo.length !== 4 || !/^ {2}outside-work: X-Men \\| Fox’s X-Men · 2000$/.test(xo[0]) || !/^ {2}outside-work: X2 \\| Fox’s X-Men · 2003$/.test(xo[1]) || !/^ {2}outside-more: (\\d+) more \\| $/.test(xo[3])) errors.push('"x-men": not three works and a more row: ' + JSON.stringify(xo));
+  // The film named in full first, then the two lines the name matches.
+  if (xo.length !== 4 || !/^ {2}outside-work: X-Men \\| Fox’s X-Men · 2000$/.test(xo[0]) || !/^ {2}outside-line: Fox’s X-Men \\| Studio line · 13 films$/.test(xo[1]) || !/^ {2}outside-line: Fox’s X-Men on TV \\| Studio line · 2 series$/.test(xo[2]) || !/^ {2}outside-more: (\\d+) more \\| $/.test(xo[3])) errors.push('"x-men": not the film, its two lines and a more row: ' + JSON.stringify(xo));
+  out.xmenStack = await page.evaluate(() => [...document.querySelectorAll('.ss-item[data-kind="outside-line"] .o-stack')].map(s => [s.dataset.cards, Math.round(s.getBoundingClientRect().width)]));
+  if (out.xmenStack.length !== 2 || out.xmenStack[0][0] !== '3' || out.xmenStack[1][0] !== '2' || out.xmenStack.some(x => x[1] !== 32)) errors.push('"x-men": the line rows have no 32px poster stack of their first works: ' + JSON.stringify(out.xmenStack));
   const more = +((xo[3] || '').match(/(\\d+) more/) || [0, 0])[1];
   // Keyboard: down to "N more", Enter opens the rest in place.
   const before = out.xmen.filter(x => !x.startsWith('# ')).length;
@@ -59,7 +65,7 @@ const PT = "localStorage.setItem('mcu.lang.v1', 'pt-BR');";
   out.xmenAll = await items(page);
   const xa = under(out.xmenAll, H);
   if (xa.length !== 3 + more || xa.some(x => /outside-more/.test(x))) errors.push('"x-men": "' + more + ' more" did not open the rest: ' + JSON.stringify(xa));
-  if (!/^> outside-work: X-Men Origins: Wolverine/.test(xa[3] || '')) errors.push('"x-men": the highlight is not on the first row the more row showed: ' + JSON.stringify(xa));
+  if (!/^> outside-work: X2 \\|/.test(xa[3] || '')) errors.push('"x-men": the highlight is not on the first row the more row showed: ' + JSON.stringify(xa));
   // A studio line's name lists the whole line (Andre, 2026-12-19: "Match
   // line names"): all 13 of Fox's X-Men films, in release order.
   const foxXmen = xa.filter(x => /outside-work: .* \\| Fox’s X-Men · \\d{4}$/.test(x));
@@ -91,6 +97,14 @@ const PT = "localStorage.setItem('mcu.lang.v1', 'pt-BR');";
   if (out.milesEnter.value !== 'miles' || out.milesEnter.open) errors.push('"miles": the box did not keep its text and close: ' + JSON.stringify(out.milesEnter));
   if (out.milesEnter.recent) errors.push('"miles": an outside row went into Recent: ' + out.milesEnter.recent);
 
+  // "sony's": both of Sony's lines lead, the shorter name first, and a line's
+  // row opens its thread.
+  out.sonys = under(await ask('sony’s'), H);
+  if (!/^ {2}outside-line: Sony’s Spider-Man \\| Studio line · 5 films$/.test(out.sonys[0] || '') || !/^ {2}outside-line: Sony’s Spider-Man Universe \\| Studio line · 6 films and 1 series$/.test(out.sonys[1] || '')) errors.push('"sony’s": Sony’s two lines do not lead: ' + JSON.stringify(out.sonys));
+  await page.locator('.ss-item[data-kind="outside-line"]').nth(1).click(); await page.waitForTimeout(300);
+  out.sonysOpened = { opened: (await opened(page)).slice(-1)[0], value: await box.inputValue(), recent: await page.evaluate(() => localStorage.getItem('mcu.searchRecent.v1')) };
+  if (out.sonysOpened.opened !== 'line:sony-spider-man-universe' || out.sonysOpened.value !== 'sony’s' || out.sonysOpened.recent) errors.push('"sony’s": clicking the line did not open its thread (or went into Recent): ' + JSON.stringify(out.sonysOpened));
+
   // "venom": no MCU match; the film named in full first, then Eddie Brock.
   out.venom = await ask('venom');
   const vo = under(out.venom, H);
@@ -121,12 +135,15 @@ const PT = "localStorage.setItem('mcu.lang.v1', 'pt-BR');";
   if (!dout.some(x => /Matt Murdock \\| Ben Affleck · Demolidor: O Homem Sem Medo/.test(x))) errors.push('"demolidor": no Ben Affleck row: ' + JSON.stringify(dout));
   if (dout.some(x => /Charlie Cox/.test(x))) errors.push('"demolidor": the MCU\\'s own Matt is listed outside it: ' + JSON.stringify(dout));
   // "demolidor" also names a studio line ("Demolidor e Elektra da Fox"), so
-  // its works come along (Andre, 2026-12-19: "Match line names"): five rows,
-  // three shown, then "Mais 2". A fourth row alone would show in full
-  // (ssOutsideGroup), never behind "Mais 1".
-  if (dout.length !== 4 || !/outside-more: Mais 2/.test(dout[3] || '')) errors.push('"demolidor": expected three rows then "Mais 2": ' + JSON.stringify(dout));
+  // its works come along (Andre, 2026-12-19: "Match line names"), and the
+  // line itself: six rows, three shown, then "Mais 3". A fourth row alone
+  // would show in full (ssOutsideGroup), never behind "Mais 1".
+  if (dout.length !== 4 || !/^ {2}outside-line: Demolidor e Elektra da Fox \\| Linha de estúdio · 2 filmes$/.test(dout[2] || '') || !/outside-more: Mais 3/.test(dout[3] || '')) errors.push('"demolidor": expected the series, Ben Affleck, the line, then "Mais 3": ' + JSON.stringify(dout));
   await box.press('Enter'); await page.waitForTimeout(300);
   if ((await opened(page)).length) errors.push('"demolidor": Enter opened an outside row over the MCU titles: ' + JSON.stringify(await opened(page)));
+  // "aranhaverso": a line named in Portuguese leads with its row.
+  out.aranhaverso = under(await ask('aranhaverso'), 'Fora do MCU');
+  if (!/^ {2}outside-line: .*\\| Linha de estúdio · /.test(out.aranhaverso[0] || '')) errors.push('"aranhaverso": the line does not lead: ' + JSON.stringify(out.aranhaverso));
   // The Earth word lists the MCU's Earths, not the outside ones.
   out.terra = heads(await ask('terra'));
   if (out.terra.indexOf('Fora do MCU') !== -1) errors.push('"terra": the outside Earths are listed: ' + JSON.stringify(out.terra));
