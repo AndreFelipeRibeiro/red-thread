@@ -6,6 +6,12 @@
 //     has no divider; Where it leads sits 32 px under it with no → route
 //     mark; one dashed thread runs from the last stop's poster to the
 //     destination's poster, both centered on it.
+//   - Guide page on phones (Notion "Guides on phones: Where it leads matches
+//     the desktop's look", ✅ 40, A · v2, Andre 2026-12-20; 390 and 320,
+//     English and Portuguese): the tinted card with the brand border and the
+//     WHERE IT LEADS label, no "Then:" in the title, 32 px under the last
+//     stop; one dashed thread only in that gap, on the destination poster's
+//     center; marked Seen, the poster carries the seen mark.
 //   - Canvas: the dashed leg to the destination is a straight line, and the
 //     destination's corner mark is the flag (no → text).
 // Every failed expectation lands in `errors`, which is what regress.sh gates on.
@@ -60,6 +66,62 @@ eval(head + `
         expect(Math.abs(m.threadTop - m.lastPosterBottom) <= 1 && Math.abs(m.threadBottom - m.destPosterTop) <= 1.5, key + ': the thread should run from the last poster to the destination poster: ' + JSON.stringify({ top: m.threadTop, from: m.lastPosterBottom, bottom: m.threadBottom, to: m.destPosterTop }));
       }
       if (width === 1440) await page.screenshot({ path: path.join(S, 'shots', 'wherelead-page-' + lang + '.png'), clip: await page.evaluate(() => { const r = document.querySelector('.g-desk .g-stop.dest').getBoundingClientRect(); return { x: 0, y: Math.max(0, r.top - 260), width: innerWidth, height: 420 }; }) });
+      errors.push(...e.map(x => key + ': ' + x));
+      await ctx.close();
+    }
+  }
+
+  // ---- Guide page on phones --------------------------------------------------
+  const PHONE = () => {
+    const dest = document.querySelector('.g-stops .g-stop.dest');
+    const rows = [...document.querySelectorAll('.g-stops .g-stop[data-row-id]:not(.dest)')];
+    const last = rows[rows.length - 1], th = dest && dest.querySelector('.g-thread');
+    if (!dest || !last || !th) return { missing: { dest: !!dest, last: !!last, thread: !!th } };
+    const r1 = x => Math.round(x * 10) / 10;
+    const lr = last.getBoundingClientRect(), dr = dest.getBoundingClientRect(), t = th.getBoundingClientRect();
+    const dp = dest.querySelector('.g-open > span').getBoundingClientRect();
+    const cs = getComputedStyle(dest), probe = document.createElement('span');
+    probe.style.cssText = 'background:var(--brand-tint);border-color:var(--brand-border)'; document.body.appendChild(probe);
+    const want = getComputedStyle(probe); const out = {
+      label: (dest.querySelector('.g-dest-label') || {}).innerText || null, title: dest.querySelector('.g-title').textContent,
+      tinted: cs.backgroundColor === want.backgroundColor, branded: cs.borderTopColor === want.borderTopColor,
+      threads: document.querySelectorAll('.g-stops .g-thread').length, dashed: getComputedStyle(th).borderLeftStyle,
+      gap: r1(dr.top - lr.bottom), threadTop: r1(t.top - lr.bottom), threadBottom: r1(t.bottom - dr.top),
+      threadX: r1(t.left + t.width / 2 - (dp.left + dp.width / 2)), seenMark: !!dest.querySelector('.g-open .g-seen'),
+      overflow: document.documentElement.scrollWidth > innerWidth,
+    }; probe.remove(); return out;
+  };
+  for (const lang of ['en', 'pt-BR']) {
+    for (const width of [390, 320]) {
+      const key = 'phone ' + width + ' ' + lang;
+      const { ctx, page, errors: e } = await ctxPage(browser, { viewport: { width, height: 800 }, isMobile: true, hasTouch: true }, SEED + "localStorage.setItem('mcu.lang.v1','" + lang + "');");
+      await page.goto(URL0 + '/guides/before-doomsday?view=list'); await ready(page);
+      await page.waitForSelector('.g-stops .g-stop.dest', { timeout: 8000 }).catch(() => {});
+      await page.locator('.g-stops .g-stop.dest').scrollIntoViewIfNeeded().catch(() => {});
+      await page.waitForTimeout(300);
+      const m = await page.evaluate(PHONE);
+      out[key] = m;
+      if (m.missing) { expect(false, key + ': missing ' + JSON.stringify(m.missing)); }
+      else {
+        const label = lang === 'en' ? 'WHERE IT LEADS' : 'AONDE LEVA';
+        expect(m.label === label, key + ': the card should carry the label ' + label + ': ' + JSON.stringify(m.label));
+        expect(!/^(Then|Depois):/.test(m.title), key + ': the title still says "Then:": ' + m.title);
+        expect(m.tinted && m.branded, key + ': the card should take the brand tint and border: ' + JSON.stringify({ tinted: m.tinted, branded: m.branded }));
+        expect(Math.abs(m.gap - 32) <= 1, key + ': Where it leads should sit 32 px under the last stop, not ' + m.gap);
+        expect(m.threads === 1 && m.dashed === 'dashed', key + ': expected one dashed thread');
+        expect(Math.abs(m.threadTop) <= 1 && Math.abs(m.threadBottom) <= 1, key + ': the thread should run only in the gap: ' + JSON.stringify({ top: m.threadTop, bottom: m.threadBottom }));
+        expect(Math.abs(m.threadX) <= 1, key + ': the thread is not centered on the destination poster: ' + m.threadX);
+        expect(!m.seenMark, key + ': the poster shows the seen mark before it is Seen');
+        expect(!m.overflow, key + ': the page scrolls sideways');
+        if (width === 390 && lang === 'en') {
+          await page.evaluate(() => window.MCU_COLLECTION.setStatus('doomsday', 'seen'));
+          await page.waitForTimeout(400);
+          const s = await page.evaluate(PHONE);
+          out[key + ' seen'] = { seenMark: s.seenMark };
+          expect(s.seenMark, key + ': marked Seen, the poster should carry the seen mark');
+        }
+        await page.screenshot({ path: path.join(S, 'shots', 'wherelead-phone-' + width + '-' + lang + '.png'), clip: await page.evaluate(() => { const r = document.querySelector('.g-stops .g-stop.dest').getBoundingClientRect(); return { x: 0, y: Math.max(0, r.top - 160), width: innerWidth, height: Math.min(innerHeight, r.height + 200) }; }) });
+      }
       errors.push(...e.map(x => key + ': ' + x));
       await ctx.close();
     }

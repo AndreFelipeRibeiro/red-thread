@@ -13,6 +13,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import * as B from './banners';
 import * as S from './shell';
 import { GuideTicker } from './countdown';
+import { OUTSIDE_WORKS } from '../data/outside-data';
 import { PosterSeal } from './nexus';
 import { useSpoilers, SpoilerCard, SpoilerRow, type Spoilers } from './spoilers';
 
@@ -115,13 +116,17 @@ const MCU_GUIDE = {
     if (ph === 'after') return '';
     const t = g.target && MCU_GUIDE.title(g.target);
     if (ph === 'now' && t) return gtr('guide.kicker.now.' + (t.type === 'series' ? 'series' : 'film'));
-    return MCU_GUIDE.targetDate(g);
+    return MCU_GUIDE.leadDate(g);
   },
   // compact: just the day and the month, for the chip on a guide's last
   // poster, which is 40px wide on a phone ("17 dez" rather than "17 de dez.";
   // Notion "Portuguese copy pass"). English reads "Dec 18" either way.
   targetDate(g, compact = false) {
-    const t = g.target && MCU_GUIDE.title(g.target);
+    return MCU_GUIDE.dayOf(g.target && MCU_GUIDE.title(g.target), compact);
+  },
+  // A title's release day as the guides show it ("Jan 13"), '' without a
+  // day-precision date.
+  dayOf(t, compact = false) {
     const day = t && relDay(t);
     if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return '';
     try {
@@ -197,6 +202,11 @@ const MCU_GUIDE = {
       out.push({ key: 'for', label: gtr('guide.fact.for'), value: gtr(isSeries ? 'guide.fact.forNowSeries' : 'guide.fact.forNowFilm', { title: MCU_GUIDE.coverName(target, true), date }) });
     } else if (target && phase === 'after') {
       out.push({ key: 'for', label: gtr('guide.fact.for'), value: gtr('guide.fact.forAfter', { title: GI18N.titleName(target), year: target.year }) });
+    } else if (MCU_GUIDE.preparesTitle(g)) {
+      // A guide that prepares for a release says it too (✅ 37 · Promoted
+      // guide release): "Your Friendly Neighborhood Spider-Man Season 2,
+      // streaming Jan 13".
+      out.push({ key: 'for', label: gtr('guide.fact.for'), value: MCU_GUIDE.forLine(MCU_GUIDE.preparesTitle(g)) });
     }
     const reviewed = phase === 'after' ? g.phases.after.from : phase === 'now' ? relDay(target) : g.reviewed;
     if (/^\d{4}-\d{2}-\d{2}$/.test(reviewed || '')) {
@@ -350,6 +360,29 @@ Object.assign(MCU_GUIDE, {
   upcomingTitle(g) {
     const t = MCU_GUIDE.title(g.target || g.preparesFor);
     return t && /^\d{4}-\d{2}-\d{2}$/.test(relDay(t)) ? t : null;
+  },
+  // The release a guide prepares for (`preparesFor`; an event guide's target
+  // is in its name already), while it is still to come with a day date
+  // (Notion "Guides: a promoted guide says which release it prepares for",
+  // ✅ 37 · Promoted guide release, B · v1, Andre 2026-12-20).
+  preparesTitle(g) {
+    if (g.target || !g.preparesFor) return null;
+    const t = MCU_GUIDE.upcomingTitle(g);
+    return t && !window.MCU_isReleased(t) ? t : null;
+  },
+  // The day a guide leads to: its target's, else the release it prepares for.
+  leadDate(g, compact = false) {
+    return MCU_GUIDE.targetDate(g, compact) || MCU_GUIDE.dayOf(MCU_GUIDE.preparesTitle(g), compact);
+  },
+  // "Your Friendly Neighborhood Spider-Man Season 2, streaming Jan 13".
+  forLine(t) {
+    return gtr(t.type === 'film' ? 'guide.fact.forFilm' : 'guide.fact.forSeries', { title: GI18N.titleName(t), date: MCU_GUIDE.dayOf(t) });
+  },
+  // The line under a prepping guide's name and blurb, on the Guides hero and
+  // the guide page header: "Gets you ready for …". '' for any other guide.
+  readyFor(g) {
+    const t = MCU_GUIDE.preparesTitle(g);
+    return t ? gtr('guide.readyFor', { what: MCU_GUIDE.forLine(t) }) : '';
   },
   // Whole days from one calendar date to another (both YYYY-MM-DD).
   daysBetween(from, to) {
@@ -725,8 +758,11 @@ function GuidesHero({ guide, followed, onPick, phone = false }) {
   const from = at < 0 ? 0 : Math.max(0, at - 3);
   const shown = stops.slice(from, at < 0 ? 6 : at + 4);
   const coming = MCU_GUIDE.comingUp(today).find(x => x.guide.id === guide.id) || null;
-  const target = guide.target ? MCU_GUIDE.title(guide.target) : null;
-  const date = MCU_GUIDE.targetDate(guide);
+  // A guide that prepares for a release ends its strip with that release, as
+  // an event guide's does with its film (✅ 37, B · v1).
+  const target = guide.target ? MCU_GUIDE.title(guide.target) : MCU_GUIDE.preparesTitle(guide);
+  const date = MCU_GUIDE.leadDate(guide);
+  const ready = MCU_GUIDE.readyFor(guide);
   // No "29 days to go": the countdown below carries it (Andre, 2026-11-19).
   // Complete (only in a release's lead-up, MCU_GUIDE.leadUpComplete): green,
   // as the guide page's header is, and on desktop the release takes the big
@@ -799,6 +835,7 @@ function GuidesHero({ guide, followed, onPick, phone = false }) {
         <p className="g-hero-blurb m-0 max-w-[480px] text-body leading-[1.45] text-muted-foreground in-[.app.touch]:hidden">
           {done ? <>{gloc(guide.done) && <b className="text-(--seen-text)">{gloc(guide.done)} </b>}{gtr('guide.allEssentialSeen')}</> : MCU_GUIDE.blurb(guide, sp)}
         </p>
+        {ready && <p className="g-hero-ready m-0 max-w-[480px] text-body leading-[1.45] text-foreground">{ready}</p>}
         {prog('in-[.app.touch]:hidden')}
         {/* The countdown beside About this guide (Notion countdown ticket,
             desktop A). */}
@@ -870,7 +907,7 @@ function GuidesHero({ guide, followed, onPick, phone = false }) {
           <li className={cn('g-hstop dest relative z-1 flex-none', done && 'hidden in-[.app.touch]:block')} aria-label={gtr('guide.destLabel', { title: GI18N.titleName(target) }) + (date ? ' · ' + date : '')}>
             <span className={cn(POSTER, 'h-24 w-16 rounded-md border-[1.5px] border-dashed border-muted-foreground in-[.app.touch]:h-12 in-[.app.touch]:w-8 [&>:first-child]:opacity-60')}>
               <window.PosterArt title={target}/>
-              {date && <span aria-hidden="true" className="absolute inset-x-1 bottom-1.5 z-2 rounded-full bg-black/60 px-1 py-0.5 text-center text-tag leading-[1.3] font-semibold whitespace-nowrap text-white/90 in-[.app.touch]:inset-x-0 in-[.app.touch]:bottom-0.5 in-[.app.touch]:text-card-micro">{MCU_GUIDE.targetDate(guide, true)}</span>}
+              {date && <span aria-hidden="true" className="absolute inset-x-1 bottom-1.5 z-2 rounded-full bg-black/60 px-1 py-0.5 text-center text-tag leading-[1.3] font-semibold whitespace-nowrap text-white/90 in-[.app.touch]:inset-x-0 in-[.app.touch]:bottom-0.5 in-[.app.touch]:text-card-micro">{MCU_GUIDE.leadDate(guide, true)}</span>}
             </span>
           </li>
         )}
@@ -1701,6 +1738,9 @@ function GuideHeader({ guide, includeOptional, setIncludeOptional, phone, onBack
   // 2026-11-19, Notion countdown ticket).
   const kicker = p.complete ? gtr('guide.complete') : [MCU_GUIDE.kind(guide), MCU_GUIDE.kickerDate(guide)].filter(Boolean).join(' · ');
   const upcoming = MCU_GUIDE.upcomingTitle(guide);
+  // "Gets you ready for …" under the blurb (✅ 37); it names the release, so
+  // the phone countdown drops its "Until …" label then.
+  const ready = MCU_GUIDE.readyFor(guide);
   // Desktop: the countdown sits beside the buttons while the row fits it, and
   // goes under them (no divider) when it doesn't: language, Text size, an
   // Include optional switch (step 1).
@@ -1752,6 +1792,7 @@ function GuideHeader({ guide, includeOptional, setIncludeOptional, phone, onBack
       {p.complete
         ? <p className="g-ready m-0 max-w-[560px] text-body leading-[1.45] text-muted-foreground [&_b]:text-(--seen-text)">{gloc(guide.done) && <><b>{gloc(guide.done)}</b> </>}{gtr('guide.allEssentialSeen')}</p>
         : <p className="g-blurb m-0 max-w-[560px] text-body leading-[1.45] text-muted-foreground">{MCU_GUIDE.blurb(guide, sp)}</p>}
+      {ready && <p className="g-ready-for m-0 max-w-[560px] text-body leading-[1.45] text-foreground">{ready}</p>}
       {/* Desktop: Mark all seen right beside the count (Findability 18,
           the library's Guide header without the spacer). */}
       <div className={cn('g-meter flex w-full flex-wrap items-center gap-x-3 gap-y-2 text-label font-semibold text-muted-foreground tabular-nums', phone && 'max-w-[560px]')}>
@@ -1765,7 +1806,7 @@ function GuideHeader({ guide, includeOptional, setIncludeOptional, phone, onBack
       </div>
       {/* Phones: the countdown right after the progress, under "Until … ·
           Dec 18". */}
-      {phone && <GuideTicker title={upcoming} now={MCU_GUIDE.phase(guide) === 'now'} complete={p.complete} label/>}
+      {phone && <GuideTicker title={upcoming} now={MCU_GUIDE.phase(guide) === 'now'} complete={p.complete} label={!ready}/>}
       <div ref={actsRef} className={cn('g-actions group/acts flex w-full items-center gap-2.5', phone ? 'flex-wrap' : 'flex-nowrap data-[fit=1]:flex-wrap')}>
         <Button variant="outline" className={cn('g-following h-10 gap-1.5 px-3.5 text-body [&_svg]:size-3.5 in-[.g-desk]:h-(--step-control-h)', followed && 'on')} aria-pressed={followed}
           aria-label={followed ? gtr('guide.unfollowAria', { name }) : gtr('guide.followAria', { name })} onClick={toggleFollow}>
@@ -1906,25 +1947,117 @@ function GuideDestApart({ guide, current, onOpen }) {
   );
 }
 
-// "Where it leads" for an event guide: the destination's poster, name and
-// release, and its Watchlist (Seen too from a week before release). The
-// desktop's right column; on phones, a card after the stops ("Then: …").
-// It keeps the old destination row's hooks (`g-stop dest`, data-row-id).
-function GuideDest({ guide, phone, current, onOpen }) {
+// "Where it leads" on phones (Notion "Guides on phones: Where it leads
+// matches the desktop's look", ✅ 40 · Where it leads on phones, A · v2,
+// Andre 2026-12-20): the desktop card's look at phone size. A tinted card with
+// the brand border, the WHERE IT LEADS label, the title and its release, then
+// Mark seen and Watchlist full width below (Seen too from a week before
+// release). It sits 32 px under the last stop (the stops' 9 px gap plus
+// 23 px), and the dashed thread runs only in that gap, from the last stop's
+// bottom edge to this card's top, on this poster's center: the card's
+// padding (1rem) plus half the 46 px poster, less half the 2 px line. Same
+// thread as the desktop's (GuideView's g-thread). The "Then:" title is gone:
+// the label says where it leads. It keeps the destination row's hooks
+// (`g-stop dest`, data-row-id).
+function GuideDest({ guide, current, onOpen }) {
+  const { statusOf } = window.useCollection();
   const target = guide.target && MCU_GUIDE.title(guide.target);
   if (!target) return null;
   return (
-    <section className={cn('g-stop dest g-dest relative flex flex-col gap-3 rounded-xl border bg-card p-4 text-card-foreground', current && 'current shadow-[0_0_0_2px_var(--ring)]')}
+    <section className={cn('g-stop dest g-dest relative mt-[23px] flex flex-col gap-3 rounded-xl border border-(--brand-border) bg-(--brand-tint) p-4 text-card-foreground', current && 'current shadow-[0_0_0_2px_var(--ring)]')}
       data-row-id={target.id} aria-label={gtr('guide.destLabel', { title: GI18N.titleName(target) })}>
-      {!phone && <h3 className="m-0 text-label font-semibold tracking-[.04em] text-muted-foreground uppercase">{gtr('guide.destPos')}</h3>}
+      <span className="g-thread pointer-events-none absolute bottom-[calc(100%+1px)] left-[calc(var(--spacing)*4+22px)] h-[32px] w-0 border-l-2 border-dashed border-(--brand-border)" aria-hidden="true"/>
       <button type="button" className={cn('g-open flex min-w-0 cursor-pointer items-center gap-3 rounded-md text-left', FOCUS)} onClick={() => onOpen(target.id)}>
-        <span className={cn(POSTER, 'h-[69px] w-[46px] flex-none rounded-md border border-dashed border-muted-foreground/60')}><window.PosterArt title={target}/></span>
+        <span className={cn(POSTER, 'h-[69px] w-[46px] flex-none rounded-md border border-dashed border-muted-foreground/60')}>
+          <window.PosterArt title={target}/>
+          {statusOf(target.id) === 'seen' && <PosterSeen className="top-[3px] right-[3px] bottom-auto"/>}
+        </span>
         <span className="flex min-w-0 flex-col gap-1">
-          <span className="g-title text-body leading-[1.3] font-semibold text-foreground">{phone ? gtr('guide.then', { title: GI18N.titleName(target) }) : GI18N.titleName(target)}</span>
+          <span className="g-dest-label text-label font-semibold tracking-[.04em] text-muted-foreground uppercase">{gtr('guide.destPos')}</span>
+          <span className="g-title text-body leading-[1.3] font-semibold text-foreground">{GI18N.titleName(target)}</span>
           <window.ReleaseLine title={target} now={MCU_GUIDE.phase(guide) === 'now'} className="g-release text-label"/>
         </span>
       </button>
       <window.TitleStatusActions title={target} variant="inline" className="g-dest-tsa mt-0 w-full [&_.tsa-btn]:flex-1 [&_.tsa-btn]:justify-center"/>
+    </section>
+  );
+}
+
+// Also worth watching · outside the MCU (Notion "Guides: 'Outside the MCU'
+// picks", ✅ 38 · Outside the MCU in guides, A · v2, Andre 2026-12-20): a
+// guide's optional works made outside the MCU (`outside` in guides.ts), after
+// Where it leads, or after the last stop when the guide has none. The rows
+// look like stops but aren't: no number, no Seen, nothing counted in the
+// guide's stops, time or progress. A row opens the work's Details panel
+// (window.MCU_openOutside). In First watch a pick whose `spoils` aren't all
+// Seen is held in one gray row, as the outside panel holds what it would
+// give away (🚧 36's held row).
+const OUTSIDE_BY_ID = new Map(OUTSIDE_WORKS.map((w) => [w.id, w]));
+type OutsidePick = { id: string; why: { en: string; 'pt-BR'?: string }; spoils?: string[] };
+function outsidePicks(g): { pick: OutsidePick; work: (typeof OUTSIDE_WORKS)[number] }[] {
+  return ((g && g.outside) || []).map((pick: OutsidePick) => ({ pick, work: OUTSIDE_BY_ID.get(pick.id) })).filter((x) => x.work);
+}
+/** "2000 · Film · 20th Century Fox · 1 h 44 min", "2015–2018 · Series · Netflix · 3 seasons, 39 episodes". */
+function outsideMeta(w, phone: boolean): string {
+  const last = w.lastAired ? +w.lastAired.slice(0, 4) : null;
+  const years = last && last !== w.year ? w.year + '–' + last : String(w.year);
+  const size = w.kind === 'series'
+    ? [w.seasons && gtr('outside.seasons', { n: w.seasons }), w.episodes && gtr('runtime.episodes', { n: w.episodes })].filter(Boolean).join(', ')
+    : MCU_GUIDE.duration(w.runtime || 0, false);
+  return [years, gtr('type.' + w.kind + '.one'), w.studio, phone ? '' : size].filter(Boolean).join(' · ');
+}
+function GuideOutside({ guide, phone }) {
+  const sp = useSpoilers();
+  const picks = outsidePicks(guide);
+  if (!picks.length) return null;
+  const shown = picks.filter(({ pick }) => !(pick.spoils || []).length || sp.open(pick.spoils));
+  const held = picks.filter((x) => shown.indexOf(x) === -1);
+  const gives = [...new Set(held.flatMap(({ pick }) => pick.spoils || []))].map((id) => MCU_GUIDE.title(id)).filter(Boolean);
+  const nStops = MCU_GUIDE.stops(guide, false).length;
+  const hours = Math.round(MCU_GUIDE.minutes(guide, null).total / 60);
+  const note = [gloc(guide.outsideNote), hours ? gtr('guide.outside.optionalTime', { n: nStops, h: hours }) : gtr('guide.outside.optional', { n: nStops })].filter(Boolean).join(' ');
+  const open = (id) => { if (window.MCU_openOutside) window.MCU_openOutside('work', id); };
+  const base = window.MEDIA ? window.MEDIA.poster_base : '';
+  const allFilms = held.every(({ work }) => work.kind === 'film');
+  return (
+    <section className={cn('g-outside flex flex-col', phone ? 'mt-6' : 'mt-12')} aria-labelledby={'g-outside-' + guide.id}>
+      <div className={cn('flex flex-col gap-1', phone ? 'pb-1' : 'px-3 pb-3')}>
+        <h3 id={'g-outside-' + guide.id} className={cn('m-0 leading-[1.4] font-semibold text-foreground', phone ? 'text-heading' : 'text-(length:--step-title)')}>{gtr('guide.outside.title')}</h3>
+        <p className="g-outside-note m-0 text-body leading-[1.45] text-muted-foreground">{note}</p>
+      </div>
+      <ul className="m-0 flex list-none flex-col p-0">
+        {shown.map(({ pick, work }) => (
+          <li key={work.id} className="g-pick border-b border-border/70" data-outside-id={work.id}>
+            <button type="button" className={cn('g-pick-open flex w-full cursor-pointer items-center gap-3 rounded-md text-left hover:bg-accent/50', FOCUS, phone ? 'min-h-[78px] py-2.5' : 'min-h-(--step-row-h) px-3 py-2')}
+              onClick={() => open(work.id)} aria-label={gtr('guide.outside.openAria', { title: gloc(work.name) })}>
+              {!phone && <span className="w-6 flex-none" aria-hidden="true"/>}
+              <span className={cn(POSTER, 'rounded-xs', phone ? 'h-[66px] w-11 flex-[0_0_44px]' : 'h-(--step-poster-h) w-(--step-poster-w) flex-[0_0_var(--step-poster-w)]')} aria-hidden="true">
+                {work.poster ? <img src={base + work.poster} alt="" loading="lazy"/> : <span className="block size-full bg-muted"/>}
+              </span>
+              <span className="flex min-w-0 flex-1 flex-col items-start">
+                <span className={cn('g-title leading-[1.3] font-semibold text-foreground', phone ? 'text-body' : 'text-(length:--step-title)')}>{gloc(work.name)}</span>
+                <span className={cn('g-meta mt-0.5 text-muted-foreground tabular-nums', phone ? 'text-label' : 'text-(length:--step-meta)')}>{outsideMeta(work, phone)}</span>
+                <span className={cn('g-why mt-0.5 leading-[1.4]', DIM, phone ? 'text-label' : 'text-(length:--step-meta)')}>{gloc(pick.why)}</span>
+              </span>
+              <span className="flex flex-none items-center gap-1 text-label text-muted-foreground [&_svg]:size-4" aria-hidden="true">
+                {!phone && gtr('guide.outside.details')}
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+              </span>
+            </button>
+          </li>
+        ))}
+        {held.length > 0 && (
+          <li className={cn('g-pick-held flex items-start gap-3 py-3', !phone && 'pl-12')} data-held="first-watch">
+            <span className="flex h-12 w-8 flex-[0_0_32px] items-center justify-center rounded-md bg-muted text-muted-foreground [&_svg]:size-4" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></svg>
+            </span>
+            <span className="flex min-w-0 flex-col gap-0.5">
+              <span className="text-body leading-[1.3] font-medium text-foreground">{gtr(allFilms ? 'guide.outside.heldFilms' : 'guide.outside.held', { n: held.length })}</span>
+              <span className="text-label leading-[1.45] text-muted-foreground">{gtr('outside.held.note', { titles: gives.map((t) => GI18N.titleName(t)).join(', '), n: held.length })}</span>
+            </span>
+          </li>
+        )}
+      </ul>
     </section>
   );
 }
@@ -2053,7 +2186,7 @@ function GuideView({ guide, includeOptional, setIncludeOptional, surface, curren
   }, [currentId, guide.id]);
   const announcer = <><span className="story-sr" aria-live="polite">{said}</span><span className="story-sr" aria-live="polite">{stepSaid}</span></>;
   const header = <GuideHeader guide={guide} includeOptional={includeOptional} setIncludeOptional={setIncludeOptional} phone={phone} onBack={onBack} onPick={onPick} onConnections={onConnections} onOpen={onOpen}/>;
-  const dest = <GuideDest guide={guide} phone={phone} current={!!guide.target && currentId === guide.target} onOpen={onOpen}/>;
+  const dest = <GuideDest guide={guide} current={!!guide.target && currentId === guide.target} onOpen={onOpen}/>;
 
   if (phone) {
     return (
@@ -2061,6 +2194,7 @@ function GuideView({ guide, includeOptional, setIncludeOptional, surface, curren
         <div className="mb-4">{header}</div>
         {guide.about && <div className="mb-5"><GuideAbout guide={guide} phone/></div>}
         <div className="g-stops flex flex-col gap-[9px]">{rows}{dest}</div>
+        <GuideOutside guide={guide} phone/>
         {announcer}
       </div>
     );
@@ -2077,6 +2211,7 @@ function GuideView({ guide, includeOptional, setIncludeOptional, surface, curren
           {rows}
         </div>
         <GuideDestApart guide={guide} current={!!guide.target && currentId === guide.target} onOpen={onOpen}/>
+        <GuideOutside guide={guide} phone={false}/>
       </div>
       {announcer}
     </div>
