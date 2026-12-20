@@ -16,11 +16,19 @@ type Localized = { en: string; 'pt-BR': string };
 export type Release = { version: number; month: string; items: Localized[] };
 
 export const RELEASES: Release[] = [
+  { version: 7, month: '2026-12', items: [
+    { en: 'Explainers, a new way to understand Marvel: in-depth reads on the big questions, from The Multiverse, explained to Every Spider-Man in the MCU, on a new Guides page with Collections',
+      'pt-BR': 'Explicativos, um novo jeito de entender a Marvel: leituras a fundo sobre as grandes perguntas, de O Multiverso, explicado a Todos os Homens-Aranha do MCU, numa nova página de Guias com Coleções' },
+    { en: "Marvel beyond the MCU: every film, series and character from Fox's X-Men to Sony's Spider-Man gets its own page showing where it meets the MCU, plus the complete guide to all of them",
+      'pt-BR': 'A Marvel além do MCU: cada filme, série e personagem, dos X-Men da Fox ao Homem-Aranha da Sony, ganha uma página que mostra onde encontra o MCU, além do guia completo de todos eles' },
+    { en: "Whole studio lines at a glance: open Fox's X-Men or the Spider-Verse as a stack of posters, and find any of it straight from search",
+      'pt-BR': 'Linhas de estúdio inteiras num relance: abra os X-Men da Fox ou o Aranhaverso como uma pilha de pôsteres, e encontre tudo direto na busca' },
+    { en: "Watch without spoilers: in First watch, guides and Explainers keep the surprises until you've seen the titles, and Rewatching shows everything",
+      'pt-BR': 'Assista sem spoilers: em Primeira vez, guias e Explicativos guardam as surpresas até você ver os títulos, e Revendo mostra tudo' },
+  ] },
   { version: 6, month: '2026-12', items: [
     { en: 'The Multiverse on computers and phones: every Earth and timeline in its own lane, and every title names the reality it happens in, from the Sacred Timeline to What If…?',
       'pt-BR': 'O Multiverso no computador e no celular: cada Terra e linha do tempo na sua própria faixa, e cada título diz em que realidade se passa, da Linha do Tempo Sagrada a What If…?' },
-    { en: 'Explainers on a new Guides page with Collections: The Multiverse, explained, Every Spider-Man in the MCU and the complete guide to every Marvel film and series, with a page for each film, series and character outside the MCU',
-      'pt-BR': 'Explicativos numa nova página de Guias com Coleções: O Multiverso, explicado, Todos os Homens-Aranha do MCU e o guia completo de todos os filmes e séries da Marvel, com uma página para cada filme, série e personagem fora do MCU' },
     { en: 'Story eras, from First heroes to After Secret Wars, with the turning points between them, like The Snap, and the Sagas over the Phases',
       'pt-BR': 'Eras da história, de Primeiros heróis a Depois de Guerras Secretas, com os pontos de virada entre elas, como O Estalo, e as Sagas acima das Fases' },
     { en: 'Nexus events where the timeline branches, and Video Snippets: official clips of turning points and Nexus events, with sound and full screen',
@@ -29,8 +37,8 @@ export const RELEASES: Release[] = [
       'pt-BR': 'O tempo na história na parte de baixo da tela, e linhas tracejadas para seguir uma história quando ela passa para outra realidade' },
     { en: 'Filters in three parts, When, Where and What: Phases and eras under When, every reality under Where',
       'pt-BR': 'Filtros em três partes, Quando, Onde e O quê: fases e eras em Quando, cada realidade em Onde' },
-    { en: 'Search finds Earths, eras, Sagas, turning points, Nexus events and Explainers, and you can search from inside a guide and come back to it',
-      'pt-BR': 'A busca encontra Terras, eras, Sagas, pontos de virada, eventos Nexus e Explicativos, e dá para buscar de dentro de um guia e voltar a ele' },
+    { en: 'Search finds Earths, eras, Sagas, turning points and Nexus events, and you can search from inside a guide and come back to it',
+      'pt-BR': 'A busca encontra Terras, eras, Sagas, pontos de virada e eventos Nexus, e dá para buscar de dentro de um guia e voltar a ele' },
     { en: "Every guide says who it's for and what it covers, and every title shows where it fits in Story order and lists its turning points",
       'pt-BR': 'Cada guia diz para quem é e o que cobre, e cada título mostra onde se encaixa na ordem da história e lista seus pontos de virada' },
     { en: 'Every official release: I Am Groot, the specials from Werewolf by Night to The Punisher: One Last Kill, and what comes after Secret Wars: X-Men, Ghost Rider and Black Panther 3',

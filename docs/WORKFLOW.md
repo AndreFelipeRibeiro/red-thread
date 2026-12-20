@@ -362,7 +362,9 @@ regression runs once.
   both shared: the push, the `version/6.0` mirror, merges to `main`, and
   these rules. Since the split (2026-12-03, Andre: "V6 orchestrator"), the V6
   orchestrator does all of it: pushes, merges to `main`, tags and these
-  rules. V6 Batch 1 was the V5 orchestrator's last push.
+  rules. V6 Batch 1 was the V5 orchestrator's last push. At the V7 split
+  (2026-12-20) the V7 orchestrator took over the same role; V7 Batch 1
+  (formerly V6 Batch 24) was the V6 orchestrator's last push.
 - **One session per feature, idea to build** (Andre, 2026-12-07: "each
   sub thread handles it's design explorations, DS/library/App screen/build"):
   the session that explores a feature also does its library and App Screens
@@ -567,7 +569,7 @@ changed the library has its release logged.
 | Social media and link previews | Figma [Red Thread – Social Media and OG link preview](https://www.figma.com/design/K08JKKD172ulOhUobzWFMb) (formerly "Launch carousel") | The launch carousel, captures, mockups, "OG · Link previews" |
 | Promo videos | Figma [Red Thread – Promo Videos](https://www.figma.com/design/OwiXe60JUJ6SK2GngrU89l); the `promo-video/` folder beside the repo | Storyboards and frames; captures, scripts and renders |
 | Before V4 | Figma [Red Thread – Before (V4)](https://www.figma.com/design/iDkkTvrXqP08Kxrs3XMfVf) | The pre-V5 screens with audit notes; history |
-| Code | GitHub `AndreFelipeRibeiro/red-thread`: `red-thread-wip` (`version/6.0`, staging, since the split on 2026-12-03; `version/5.0` is frozen, "V5 and V6 side by side"), `red-thread-live` (`main`, production, V6 since 2026-12-02) | The app, its docs, the QA checks |
+| Code | GitHub `AndreFelipeRibeiro/red-thread`: `red-thread-wip` (`version/7.0`, staging, since the V7 split on 2026-12-20; `version/6.0` is frozen at `v6-final` and `version/5.0` at `c40db5e`, "V5 and V6 side by side"), `red-thread-live` (`main`, production, V7's code since 2026-12-20) | The app, its docs, the QA checks |
 | Rules and context | [AGENTS.md](../AGENTS.md) (the core), [STANDARDS.md](STANDARDS.md), the skills in `.claude/skills/`, this file, [HANDOFF.md](HANDOFF.md), [decisions.md](decisions.md), [glossary.md](glossary.md) | How to do each step; why things are as they are |
 | Release history | [CHANGELOG.md](../CHANGELOG.md) | Every committed change, with real times |
 | Design system history | [design-system-changelog.md](design-system-changelog.md), and the Changelog page of the Design System and of App Screens | Every Design System release and App Screens change, back to the first library (2026-11-17) |
