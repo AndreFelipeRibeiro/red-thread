@@ -576,12 +576,15 @@ function AnyPoster({ id, className = '' }: { id: string; className?: string }) {
 }
 
 /** A bare poster image (no frame) for a catalog title or an outside work. */
-function PosterImg({ id, className = '' }: { id: string; className?: string }) {
+function PosterImg({ id, className = '', style }: { id: string; className?: string; style?: React.CSSProperties }) {
   const t = titleById(id);
-  if (t) return <span className={cn('block overflow-hidden bg-muted [&>*]:block [&>*]:size-full [&_img]:size-full [&_img]:object-cover', className)}><window.PosterArt title={t}/></span>;
+  if (t) return <span className={cn('block overflow-hidden bg-muted [&>*]:block [&>*]:size-full [&_img]:size-full [&_img]:object-cover', className)} style={style}><window.PosterArt title={t}/></span>;
   const f = OUT_BY_ID.get(id);
-  return <img src={posterBase() + (f ? f.poster : '')} alt="" loading="lazy" className={cn('block object-cover', className)}/>;
+  return <img src={posterBase() + (f ? f.poster : '')} alt="" loading="lazy" className={cn('block object-cover', className)} style={style}/>;
 }
+
+/** A studio line's name, for the skyline's hover card. */
+const lineName = (id: string) => { const l = STUDIO_LINES.find(x => x.id === id); return l ? loc(l.name) : ''; };
 
 const todayISO = () => new Date().toISOString().slice(0, 10);
 
@@ -649,6 +652,9 @@ const worksCount = (films: OutsideFilm[]) => (films.some(f => f.kind === 'series
 /** The lanes chart opens a line's row here (and scrolls to it). */
 const OPEN_LINE = 'ex-open-line';
 
+/** An outside work's own Details panel (Notion "Films outside the MCU",
+ *  build 2; app.tsx's window.MCU_openOutside). */
+const openOutsideWork = (id: string) => { if (window.MCU_openOutside) window.MCU_openOutside('work', id); };
 function OutsideRows({ films, lines: lineWord, grouped, phone }: { films: OutsideFilm[]; lines?: 'studio' | 'sony'; grouped?: boolean; phone: boolean }) {
   const lines = STUDIO_LINES.map(l => ({ ...l, films: films.filter(f => f.line === l.id) })).filter(l => l.films.length);
   const [open, setOpen] = React.useState<string | null>(null);
@@ -674,14 +680,18 @@ function OutsideRows({ films, lines: lineWord, grouped, phone }: { films: Outsid
     <AccordionRow key={l.id} id={l.id} kind="line" name={loc(l.name)} meta={lineWorks(l.films, l.animated) + ' · ' + loc(l.studio)}
       thumbs={l.films.map(f => f.id)} open={open === l.id} onToggle={() => setOpen(open === l.id ? null : l.id)} phone={phone}>
       {l.films.map(f => (
-        <li key={f.id} className="ex-outside flex min-w-0 flex-col gap-2" data-film={f.id}>
-          <span className={cn(ROUNDED, 'aspect-[2/3] w-full')}>
-            <img src={posterBase() + f.poster} alt="" loading="lazy"/>
-          </span>
-          <span className="flex flex-col">
-            <span className="text-caption font-semibold text-foreground">{loc(f.name)}</span>
-            <span className="text-caption text-muted-foreground">{f.studio} · {f.year}</span>
-          </span>
+        <li key={f.id} className="ex-outside min-w-0" data-film={f.id}>
+          {/* Its own Details panel (Notion "Films outside the MCU", build 2). */}
+          <button type="button" onClick={() => openOutsideWork(f.id)}
+            className="group/o flex w-full min-w-0 cursor-pointer flex-col gap-2 rounded-md text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+            <span className={cn(ROUNDED, 'aspect-[2/3] w-full transition-shadow group-hover/o:shadow-card-hover')}>
+              <img src={posterBase() + f.poster} alt="" loading="lazy"/>
+            </span>
+            <span className="flex flex-col">
+              <span className="text-caption font-semibold text-foreground group-hover/o:text-(--brand-text)">{loc(f.name)}</span>
+              <span className="text-caption text-muted-foreground">{f.studio} · {f.year}</span>
+            </span>
+          </button>
         </li>
       ))}
     </AccordionRow>
@@ -790,21 +800,28 @@ const YEAR_TICKS = (from: number, to: number, phone: boolean) => [from, ...(phon
  *  sharp and the other fades to 30%. A catalog poster opens its details. */
 /** On phones the whole span would leave each poster a few pixels wide, so the
  *  chart keeps this column width and scrolls sideways, opening on the newest
- *  years, with its two labels above and below it. */
-const SKY_PHONE_STEP = 18;
+ *  years, with its two labels above and below it. 28px a year leaves posters
+ *  24 × 36, easy to tap without filling the screen (Andre, 2026-12-17: "The
+ *  titles are still small and hard to click", at 28 × 42 "Maybe a bit too
+ *  big now?", then at 20 × 30 "slightly bigger… Something in between"). Two pills name the halves at the
+ *  left edge while the years scroll by ("I am missing the labels MCU vs
+ *  outside. Maybe that's a persistent pill somehow?"). */
+const SKY_PHONE_STEP = 28;
 function Skyline({ phone, h }: { phone: boolean; h: ExplainerHandlers }) {
   const [ref, measured] = useWidth<HTMLDivElement>();
   const scroller = React.useRef<HTMLDivElement>(null);
   const [scrolled, setScrolled] = React.useState(false);
   const [side, setSide] = React.useState<'mcu' | 'out' | null>(null);
-  const [hover, setHover] = React.useState<string | null>(null);
+  const [pt, setPt] = React.useState<{ x: number; y: number } | null>(null);
   const { from, to, upcoming, today } = chartYears();
   const years = to - from + 1;
   const W = phone ? years * SKY_PHONE_STEP : measured;
   const step = W / years;
-  const pw = Math.max(4, phone ? step - 3 : step - 6);
+  // Desktop posters stop growing at 26px wide, so a wide screen spreads the
+  // years out rather than making the chart much taller.
+  const pw = Math.max(4, phone ? step - 4 : Math.min(step - 6, 26));
   const ph = pw * 1.5;
-  const vg = phone ? 1.5 : 2;
+  const vg = 2;
   const big = { w: 52, h: 78 };
   const mcu = window.TITLES.slice().sort((a, b) => (a.release || '').localeCompare(b.release || ''));
   const laneOrder = lanesOrder();
@@ -817,42 +834,116 @@ function Skyline({ phone, h }: { phone: boolean; h: ExplainerHandlers }) {
   const maxUp = Math.max(...cols.map(c => c.mcu.length));
   const maxDown = Math.max(...cols.map(c => c.out.length));
   const above = maxUp * (ph + vg);
-  const gapUp = phone ? 4 : 8;
-  const gapDown = phone ? 18 : 28;
+  // Phones pin a pill on each side of the line, a legend that stays at the
+  // left edge as the years scroll: "The MCU" above it, clear of the posters,
+  // and "Outside the MCU" below it. The year ticks run down past that pill
+  // to the years, and the outside posters start under them (Andre,
+  // 2026-12-17, drawn as "( THE MCU ) / ---|--- / ( OUTSIDE MCU ) / | /
+  // 2000"; "the mcu doesn't have to be so close to the middle line either").
+  // Desktop has the same pills, each with its count beside it, in place of
+  // the two labels in the chart's far corners (Andre, 2026-12-17: "these
+  // labels here floating on the opposite ends of the graph with all that
+  // white space isn't really working").
+  // On phones "The MCU" sits 12px from the line to the lower pill's 8: its
+  // shadow falls toward the line and eats about 4px, so the two gaps look
+  // even (Andre, 2026-12-17: at 8 it looked "too close", at 16 "too far
+  // from the line, uneven visual gap compared to the bottom pill").
+  // No visible eyebrow: at the figure's top it floated, and over the legend
+  // it crowded it (Andre, 2026-12-17: "too crowded, lets remove it"); the
+  // years on the line say what it said, and screen readers still get it as
+  // the figure's caption.
+  const PILL = { h: 24, gap: 8, up: phone ? 12 : 8, clear: phone ? 16 : 8 };
+  const TICK = PILL.gap + PILL.h + 10;
+  const YEARS = TICK + 2;
+  const gapUp = PILL.up + PILL.h + PILL.clear;
+  const gapDown = YEARS + 18 + 10;
   const below = maxDown * (ph + vg);
   const axisY = above + gapUp;
   const height = axisY + gapDown + below;
-  const hoverCol = hover ? cols.findIndex(c => c.mcu.some(t => t.id === hover) || c.out.some(f => f.id === hover)) : -1;
-  const grow = hoverCol >= 0 ? big.w - pw : 0;
-  const reduced = window.MCU_MOTION && window.MCU_MOTION.reduced();
+  const reduced = !!(window.MCU_MOTION && window.MCU_MOTION.reduced());
   const fade = (s: 'mcu' | 'out') => side && side !== s ? 'opacity-30' : '';
   const onMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (phone || e.pointerType !== 'mouse') return;
     const r = e.currentTarget.getBoundingClientRect();
-    setSide(e.clientY - r.top < axisY + gapDown / 2 ? 'mcu' : 'out');
+    const y = e.clientY - r.top;
+    setSide(y < axisY + gapDown / 2 ? 'mcu' : 'out');
+    setPt({ x: e.clientX - r.left, y });
   };
+  // The magnifier, on desktop with a mouse (Andre, 2026-12-17: "when you're
+  // getting closer to the other card, it slowly grows like a magnet
+  // (something similar to the Magnifying effect on the iOS icon bar)", and
+  // the hover "loses its effect when the cursor crosses the gap between
+  // posters"). The pointer drives it, not a poster: each poster on its side
+  // of the line grows with its closeness to it, up to the size a hovered
+  // poster had, its column widening to fit while the rest narrow a little so
+  // the chart keeps its width. As in the dock, closeness is measured on the
+  // posters' resting grid, so a poster pushed along by its growing
+  // neighbors doesn't run from the pointer; and the grid has no gaps, so the
+  // poster whose slot the pointer is in stays the hovered one between
+  // posters too. With reduced motion only the hovered poster grows.
+  const M = big.w / pw;
+  const SX = step * 1.3, SY = (ph + vg) * 0.75;
+  let scale = new Map<string, number>();
+  let widths = cols.map(() => step);
+  let hover: string | null = null;
+  if (!phone && pt && side) {
+    const onMcu = side === 'mcu';
+    const restY = (k: number) => onMcu ? above - ph / 2 - k * (ph + vg) : axisY + gapDown + ph / 2 + k * (ph + vg);
+    const w: number[] = [];
+    let best = Infinity;
+    cols.forEach((c, i) => {
+      const ids = onMcu ? c.mcu.map(t => t.id) : c.out.map(f => f.id);
+      const dx = (i + 0.5) * step - pt.x;
+      const fx = Math.exp(-((dx / SX) ** 2));
+      let top = 1;
+      ids.forEach((id, k) => {
+        const dy = restY(k) - pt.y;
+        const v = reduced ? 1 : 1 + (M - 1) * fx * Math.exp(-((dy / SY) ** 2));
+        scale.set(id, v); top = Math.max(top, v);
+        // Its slot: the column's width, a row's height, and the top poster's
+        // slot reaches on to where its growth takes it.
+        const reach = (ph + vg) / 2 + (k === ids.length - 1 ? ph * (M - 1) : 0);
+        const away = onMcu ? dy : -dy; // > 0: the pointer is past its center, away from the line
+        if (Math.abs(dx) <= step / 2 && (away >= 0 ? away <= reach : -away <= (ph + vg) / 2) && dx * dx + dy * dy < best) { best = dx * dx + dy * dy; hover = id; }
+      });
+      w.push(step + pw * (top - 1));
+    });
+    if (reduced && hover) {
+      const h0: string = hover;
+      scale = new Map([[h0, M]]);
+      w.splice(0, w.length, ...cols.map(c => step + (c.mcu.some(t => t.id === h0) || c.out.some(f => f.id === h0) ? pw * (M - 1) : 0)));
+    }
+    const k = W / w.reduce((x0, y0) => x0 + y0, 0);
+    widths = w.map(v => v * k);
+  }
+  const hoverMcu = !!hover && !!titleById(hover);
   const n = window.TITLES.length;
   const mcuFrom = Math.min(...window.TITLES.map(t => t.year));
-  const tip = (name: string, sub: string) => (
-    <span className="pointer-events-none absolute top-1/2 left-full z-10 ml-2 flex -translate-y-1/2 flex-col rounded-md border bg-popover px-2.5 py-1.5 whitespace-nowrap shadow-card-hover">
-      <span className="text-label font-semibold text-foreground">{name}</span>
-      <span className="text-caption text-muted-foreground">{sub}</span>
+  // The hover card, the Connections time bar's (Andre, 2026-12-17: "On
+  // the hovers, can we add the posters?"): the poster, then the name and two
+  // lines. It opens on the poster's left in the right part of the chart.
+  const tip = (id: string, name: string, lines: string[], flip: boolean) => (
+    <span className={cn('pointer-events-none absolute top-1/2 z-20 flex w-max max-w-[360px] -translate-y-1/2 items-center gap-2.5 rounded-xl border border-border bg-popover py-2.5 pr-3.5 pl-2 text-popover-foreground shadow-md', flip ? 'right-full mr-2' : 'left-full ml-2')}>
+      <PosterImg id={id} className="flex-none rounded-[4px]" style={{ width: 28, height: 42 }}/>
+      <span className="flex min-w-0 flex-col gap-0.5">
+        <span className="text-label font-semibold text-foreground">{name}</span>
+        {lines.map(l => <span key={l} className="text-caption text-muted-foreground">{l}</span>)}
+      </span>
     </span>
   );
-  const poster = (id: string, isMcu: boolean, name: string, year: number, kind: string, soon: boolean) => {
+  const poster = (id: string, isMcu: boolean, name: string, lines: string[], soon: boolean, col: number) => {
     const on = hover === id;
-    const style = { width: on ? big.w : pw, height: on ? big.h : ph, transition: reduced ? 'none' : 'width 150ms, height 150ms, opacity 150ms' };
+    const v = scale.get(id) ?? 1;
+    const style = { width: pw * v, height: ph * v, transition: reduced ? 'none' : 'width 90ms ease-out, height 90ms ease-out, opacity 150ms' };
     const img = <PosterImg id={id} className="size-full rounded-[2px]"/>;
-    const sub = [String(year), kind, isMcu && !phone ? tr('explainer.skyDetails') : ''].filter(Boolean).join(' · ');
     const common = {
       'data-sky': id, style,
       className: cn('relative block flex-none rounded-[2px] after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:border after:border-border', soon && !on && 'opacity-50', on && 'z-10 shadow-card-hover'),
-      onMouseEnter: () => { if (!phone) setHover(id); },
-      onMouseLeave: () => setHover(null),
     };
+    const card = on && tip(id, name, lines, (col + 0.5) / cols.length > 0.6);
     return isMcu
-      ? <button key={id} type="button" tabIndex={-1} {...common} className={cn(common.className, 'cursor-pointer')} onClick={() => h.onTitle(id)}>{img}{on && tip(name, sub)}</button>
-      : <span key={id} {...common}>{img}{on && tip(name, sub)}</span>;
+      ? <button key={id} type="button" tabIndex={-1} {...common} className={cn(common.className, 'cursor-pointer')} onClick={() => h.onTitle(id)}>{img}{card}</button>
+      : <button key={id} type="button" tabIndex={-1} {...common} data-sky-out="" className={cn(common.className, 'cursor-pointer')} onClick={() => openOutsideWork(id)}>{img}{card}</button>;
   };
   const kindWord = (k: string) => tr(k === 'series' ? 'explainer.kindSeries' : 'explainer.kindFilm');
   const x = (year: number) => (year - from + 0.5) * step;
@@ -861,54 +952,57 @@ function Skyline({ phone, h }: { phone: boolean; h: ExplainerHandlers }) {
     const el = scroller.current;
     if (phone && el) el.scrollLeft = el.scrollWidth;
   }, [phone]);
-  const mcuLabel = (
-    <div className={cn('pointer-events-none flex flex-col transition-opacity duration-150 motion-reduce:transition-none', !phone && 'absolute top-0 left-0', fade('mcu'))} aria-hidden="true">
-      <span className={cn('font-semibold text-foreground', phone ? 'text-label' : 'text-title')}>{tr('explainer.skyMcu')}</span>
-      <span className={cn('text-muted-foreground', phone ? 'text-caption' : 'text-label')}>{tr(phone ? 'explainer.skyMcuSubShort' : 'explainer.skyMcuSub', { n, from: mcuFrom })}</span>
-    </div>
-  );
-  const outLabel = (
-    <div className={cn('pointer-events-none flex flex-col transition-opacity duration-150 motion-reduce:transition-none', !phone && 'absolute bottom-0 left-0', fade('out'))} aria-hidden="true">
-      <span className={cn('font-semibold text-foreground', phone ? 'text-label' : 'text-title')}>{tr('explainer.skyOut')}</span>
-      <span className={cn('text-muted-foreground', phone ? 'text-caption' : 'text-label')}>
-        {tr(phone ? 'explainer.skyOutSubShort' : 'explainer.skyOutSub', { n: OUTSIDE_MCU.length, lines: STUDIO_LINES.length, from, to: Math.max(...OUTSIDE_MCU.map(f => f.year)) })}
+  const outTo = Math.max(...OUTSIDE_MCU.map(f => f.year));
+  // Each pill has its count beside it, shorter on phones, where the two
+  // labels above and below the chart used to say it (Andre, 2026-12-17:
+  // the labels on opposite sides "also needs to be fixed on mobile").
+  const pills = (W > 0 ? [
+    ['mcu', 'explainer.skyMcu', { top: axisY - PILL.up - PILL.h }, tr(phone ? 'explainer.skyMcuCountShort' : 'explainer.skyMcuCount', { n, from: mcuFrom })],
+    ['out', 'explainer.skyOut', { top: axisY + PILL.gap }, tr(phone ? 'explainer.skyOutCountShort' : 'explainer.skyOutCount', { n: OUTSIDE_MCU.length, lines: STUDIO_LINES.length, from, to: outTo })],
+  ] as const : []).map(([k, key, pos, count]) => (
+    <span key={k} data-sky-pill={k} aria-hidden="true" style={pos}
+      className={cn('pointer-events-none absolute flex items-center gap-2.5', phone ? 'left-4' : 'left-0 transition-opacity duration-150 motion-reduce:transition-none', !phone && fade(k))}>
+      <span className="ex-sky-pill flex h-6 flex-none items-center gap-1.5 rounded-full border border-border bg-background pr-2.5 pl-2 text-caption font-semibold whitespace-nowrap text-foreground shadow-sm">
+        {/* Red for the MCU, the muted gray of everything outside it. */}
+        <span className={cn('size-2 flex-none rounded-full', k === 'mcu' ? 'bg-(--brand)' : 'bg-muted-foreground')}/>
+        {tr(key)}
       </span>
-    </div>
-  );
+      <span className="-ml-1 bg-background px-1 text-caption whitespace-nowrap text-muted-foreground">{count}</span>
+    </span>
+  ));
   const chart = (
-      <div ref={ref} className={cn('relative select-none', phone ? 'flex-none' : 'w-full')} style={{ height: W ? height : 580, width: phone ? W : undefined }}
-        onPointerMove={onMove} onPointerLeave={() => { setSide(null); setHover(null); }}>
+      <div ref={ref} className={cn('relative select-none', phone ? 'flex-none' : 'w-full', hover && 'cursor-pointer')} style={{ height: W ? height : 580, width: phone ? W : undefined }}
+        onPointerMove={onMove} onPointerLeave={() => { setSide(null); setPt(null); }}
+        // A click in the gap beside a poster opens the one the card is for.
+        onClick={e => { if (hover && !(e.target as Element).closest('button[data-sky]')) { if (hoverMcu) h.onTitle(hover); else openOutsideWork(hover); } }}>
         {W > 0 && <>
-          {/* The two labels: top left above the line, bottom left below it
-              (on phones, above and below the scrolling chart). */}
-          {!phone && mcuLabel}
-          {!phone && outLabel}
           {/* The line, its ticks and years; dashed where everything is still to come. */}
           <div aria-hidden="true">
             <span className="absolute left-0 h-px bg-foreground" style={{ top: axisY, width: (upcoming - from) * step }}/>
             {upcoming <= to && <span className="absolute h-0 border-t border-dashed border-foreground" style={{ top: axisY, left: (upcoming - from) * step, right: 0 }}/>}
             {YEAR_TICKS(from, to, phone).map(y => (
               <React.Fragment key={y}>
-                <span className="absolute h-[5px] w-px bg-foreground" style={{ top: axisY, left: x(y) }}/>
+                <span className="absolute w-px bg-foreground" style={{ top: axisY, left: x(y), height: TICK }}/>
                 <span className="absolute text-caption font-medium text-muted-foreground tabular-nums"
-                  style={{ top: axisY + (phone ? 4 : 7), left: y === to ? undefined : x(y), right: y === to ? 0 : undefined, transform: y === from || y === to ? undefined : 'translateX(-50%)' }}>{y}</span>
+                  style={{ top: axisY + YEARS, left: y === to ? undefined : x(y), right: y === to ? 0 : undefined, transform: y === from || y === to ? undefined : 'translateX(-50%)' }}>{y}</span>
               </React.Fragment>
             ))}
             {upcoming <= to && !phone && <span className="absolute right-0 text-caption text-muted-foreground" style={{ top: axisY + gapDown + 4 }}>{tr('explainer.upcoming')}</span>}
           </div>
-          {/* The columns: a hovered poster widens its column, and the row
-              moves left by half of that, so both sides make room. */}
-          <div className="absolute inset-x-0 top-0 flex" aria-hidden="true"
-            style={{ transform: grow ? `translateX(${-grow / 2}px)` : undefined, transition: reduced ? 'none' : 'transform 150ms' }}>
+          {/* Desktop's legend: a pill on each side of the line, at its left
+              end, over the ticks (phones pin theirs over the scroller). */}
+          {!phone && pills}
+          {/* The columns, each as wide as the magnifier makes it. */}
+          <div className="absolute inset-x-0 top-0 flex" aria-hidden="true">
             {cols.map((c, i) => (
               <div key={c.year} className="flex flex-none flex-col items-center" data-year={c.year}
-                style={{ width: i === hoverCol ? big.w + (step - pw) : step, transition: reduced ? 'none' : 'width 150ms' }}>
+                style={{ width: widths[i], transition: reduced ? 'none' : 'width 90ms ease-out' }}>
                 <div className={cn('flex flex-col-reverse items-center transition-opacity duration-150 motion-reduce:transition-none', fade('mcu'))} style={{ height: above, gap: vg }}>
-                  {c.mcu.map(t => poster(t.id, true, window.MCU_I18N.titleName(t), t.year, kindWord(t.type), (t.release || '') > today))}
+                  {c.mcu.map(t => poster(t.id, true, window.MCU_I18N.titleName(t), [t.year + ' · ' + kindWord(t.type), tr('explainer.skyDetails')], (t.release || '') > today, i))}
                 </div>
                 <div style={{ height: gapUp + gapDown }}/>
                 <div className={cn('flex flex-col items-center transition-opacity duration-150 motion-reduce:transition-none', fade('out'))} style={{ gap: vg }}>
-                  {c.out.map(f => poster(f.id, false, loc(f.name), f.year, kindWord(f.kind), false))}
+                  {c.out.map(f => poster(f.id, false, loc(f.name), [f.year + ' · ' + kindWord(f.kind), lineName(f.line)], false, i))}
                 </div>
               </div>
             ))}
@@ -917,18 +1011,25 @@ function Skyline({ phone, h }: { phone: boolean; h: ExplainerHandlers }) {
       </div>
   );
   return (
-    <figure className={cn('ex-skyline m-0 flex flex-col', phone ? 'gap-3 pt-2' : 'gap-4 pt-4')}>
-      <figcaption className={EYEBROW}>{tr('explainer.skyTitle', { from, to })}</figcaption>
+    // On desktop the figure is wider than the page's 1128px column, up to
+    // 1600px, centered, the page margin kept at each side, its caption moving
+    // out with it (Andre, 2026-12-17: "Could the skyline graph grow wider and
+    // go further left and right, on larger screens?").
+    <figure className={cn('ex-skyline m-0 flex flex-col', phone ? 'gap-3 pt-2' : 'ex-sky-wide relative left-1/2 w-[min(100rem,calc(100vw-2*var(--grid-margin)))] -translate-x-1/2 gap-4 pt-4')}>
+      {/* Read out only; the years on the line show it. */}
+      <figcaption className="sr-only">{tr('explainer.skyTitle', { from, to })}</figcaption>
       <p className="sr-only">{tr('explainer.skyAria', { n, outside: OUTSIDE_MCU.length, from, to })}</p>
       {phone ? <>
-        {mcuLabel}
-        {/* Edge to edge, the left side fading once there is more to the left. */}
-        <div ref={scroller} className={cn('ex-sky-scroll -mx-4 flex overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
-          scrolled && '[mask-image:linear-gradient(to_right,transparent,black_32px)]')}
-          onScroll={e => setScrolled(e.currentTarget.scrollLeft > 4)}>
-          {chart}
+        {/* Edge to edge, the left side fading once there is more to the left;
+            the pills stay put over it, and taps go through them. */}
+        <div className="relative -mx-4">
+          <div ref={scroller} className={cn('ex-sky-scroll flex overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+            scrolled && '[mask-image:linear-gradient(to_right,transparent,black_32px)]')}
+            onScroll={e => setScrolled(e.currentTarget.scrollLeft > 4)}>
+            {chart}
+          </div>
+          {pills}
         </div>
-        {outLabel}
       </> : chart}
     </figure>
   );
@@ -968,7 +1069,10 @@ function StudioLanes({ phone, spoils }: { phone: boolean; spoils: string[] }) {
   const rowY = (i: number) => (phone ? 90 + i * 46 : 74 + i * 36);
   const axisY = rowY(lines.length - 1) + (phone ? 26 : 24);
   const height = axisY + 26;
-  const dot = (n: number, mcu: boolean) => (mcu ? 5.4 : 4.4) + 1.6 * n;
+  // A ring grows with that year's titles but never past the year's own slot (one year's
+  // width less a 1.5px gap), so neighbors no longer pile up (Andre, 2026-12-17: "do we
+  // need all these dots heavily overlapping?"). On phones a year is ~8px, so every ring there is the same size.
+  const dot = (n: number, mcu: boolean) => Math.max(4, Math.min((mcu ? 5.4 : 4.4) + 1.6 * n, step - 1.5));
   const perYear = (ys: number[]) => {
     const m = new Map<number, number>();
     ys.forEach(y => m.set(y, (m.get(y) || 0) + 1));
@@ -981,7 +1085,59 @@ function StudioLanes({ phone, spoils }: { phone: boolean; spoils: string[] }) {
     const el = document.getElementById('ex-eras');
     if (el) el.scrollIntoView({ behavior: window.MCU_MOTION && window.MCU_MOTION.reduced() ? 'auto' : 'smooth', block: 'start' });
   };
-  const label = (id: string, name: string, count: number, top: number, onClick: () => void, mcu: boolean) => {
+  // Desktop, mouse or keyboard: a bubble listing every title in the studio line under the
+  // pointer (Andre, 2026-12-19: "a hover bubble that shows all the titles for each studio
+  // line. Clicking the link would still shoot you down to the accordion section"). The whole
+  // row is the target, name to last ring; a click anywhere on it opens that line's accordion.
+  // Phones keep the tap straight to the accordion, which lists the same titles.
+  const [tipLine, setTipLine] = React.useState<{ i: number; px: number } | null>(null);
+  const rowAt = (y: number) => {
+    const i = Math.round((y - rowY(0)) / (rowY(1) - rowY(0)));
+    return i >= 0 && i < lines.length && Math.abs(y - rowY(i)) <= (rowY(1) - rowY(0)) / 2 ? i : -1;
+  };
+  const onMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (phone || e.pointerType !== 'mouse') return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const i = rowAt(e.clientY - r.top);
+    setTipLine(i < 0 ? null : { i, px: e.clientX - r.left });
+  };
+  const onRowClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (phone || !tipLine || (e.target as HTMLElement).closest('button')) return;
+    open(lines[tipLine.i].id);
+  };
+  const kindWord = (k: string) => tr(k === 'series' ? 'explainer.kindSeries' : 'explainer.kindFilm');
+  const lineCard = (i: number, px: number) => {
+    const l = lines[i];
+    const films = [...l.films].sort((a, b) => a.year - b.year);
+    const two = films.length > 7;
+    const w = two ? 580 : 300;
+    const left = Math.max(x0, Math.min(px + 16, W - w));
+    const below = i < lines.length / 2;
+    const place = below ? { top: rowY(i) + 18 } : { bottom: height - (rowY(i) - 18) };
+    return (
+      <div data-lane-card={l.id} aria-hidden="true"
+        className="pointer-events-none absolute z-20 flex flex-col gap-2.5 rounded-xl border border-border bg-popover p-3 text-popover-foreground shadow-md"
+        style={{ left, width: w, ...place }}>
+        <p className="m-0 flex items-baseline gap-2">
+          <span className="text-label font-semibold text-foreground">{l.name}</span>
+          <span className="text-caption text-muted-foreground tabular-nums">{films.length}</span>
+        </p>
+        <ul className={cn('m-0 grid list-none gap-x-4 gap-y-2 p-0', two ? 'grid-flow-col grid-cols-2' : 'grid-cols-1')}
+          style={two ? { gridTemplateRows: `repeat(${Math.ceil(films.length / 2)}, auto)` } : undefined}>
+          {films.map(f => (
+            <li key={f.id} className="flex min-w-0 items-center gap-2.5">
+              <PosterImg id={f.id} className="flex-none rounded-[2px]" style={{ width: 20, height: 30 }}/>
+              <span className="flex min-w-0 flex-col">
+                <span className="text-caption font-medium text-pretty text-foreground">{loc(f.name)}</span>
+                <span className="text-caption text-muted-foreground tabular-nums">{f.year} · {kindWord(f.kind)}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  };
+  const label = (id: string, name: string, count: number, top: number, onClick: () => void, mcu: boolean, i = -1) => {
     const posters = LANE_POSTERS[id as keyof typeof LANE_POSTERS] || [];
     return (
       <div key={id} className="absolute left-0 flex items-center" style={{ top, width: phone ? '100%' : 252, height: 27 }}>
@@ -993,6 +1149,7 @@ function StudioLanes({ phone, spoils }: { phone: boolean; spoils: string[] }) {
           ))}
         </span>
         <button type="button" onClick={onClick} data-lane={id}
+          onFocus={() => { if (!phone && i >= 0) setTipLine({ i, px: 236 }); }} onBlur={() => setTipLine(null)}
           className={cn('ex-lane-link min-w-0 cursor-pointer truncate rounded-sm text-left text-label font-medium text-foreground underline decoration-1 underline-offset-[3px] hover:text-(--brand-text)', mcu && 'font-semibold', FOCUS)}>
           {phone ? name + ' · ' + count : name}
         </button>
@@ -1003,9 +1160,10 @@ function StudioLanes({ phone, spoils }: { phone: boolean; spoils: string[] }) {
   return (
     <figure className={cn('ex-lanes relative m-0 flex flex-col', phone ? 'my-4 gap-3' : 'left-1/2 my-8 w-[min(70rem,calc(100vw-2*var(--grid-margin)))] -translate-x-1/2 gap-4')}>
       <figcaption className={EYEBROW}>{tr('explainer.lanesTitle')}</figcaption>
-      <div ref={ref} className="relative w-full" style={{ height }}>
+      <div ref={ref} className={cn('relative w-full', tipLine && 'cursor-pointer')} style={{ height }}
+        onPointerMove={onMove} onPointerLeave={() => setTipLine(null)} onClick={onRowClick}>
         {W > 0 && <>
-          <svg className="absolute inset-0" width={W} height={height} aria-hidden="true" overflow="visible">
+          <svg className="pointer-events-none absolute inset-0" width={W} height={height} aria-hidden="true" overflow="visible">
             <line x1={0} x2={W} y1={divider + 0.5} y2={divider + 0.5} stroke="var(--border)" strokeWidth={1}/>
             {/* Joins first, so the dots sit on top. */}
             {crossings && LINE_JOINS.map(j => {
@@ -1023,10 +1181,11 @@ function StudioLanes({ phone, spoils }: { phone: boolean; spoils: string[] }) {
               );
             })}
             {/* The MCU: thick, solid to the last year with a release, then dashed. */}
-            <line x1={x(mcuYears[0][0])} x2={x(Math.min(upcoming - 1, to))} y1={mcuY} y2={mcuY} stroke="var(--foreground)" strokeWidth={3}/>
-            {upcoming <= to && <line x1={x(upcoming - 1)} x2={x(to)} y1={mcuY} y2={mcuY} stroke="var(--foreground)" strokeWidth={3} strokeDasharray="3 3"/>}
+            <line x1={x(mcuYears[0][0])} x2={x(Math.min(upcoming - 1, to))} y1={mcuY} y2={mcuY} stroke="var(--foreground)" strokeWidth={1.5}/>
+            {upcoming <= to && <line x1={x(upcoming - 1)} x2={x(to)} y1={mcuY} y2={mcuY} stroke="var(--foreground)" strokeWidth={1.5} strokeDasharray="3 3"/>}
+            {/* Same 1.5 stroke as the studio lanes: the heavier 3/2 read as clunky (Andre, 2026-12-17: "thicker than the ones below, making them feel heavier and less refined"); the MCU still leads by color and bigger rings. */}
             {mcuYears.map(([y, n]) => (
-              <circle key={y} cx={x(y)} cy={mcuY} r={dot(n, true) / 2} fill="var(--background)" stroke="var(--foreground)" strokeWidth={2} opacity={mcuSoon(y) ? 0.5 : 1}/>
+              <circle key={y} cx={x(y)} cy={mcuY} r={dot(n, true) / 2} fill="var(--background)" stroke="var(--foreground)" strokeWidth={1.5} opacity={mcuSoon(y) ? 0.5 : 1}/>
             ))}
             {crossings && LINE_JOINS.map(j => {
               const t = titleById(j.title);
@@ -1046,7 +1205,8 @@ function StudioLanes({ phone, spoils }: { phone: boolean; spoils: string[] }) {
             <line x1={x(upcoming - 0.5)} x2={W} y1={axisY + 0.5} y2={axisY + 0.5} stroke="var(--border)" strokeWidth={1} strokeDasharray="3 3"/>
           </svg>
           {label('mcu', tr('explainer.skyMcu'), window.TITLES.length, phone ? 0 : mcuY - 13.5, toEras, true)}
-          {lines.map((l, i) => label(l.id, l.name, l.films.length, phone ? rowY(i) - 34 : rowY(i) - 13.5, () => open(l.id), false))}
+          {lines.map((l, i) => label(l.id, l.name, l.films.length, phone ? rowY(i) - 34 : rowY(i) - 13.5, () => open(l.id), false, i))}
+          {!phone && tipLine && lineCard(tipLine.i, tipLine.px)}
           {YEAR_TICKS(from, to, phone).map(y => (
             <span key={y} aria-hidden="true" className="absolute text-caption text-muted-foreground tabular-nums"
               style={{ top: axisY + 6, left: y === to ? undefined : y === from ? x(y) - (phone ? 6 : 10) : x(y), right: y === to ? 0 : undefined, transform: y === from || y === to ? undefined : 'translateX(-50%)' }}>{y}</span>

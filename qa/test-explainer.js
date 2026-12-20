@@ -70,7 +70,7 @@ const DESK = { viewport: { width: 1440, height: 900 } };
 const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
 const ID = 'multiverse-explained';
 const SPIDER = 'every-spider-man';
-const GUIDE = 'complete-guide';
+const GUIDE = 'every-marvel-film-and-series';
 
 async function open(browser, opts, { lang = 'en', size = null, url }) {
   const ctx = await browser.newContext(opts);
@@ -519,7 +519,7 @@ const SPOILERS = () => {
       return {
         h1: page.querySelector('#ex-title').textContent, path: location.pathname,
         sky: page.querySelectorAll('.ex-skyline [data-sky]').length, titles: window.TITLES.length,
-        skyMcu: page.querySelectorAll('.ex-skyline button[data-sky]').length,
+        skyMcu: page.querySelectorAll('.ex-skyline button[data-sky]:not([data-sky-out])').length,
         skip: (page.querySelector('.ex-skip') || {}).textContent || '', spoilerCard: !!page.querySelector('.ex-spoilers'),
         eras: page.querySelectorAll('.ex-era-row').length,
         eraTotal: [...page.querySelectorAll('.ex-era-row')].reduce((a, r) => a + Number(r.dataset.count), 0),
