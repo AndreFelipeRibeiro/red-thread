@@ -16,7 +16,7 @@
 //   page last changed, from the build's page-dates.json (Findability 17;
 //   src/share-card/page-dates.ts), so it moves only when the page does.
 // Plain data in, text out.
-import type { Localized, Title } from '../types/catalog';
+import type { Title } from '../types/catalog';
 import { makeTr, type Catalog, type LocaleTables } from './previews';
 import { homePath, indexPath, thingPath, type ThingKind } from './addresses';
 
@@ -134,8 +134,7 @@ export function llmsTxt(site: string, cat: Catalog, loc: LocaleTables, pages: It
     '',
     '## Guides',
     '',
-    // The spoiler-free line here; llms-full.txt carries both, labeled.
-    ...guides.map((g) => `- [${g.name.en}](${site}${thingPath('guide', g.id)}): ${(g.blurbFirst || g.blurb).en}`),
+    ...guides.map((g) => `- [${g.name.en}](${site}${thingPath('guide', g.id)}): ${g.blurb.en}`),
     '',
     '## Titles, in release order',
     '',
@@ -160,13 +159,11 @@ export function llmsFullTxt(site: string, cat: Catalog, loc: LocaleTables, pages
   for (const g of guides) {
     const stops = g.stops.map((s) => ({ s, t: byId.get(s.id)! }));
     const minutes = stops.every(({ t }) => t.runtime) ? stops.reduce((n, { t }) => n + (t.runtime || 0), 0) : 0;
-    const spoilers = (full: Localized, first: Localized | undefined, ids: string[] | undefined) =>
-      first && ids && ids.length ? `${first.en} (Spoilers for ${ids.map((id) => { const t = byId.get(id); return t ? h.titleName(t) : id; }).join(', ')}: ${full.en})` : full.en;
-    out.push(`## ${g.name.en}`, '', `${site}${thingPath('guide', g.id)}`, '', spoilers(g.blurb, g.blurbFirst, g.blurbSpoils), '',
+    out.push(`## ${g.name.en}`, '', `${site}${thingPath('guide', g.id)}`, '', g.blurb.en, '',
       `${stops.length} titles${minutes ? `, about ${h.hm(minutes)}` : ''}. Updated ${g.reviewed}.`, '');
     stops.forEach(({ s, t }, i) => {
       const extra = s.weight === 'essential' ? '' : ' (optional)';
-      out.push(`${i + 1}. ${h.titleName(t)} (${t.year}), ${h.kind(t)}${t.runtime ? ', ' + h.hm(t.runtime) : ''}${extra}: ${spoilers(s.why, s.whyFirst, s.spoils)}`);
+      out.push(`${i + 1}. ${h.titleName(t)} (${t.year}), ${h.kind(t)}${t.runtime ? ', ' + h.hm(t.runtime) : ''}${extra}: ${s.why.en}`);
     });
     out.push('');
   }

@@ -115,7 +115,7 @@ ticket's Idea line names a longer one ("Library states").
 | What | Where | Name |
 | --- | --- | --- |
 | Claude Design prototype | claude.ai | `<short name> · explore v1`, then `v2`… for each round |
-| Explorations page | Figma Explorations (HI-FI), one page per ticket, the newest at the top of the page list. An explainer (In depth) gets its page under the `EXPLAINERS` divider instead, below the feature rounds and above the Archive divider, newest on top there, numbered in the same sequence (`✅ 17 · Multiverse explainer`; Andre, 2026-12-14) | `🚧 NN · <short name>` while its rounds are open, `✅ NN · <short name>` once the page has its approved board: the next two-digit number (`✅ 07 · Fewer labels`; [STANDARDS.md](STANDARDS.md), "Figma"; see "The page's mark" below) |
+| Explorations page | Figma Explorations (HI-FI), one page per ticket, the newest at the top of the page list | `🚧 NN · <short name>` while its rounds are open, `✅ NN · <short name>` once the page has its approved board: the next two-digit number (`✅ 07 · Fewer labels`; [STANDARDS.md](STANDARDS.md), "Figma"; see "The page's mark" below) |
 | Exploration frames | On that page | `A · v1`, `B · v1`…; a new round of the same option is `A · v2` |
 | State frames | A ticket that draws several states, each with no alternatives | `<component> · <state> · v1` (`Guide card · not followed · v1`) |
 | The approved board | On that page, on top: one section holding every approved state, from every round and direction | `✅ <short name> · approved` (`✅ Fewer labels · approved`); the frames inside keep their round names (`B · v2`) |
@@ -333,16 +333,6 @@ Every ticket that ships in the next push joins it, however late, and a new
 batch starts only after the current one ships. Every ticket, whatever its
 track, takes a **Version** once it is scheduled.
 
-### Major features
-
-A Development ticket that adds something visitors would come for (a new kind
-of page, a new way to explore, new content) has the **Major feature**
-checkbox ticked when it is filed or routed. Andre confirms it with Ship
-approved. The batch that ships it also carries a What's new line and the
-feature's place in the page text, `llms.txt`/`llms-full.txt`, links and the
-sitemap. After the merge, Andre gets the addresses to request in Google
-Search Console (the `ship-batch` skill, "Major features"; Andre, 2026-12-14).
-
 ### V5 and V6 side by side
 
 History, kept because AGENTS.md and older tickets point here. From
@@ -506,22 +496,6 @@ the same session as the change.
      (ideally zoomed in at the top, on the update row for reading …), as well
      as a link to the page/artboard with the components that were updated").
      The same for App Screens' Changelog row and frames when they changed.
-     **Link the canvas, not just the component** (Andre, 2026-12-17: "let's
-     please always provide links here to the main canvas/artboards affected,
-     so I can more easily double check them before publishing and saving the
-     changes"): the section or artboard that holds each change, so the link
-     opens it in context. Include every affected place, not only the new
-     part: a section that moved or was resized, the Retired section when
-     something was retired, and the App Screens frames it touches. One
-     labeled link per place, listed in the publish request itself, in this
-     chat, every time.
-   - **the exact names, ready to paste**, with every request to publish or to
-     save a version (Andre, 2026-12-17: "Please always provide the title for
-     me to publish the DS, as well as to save file versions in Figma (DS, App
-     Screens, etc.)"): the publish description, and the named version for
-     each file that needs one: the Design System, App Screens, and
-     Explorations for an approved board (`<short name> · approved
-     YYYY-MM-DD`). One line per file, each in its own code span.
 3. **Andre publishes** with the release name as the publish description (App
    Screens shows it when updates are accepted), then saves a named version with
    the same name (File → Save to version history). The agent checks each

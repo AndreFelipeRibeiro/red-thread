@@ -737,29 +737,3 @@ Wars" until Marvel numbers it (Marvel hasn't used "Phase 7").
   Brand New Day from there. The link previews are built from
   the data, so the guide, title and character cards (Groot, Rocket, the
   Watcher, Frank Castle, …) pick the new titles up on the next build.
-
-## Outside the MCU: works and characters — 2026-12-19
-
-Notion "Outside the MCU, build 1: data file for the works and characters
-outside the MCU" (Batch 23). Notion's "Marvel on screen: Works" (73) and
-"Marvel on screen: Characters" (412, every work's main cast) now live in
-`src/data/outside-data.ts`, apart from the MCU catalog. `OUTSIDE_MCU` in
-`explainers-data.ts` reads them from there; nothing in `data.ts` changed.
-
-- Content: the pass of 2026-12-18 (TMDB plus a second source per fact; US
-  release dates; synopses written for Red Thread, 40–55 words, both
-  languages). Earths per Notion "Marvel on screen: Earths" (34 used).
-- Decisions: Nicolas Cage's Ghost Rider keeps the id `ghost-rider-2007`
-  (Notion's Work id corrected to match, since `ghost-rider` is the MCU
-  title). The MCU's own people keep their catalog keys as ids (matt, fisk,
-  frank, peggy, deadpool, peter-raimi, peter-webb). The Caretaker keeps his
-  English name in Portuguese (Andre, 2026-12-19). Ben Reilly's hero name is
-  "O Aranha". Links added in Notion while building: Pyro (The Last Stand) in
-  Deadpool & Wolverine, James D'Arcy's Jarvis in Endgame, Frank Castle in One
-  Last Kill.
-- Cross-checks: the explainers' outside grids, the Complete Guide's lists,
-  skyline and lanes chart read the same 73 records in the same order, so
-  their counts (72 MCU titles, 73 more in 12 lines) are unchanged; guides,
-  Story order and "Where it fits" read only the catalog and don't change;
-  link previews, sitemap and llms files are unchanged until the pages ticket
-  (build 4). `qa/test-outside.js` checks the data holds together.

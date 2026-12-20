@@ -746,24 +746,18 @@ function matchesCollection(status, filter, title?) {
 }
 
 // Copy for a list emptied by the collection filter rather than by phase/search.
-// `narrowed`: other filters or the search are on too, so "Your Watchlist is
-// empty" would be wrong (Watchlist + Phase 1 with nothing saved from Phase 1);
-// `noneOut`: none of the titles left is out yet, which is why Unseen is empty
-// (Notion "Filters and sorting: audit every combination", 2026-12-14).
-function collectionEmptyCopy(filter, { narrowed = false, noneOut = false } = {}) {
+function collectionEmptyCopy(filter) {
   const tr = window.MCU_I18N.tr;
   if (filter === 'watchlist') {
-    if (narrowed) return { title: tr('collection.emptyWatchlistHere'), sub: tr('collection.emptyWatchlistHereSub') };
     return { title: tr('collection.emptyWatchlist'), sub: tr('collection.emptyWatchlistSub') };
   }
   if (filter === 'seen') {
     // Nothing seen yet: offer the picker, to mark several at once.
     const run = window.MCU_openPicker;
-    return { title: tr(narrowed ? 'collection.emptySeenHere' : 'collection.emptySeen'), sub: tr(narrowed ? 'collection.emptySeenHereSub' : 'collection.emptySeenSub'),
+    return { title: tr('collection.emptySeen'), sub: tr('collection.emptySeenSub'),
       action: run ? { label: tr('picker.open'), run } : null };
   }
   if (filter === 'unseen') {
-    if (noneOut) return { title: tr('collection.emptyUnseenOut'), sub: tr('collection.emptyUnseenOutSub') };
     return { title: tr('collection.emptyUnseen'), sub: tr('collection.emptyUnseenSub') };
   }
   return null;

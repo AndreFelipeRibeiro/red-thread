@@ -16,13 +16,12 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils';
 import * as B from './banners';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Tooltip as TooltipPrimitive } from '@base-ui/react/tooltip';
 import { XIcon } from 'lucide-react';
-import { ChevronDownIcon, InfoIcon, ScanIcon } from 'lucide-react';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { ChevronDownIcon, InfoIcon } from 'lucide-react';
 import { NEXUS, nexusByBridge, NexusGlyph, NexusSeal, NexusCard, LaneNoteCard, type NexusEvent } from './nexus';
 import { NEXUS_SNIPPETS } from '../data/snippets-data';
 import { VideoSnippet, snippetFull } from './snippet';
@@ -40,14 +39,11 @@ const FLOAT = 'border border-border bg-background shadow-sm';
  *  top-right on phones, where it rests hidden and shows while zooming. The
  *  value is a button: a double-click (desktop) or a tap (phone) types a zoom.
  *  Opaque in dark too (the input tint mixed into the background), so a card
- *  passing under it never shows through the value. A fourth segment after +
- *  fits the whole canvas on screen (Notion "Canvas: a \"Fit to screen\" button
- *  beside the zoom control", Andre, 2026-12-17, picked A · scan): Lucide's
- *  scan, its tooltip, and dimmed (disabled) once everything is on screen. */
-export function ZoomControl({ scale, min, max, touch, rest, edit, onEdit, onCommit, onCancel, onStep, onFit, fits, plain = false }: {
+ *  passing under it never shows through the value. */
+export function ZoomControl({ scale, min, max, touch, rest, edit, onEdit, onCommit, onCancel, onStep, plain = false }: {
   scale: number; min: number; max: number; touch: boolean; rest: boolean; plain?: boolean;
   edit: string | null; onEdit: (v: string | null) => void; onCommit: () => void; onCancel: () => void;
-  onStep: (factor: number) => void; onFit: () => void; fits: boolean;
+  onStep: (factor: number) => void;
 }) {
   // Phones (Notion "The Multiverse on phones: visit marks and the reality in
   // the count pill", Andre, 2026-12-02: "Share the top, and maybe make the
@@ -70,7 +66,7 @@ export function ZoomControl({ scale, min, max, touch, rest, edit, onEdit, onComm
         ? 'touch top-3 right-3 z-22 box-border h-[max(26px,1.625rem)] transition-opacity duration-250 motion-reduce:transition-none [.viewport:has(>.canvas.cam-far)_&]:transition-none [.viewport:has(>.canvas.cam-far)_&_*]:transition-none'
         // Story order: plain − level + at the minimap's right end, no box
         // (Realities, Round 6, Z-E).
-        : plain ? 'plain z-31 right-3 bottom-[59px] border-0 bg-transparent shadow-none [&_.zoom-val]:border-x-0 [&_.zoom-val]:font-semibold [&_.zoom-val]:text-foreground [&_.zoom-btn]:w-7 [&_.zoom-btn]:rounded-md'
+        : plain ? 'plain z-31 right-6 bottom-[59px] border-0 bg-transparent shadow-none [&_.zoom-val]:border-x-0 [&_.zoom-val]:font-semibold [&_.zoom-val]:text-foreground [&_.zoom-btn]:w-7 [&_.zoom-btn]:rounded-md'
         : 'bottom-4 left-4',
       touch && rest && 'rest pointer-events-none opacity-0 focus-within:pointer-events-auto focus-within:opacity-100')}>
       <Button variant="ghost" className={cn(btn, touch && 'rounded-l-md after:-left-3 after:right-0')} onClick={() => onStep(1 / 1.15)} disabled={scale <= min + 1e-4} aria-label={tr('canvas.zoomOut')}>&minus;</Button>
@@ -82,25 +78,7 @@ export function ZoomControl({ scale, min, max, touch, rest, edit, onEdit, onComm
             onClick={touch ? () => onEdit(start) : undefined}
             onDoubleClick={touch ? undefined : () => onEdit(start)}
             title={tr(touch ? 'canvas.zoomTypeTouch' : 'canvas.zoomTypeDesktop')}>{start}%</button>}
-      {/* Phones: + sits between two buttons now, so it is a full 44 wide
-          itself; the fit button takes its target past the right edge. */}
-      <Button variant="ghost" className={cn(btn, touch && 'w-11 after:inset-x-0')} onClick={() => onStep(1.15)} disabled={scale >= max - 1e-4} aria-label={tr('canvas.zoomIn')}>+</Button>
-      {/* Plain (beside the time bar): a short hairline before it, as between
-          the time bar's own groups; boxed: the segments' own border. */}
-      {plain && !touch && <span aria-hidden="true" className="zoom-sep mx-0.5 my-1.5 w-px self-stretch bg-border"/>}
-      {/* A plain <button> with the Button styles, not <Button>: under React 18
-          the library Button takes no ref, so the tooltip had nothing to anchor
-          to and never opened (Notion "Canvas: the Fit to screen tooltip never
-          appears"). The video snippet's full-screen button does the same. */}
-      <Tooltip>
-        <TooltipTrigger delay={400} render={
-          <button type="button" data-slot="button" className={cn(buttonVariants({ variant: 'ghost' }), btn, 'zoom-fit', !(plain && !touch) && 'border-l border-border', plain && !touch && 'w-6!', touch && 'rounded-r-md after:left-0 after:-right-3')}
-            onClick={onFit} disabled={fits} aria-label={tr('canvas.fit')}/>
-        }>
-          <ScanIcon aria-hidden="true" className="size-4"/>
-        </TooltipTrigger>
-        <TooltipContent side="top">{tr('canvas.fit')}</TooltipContent>
-      </Tooltip>
+      <Button variant="ghost" className={cn(btn, touch && 'rounded-r-md after:left-0 after:-right-3')} onClick={() => onStep(1.15)} disabled={scale >= max - 1e-4} aria-label={tr('canvas.zoomIn')}>+</Button>
     </div>
   );
 }
@@ -571,7 +549,7 @@ export function LaneLayer({ bands, positions, card, view, width, height, hot = n
           );
         })}
         {dots.map((d) => { const r = 4 * Math.min(4, k); return (
-          <svg key={d.key} data-path={d.key} className="absolute overflow-visible" style={{ left: d.x - r, top: d.y - r }} width={r * 2} height={r * 2} viewBox={`${d.x - r} ${d.y - r} ${r * 2} ${r * 2}`}>
+          <svg key={d.key} className="absolute overflow-visible" style={{ left: d.x - r, top: d.y - r }} width={r * 2} height={r * 2} viewBox={`${d.x - r} ${d.y - r} ${r * 2} ${r * 2}`}>
             <circle cx={d.x} cy={d.y} r={r} fill={d.color}/>
           </svg>
         ); })}
@@ -610,7 +588,7 @@ export function LaneLayer({ bands, positions, card, view, width, height, hot = n
         );
       })}
       {labels.filter((l) => !(over && l.key === over.key + '-l')).map((l) => (
-        <div key={l.key} ref={measure(l.key)} data-path={l.key} aria-hidden="true" data-hidden={hiddenNotes.has(l.key) ? '1' : undefined} className={cn('lane-note absolute whitespace-nowrap text-caption transition-opacity duration-150 motion-reduce:transition-none data-[under-era]:pointer-events-none! data-[under-era]:opacity-0', HALO, l.glyph && 'nexus-note inline-flex items-center gap-1.5', l.strong && 'font-semibold', hiddenNotes.has(l.key) && 'invisible', l.go && onLaneGo && 'lane-begins pointer-events-auto cursor-pointer hover:underline', l.go && stubOver === l.go && 'underline')}
+        <div key={l.key} ref={measure(l.key)} aria-hidden="true" data-hidden={hiddenNotes.has(l.key) ? '1' : undefined} className={cn('lane-note absolute whitespace-nowrap text-caption transition-opacity duration-150 motion-reduce:transition-none data-[under-era]:pointer-events-none! data-[under-era]:opacity-0', HALO, l.glyph && 'nexus-note inline-flex items-center gap-1.5', l.strong && 'font-semibold', hiddenNotes.has(l.key) && 'invisible', l.go && onLaneGo && 'lane-begins pointer-events-auto cursor-pointer hover:underline', l.go && stubOver === l.go && 'underline')}
           data-go={l.go} onMouseEnter={l.go ? () => setStubOver(l.go!) : undefined} onMouseLeave={l.go ? () => setStubOver(null) : undefined}
           onMouseDown={l.go && onLaneGo ? (e) => e.stopPropagation() : undefined} onClick={l.go && onLaneGo ? (e) => { e.stopPropagation(); setStubOver(null); onLaneGo(l.go!); } : undefined}
           style={{ left: l.x, top: l.y, color: l.color, transform: `scale(${k})${l.center ? ' translateX(-50%)' : l.end ? ' translateX(-100%)' : ''}`, transformOrigin: '0 0', '--halo': haloFor(l.x - (l.center ? 0.5 : l.end ? 1 : 0) * (sizes.current[l.key]?.w || 0) * k, sizes.current[l.key]?.w, l.y + 8 * k) } as React.CSSProperties}>{l.glyph && <NexusGlyph/>}{l.text}</div>
@@ -886,43 +864,10 @@ export type EdgeCue = { lane: string; side: 'above' | 'below'; x0: number; x1: n
 export function EdgeCues({ cues, top, bottom, width, onGo }: {
   cues: EdgeCue[]; top: number; bottom: number; width: number; onGo: (lane: string) => void;
 }) {
-  // The chips above start after the last chip of the count pill's row (the
-  // count pill, a filter's chips), never under it; with no room left there
-  // before the Up next card, they take a row of their own under the era
-  // names (Notion "Filters and sorting: audit every combination", Q2,
-  // 2026-12-15: the "↑ Outside time" cue ran under the Watchlist chip).
-  const ref = React.useRef<HTMLDivElement>(null);
-  const [lead, setLead] = React.useState<{ left: number; top: number; max: number } | null>(null);
-  React.useLayoutEffect(() => {
-    const root = ref.current, vp = root && root.parentElement;
-    if (!root || !vp) return;
-    const box = vp.getBoundingClientRect();
-    const ctx = vp.querySelector(':scope > .ctx-float');
-    const kids = ctx ? [...ctx.children].filter((k) => k.getClientRects().length > 0) : [];
-    const last = kids.length ? kids[kids.length - 1].getBoundingClientRect() : null;
-    const chips = [...root.querySelectorAll<HTMLElement>('.edge-chips[data-side="above"] .edge-chip')];
-    const need = chips.reduce((a, c) => a + c.offsetWidth, 0) + 8 * Math.max(0, chips.length - 1);
-    let next: { left: number; top: number; max: number } | null = null;
-    if (last) {
-      // A row that wrapped (long Portuguese chips) leaves no room on its
-      // first line, and its second sits over the era names' line.
-      const oneLine = last.top - box.top < 30;
-      const left = Math.max(150, Math.round(last.right - box.left + 12));
-      const room = width - left - 460;
-      if (oneLine && need <= room) next = { left, top: Math.round(last.top - box.top + (last.height - 32) / 2), max: room };
-      else {
-        const under = [...vp.querySelectorAll('.era-name-box'), ...kids]
-          .map((e) => e.getBoundingClientRect()).filter((r) => r.height > 0 && r.top - box.top < 160)
-          .reduce((a, r) => Math.max(a, r.bottom - box.top), 0);
-        next = { left: 16, top: Math.round(under + 8), max: Math.max(240, width - 16 - 460) };
-      }
-    }
-    if (JSON.stringify(next) !== JSON.stringify(lead)) setLead(next);
-  });
   if (!cues.length) return null;
   const row = (side: 'above' | 'below') => cues.filter((c) => c.side === side);
   return (
-    <div ref={ref} className="edge-cues pointer-events-none absolute inset-0 z-20">
+    <div className="edge-cues pointer-events-none absolute inset-0 z-20">
       {(['above', 'below'] as const).map((side) => row(side).map((c, i) => {
         const y = side === 'above' ? top + i * 4 : bottom - 3 - i * 4;
         return <span key={'line-' + c.lane} className="edge-line absolute h-[3px] rounded-full opacity-75" data-lane={c.lane}
@@ -938,8 +883,8 @@ export function EdgeCues({ cues, top, bottom, width, onGo }: {
           // Many lanes at once (more than three), on a narrow window: the
           // chips drop their counts, and the row above wraps before the Up
           // next card (about 440 wide in the top right; Andre, 2026-11-30).
-          <div key={side} data-side={side} className={cn('edge-chips absolute flex flex-wrap gap-2', side === 'above' ? '' : '-translate-x-1/2 -translate-y-full justify-center')}
-            style={side === 'above' ? (lead ? { left: lead.left, top: lead.top, maxWidth: lead.max } : { left: 150, top: top + 14, maxWidth: Math.max(240, width - 150 - 460) }) : { left: Math.max(220, Math.min(width - 220, mid)), top: bottom - 14, maxWidth: width - 48 }}>
+          <div key={side} className={cn('edge-chips absolute flex flex-wrap gap-2', side === 'above' ? '' : '-translate-x-1/2 -translate-y-full justify-center')}
+            style={side === 'above' ? { left: 150, top: top + 14, maxWidth: Math.max(240, width - 150 - 460) } : { left: Math.max(220, Math.min(width - 220, mid)), top: bottom - 14, maxWidth: width - 48 }}>
             {list.map((c) => (
               <button key={c.lane} type="button" data-lane={c.lane} onClick={() => onGo(c.lane)} aria-label={tr('lanes.edge.go', { reality: tr('reality.' + c.lane) })}
                 className="edge-chip pointer-events-auto inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-background pr-3 pl-2.5 text-label whitespace-nowrap shadow-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50">
@@ -1345,7 +1290,7 @@ export function TimeBar({ titles, places = null, rows = null, counts = null, gli
   return (
     <>
     <div className="time-veil pointer-events-none absolute right-0 bottom-0 left-0 z-29 h-[146px] bg-linear-to-t from-(--canvas-bottom) from-55% to-transparent" aria-hidden="true"/>
-    <div className="time-bar absolute right-[166px] bottom-[26px] left-6 z-30 h-[92px] select-none" onMouseDown={stop} onWheel={stop} onClick={stop}
+    <div className="time-bar absolute right-[150px] bottom-[26px] left-6 z-30 h-[92px] select-none" onMouseDown={stop} onWheel={stop} onClick={stop}
       role="group" aria-label={tr('timebar.label')}>
       {/* The year above the window, and Doomsday's name above its dot. The two
           share one baseline (Notion "Desktop time bar: the Doomsday label and
@@ -1602,14 +1547,14 @@ export function SpatialOverall({ touch, floating = true, children }: { touch: bo
 /** Nothing matches: say so and offer the one action that brings titles back,
  *  instead of an empty canvas. Events stop here so the button never starts a
  *  pan or a background tap. */
-export function SpatialEmpty({ actionLabel, onAction, query = null, title = null, sub = null }: { actionLabel: string | null; onAction: () => void; query?: string | null; title?: string | null; sub?: string | null }) {
+export function SpatialEmpty({ actionLabel, onAction, query = null }: { actionLabel: string | null; onAction: () => void; query?: string | null }) {
   const stop = (e: React.SyntheticEvent) => e.stopPropagation();
   return (
     <div className={cn('spatial-empty absolute top-1/2 left-1/2 z-30 w-max max-w-[min(360px,calc(100%-32px))] -translate-1/2 rounded-xl px-6 py-[22px] text-center', FLOAT)}
       role="status" onMouseDown={stop} onTouchStart={stop} onTouchEnd={stop} onClick={stop}>
       {/* A search names what it looked for: search finds more than titles now. */}
-      <div className="spatial-empty-t text-heading font-semibold text-foreground">{title || (query ? tr('empty.query', { q: query }) : tr('empty.title'))}</div>
-      <div className="spatial-empty-s mt-1.5 text-body leading-[1.4] text-muted-foreground">{sub || tr('empty.sub')}</div>
+      <div className="spatial-empty-t text-heading font-semibold text-foreground">{query ? tr('empty.query', { q: query }) : tr('empty.title')}</div>
+      <div className="spatial-empty-s mt-1.5 text-body leading-[1.4] text-muted-foreground">{tr('empty.sub')}</div>
       {actionLabel && <Button variant="outline" className="spatial-empty-btn mt-3.5" onClick={onAction}>{actionLabel}</Button>}
     </div>
   );
@@ -1681,20 +1626,7 @@ export function ContextSummary({ variant, inList = false, showing, total, filter
   // the others.
   if (f.phaseFilter !== 'all') {
     const phases = f.phaseFilter.split(',');
-    // Several phases make one chip, "Phases 4–6" (Notion "Filter chips: keep
-    // the row on one line", A, Andre, 2026-12-15); its × clears them and
-    // keeps an era. One phase, and an era, keep a chip of their own.
-    const nums = phases.filter((n) => n[0] !== 'e').map(Number).sort((a, b) => a - b);
-    if (nums.length > 1) {
-      const runs: string[] = [];
-      nums.forEach((n, i) => {
-        if (i > 0 && n === nums[i - 1] + 1) { const r = runs[runs.length - 1].split('–'); runs[runs.length - 1] = r[0] + '–' + n; }
-        else runs.push(String(n));
-      });
-      const eras = phases.filter((n) => n[0] === 'e');
-      chips.push(['phases', tr('ctx.phases', { list: runs.join(', ') }), () => f.setPhaseFilter(eras.length ? eras.join(',') : 'all')]);
-    }
-    phases.filter((n) => nums.length < 2 || n[0] === 'e').forEach((n) => chips.push(['phase-' + n, window.MCU_whenLabel ? window.MCU_whenLabel(n) : tr('phase.label', { n }), () => {
+    phases.forEach((n) => chips.push(['phase-' + n, window.MCU_whenLabel ? window.MCU_whenLabel(n) : tr('phase.label', { n }), () => {
       const rest = phases.filter((x) => x !== n);
       f.setPhaseFilter(rest.length ? rest.join(',') : 'all');
     }]));
@@ -1733,40 +1665,9 @@ export function ContextSummary({ variant, inList = false, showing, total, filter
   const pillShown = shownRealities;
   const pillNote = hiddenNote;
   const floatChips = realities && !inList ? chips.filter(([k]) => !k.startsWith('where-')) : chips;
-  // On the canvas the row stays on one line, clear of the Up next card: when
-  // its chips won't fit, they fold into one "N filters" pill that lists
-  // them, as the phone's pill does (Notion "Filter chips: keep the row on one line", B, Andre,
-  // 2026-12-15: a wrapped row sat on the era names). Measured before paint;
-  // a new set of chips or a new width tries the full row again.
-  const rowRef = React.useRef<HTMLDivElement>(null);
-  const [folded, setFolded] = React.useState(false);
-  const foldable = variant === 'float' && !inList;
-  const rowSig = floatChips.map(([k, l]) => k + ':' + l).join('|') + '|' + count + '|' + (pillNote || '');
-  React.useLayoutEffect(() => { setFolded(false); }, [rowSig]);
-  React.useLayoutEffect(() => {
-    const el = rowRef.current;
-    if (!foldable || folded || !el || floatChips.length < 2) return;
-    const kids = [...el.children] as HTMLElement[];
-    if (kids.length < 2) return;
-    const last = kids[kids.length - 1].getBoundingClientRect();
-    // It wrapped, or it runs under the Up next card in the top right.
-    const card = el.parentElement && el.parentElement.querySelector('.spatial-overall');
-    const cr = card ? card.getBoundingClientRect() : null;
-    const underCard = !!cr && cr.width > 0 && last.right > cr.left - 8 && last.top < cr.bottom;
-    if (kids[kids.length - 1].offsetTop > kids[0].offsetTop + 4 || underCard) setFolded(true);
-  });
-  React.useEffect(() => {
-    const host = rowRef.current && rowRef.current.parentElement;
-    if (!foldable || !host || typeof ResizeObserver === 'undefined') return;
-    let w = host.clientWidth;
-    const ro = new ResizeObserver(() => { if (host.clientWidth !== w) { w = host.clientWidth; setFolded(false); } });
-    ro.observe(host);
-    return () => ro.disconnect();
-  }, [foldable]);
   if (variant === 'float') {
-    const showFold = foldable && folded && floatChips.length > 1;
     return (
-      <div ref={rowRef} data-folded={showFold ? '' : undefined} className={cn('ctx ctx-float pointer-events-none absolute top-3.5 left-4 z-40 flex max-w-[min(760px,calc(100%-32px))] flex-wrap items-center gap-x-2 gap-y-1.5 text-label [&>*]:pointer-events-auto',
+      <div className={cn('ctx ctx-float pointer-events-none absolute top-3.5 left-4 z-40 flex max-w-[min(760px,calc(100%-32px))] flex-wrap items-center gap-x-2 gap-y-1.5 text-label [&>*]:pointer-events-auto',
         inList && 'ctx-static static mb-1.5 max-w-none')} onMouseDown={stop} onWheel={stop}>
         {realities && !inList ? (
           // The count pill (Realities, Round 6): a white pill with 8px corners
@@ -1815,22 +1716,7 @@ export function ContextSummary({ variant, inList = false, showing, total, filter
             aria-label={tr('ctx.showAll')} title={tr('ctx.showAll')} onClick={() => f.setRealityFilter!('all')}>×</button>}
           </span>
         ) : <span className="ctx-count inline-flex h-7 items-center rounded-md border border-border bg-background px-[11px] text-label font-medium whitespace-nowrap text-foreground tabular-nums" role="status">{count}</span>}
-        {showFold ? (
-          <Popover>
-            <PopoverTrigger render={<button type="button"/>}
-              className="ctx-fold inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border border-border bg-background pr-2 pl-[11px] text-label font-medium whitespace-nowrap text-foreground shadow-xs outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50">
-              {tr('context.filters', { n: floatChips.length })}<ChevronDownIcon className="size-3.5 text-muted-foreground" aria-hidden="true"/>
-            </PopoverTrigger>
-            <PopoverContent align="start" sideOffset={6} className="ctx-fold-menu w-[264px] gap-0.5 p-2">
-              {floatChips.map(([key, label, onClear]) => (
-                <button key={key} type="button" onClick={onClear} title={tr('context.remove', { label })} aria-label={tr('context.remove', { label })}
-                  className="ctx-fold-item flex w-full cursor-pointer items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-label text-foreground outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50">
-                  <span className="min-w-0 truncate">{label}</span><span aria-hidden="true" className="text-heading leading-none text-muted-foreground">×</span>
-                </button>
-              ))}
-            </PopoverContent>
-          </Popover>
-        ) : floatChips.map(([key, label, onClear]) => (
+        {floatChips.map(([key, label, onClear]) => (
           <Button key={key} variant="outline" onClick={onClear} title={tr('context.remove', { label })} aria-label={tr('context.remove', { label })}
             className="ctx-chip h-7 gap-1.5 rounded-full pr-2 pl-[11px] text-label font-medium [&_span]:text-heading [&_span]:leading-none [&_span]:opacity-60 hover:[&_span]:opacity-100">
             {label}<span aria-hidden="true">×</span>
@@ -1857,7 +1743,7 @@ export function ContextSummary({ variant, inList = false, showing, total, filter
       // It shares the top row with the zoom control (top right), stopping
       // short of the zoom's targets: the reality's names truncate first.
       <div className={cn('ctx ctx-pill ctx-where absolute top-3 left-3.5 z-40 box-border inline-flex h-[max(26px,1.625rem)] items-center rounded-md border border-border bg-background shadow-xs transition-[max-width,opacity] duration-250 motion-reduce:transition-none in-[.m-main.bar-held]:pointer-events-none in-[.m-main.bar-held]:opacity-0',
-        zoomShown ? 'max-w-[calc(100%-13.5rem)]' : 'max-w-[calc(100%-1.75rem)]')} data-zoom={zoomShown ? 'shown' : 'rest'} onTouchStart={stop} onMouseDown={stop}>
+        zoomShown ? 'max-w-[calc(100%-10.75rem)]' : 'max-w-[calc(100%-1.75rem)]')} data-zoom={zoomShown ? 'shown' : 'rest'} onTouchStart={stop} onMouseDown={stop}>
         <button type="button" className="ctx-open inline-flex h-full min-w-0 cursor-pointer items-center gap-2 overflow-hidden rounded-md pr-1 pl-3 text-label outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           aria-label={tr('ctx.openFilters', { count, reality: names })} onClick={onOpen}>
           {/* Several realities' dots overlap, as a stack, so the row stays
@@ -1903,7 +1789,7 @@ export function ContextSummary({ variant, inList = false, showing, total, filter
   // 2026-12-07: "the count pill could temporary fade away").
   const row = (
     <div className={cn('ctx flex items-center gap-x-2 gap-y-1.5 text-label text-muted-foreground', `ctx-${variant}`,
-      pill && 'transition-[max-width,opacity] duration-250 motion-reduce:transition-none in-[.m-main.bar-held]:pointer-events-none in-[.m-main.bar-held]:opacity-0', pill && (zoomShown ? 'max-w-[calc(100%-13.5rem)]' : 'max-w-[calc(100%-1.75rem)]'),
+      pill && 'transition-[max-width,opacity] duration-250 motion-reduce:transition-none in-[.m-main.bar-held]:pointer-events-none in-[.m-main.bar-held]:opacity-0', pill && (zoomShown ? 'max-w-[calc(100%-10.75rem)]' : 'max-w-[calc(100%-1.75rem)]'),
       pill ? 'absolute top-3 left-3.5 z-40 box-border min-h-[max(26px,1.625rem)] rounded-md border border-border bg-background/82 px-2.5 py-0.5 backdrop-blur-[6px] has-[.ctx-clear]:pr-1'
         : '-mt-0.5 mb-2.5 min-h-[22px] justify-between')} onTouchStart={stop} onMouseDown={stop}>
       {opens ? (

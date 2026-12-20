@@ -5,8 +5,7 @@
   "framework": "vite",
   "headers": [
     {
-      "source": "/:path*",
-      "missing": [{ "type": "host", "value": "redthread\\.tv" }],
+      "source": "/(.*)",
       "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
     },
     {

@@ -15,23 +15,12 @@ for. When he says to commit or push a batch that is in Awaiting review
 0 and 1 come before the push; the rest follow it in the same turn, in this
 order:
 
-**"Ship" and "push" mean different things** (Andre, 2026-12-17: "When I say
-ship, I usually mean staging + merge into main. When I say push that's just
-staging."). "Ship Batch N" approves both the push to `version/6.0` and the
-merge of that batch to `main`, once staging's smoke test passes. "Push" stops
-at staging, and the merge waits for its own word. Anything unclear is asked,
-never assumed.
-
 0. **Every ticket in the batch has its Batch**: query the board for
    Development tickets, and Ops tickets with commits, that are In progress,
    Awaiting review or Ship approved with an empty Batch, and fix them before
    anything else (the recap and the calendar event are built from it). If
    this push makes production run a new major version, the batch also
-   carries "A new version reaching production" (below). A ticket with
-   **Major feature** ticked carries "Major features" (below), and one that
-   looks major without the box is asked about, not ticked in silence.
-   If the batch touches the titles data, MCU or outside, it also carries
-   "Counts in copy" (below).
+   carries "A new version reaching production" (below).
 1. **Figma gate** (Andre, 2026-11-20: the library rules are always
    followed, not left to memory). For every ticket in the batch that
    changes how something looks:
@@ -144,70 +133,6 @@ row and the top of What's new don't all name its major version, so a bumped
 `package.json` without a What's new entry (or the reverse) can't pass the
 regression. It can't tell that neither was bumped: that is this list's job,
 and the recap says it was done.
-
-## Major features
-
-Andre, 2026-12-14. The Multiverse explainer reached production with no link
-from `/guides` and nothing in `llms-full.txt`, and What's new still listed only
-the Multiverse launch. He agreed that a feature visitors would come for
-gets into What's new and every way people and machines find the site, in
-the batch that ships it, not in a cleanup batch after.
-
-**Which tickets:** those with the Notion checkbox **Major feature**. The
-orchestrator ticks it when it files or routes the ticket, and Andre confirms
-it with Ship approved (he can untick it). It's for something a visitor would
-come for: a new kind of page, a new way to explore, or new content (an
-Explainer, Video Snippets, Story eras). Fixes, polish, internal work and QA
-don't get it.
-
-**What the batch carries for each one, before step 2:**
-
-- **What's new:** a line in English and Portuguese under the current
-  version in `src/app/whats-new.tsx`, using the glossary's names. Andre
-  approves the wording, which can come with Ship approved when the line is
-  on the ticket. Fold or reword older lines so the version stays readable,
-  at about nine lines.
-- **Page text:** the pages where the feature lives describe it in the
-  prerendered text that crawlers read (`src/share-card/page-text.ts`,
-  `previews.ts`, `structured-data.ts`).
-- **AI summaries:** `llms.txt` and `llms-full.txt` mention it
-  (`src/share-card/site-files.ts`).
-- **Links and addresses:** a page of its own is linked from a crawlable page
-  (Guides, a title page). It's in the sitemap, with a link preview and
-  structured data.
-- **Findability re-test:** a new explainer, or other editorial page people
-  would search for, adds its questions to the next open findability re-test
-  ticket in Notion (the Findability epic; Findability 21 for the
-  post-Doomsday run). That means four or five questions people would ask,
-  one in Portuguese, and the page's own address to look for in the answers
-  (Andre, 2026-12-17: "Add the rule", after the editorial content group was
-  added to the panel).
-
-The ticket says which of these it needed and which it didn't, and why.
-
-**After the merge to `main`:** IndexNow runs as above. The recap lists the
-new or changed addresses for Andre to request in Google Search Console, since
-only he can, and the marketing session gets a one-line heads-up in case the
-feature is worth a post.
-
-## Counts in copy
-
-Andre, 2026-12-16, relayed by the Beyond MCU thread: "Let's make sure that
-these in-page counts are always check in future releases, site updates in
-which we touch the titles DB (MCU and out)".
-
-A batch that adds, removes or reclassifies a title, in the MCU catalog
-(`src/data/`) or outside it (`OUTSIDE_MCU` in `src/data/explainers-data.ts`,
-and later the Works and Earths databases), finds every number shown on a page
-that counts titles, works, Earths or studio lines and updates it in the same
-batch, in English and Portuguese. Look in the Explainers' text (for example
-"the 72 this explainer counts"), section kickers and eyebrows ("144 films and
-series"), per-line counts, guide and page text, `llms.txt`/`llms-full.txt`,
-link previews and structured data, What's new, and the Figma boards that
-show the copy. Prefer counts derived from the data over numbers typed into
-the copy; a typed count that stays says so in a code comment naming its
-source. The batch's recap says the counts were checked, or that the batch
-touched no titles.
 
 ## The full regression
 

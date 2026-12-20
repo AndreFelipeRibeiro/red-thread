@@ -63,21 +63,7 @@ const DATA = () => {
   const seenIds = new Set();
   const langs = ['en', 'pt-BR'];
   const groups = ['coming', 'stories', 'characters', 'teams', 'corners', 'animation'];
-  // A text's two versions: `full` (Rewatching), `first` (First watch) and the
-  // titles the full one spoils. `spoils` is required where `required`.
-  const firstWatch = (where, full, first, spoils, what, required = true) => {
-    if (spoils === undefined) { if (required) errs.push(`${where}: no spoils list for its ${what} ([] if it gives nothing away)`); if (first) errs.push(`${where}: a First watch ${what} with no spoils list`); return; }
-    if (!Array.isArray(spoils)) return errs.push(`${where}: spoils is not a list`);
-    spoils.forEach(id => { if (!ids.has(id)) errs.push(`${where}: spoils "${id}", which is not a title`); });
-    if (new Set(spoils).size !== spoils.length) errs.push(`${where}: a title is listed twice in spoils`);
-    if (!spoils.length) { if (first) errs.push(`${where}: a First watch ${what} but spoils is empty`); return; }
-    langs.forEach(l => {
-      if (!first || !first[l] || first[l].length < 8) errs.push(`${where}: spoils ${spoils.join(', ')} but has no First watch ${what} in ${l}`);
-      else if (full && first[l] === full[l]) errs.push(`${where}: the First watch ${what} in ${l} is the same as the full one`);
-    });
-  };
   (window.GUIDES || []).forEach(g => {
-    firstWatch(g.id, g.blurb, g.blurbFirst, g.blurbSpoils, 'blurb', false);
     if (seenIds.has(g.id)) errs.push(`guide id ${g.id} is used twice`);
     seenIds.add(g.id);
     if (!/^[a-z0-9-]+$/.test(g.id)) errs.push(`${g.id}: ids are lower-case words joined by hyphens (they go in addresses)`);
@@ -98,12 +84,6 @@ const DATA = () => {
       // 2026-11-16: a guide is the titles that matter for its storyline).
       if (s.weight !== 'essential') errs.push(`${g.id}/${s.id}: weight "${s.weight}" (guides have no optional stops)`);
       langs.forEach(l => { if (!s.why || !s.why[l] || s.why[l].length < 8) errs.push(`${g.id}/${s.id}: no reason in ${l}`); });
-      // First watch and Rewatching (Notion "Spoilers: a first-watch mode…",
-      // guides.ts): every stop says what its reason spoils. `spoils: []` means
-      // `why` is spoiler-free and serves both modes; otherwise `whyFirst` is the
-      // First watch version in both languages, different from `why`, and every
-      // id in `spoils` is a title.
-      firstWatch(`${g.id}/${s.id}`, s.why, s.whyFirst, s.spoils, 'reason');
       const t = window.TITLES.find(x => x.id === s.id);
       if (t && !g.order && t.release < last) errs.push(`${g.id}: ${s.id} is out of release order`);
       if (t) last = t.release;
@@ -192,13 +172,7 @@ const DATA = () => {
     url: (location.search + ((p) => ({ titles: 'title', guides: 'guide', characters: 'char' })[p[1]] && p[2] ? (location.search ? '&' : '?') + ({ titles: 'title', guides: 'guide', characters: 'char' })[p[1]] + '=' + p[2] : ({ titles: 'list', guides: 'guides' })[p[1]] && !p[2] ? (location.search ? '&' : '?') + 'view=' + ({ titles: 'list', guides: 'guides' })[p[1]] : '')(location.pathname.split('/'))),
   }));
   out.menu = menu;
-  // Since explainers (Notion "A multiverse explainer guide", B1) the page
-  // shows the hero and four guides; "See all" opens Collections, every guide.
-  if (menu.rows !== 5) err(`desktop Guides lists ${menu.rows} guides, expected the hero and 4`);
-  await page.locator('.g-collections-all').click(); await page.waitForTimeout(500);
-  const all = await page.evaluate(() => document.querySelectorAll('.g-collections-page .g-row').length);
-  if (all !== data.guides.length) err(`desktop Collections lists ${all} guides, expected ${data.guides.length}`);
-  await page.goBack(); await page.waitForTimeout(500);
+  if (menu.rows !== data.guides.length) err(`desktop Guides lists ${menu.rows} guides, expected ${data.guides.length}`);
   if (!/view=guides/.test(menu.url)) err('the Guides tab is not in the address: ' + menu.url);
   await page.locator('.g-page .g-row', { hasText: plan.name }).click(); await page.waitForTimeout(700);
   const desk = await page.evaluate(() => ({
@@ -306,12 +280,10 @@ const DATA = () => {
   // keeps the typed text (Andre, 2026-12-07: the search bar shouldn't clear).
   ({ ctx, page, errors } = await ctxPage(browser, DESKTOP, seedJs({})));
   await page.goto(URL + '?view=list'); await settle(page);
-  // An empty, focused box opens on Guides, one or two of them, not the full
-  // list (Notion "Search: what the empty box shows"; the rest of the empty
-  // box is test-searchempty's).
+  // An empty, focused box lists every guide under Guides.
   await page.locator('.toolbar input').first().focus(); await page.waitForTimeout(300);
-  const empty = await page.evaluate(() => ({ heads: [...document.querySelectorAll('.ss-pop .ss-head')].map(h => h.textContent), guides: document.querySelectorAll('.ss-pop .ss-item[data-kind="guide"]').length }));
-  if (empty.heads[0] !== (await page.evaluate(() => window.MCU_I18N.tr('suggest.guides'))) || empty.guides < 1 || empty.guides > 2) err(`search: an empty box shows ${JSON.stringify(empty)}, expected Guides first with one or two guides`);
+  const empty = await page.evaluate(() => ({ heads: [...document.querySelectorAll('.ss-pop .ss-head')].map(h => h.textContent), rows: document.querySelectorAll('.ss-pop .ss-item').length }));
+  if (empty.heads.join() !== (await page.evaluate(() => window.MCU_I18N.tr('suggest.guides'))) || empty.rows !== data.guides.length) err(`search: an empty box shows ${JSON.stringify(empty)}, expected the ${data.guides.length} guides`);
   await page.locator('.toolbar input').first().fill(plan.query); await page.waitForTimeout(400);
   const sug = await page.evaluate(() => ({
     heads: [...document.querySelectorAll('.ss-pop .ss-head')].map(h => h.textContent),
@@ -437,7 +409,7 @@ const DATA = () => {
   // Explore, My list and Guides") shows the gallery.
   await page.locator('.m-tab[data-section="guides"]').click(); await page.waitForTimeout(500);
   const sheet = await page.evaluate(() => ({ rows: document.querySelectorAll('.g-page .g-row').length }));
-  if (sheet.rows !== 5) err(`phone Guides lists ${sheet.rows} guides, expected the hero and 4`);
+  if (sheet.rows !== data.guides.length) err(`phone Guides lists ${sheet.rows} guides, expected ${data.guides.length}`);
   await page.locator('.g-page .g-row', { hasText: plan.name }).click(); await page.waitForTimeout(700);
   const ph = await page.evaluate(() => ({
     sheet: !!document.querySelector('.m-sheet'),

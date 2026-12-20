@@ -70,11 +70,7 @@ const go = async page => { await page.goto(URL); await settle(page); };
       set(inp, q);
       await new Promise(r => setTimeout(r, 400));
       return [...document.querySelectorAll('.ss-pop li')]
-        // Explainer rows ("Explainer · matches Tony Stark", Batch 18 search)
-        // name the character too; only the people rows count here. Outside
-        // the MCU characters (Eric Bana's Bruce Banner, Batch 23) sit in their
-        // own "Outside the MCU" group and are not MCU recasts either.
-        .filter(li => !li.classList.contains('ss-head') && li.dataset.kind !== 'explainer' && !(li.dataset.kind || '').startsWith('outside-'))
+        .filter(li => !li.classList.contains('ss-head'))
         .map(li => li.innerText.replace(/\n+/g, ' | '));
     };
     const out = { banner: await read('bruce banner'), tony: await read('tony stark') };

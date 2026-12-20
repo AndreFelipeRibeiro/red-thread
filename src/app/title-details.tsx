@@ -317,7 +317,7 @@ export function Synopsis({ title, className = '' }: { title: Title; className?: 
 // Nothing is stored. Where to watch and "Part of" start closed (Notion
 // "Explore E 2/5"); "Part of" keeps two states, so opening it outside a guide
 // doesn't open it inside one, where the banner already says it.
-const detailOpen: Record<string, boolean> = { cast: true, watch: false, guides: false, guidesInGuide: false, fits: false, outside: false, meets: true };
+const detailOpen: Record<string, boolean> = { cast: true, watch: false, guides: false, guidesInGuide: false, fits: false };
 const detailOpenListeners = new Set<() => void>();
 export function useDetailOpen(key: string): [boolean, (v: boolean) => void] {
   const [, bump] = React.useReducer((x: number) => x + 1, 0);
@@ -516,7 +516,7 @@ export function TitleDetailsBody({ title, surface, search, headingRef, headingId
             payload={() => ({ params: { title: title.id }, text: tr('share.titleText', { title: I18N().titleName(title), year: title.year }) })}/>
         </div>
         {onExplore && (
-          <Button variant="outline" className="td-explore mt-2.5 h-[max(40px,2.5rem)] gap-[7px] text-label [&_svg]:size-[14px]" onClick={onExplore}>
+          <Button variant="outline" className="td-explore mt-2.5 h-[max(40px,2.5rem)] gap-[7px] px-2.5 text-label [&_svg]:size-[14px]" onClick={onExplore}>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="8" r="2.5"/><circle cx="10" cy="18" r="2.5"/><path d="M8.4 6.5 15.6 7.5M7 8.4 9.2 15.6M16.5 10.1 11.6 16.2"/></svg>
             {tr('explore.show')}
           </Button>
@@ -528,8 +528,6 @@ export function TitleDetailsBody({ title, surface, search, headingRef, headingId
         <DetailSlot name="watch" title={title}/>
         <DetailSlot name="guides" title={title}/>
         <WhereItFits title={title}/>
-        {/* Outside the MCU (Explorations 🚧 36, Round 4; outside-panel.tsx). */}
-        <DetailSlot name="outside" title={title}/>
       </div>
       {cast}
       {onThread && <FollowThreadButton title={title} onThread={onThread} className={surface === 'drawer' ? 'px-6 pb-6' : ''}/>}

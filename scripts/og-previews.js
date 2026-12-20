@@ -29,7 +29,7 @@
 //
 // Called from vite.config.js after the bundle is written. Not in tools/,
 // because .vercelignore keeps tools/ out of Vercel's build.
-import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, unlinkSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import vm from 'node:vm';
@@ -47,10 +47,6 @@ import { pageTexts, INDEXES } from '../src/share-card/page-text.ts';
 import { thingPath, indexPath, homePath, ptSlug } from '../src/share-card/addresses.ts';
 import { robotsTxt, sitemapXml, sitemapPairs, llmsTxt, llmsFullTxt } from '../src/share-card/site-files.ts';
 import { datePages, readPageDates, pageFingerprint } from '../src/share-card/page-dates.ts';
-import { guidesExtraPages, explainersLlms, collectionsLlms, guidesIndexExtra, explainerLlmsFull } from '../src/share-card/explainer-pages.ts';
-import { EXPLAINERS } from '../src/data/explainers-data.ts';
-import { OUTSIDE_PAGE_WORKS, OUTSIDE_PAGE_CHARS, OUTSIDE_PAGE_KEYS, outsidePreviewEntries, outsidePageTexts, outsideStructuredData, addOutsideToIndexes, outsideLlms, outsideLlmsFull } from '../src/share-card/outside-pages.ts';
-import { CHAR_PORTRAITS } from '../src/data/portraits.ts';
 
 /** Production, under the public name (src/app/share.tsx's PUBLIC_URL). */
 export const SITE = 'https://redthread.tv';
@@ -182,46 +178,25 @@ export async function buildPreviews({ root, outDir }) {
     if (!media.posters[id]) throw new Error('link previews: no poster for title ' + id + ' in src/data/media-data.ts');
     return media.poster_base + media.posters[id];
   };
-  // The faces the app hosts itself (src/data/portraits.ts) win over TMDB's,
-  // as they do in the app.
-  const ownPortrait = (id) => CHAR_PORTRAITS[id]
-    && 'data:image/jpeg;base64,' + readFileSync(join(root, 'src/assets/portraits', CHAR_PORTRAITS[id])).toString('base64');
   const portraitURL = (id) => {
     if (!media.actors[id]) throw new Error('link previews: no portrait for character ' + id + ' in src/data/media-data.ts');
     return PROFILE_BASE + media.actors[id];
   };
-  // The works and characters outside the MCU (Notion "Outside the MCU, build
-  // 4"; src/share-card/outside-pages.ts): their own TMDB posters and
-  // portraits, at the same sizes.
-  const outsidePosterURL = (w) => media.poster_base + w.poster;
-  const outsidePortraitURL = (c) => PROFILE_BASE + c.portrait;
   const fetched = await fetchImages([
     ...catalog.titles.filter((t) => !awaiting.has(t.id)).map((t) => posterURL(t.id)),
-    ...Object.keys(catalog.characters).filter((id) => media.actors[id] && !CHAR_PORTRAITS[id]).map(portraitURL),
-    ...OUTSIDE_PAGE_WORKS.map(outsidePosterURL),
-    ...OUTSIDE_PAGE_CHARS.filter((c) => c.portrait).map(outsidePortraitURL),
+    ...Object.keys(catalog.characters).filter((id) => media.actors[id]).map(portraitURL),
   ], join(root, 'node_modules', '.cache', 'og-images'));
   // Settled before the drawing below, which holds the event loop for half a
   // minute and would otherwise time the request out.
   const { live, note } = await livePageDates;
   const images = {
     poster: (id) => (awaiting.has(id) ? { src: '', color: colors.card } : { src: fetched.get(posterURL(id)), color: media.poster_color[id] || colors.card }),
-    portrait: (id) => ownPortrait(id) || fetched.get(portraitURL(id)),
+    portrait: (id) => fetched.get(portraitURL(id)),
   };
-  const outsideWork = new Map(OUTSIDE_PAGE_WORKS.map((w) => [w.id, w]));
-  const outsideChar = new Map(OUTSIDE_PAGE_CHARS.map((c) => [c.id, c]));
-  const outsideImages = {
-    poster: (id) => ({ src: fetched.get(outsidePosterURL(outsideWork.get(id))), color: colors.card }),
-    portrait: (id) => (outsideChar.get(id).portrait ? fetched.get(outsidePortraitURL(outsideChar.get(id))) : null),
-  };
-  /** The catalog's pages, then the outside ones, in one map per language. */
-  const merged = (a, b) => { for (const [k, v] of b) { if (a.has(k)) throw new Error('outside pages: ' + k + ' is also a catalog page'); a.set(k, v); } return a; };
   const en = loadLocale(root, 'en');
-  const entries = [...previewEntries(catalog, en, colors, SITE.replace(/^https:\/\//, ''), images, 'en'),
-    ...outsidePreviewEntries(catalog, en, colors, SITE.replace(/^https:\/\//, ''), outsideImages, 'en')];
-  const texts = merged(pageTexts(catalog, en, 'en'), outsidePageTexts(catalog, en, 'en'));
-  const data = merged(structuredData(SITE, catalog, en, 'en', awaiting), outsideStructuredData(SITE, catalog, en, 'en'));
-  addOutsideToIndexes(texts, data, SITE, catalog, en, 'en');
+  const entries = previewEntries(catalog, en, colors, SITE.replace(/^https:\/\//, ''), images, 'en');
+  const texts = pageTexts(catalog, en, 'en');
+  const data = structuredData(SITE, catalog, en, 'en', awaiting);
   // The Portuguese pages (Notion "Findability 6"): Portuguese tables over the
   // English ones, as the app falls back key by key.
   const ptRaw = loadLocale(root, 'pt-BR');
@@ -233,13 +208,9 @@ export async function buildPreviews({ root, outDir }) {
     releases: { ...(ptRaw.releases || {}) },
     storyWords: { ...(ptRaw.storyWords || {}) },
   };
-  // Their Portuguese copies point at the English images, as the catalog's
-  // do, so the outside entries draw nothing here.
-  const ptEntries = [...previewEntries(catalog, pt, colors, SITE.replace(/^https:\/\//, ''), images, 'pt-BR'),
-    ...outsidePreviewEntries(catalog, pt, colors, SITE.replace(/^https:\/\//, ''), outsideImages, 'pt-BR')];
-  const ptTexts = merged(pageTexts(catalog, pt, 'pt-BR'), outsidePageTexts(catalog, pt, 'pt-BR'));
-  const ptData = merged(structuredData(SITE, catalog, pt, 'pt-BR', awaiting), outsideStructuredData(SITE, catalog, pt, 'pt-BR'));
-  addOutsideToIndexes(ptTexts, ptData, SITE, catalog, pt, 'pt-BR');
+  const ptEntries = previewEntries(catalog, pt, colors, SITE.replace(/^https:\/\//, ''), images, 'pt-BR');
+  const ptTexts = pageTexts(catalog, pt, 'pt-BR');
+  const ptData = structuredData(SITE, catalog, pt, 'pt-BR', awaiting);
   /** Each page's fingerprint, by its address (Findability 17). */
   const hashes = new Map();
   /** A page's readable text, its JSON-LD and its hreflang pair (both
@@ -263,16 +234,6 @@ export async function buildPreviews({ root, outDir }) {
   for (const e of [...entries, ...ptEntries]) {
     if (!noArt(e) && JSON.stringify(e.input).includes('"src":""')) throw new Error('link previews: ' + e.kind + ' ' + e.id + ' needs the poster of a title that has none yet');
   }
-  // Rendered cards, kept in node_modules/.cache between local builds (Outside
-  // the MCU, build 4, tripled the cards: 216 to 694). A card's file is named
-  // by the hash of its SVG, which already holds every word, color, font
-  // outline and picture, so a cached JPEG can never be a stale one: any change
-  // makes a new SVG and a new name. Only drawing the SVG and encoding the
-  // JPEG are skipped; files no card used this build are removed after it.
-  const cardCache = join(root, 'node_modules', '.cache', 'og-cards');
-  mkdirSync(cardCache, { recursive: true });
-  const usedCards = new Set();
-  let cardHits = 0;
   for (const e of entries) {
     if (noArt(e)) {
       writeFileSync(join(outDir, 'og', e.kind, e.id + '.html'), finish(applyPreviewTags(index, {
@@ -285,15 +246,8 @@ export async function buildPreviews({ root, outDir }) {
     const svg = await satori(linkCard(e.input, colors, brand), { ...LINK, fonts });
     // The text is already outlines, so resvg needs no fonts: without this it
     // scans the machine's system fonts for every image (about a second each).
-    const cardName = createHash('sha256').update(svg).update(String(JPEG_QUALITY)).digest('hex').slice(0, 32) + '.jpg';
-    usedCards.add(cardName);
-    const cached = join(cardCache, cardName);
-    let jpg;
-    if (existsSync(cached)) { jpg = readFileSync(cached); cardHits++; } else {
-      const pic = new Resvg(svg, { fitTo: { mode: 'width', value: LINK.width }, font: { loadSystemFonts: false } }).render();
-      jpg = jpeg.encode({ data: pic.pixels, width: pic.width, height: pic.height }, JPEG_QUALITY).data;
-      writeFileSync(cached, jpg);
-    }
+    const pic = new Resvg(svg, { fitTo: { mode: 'width', value: LINK.width }, font: { loadSystemFonts: false } }).render();
+    const jpg = jpeg.encode({ data: pic.pixels, width: pic.width, height: pic.height }, JPEG_QUALITY).data;
     const dir = e.kind === 'default' ? join(outDir, 'og') : join(outDir, 'og', e.kind);
     mkdirSync(dir, { recursive: true });
     const name = e.kind === 'default' ? 'default' : e.id;
@@ -308,8 +262,6 @@ export async function buildPreviews({ root, outDir }) {
       image: `${SITE}/og/${e.kind}/${name}.jpg`,
     }), e.kind + '/' + e.id, pairFor(e.kind, e.id)));
   }
-  for (const f of readdirSync(cardCache)) if (!usedCards.has(f)) unlinkSync(join(cardCache, f));
-  console.log(`link previews: ${cardHits} of ${usedCards.size} cards from the cache (node_modules/.cache/og-cards)`);
   // The Portuguese copies, named by their slug (src/share-card/pt-slugs.ts)
   // so middleware.ts serves /pt/titulos/<slug> straight from the file. They
   // show the English preview image for now: its words are English.
@@ -331,14 +283,6 @@ export async function buildPreviews({ root, outDir }) {
   const ptTr = makeTr(pt);
   mkdirSync(join(outDir, 'og', 'index'), { recursive: true });
   mkdirSync(join(outDir, 'og', 'pt', 'index'), { recursive: true });
-  // The Guides index pages also link the explainers and Collections, after
-  // the guides (Notion "Findability: link the explainer and Collections from
-  // the Guides index pages").
-  for (const [map, loc, lang] of [[texts, en, 'en'], [ptTexts, pt, 'pt-BR']]) {
-    const t = map.get('index/guides');
-    if (!t || t.split('<nav>').length !== 2) throw new Error('link previews: the ' + lang + ' Guides index text has no single <nav> to put the explainers before');
-    map.set('index/guides', t.replace('<nav>', () => guidesIndexExtra(loc, EXPLAINERS, lang) + '<nav>'));
-  }
   for (const i of INDEXES) {
     const pair = [SITE + indexPath(i.segment), SITE + indexPath(i.segment, 'pt-BR')];
     writeFileSync(join(outDir, 'og', 'index', i.segment + '.html'), finish(applyPreviewTags(index, {
@@ -352,27 +296,6 @@ export async function buildPreviews({ root, outDir }) {
       url: pair[1], image: `${SITE}/og/default.jpg`,
     }), 'index/' + i.segment, pair, 'pt-BR'));
   }
-  // Collections and the explainers (Notion "A multiverse explainer guide"):
-  // pages of their own at /guides/<id> and /pt/guias/<slug>, with their text
-  // and the app-wide card as their preview (src/share-card/explainer-pages.ts).
-  const extraKeys = [];
-  for (const [list, lang] of [[guidesExtraPages(SITE, catalog, en, EXPLAINERS, 'en'), 'en'], [guidesExtraPages(SITE, catalog, pt, EXPLAINERS, 'pt-BR'), 'pt-BR']]) {
-    for (const p of list) {
-      const id = p.key.slice('guide/'.length);
-      if (catalog.guides.some((g) => g.id === id)) throw new Error('explainer pages: ' + id + ' is also a guide\'s id');
-      const pair = pairFor('guide', id);
-      const url = lang === 'pt-BR' ? pair[1] : pair[0];
-      const html = applyPreviewTags(lang === 'pt-BR' ? ptIndex : index, {
-        title: p.title, description: p.description, alt: (lang === 'pt-BR' ? ptTr : tr)('og.defaultAlt'), url, image: `${SITE}/og/default.jpg`,
-      });
-      const ld = jsonLdScript(p.jsonLd);
-      hashes.set(url, createHash('sha256').update(pageFingerprint(html, p.text, ld, pair)).digest('hex').slice(0, 16));
-      const dir = lang === 'pt-BR' ? join(outDir, 'og', 'pt', 'guide') : join(outDir, 'og', 'guide');
-      mkdirSync(dir, { recursive: true });
-      writeFileSync(join(dir, (lang === 'pt-BR' ? ptSlug('guide', id) : id) + '.html'), insertInHead(insertPageText(html, p.text), ld + hreflangLinks(pair[0], pair[1])));
-      if (lang === 'en') extraKeys.push(p.key);
-    }
-  }
   const homePair = [SITE + homePath(), SITE + homePath('pt-BR')];
   writeFileSync(join(outDir, 'og', 'pt', 'home.html'), finish(applyPreviewTags(ptIndex, {
     title: ptTr('og.defaultTitle', { app: ptTr('app.name') }), description: ptTr('og.defaultSub'), alt: ptTr('og.defaultAlt'),
@@ -383,7 +306,7 @@ export async function buildPreviews({ root, outDir }) {
   // "Findability 1"; src/share-card/site-files.ts), each entry dated by when
   // its page last changed (Findability 17): unchanged pages keep production's
   // date, new and changed ones get today's, and page-dates.json says which.
-  const pages = entries.filter((e) => e.kind !== 'default').map((e) => e.kind + '/' + e.id).concat(extraKeys);
+  const pages = entries.filter((e) => e.kind !== 'default').map((e) => e.kind + '/' + e.id);
   const ordered = new Map(sitemapPairs(SITE, pages).flat().map((url) => {
     if (!hashes.has(url)) throw new Error('page dates: the sitemap lists ' + url + ', which the build did not write');
     return [url, hashes.get(url)];
@@ -395,19 +318,7 @@ export async function buildPreviews({ root, outDir }) {
   writeFileSync(join(outDir, 'robots.txt'), robotsTxt(SITE));
   writeFileSync(join(outDir, 'sitemap.xml'), sitemapXml(SITE, pages, (url) => dated.pages[url].date));
   // And the summary for AI assistants (Findability 7).
-  // The explainers get a section of their own, before the titles.
-  // Collections joins the indexes.
-  // The pages outside the MCU have a section of their own, before Optional.
-  const mcuPages = pages.filter((k) => !OUTSIDE_PAGE_KEYS.has(k));
-  writeFileSync(join(outDir, 'llms.txt'), llmsTxt(SITE, catalog, en, mcuPages)
-    .replace(`- [Every watch guide](${SITE}/guides)`, (m) => m + '\n' + collectionsLlms(SITE))
-    .replace('## Titles, in release order', () => ['## Explainers', '', ...explainersLlms(SITE, EXPLAINERS), '', '## Titles, in release order'].join('\n'))
-    .replace('## Optional', () => [...outsideLlms(SITE, catalog, en), '## Optional'].join('\n')));
-  // llms-full.txt also carries each explainer's text, after the guides (same
-  // ticket).
-  const explainerMd = guidesExtraPages(SITE, catalog, en, EXPLAINERS, 'en')
-    .filter((p) => p.key !== 'guide/collections').map((p) => explainerLlmsFull(SITE, p));
-  // Then every work outside the MCU, with its facts, cast and crossings.
-  writeFileSync(join(outDir, 'llms-full.txt'), [llmsFullTxt(SITE, catalog, en, mcuPages), ...explainerMd, outsideLlmsFull(SITE, catalog, en)].join('\n'));
+  writeFileSync(join(outDir, 'llms.txt'), llmsTxt(SITE, catalog, en, pages));
+  writeFileSync(join(outDir, 'llms-full.txt'), llmsFullTxt(SITE, catalog, en, pages));
   return { count: entries.length, bytes, ms: Date.now() - started };
 }

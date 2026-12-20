@@ -98,10 +98,6 @@
       const n = vars && typeof vars.n === 'number' ? vars.n : 0;
       let form = 'other';
       try { form = new Intl.PluralRules(tag(lang)).select(n); } catch (e) { /* default */ }
-      // Portuguese counts a real 0 as plural ("0 títulos"), the usual
-      // Brazilian form; Intl puts it with 1 (Notion "Filters and sorting:
-      // audit every combination", Q5, Andre, 2026-12-15).
-      if (n === 0 && vars && vars.n === 0 && /^pt/.test(lang)) form = 'other';
       v = v[form] != null ? v[form] : v.other;
     }
     if (!vars) return v;

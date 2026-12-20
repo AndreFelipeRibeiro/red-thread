@@ -91,7 +91,7 @@ export function structuredData(site: string, cat: Catalog, loc: LocaleTables, la
   for (const g of cat.guides as Guide[]) {
     const stops = g.stops.map((s) => byId.get(s.id)).filter((t): t is Title => !!t);
     out.set('guide/' + g.id, page(
-      { ...list(L(g.name), stops.map((t) => ({ item: work(t) })), true), description: L(g.blurbFirst || g.blurb), url: url(path('guide', g.id)), dateModified: g.reviewed, ...inLanguage },
+      { ...list(L(g.name), stops.map((t) => ({ item: work(t) })), true), description: L(g.blurb), url: url(path('guide', g.id)), dateModified: g.reviewed, ...inLanguage },
       crumbs([guidesCrumb, [L(g.name), path('guide', g.id)]]),
     ));
   }

@@ -78,8 +78,7 @@ const readCard = (name) => {
   try {
     // The card's seen mark, light and dark.
     for (const theme of ['light', 'dark']) {
-      // Thor's card is on Collections (the Guides page shows four guides).
-      const { ctx, page, errors: e } = await open(browser, DESK, { theme, url: '?guide=collections' });
+      const { ctx, page, errors: e } = await open(browser, DESK, { theme, url: '?view=guides' });
       const c = await page.evaluate(readCard, 'Thor');
       out['card_' + theme] = c;
       if (!c) errors.push(`${theme}: no completed Thor card with a seen mark`);

@@ -99,11 +99,7 @@ const seed = (states) => `localStorage.setItem('mcu.collection.v1', JSON.stringi
   if (!r.hero) err('no hero on the Guides page');
   if (r.cta !== 'Start guide') err(`a new visitor's hero should offer "Start guide", offers "${r.cta}"`);
   if (r.heroBar) err('the hero shows a progress bar for a guide not followed');
-  // With explainers (Notion "A multiverse explainer guide", B1): the hero and
-  // one Collections row of four; every guide is on Collections (step 1b).
-  if (r.rows !== 5) err(`the Guides page lists ${r.rows} guides, expected the hero and 4 in Collections`);
-  if (!(await page.locator('.g-collections-all').count())) err('no "See all" under Collections');
-  if (!(await page.locator('.g-explainers').count())) err('no Explainers shelf on the Guides page');
+  if (r.rows !== r.guides) err(`the page lists ${r.rows} guides, expected ${r.guides}`);
   if (r.cards.some(c => c.name === r.hero)) err('the hero guide also appears on a shelf');
   if (r.shelves.length > 1 && r.shelves.some(n => n < 4)) err(`a shelf holds fewer than 4 guides: ${JSON.stringify(r.shelves)}`);
   if (r.cards.some(c => c.bar)) err('a card not followed shows a progress bar');
@@ -111,15 +107,6 @@ const seed = (states) => `localStorage.setItem('mcu.collection.v1', JSON.stringi
   const rowTops = {};
   r.cards.forEach(c => { (rowTops[c.top] = rowTops[c.top] || []).push(c.h); });
   if (Object.values(rowTops).some(hs => Math.max(...hs) - Math.min(...hs) > 1)) err(`card heights differ within a row: ${JSON.stringify(rowTops)}`);
-
-  // 1b. Collections lists every guide, by kind, and Back returns.
-  await page.locator('.g-collections-all').click(); await page.waitForTimeout(500);
-  const coll = await page.evaluate(() => ({ rows: document.querySelectorAll('.g-collections-page .g-row').length, guides: window.MCU_GUIDE.all().length,
-    h1: (document.querySelector('#g-page-title') || {}).textContent, path: location.pathname }));
-  out.collections = coll;
-  if (coll.rows !== coll.guides || coll.h1 !== 'Collections' || coll.path !== '/guides/collections') err(`Collections: ${JSON.stringify(coll)}`);
-  await page.goBack(); await page.waitForTimeout(500);
-  if (!(await page.locator('.g-hero').count())) err('Back from Collections did not return to the Guides page');
 
   // 2. Start guide follows the hero's guide; its call to action becomes Mark
   //    seen, and the progress bar appears.
@@ -159,7 +146,7 @@ const seed = (states) => `localStorage.setItem('mcu.collection.v1', JSON.stringi
   const avengers = await page.evaluate(() => { const G = window.MCU_GUIDE; const g = G.all().find(x => !x.target && x.id !== 'animated'); return { id: g.id, name: G.name(g), ids: G.stops(g, false).filter(s => window.MCU_isReleased(s.title)).map(s => s.id) }; });
   await ctx.close();
   ({ ctx, page, errors } = await ctxPage(browser, DESK, seed(Object.fromEntries(avengers.ids.map(id => [id, 'seen'])))));
-  await page.goto(URL + '?guide=collections'); await settle(page);
+  await page.goto(URL + '?view=guides'); await settle(page);
   r = await page.evaluate((n) => { const c = [...document.querySelectorAll('.g-gcard')].find(x => x.querySelector('.g-card-open').textContent === n);
     return c ? { status: c.querySelector('.g-card-status').innerText.replace(/\n/g, ' '), follow: !!c.querySelector('.g-follow') } : null; }, avengers.name);
   out.allSeen = r;
@@ -191,13 +178,12 @@ const seed = (states) => `localStorage.setItem('mcu.collection.v1', JSON.stringi
     });
     out['phone ' + label] = r;
     if (r.hScroll || r.stripOut || r.introOut || r.cardOut) err(`phone ${label}: ${JSON.stringify(r)}`);
-    // See all opens Collections (Andre, 2026-11-16: three across squeezed the
-    // cards and pushed Follow out): two a row, one under 360px, nothing past a
-    // card's edge.
-    await page.locator('.g-collections-all').click();
-    await page.waitForTimeout(400);
+    // Show all (Andre, 2026-11-16: three across squeezed the cards and pushed
+    // Follow out): two a row, one under 360px, nothing past a card's edge.
+    await page.locator('.g-shelf-all').first().click();
+    await page.waitForTimeout(250);
     r = await page.evaluate(() => {
-      const grid = document.querySelector('.g-collections-page .g-shelf-row.grid');
+      const grid = document.querySelector('.g-shelf-row.grid');
       if (!grid) return { grid: false };
       return { cols: getComputedStyle(grid).gridTemplateColumns.split(' ').length,
         cardOut: [...grid.querySelectorAll('.g-gcard')].filter(c => { const b = c.getBoundingClientRect(); return [...c.querySelectorAll('*')].some(e => e.getClientRects().length && e.getBoundingClientRect().right > b.right + 0.5); }).length };

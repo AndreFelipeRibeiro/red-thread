@@ -53,13 +53,6 @@
 //     HTML links to all three and to every guide; a title's page lists the
 //     titles it connects to, a character's page who they share the most
 //     titles with; the app boots at /guides on the Guides tab and keeps it.
-//   - Outside the MCU, build 4 (src/share-card/outside-pages.ts): every work
-//     outside the MCU and every character in them who isn't the MCU's own
-//     person has a page at /titles/<id> or /characters/<id> and its
-//     Portuguese twin, with its card, its text (tagged Outside the MCU, its
-//     cast linked, the MCU titles it meets linked behind a spoiler label) and
-//     JSON-LD that never claims the MCU; the indexes, the sitemap, llms.txt,
-//     llms-full.txt and the Complete Guide's page list them.
 //   - Findability 20: no page, home, index, guide, title or character, in
 //     English or Portuguese, on a phone or a desktop, for a first-time visitor,
 //     has its path changed (pushState or replaceState) while the app starts.
@@ -73,10 +66,6 @@ const { pathToFileURL } = require('url');
 
 const S = __dirname;
 const ROOT = path.join(S, '..');
-// The explainer pages are the ones EXPLAINERS lists, so only the source
-// above it counts: COMPLETE_GUIDE's id below it names a guide page that
-// isn't built yet (its banner opens the Guides page until then).
-const explainerPagesSrc = () => fs.readFileSync(path.join(ROOT, 'src/data/explainers-data.ts'), 'utf8').split(/^export const EXPLAINERS\b/m)[0];
 const SITE = process.env.SITE ? path.join(S, process.env.SITE) : path.join(ROOT, 'dist');
 const PUBLIC = 'https://redthread.tv';
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
@@ -219,21 +208,6 @@ const tagErrors = (html, label, url) => {
     char: Object.keys(win.CHARACTERS).map(id => [id, win.CHARACTERS[id].name]),
     guide: win.GUIDES.map(g => [g.id, g.name.en]),
   };
-  // The works and characters outside the MCU (Notion "Outside the MCU, build
-  // 4"): plain exports, imported as the build imports them.
-  const OUT = await (async () => {
-    const { code } = await transformWithOxc(fs.readFileSync(path.join(ROOT, 'src/data/outside-data.ts'), 'utf8'), 'outside-data.ts', { lang: 'ts' });
-    const tmp = path.join(require('os').tmpdir(), 'rt-outside-data-' + process.pid + '.mjs');
-    fs.writeFileSync(tmp, code);
-    try { return await import(pathToFileURL(tmp).href); } finally { fs.unlinkSync(tmp); }
-  })();
-  const outsideSets = {
-    title: OUT.OUTSIDE_WORKS.map(w => [w.id, w.name.en]),
-    char: OUT.OUTSIDE_CHARACTERS.filter(c => c.same !== 'same').map(c => [c.id, c.name]),
-    guide: [],
-  };
-  /** Every page of a kind: the catalog's, then the outside ones. */
-  const allOf = (kind) => sets[kind].concat(outsideSets[kind]);
   const base = stripMeta(index);
   let checked = 0;
   for (const kind of Object.keys(sets)) {
@@ -297,81 +271,6 @@ const tagErrors = (html, label, url) => {
     }
   }
   out.pagesChecked = checked;
-
-  // ---- Outside the MCU (build 4) --------------------------------------------
-  {
-    const PT_SEG = { title: 'titulos', char: 'personagens' };
-    const outChars = new Map(OUT.OUTSIDE_CHARACTERS.map(c => [c.id, c]));
-    let pages = 0;
-    for (const kind of ['title', 'char']) {
-      for (const [id, name] of outsideSets[kind]) {
-        const jpg = path.join(SITE, 'og', kind, id + '.jpg');
-        const file = path.join(SITE, 'og', kind, id + '.html');
-        const ptFile = path.join(SITE, 'og', 'pt', kind, PT_SLUGS[kind][id] + '.html');
-        if (!PT_SLUGS[kind][id]) { errors.push(`outside ${kind} ${id}: no Portuguese slug`); continue; }
-        if (!fs.existsSync(jpg) || !fs.existsSync(file) || !fs.existsSync(ptFile)) { errors.push(`outside ${kind} ${id}: no card, page or Portuguese page`); continue; }
-        if (String(jpgSize(jpg)) !== '1200,630') errors.push(`outside ${kind} ${id}: image is ${jpgSize(jpg)}, not a 1200×630 JPEG`);
-        const bytes = fs.statSync(jpg).size;
-        biggest = Math.max(biggest, bytes);
-        if (bytes >= MAX_BYTES) errors.push(`outside ${kind} ${id}: image is ${Math.round(bytes / 1024)} KB, over 300 KB`);
-        for (const [lang, f] of [['en', file], ['pt-BR', ptFile]]) {
-          const html = fs.readFileSync(f, 'utf8');
-          const pt = lang === 'pt-BR';
-          const url = pt ? `${PUBLIC}/pt/${PT_SEG[kind]}/${PT_SLUGS[kind][id]}` : `${PUBLIC}/${SEGMENT[kind]}/${id}`;
-          const label = `outside ${kind} ${id} (${lang})`;
-          errors.push(...tagErrors(html, label, url));
-          if (meta(html, 'og:image') !== `${PUBLIC}/og/${kind}/${id}.jpg`) errors.push(`${label}: og:image ${meta(html, 'og:image')}`);
-          if (pt && !/<html lang="pt-BR">/.test(html)) errors.push(`${label}: not marked Portuguese`);
-          const text = pageText(html) || '';
-          const h1 = (text.match(/<h1>([^<]*)<\/h1>/) || [])[1] || '';
-          const want = kind === 'title' ? (pt ? OUT.OUTSIDE_WORKS.find(w => w.id === id).name['pt-BR'] : name) : name;
-          // The page escapes &, < and " in names (James "Rhodey" Rhodes).
-          const escd = want.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-          if (!h1.includes(escd)) errors.push(`${label}: the h1 "${h1}" does not name ${want}`);
-          if (!(meta(html, 'og:title') || '').includes(escd)) errors.push(`${label}: og:title "${meta(html, 'og:title')}" does not name ${want}`);
-          if (!text.includes(pt ? 'Fora do MCU' : 'Outside the MCU')) errors.push(`${label}: the page text never says it is outside the MCU`);
-          const g = jsonLd(html);
-          const w = kind === 'title' && OUT.OUTSIDE_WORKS.find(x => x.id === id);
-          const types = kind === 'title' ? (w.kind === 'series' ? 'TVSeries' : 'Movie') + ',BreadcrumbList' : 'ItemList,BreadcrumbList';
-          if (ldTypes(g) !== types) errors.push(`${label}: structured data is [${ldTypes(g)}], not [${types}]`);
-          else if (g[0].url !== url) errors.push(`${label}: structured data url ${g[0].url}`);
-          if (/Marvel Cinematic Universe"/.test(JSON.stringify(g))) errors.push(`${label}: its structured data claims the Marvel Cinematic Universe`);
-          const noImage = filmsWithoutImage(g);
-          if (noImage.length) errors.push(`${label}: structured data lists ${noImage.length} title(s) with no image`);
-          if (!pt && stripMeta(html) !== base) errors.push(`${label}: the page differs from index.html beyond its preview tags, title and text`);
-          if (pt) continue;
-          // Links in: a work links its cast (the MCU's own people at their
-          // catalog page) and the MCU titles it meets, each behind a label.
-          if (kind === 'title') {
-            for (const c of w.cast.map(x => outChars.get(x))) {
-              const href = `/characters/${c.id}`;
-              if (c.same === 'same' ? !fs.existsSync(path.join(SITE, 'og', 'char', c.id + '.html')) : false) continue;
-              if (!text.includes(`<a href="${href}">`)) errors.push(`${label}: does not link its cast member ${c.id}`);
-            }
-            for (const m of w.meets) {
-              if (!text.includes(`<a href="/titles/${m.title}">`)) errors.push(`${label}: does not link the MCU title it meets, ${m.title}`);
-            }
-            const meetsAt = text.indexOf('<h2>Where it meets the MCU</h2>');
-            if (w.meets.length && (meetsAt < 0 || !/^<h2>Where it meets the MCU<\/h2><ul><li>Spoilers for /.test(text.slice(meetsAt)))) errors.push(`${label}: where it meets the MCU is missing or not labeled as spoilers`);
-            if (!w.meets.length && meetsAt >= 0) errors.push(`${label}: says where it meets the MCU, but meets nothing`);
-          } else {
-            const c = outChars.get(id);
-            for (const wid of c.works) if (!text.includes(`<a href="/titles/${wid}">`)) errors.push(`${label}: does not link its work ${wid}`);
-          }
-        }
-        pages++;
-      }
-    }
-    // The Complete Guide's page (the explainer that lists every work) links
-    // every work; the other explainers link the ones they list.
-    const unlinkedBy = [...explainerPagesSrc().matchAll(/^\s*id: '([a-z0-9-]+)',/gm)].map(m => m[1])
-      .filter(id => fs.existsSync(path.join(SITE, 'og', 'guide', id + '.html')))
-      .map(id => pageText(fs.readFileSync(path.join(SITE, 'og', 'guide', id + '.html'), 'utf8')) || '')
-      .map(t => OUT.OUTSIDE_WORKS.filter(w => !t.includes(`<a href="/titles/${w.id}">`)));
-    const unlinked = unlinkedBy.sort((a, b) => a.length - b.length)[0] || OUT.OUTSIDE_WORKS;
-    expect(!unlinked.length, `no explainer page (the Complete Guide's) links every work outside the MCU; the closest misses ${unlinked.length}: ${unlinked.slice(0, 3).map(w => w.id).join(', ')}`);
-    out.outsidePages = { pages, perLanguage: pages, works: outsideSets.title.length, characters: outsideSets.char.length };
-  }
   // A character's page names them in its appearances heading and lists who
   // they share the most titles with (Loki: Thor first).
   {
@@ -405,8 +304,7 @@ const tagErrors = (html, label, url) => {
     const idx = read('index/titles.html');
     const sagas = [...idx.matchAll(/<h2>([^<]+)<\/h2><p>(Phases? [^<]+)<\/p>/g)].map(m => m[1]);
     expect(sagas.join() === 'The Infinity Saga,The Multiverse Saga,After Secret Wars', 'index titles: the Saga headings are [' + sagas.join() + ']');
-    // (The works outside the MCU follow under their own heading, by line.)
-    const eras = [...idx.split('<h2>Outside the MCU</h2>')[0].matchAll(/<h3>([^<]+)<\/h3>/g)].map(m => m[1]);
+    const eras = [...idx.matchAll(/<h3>([^<]+)<\/h3>/g)].map(m => m[1]);
     expect(eras.join() === 'First heroes,Assembled,Divided,The Blip,After Endgame,The Multiverse,After Secret Wars', 'index titles: the era headings are [' + eras.join() + ']');
     expect(idx.includes('<p>The Snap · 2018: Thanos uses') && idx.includes('<h3>The Blip</h3><p>2018–2023 · 1 title</p><ol><li><a href="/titles/endgame">'), 'index titles: The Snap or The Blip with Endgame is missing');
     const ptIdx = read('pt/index/titles.html');
@@ -426,12 +324,8 @@ const tagErrors = (html, label, url) => {
     expect(meta(html, 'og:image') === PUBLIC + '/og/default.jpg', `index ${seg}: og:image is not the app-wide card`);
     expect(text.includes(`<h1>${name}</h1>`), `index ${seg}: h1 is not ${name}`);
     const linked = new Set([...text.matchAll(new RegExp(`<a href="/${seg}/([a-z0-9-]+)">`, 'g'))].map(m => m[1]));
-    const pages = allOf(kind).map(([id]) => id).filter(id => fs.existsSync(path.join(SITE, 'og', kind, id + '.html')));
-    // The Guides index also links Collections and the explainers, which have
-    // pages under /guides too but aren't guides (its ItemList stays the guides).
-    const alsoLinked = seg === 'guides' ? ['collections', ...[...explainerPagesSrc().matchAll(/^\s*id: '([a-z0-9-]+)',/gm)].map(m => m[1])] : [];
-    const want = pages.concat(alsoLinked);
-    expect(pages.length && want.every(id => linked.has(id)) && linked.size === want.length, `index ${seg}: links ${linked.size} of ${want.length} pages`);
+    const pages = sets[kind].map(([id]) => id).filter(id => fs.existsSync(path.join(SITE, 'og', kind, id + '.html')));
+    expect(pages.length && pages.every(id => linked.has(id)) && linked.size === pages.length, `index ${seg}: links ${linked.size} of ${pages.length} pages`);
     expect(stripMeta(html) === base, `index ${seg}: the page differs from index.html beyond its preview tags, title and text`);
     const ld = jsonLd(html);
     expect(ldTypes(ld) === 'ItemList,BreadcrumbList' && ld[0].numberOfItems === pages.length, `index ${seg}: structured data [${ldTypes(ld)}] with ${ld && ld[0].numberOfItems} items`);
@@ -539,31 +433,16 @@ const tagErrors = (html, label, url) => {
     const sm = fs.existsSync(path.join(SITE, 'sitemap.xml')) ? fs.readFileSync(path.join(SITE, 'sitemap.xml'), 'utf8') : '';
     // Each entry names its twin in the other language (Findability 6).
     const locs = [...sm.matchAll(/<url><loc>([^<]+)<\/loc>(?:<lastmod>([^<]+)<\/lastmod>)?((?:<xhtml:link [^>]*\/>)*)<\/url>/g)].map(m => ({ loc: m[1], lastmod: m[2] || null, alt: m[3] }));
-    const want = [PUBLIC + '/', PUBLIC + '/guides', PUBLIC + '/titles', PUBLIC + '/characters', ...Object.keys(sets).flatMap(kind => allOf(kind)
+    const want = [PUBLIC + '/', PUBLIC + '/guides', PUBLIC + '/titles', PUBLIC + '/characters', ...Object.keys(sets).flatMap(kind => sets[kind]
       .filter(([id]) => fs.existsSync(path.join(SITE, 'og', kind, id + '.html')))
       .map(([id]) => `${PUBLIC}/${SEGMENT[kind]}/${id}`))];
     const PT_SEG = { title: 'titulos', guide: 'guias', char: 'personagens' };
-    const wantPt = [PUBLIC + '/pt', PUBLIC + '/pt/guias', PUBLIC + '/pt/titulos', PUBLIC + '/pt/personagens', ...Object.keys(sets).flatMap(kind => allOf(kind)
+    const wantPt = [PUBLIC + '/pt', PUBLIC + '/pt/guias', PUBLIC + '/pt/titulos', PUBLIC + '/pt/personagens', ...Object.keys(sets).flatMap(kind => sets[kind]
       .filter(([id]) => fs.existsSync(path.join(SITE, 'og', kind, id + '.html')))
       .map(([id]) => `${PUBLIC}/pt/${PT_SEG[kind]}/${PT_SLUGS[kind][id]}`))];
     expect(sm.startsWith('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">'), 'sitemap.xml: not a sitemap with xhtml alternates');
     expect(wantPt.every(u => locs.some(l => l.loc === u)), `sitemap.xml leaves out ${wantPt.filter(u => !locs.some(l => l.loc === u)).length} Portuguese addresses`);
     expect(locs.every(l => (l.alt.match(/hreflang="(en|pt-BR|x-default)"/g) || []).length === 3), 'sitemap.xml: an entry without its three hreflang alternates');
-    // The pages within Guides that aren't guides (Notion "A multiverse
-    // explainer guide"): Collections and each explainer.
-    const inGuides = ['collections', ...[...explainerPagesSrc().matchAll(/^\s*id: '([a-z0-9-]+)',/gm)].map(m => m[1])];
-    want.push(...inGuides.map(id => `${PUBLIC}/guides/${id}`));
-    wantPt.push(...inGuides.map(id => `${PUBLIC}/pt/guias/${PT_SLUGS.guide[id]}`));
-    expect(inGuides.every(id => fs.existsSync(path.join(SITE, 'og', 'guide', id + '.html')) && fs.existsSync(path.join(SITE, 'og', 'pt', 'guide', PT_SLUGS.guide[id] + '.html'))), 'Collections or an explainer has no page of its own in the build');
-    // ...and the Guides index pages link each of them in plain HTML (Notion
-    // "Findability: link the explainer and Collections from the Guides index
-    // pages").
-    for (const [file, href] of [['og/index/guides.html', id => `/guides/${id}`], ['og/pt/index/guides.html', id => `/pt/guias/${PT_SLUGS.guide[id]}`]]) {
-      const html = fs.existsSync(path.join(SITE, file)) ? fs.readFileSync(path.join(SITE, file), 'utf8') : '';
-      const text = (/<article id="mcu-page-text"[\s\S]*?<\/article>/.exec(html) || [''])[0];
-      const missing = inGuides.filter(id => !text.includes(`href="${href(id)}"`));
-      expect(!missing.length, `${file} does not link ${missing.join(', ')} in its page text`);
-    }
     const smWant = [...want, ...wantPt];
     expect(locs.length === new Set(locs.map(l => l.loc)).size, 'sitemap.xml lists an address twice');
     expect(locs.length === smWant.length && smWant.every(u => locs.some(l => l.loc === u)), `sitemap.xml lists ${locs.length} addresses, expected ${smWant.length}`);
@@ -629,21 +508,6 @@ const tagErrors = (html, label, url) => {
       const n = (section.match(/^\d+\. /gm) || []).length;
       if (n !== g.stops.length) errors.push(`llms-full.txt: guide ${g.id} lists ${n} stops, not ${g.stops.length}`);
     }
-    // Each explainer's text is in llms-full.txt too (same ticket): its title,
-    // its address and every chapter, as read from explainers-data.ts.
-    const exSrc = explainerPagesSrc();
-    for (const [, id, title, rest] of exSrc.matchAll(/^\s*id: '([a-z0-9-]+)',[\s\S]*?\btitle: \{ en: '([^']+)'([\s\S]*?)(?=^\s*id: '|$(?![\s\S]))/gm)) {
-      const at = full.indexOf(`## ${title}\n\n${PUBLIC}/guides/${id}\n`);
-      if (at < 0) { errors.push(`llms-full.txt has no section for explainer ${id}`); continue; }
-      const section = full.slice(at, (full.indexOf('\n## ', at + 3) + 1 || full.length + 1) - 1);
-      const chapters = [...rest.matchAll(/^ {6}title: \{ en: '([^']+)'/gm)].map(m => m[1]);
-      const lost = chapters.filter(c => !section.includes(`: ${c}\n`));
-      if (!chapters.length || lost.length) errors.push(`llms-full.txt: explainer ${id} lacks chapters ${lost.join(', ') || '(none found in the data)'}`);
-      if (section.split(/\s+/).length < 500) errors.push(`llms-full.txt: explainer ${id} has only ${section.split(/\s+/).length} words`);
-    }
-    // Every work outside the MCU is in llms-full.txt at its address (build 4).
-    const notInFull = OUT.OUTSIDE_WORKS.filter(w => !full.includes(`\n${PUBLIC}/titles/${w.id}\n`));
-    expect(!notInFull.length, `llms-full.txt leaves out ${notInFull.length} works outside the MCU: ${notInFull.slice(0, 3).map(w => w.id).join(', ')}`);
     out.llms = { lines: llms.split('\n').length, links: llmsLinks.length, fullLines: full.split('\n').length };
     // Off production, noindex on everything (vercel.json; Vercel matches a
     // host value as a whole-string pattern, so does this).
@@ -674,7 +538,7 @@ const tagErrors = (html, label, url) => {
     'middleware: matcher is not the home page, the three indexes, the three page addresses and their Portuguese twins: ' + JSON.stringify(config && config.matcher));
   const run = async (p) => { const r = await middleware(new Request(PUBLIC + p)); return r ? { status: r.status, type: r.headers.get('content-type'), location: r.headers.get('location'), html: r.status === 308 ? '' : await r.text() } : null; };
   // A page's address gets its page.
-  for (const [p, kind, id] of [['/titles/x-men-2000', 'title', 'x-men-2000'], ['/characters/charles-xavier-stewart', 'char', 'charles-xavier-stewart'], ['/titles/iron-man', 'title', 'iron-man'], ['/characters/peggy', 'char', 'peggy'], ['/guides/before-doomsday', 'guide', 'before-doomsday'], ['/guides/before-doomsday?view=list', 'guide', 'before-doomsday'], ['/titles/endgame/', 'title', 'endgame']]) {
+  for (const [p, kind, id] of [['/titles/iron-man', 'title', 'iron-man'], ['/characters/peggy', 'char', 'peggy'], ['/guides/before-doomsday', 'guide', 'before-doomsday'], ['/guides/before-doomsday?view=list', 'guide', 'before-doomsday'], ['/titles/endgame/', 'title', 'endgame']]) {
     const r = await run(p);
     expect(r && r.status === 200 && /text\/html/.test(r.type) && meta(r.html, 'og:image') === `${PUBLIC}/og/${kind}/${id}.jpg` && pageText(r.html),
       `middleware ${p}: did not serve the ${kind} ${id} page`);
@@ -688,7 +552,7 @@ const tagErrors = (html, label, url) => {
   // The Portuguese addresses (Findability 6): their own pages, in Portuguese,
   // each naming its English twin; an unknown slug gets the Portuguese home
   // with a 404.
-  for (const [p, canon, twin] of [['/pt', '/pt', '/'], ['/pt/guias', '/pt/guias', '/guides'], ['/pt/titulos/homem-de-ferro', '/pt/titulos/homem-de-ferro', '/titles/iron-man'], ['/pt/titulos/vingadores-doutor-destino/', '/pt/titulos/vingadores-doutor-destino', '/titles/doomsday'], ['/pt/personagens/peter-parker', '/pt/personagens/peter-parker', '/characters/peter'], ['/pt/titulos/x-men-o-filme', '/pt/titulos/x-men-o-filme', '/titles/x-men-2000']]) {
+  for (const [p, canon, twin] of [['/pt', '/pt', '/'], ['/pt/guias', '/pt/guias', '/guides'], ['/pt/titulos/homem-de-ferro', '/pt/titulos/homem-de-ferro', '/titles/iron-man'], ['/pt/titulos/vingadores-doutor-destino/', '/pt/titulos/vingadores-doutor-destino', '/titles/doomsday'], ['/pt/personagens/peter-parker', '/pt/personagens/peter-parker', '/characters/peter']]) {
     const r = await run(p);
     expect(r && r.status === 200 && /<html lang="pt-BR">/.test(r.html) && canonical(r.html) === PUBLIC + canon && pageText(r.html)
       && r.html.includes(`hreflang="en" href="${PUBLIC}${twin}"`) && r.html.includes(`hreflang="pt-BR" href="${PUBLIC}${canon}"`),

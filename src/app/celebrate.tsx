@@ -166,12 +166,9 @@ function upToDate(e) {
   return newestThisWeek().some(t => t.id === e.title.id) ? e.title : null;
 }
 // A release in its week that the visitor hasn't marked seen: when the star
-// pop is fetched. Not on a first visit: marking a first title shows the
-// first-title toast, whose star pop waits for an interaction (Notion
-// "Celebrations: a first visit in a release week downloads the star pop").
+// pop is fetched.
 function nearUpToDate(states) {
   if (!states || !window.MCU_PREFS.celebrations() || reducedMotion()) return false;
-  if (!Object.values(states).some(s => s === 'seen')) return false;
   return newestThisWeek().some(t => states[t.id] !== 'seen');
 }
 
@@ -531,7 +528,7 @@ function StatusToast({ touch }) {
           {star ? '★' : toast.to === 'seen' || toast.to === 'mixed' ? <window.CheckIcon/> : toast.to === 'none' ? '↺' : <window.BookmarkIcon filled/>}
         </span>
         <span className="mt-text flex min-w-0 flex-auto flex-col"><b className="truncate text-body font-semibold">{head}</b><span className={cn('text-caption', TOAST_DIM)}>{sub}</span></span>
-        <Button size="sm" className="mt-undo h-auto min-h-[max(32px,2rem)] flex-none text-label font-semibold" onClick={undo}
+        <Button size="sm" className="mt-undo h-auto min-h-[max(32px,2rem)] flex-none px-3 text-label font-semibold" onClick={undo}
           aria-label={followed ? tr('toast.followedUndo', { name: window.MCU_GUIDE.short(followed) }) : undefined}>{tr('toast.undo')}</Button>
         {/* A milestone can be shared (Notion "Share 1/3"); Undo stays first. */}
         {m && <window.ShareButton iconOnly size={15} className="mt-share size-[max(32px,2rem)]" label={tr('share.toastLabel', { what: head })}

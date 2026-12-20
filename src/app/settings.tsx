@@ -10,7 +10,6 @@ import { Button } from '@/components/ui/button';
 import { CheckIcon, ChevronRightIcon, MonitorIcon, MoonIcon, SunIcon } from 'lucide-react';
 import pkg from '../../package.json';
 import type { Lang } from '../types/catalog';
-import { FirstWatchIcon, RewatchIcon } from './spoilers';
 
 // Settings (Notion V4 Tasks, "Settings menu"): how the app behaves, apart from
 // the account, which is about you and your data. Desktop opens it as a panel
@@ -31,11 +30,6 @@ import { FirstWatchIcon, RewatchIcon } from './spoilers';
 type Motion = 'auto' | 'reduced';
 const MOTION_KEY = 'mcu.motion.v1';
 const CELEBRATIONS_KEY = 'mcu.celebrations.v1';
-// First watch or Rewatching (Notion "Spoilers: a first-watch mode for Guides,
-// Explainers and Settings"; docs/STANDARDS.md, "The two mindsets"). Unset
-// until the visitor answers, and an unset mode reads as First watch.
-export type SpoilerMode = 'first' | 'rewatch';
-const SPOILERS_KEY = 'mcu.spoilers.v1';
 
 const read = (key: string): string | null => { try { return localStorage.getItem(key); } catch (e) { return null; } };
 const write = (key: string, value: string | null) => {
@@ -44,8 +38,6 @@ const write = (key: string, value: string | null) => {
 
 let motion: Motion = read(MOTION_KEY) === 'reduced' ? 'reduced' : 'auto';
 let celebrations = read(CELEBRATIONS_KEY) !== 'off';
-const readSpoilers = (v: unknown): SpoilerMode | null => (v === 'first' || v === 'rewatch' ? v : null);
-let spoilers: SpoilerMode | null = readSpoilers(read(SPOILERS_KEY));
 const localListeners = new Set<() => void>();
 const emitLocal = () => localListeners.forEach((fn) => fn());
 
@@ -154,13 +146,6 @@ function setCelebrations(on: boolean) {
   emitLocal();
 }
 
-function setSpoilers(next: SpoilerMode | null) {
-  if (next === spoilers) return;
-  spoilers = next;
-  write(SPOILERS_KEY, next);
-  emitLocal();
-}
-
 // ---------------------------------------------------------------------------
 // One snapshot of every synced preference
 // ---------------------------------------------------------------------------
@@ -171,8 +156,6 @@ export interface Preferences {
   region: string;
   motion: Motion;
   celebrations: boolean;
-  /** First watch or Rewatching; null until the visitor chooses. */
-  spoilers: SpoilerMode | null;
   /** Followed guides (Guides 2/4), most recent activity last: [{ id, at }]. */
   guidesFollowed: FollowedGuide[];
 }
@@ -196,7 +179,6 @@ function snapshot(): Preferences {
     region: window.MCU_region.get(),
     motion,
     celebrations,
-    spoilers,
     guidesFollowed: followedStore()?.followedList() ?? [],
   };
 }
@@ -209,7 +191,6 @@ function applyPreferences(p: Partial<Preferences>) {
   if (typeof p.region === 'string' && /^[A-Z]{2}$/.test(p.region)) window.MCU_region.set(p.region);
   if (p.motion === 'auto' || p.motion === 'reduced') setMotion(p.motion);
   if (typeof p.celebrations === 'boolean') setCelebrations(p.celebrations);
-  if (readSpoilers(p.spoilers)) setSpoilers(p.spoilers as SpoilerMode);
   if (Array.isArray(p.guidesFollowed)) followedStore()?.setFollowedList(p.guidesFollowed);
 }
 
@@ -237,7 +218,6 @@ function usePreferences(): Preferences {
 const MCU_PREFS = {
   snapshot, apply: applyPreferences, subscribe: subscribeAll,
   celebrations: () => celebrations, setCelebrations, motion: () => motion, setMotion,
-  spoilers: () => spoilers, setSpoilers,
   textSize: () => textSize, setTextSize,
 };
 // The motion tokens (src/index.css, "MOTION TOKENS"; docs/design-tokens.md
@@ -601,16 +581,6 @@ function SettingsBody({ onAbout, onShowWelcome, onClose, keyboard = false }: {
 
   return (
     <div className="flex flex-col gap-6 text-body text-foreground">
-      {/* First, as Round 1 drew it; unset reads as First watch. */}
-      <Section id="settings-spoilers" title={tr('settings.spoilers')}
-        footnote={<Footnote>{tr('settings.spoilersHint')}</Footnote>}>
-        <Segmented<SpoilerMode> label={tr('spoilers.question')} value={prefs.spoilers || 'first'} onChange={setSpoilers}
-          options={[
-            { value: 'first', label: tr('spoilers.first'), icon: <FirstWatchIcon/> },
-            { value: 'rewatch', label: tr('spoilers.rewatch'), icon: <RewatchIcon/> },
-          ]}/>
-      </Section>
-
       <Section id="settings-appearance" title={tr('settings.appearance')}
         footnote={keyboard ? <Footnote>{tr('settings.themeShortcut')}</Footnote> : undefined}>
         <Segmented<ThemeChoice> label={tr('theme.label')} value={prefs.theme} onChange={setThemeChoice}

@@ -259,10 +259,7 @@ eval(head + `
       if (run === 'pin' && !(lang === 'pt-BR' && w === 390)) continue;
       const { ctx, page, errors } = await ctxPage(browser, opts, SEED + "localStorage.setItem('mcu.lang.v1','" + lang + "');");
       await page.goto(URL0 + (run === 'pin' ? 'titles/far-from-home?view=spatial&char=peter' : '?view=spatial&sort=chrono')); await require('./ready').appReady(page); await page.waitForTimeout(1500);
-      // Two pinches: since a pinch zooms by the fingers' spread at PINCH_GAIN
-      // (app.tsx; Notion "Canvas: pinching to zoom out is too slow"), two land
-      // about where four used to, zoomed out with the cards still tappable.
-      if (run !== 'in') await pinchOut(page, w, h, 2);
+      if (run !== 'in') await pinchOut(page, w, h, 4);
       const v0 = await camOf(page), c = await midCard(page);
       if (!c) { fails.push(k2 + 'no card on screen to tap: ' + JSON.stringify(v0)); await ctx.close(); continue; }
       const cap = (0.6 + Math.min(1, w / (170 * 1.15 * 2.5))) / 2, want = v0.scale >= 0.6 ? v0.scale : Math.min(cap, v0.scale * 2);

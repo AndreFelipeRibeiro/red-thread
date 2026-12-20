@@ -35,13 +35,6 @@ export const ICONS = {
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
   moon: '<path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/>',
   monitor: '<rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/>',
-  // First watch and Rewatching (Notion "Spoilers: a first-watch mode…", 2026-12-17):
-  // icon A, the eye with a filled sparkle in its corner, and lucide's repeat.
-  'first-watch': '<path d="M20.543 9.649C21.04 10.349 21.526 11.131 22 12C19 17.5 15.5 19.5 12 19.5C8.5 19.5 5 17.5 2 12C5 6.5 8.5 4.5 12 4.5C12.791 4.5 13.582 4.602 14.367 4.824"/><circle cx="12" cy="12" r="3"/><path d="M20 .4c.648 2.952.648 2.952 3.6 3.6-2.952.648-2.952.648-3.6 3.6-.648-2.952-.648-2.952-3.6-3.6 2.952-.648 2.952-.648 3.6-3.6Z" fill="currentColor" stroke="none"/>',
-  repeat: '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
-  // Fit to screen, the zoom control's fourth segment (Notion "Canvas: a
-  // "Fit to screen" button beside the zoom control", 2026-12-17): lucide's scan.
-  scan: '<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/>',
 };
 
 // An icon's geometry, order-free: every drawing attribute, with each path

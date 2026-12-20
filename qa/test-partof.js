@@ -6,10 +6,6 @@
 //   context keeps its own state for the visit, a reload restores the defaults;
 // - titles in no guide show no section; rows still open their guide;
 // - Enter and Space toggle; Portuguese label.
-// The clock is fixed before Avengers: Doomsday's release (2026-12-10), when
-// the Guides page's hero is the Doomsday guide, which the desktop part opens
-// from there (Notion "QA: checks that assumed Doomsday was still ahead fail
-// since its release"). Nothing about Part of depends on the date.
 // Every failed expectation lands in `errors`, which is what regress.sh gates on.
 const { chromium } = require('playwright');
 const path = require('path');
@@ -40,14 +36,12 @@ const PORT = +process.env.PORT || 8232;
 const URL = `http://127.0.0.1:${PORT}/`;
 const DESK = { viewport: { width: 1440, height: 900 } };
 const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
-const BEFORE_DOOMSDAY = new Date('2026-12-10T12:00:00');
 
 async function ctxPage(browser, opts, lang) {
   const ctx = await browser.newContext(opts);
   await ctx.addInitScript("localStorage.setItem('mcu.welcome.v1','test');localStorage.setItem('mcu.signInNudge.v1','2');"
     + (lang ? "localStorage.setItem('mcu.lang.v1','" + lang + "');" : ''));
   const page = await ctx.newPage();
-  await page.clock.setFixedTime(BEFORE_DOOMSDAY);
   const errors = [];
   page.on('console', m => { if (m.type() === 'error' && !m.text().includes('ERR_FAILED')) errors.push(m.text()); });
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));

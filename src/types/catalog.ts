@@ -118,14 +118,7 @@ export interface GuideStop {
   /** A `Title['id']`. */
   id: string;
   weight: StopWeight;
-  /** The reason it's a stop: the full (Rewatching) text. */
   why: Localized;
-  /** The spoiler-free (First watch) reason, present when `spoils` isn't
-   *  empty (src/data/guides.ts, "First watch and Rewatching"). */
-  whyFirst?: Localized;
-  /** The title ids `why` gives away; [] when it gives nothing away. In First
-   *  watch, `why` shows once all of them are Seen. */
-  spoils: string[];
   /** A quiet extra line once the stop is seen (Endgame: its Encore cut). */
   seenNote?: Localized;
 }
@@ -143,9 +136,6 @@ export interface Guide {
   name: Localized;
   short: Localized;
   blurb: Localized;
-  /** The First watch blurb, where `blurb` spoils `blurbSpoils`. */
-  blurbFirst?: Localized;
-  blurbSpoils?: string[];
   /** Shown once the guide is complete; absent on the evergreen collections. */
   done?: Localized;
   /** About this guide (Findability 18): who it's for and how long it takes,

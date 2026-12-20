@@ -368,11 +368,6 @@ address, "MCU" where it means the Marvel Cinematic Universe, and history
 (CHANGELOG entries, the V3 plan files). The local folders keep their names
 until the rename ticket's folder step (docs/HANDOFF.md).
 
-**Two mindsets, First watch and Rewatching** (Andre, 2026-12-16): every
-feature and every piece of visitor-facing writing is checked through both,
-spoilers first, and its ticket says what each one sees.
-[docs/STANDARDS.md](docs/STANDARDS.md), "The two mindsets".
-
 **American English spelling everywhere** (Andre, 2026-11-16): the app's
 English strings, code comments, token and class names, commit messages,
 CHANGELOG entries, docs, Notion tickets, calendar events and chat replies.

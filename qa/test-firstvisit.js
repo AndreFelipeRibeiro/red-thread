@@ -13,10 +13,6 @@
 //   finish is a sheet;
 // - Dark: the 70% spotlight and the #1f1f1f surface; Reduce motion: the
 //   card doesn't glide and the map doesn't nudge.
-// The clock is fixed (Notion "QA: checks that assumed Doomsday was still ahead
-// fail since its release"): before Avengers: Doomsday's release (2026-12-10)
-// unless a part says otherwise; the finish's guide is also checked the day
-// after it (2026-12-19), when the next release's guide leads.
 // Every failed expectation lands in `errors`, which is what regress.sh gates on.
 const QA_PORT = +process.env.PORT || 8403; // regress/quick give each check its own port
 const { chromium } = require('playwright');
@@ -46,8 +42,7 @@ const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile:
 
 // A first visit: nothing stored but the language and the QA opt-in for hints
 // (so the check can see that none shows during the tour).
-const BEFORE_DOOMSDAY = '2026-12-10T12:00:00', AFTER_DOOMSDAY = '2026-12-19T12:00:00';
-async function ctxPage(browser, opts, lang = 'en', time = BEFORE_DOOMSDAY) {
+async function ctxPage(browser, opts, lang = 'en') {
   const ctx = await browser.newContext(opts);
   await ctx.addInitScript(`if (!sessionStorage.getItem('qa-seeded')) { sessionStorage.setItem('qa-seeded', '1');`
     + `localStorage.setItem('mcu.hints.qa','1'); sessionStorage.setItem('qa-lang', '${lang}'); }`
@@ -55,7 +50,6 @@ async function ctxPage(browser, opts, lang = 'en', time = BEFORE_DOOMSDAY) {
     // key, which would make it a returning visit).
     + `Object.defineProperty(navigator, 'languages', { get: () => ['${lang}'] }); Object.defineProperty(navigator, 'language', { get: () => '${lang}' });`);
   const page = await ctx.newPage();
-  await page.clock.setFixedTime(new Date(time));
   const errors = [];
   page.on('console', m => { if (m.type() === 'error' && !m.text().includes('ERR_FAILED')) errors.push(m.text()); });
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
@@ -302,23 +296,6 @@ const onGrid = (g) => !!g && g.radius === g.md && Math.abs(g.edge) <= 1 && Math.
     const opened = out.finishOpened = await page.evaluate(() => window.MCU_stateParams(location.pathname, location.search).get('guide'));
     expect(opened === 'animated', `finish: the card opens the guide it names: ${opened}`);
     errors.push(...e.map(x => 'finish guide: ' + x));
-    await ctx.close();
-  }
-  // The day after Doomsday opened, the finish offers the next release's
-  // guide: the animated series one, for Your Friendly Neighborhood
-  // Spider-Man season 2 (January 13, 2027), and opens it.
-  {
-    const { ctx, page, errors: e } = await ctxPage(browser, DESK, 'en', AFTER_DOOMSDAY);
-    await page.goto(URL + '?welcome'); await appReady(page); await page.waitForTimeout(1600);
-    await page.locator('.welcome-tour').click(); await arrive(page, 1);
-    await page.keyboard.press('Escape'); await page.waitForTimeout(700);
-    const now = out.finishDayAfter = await page.evaluate(() => (document.querySelector('.tour-choice[data-choice="guide"]') || {}).textContent || '');
-    expect(!/Doomsday/.test(now) && /Get ready for Your Friendly Neighborhood Spider-Man Season 2/.test(now), `the day after Doomsday: the finish offers the Spider-Man guide: ${now}`);
-    expect(/25 days to go/.test(now), `the day after Doomsday: the finish counts down to January 13: ${now}`);
-    await page.locator('.tour-choice[data-choice="guide"]').click(); await page.waitForTimeout(900);
-    const opened = out.finishDayAfterOpened = await page.evaluate(() => window.MCU_stateParams(location.pathname, location.search).get('guide'));
-    expect(opened === 'animated', `the day after Doomsday: the card opens the animated series guide: ${opened}`);
-    errors.push(...e.map(x => 'finish guide, day after: ' + x));
     await ctx.close();
   }
 

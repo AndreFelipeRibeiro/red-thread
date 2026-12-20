@@ -14,7 +14,6 @@ import * as B from './banners';
 import * as S from './shell';
 import { GuideTicker } from './countdown';
 import { PosterSeal } from './nexus';
-import { useSpoilers, SpoilerCard, SpoilerRow, type Spoilers } from './spoilers';
 
 // On the design system since Notion "shadcn pass 6" (this file is listed with
 // `@source` in src/index.css). Same content,
@@ -55,19 +54,11 @@ const MCU_GUIDE = {
   get: (id) => (window.GUIDES || []).find(g => g.id === id) || null,
   name: (g) => gloc(g.name),
   short: (g) => gloc(g.short) || gloc(g.name),
-  // First watch (Notion "Spoilers: a first-watch mode…"): with the visitor's
-  // useSpoilers(), the spoiler-free version until its titles are Seen.
-  blurb: (g, sp?: Spoilers) => gloc(sp ? sp.pick(g.blurb, g.blurbFirst, g.blurbSpoils) : g.blurb),
+  blurb: (g) => gloc(g.blurb),
   // A title as the promo names it ("Name: Subtitle" → "Subtitle", "… Season 2"
   // → "… S2" when short); qa/test-ctafit.js fits every one in the Continue button.
   coverName: (t, short) => promoCoverName(t, short),
-  why: (s, sp?: Spoilers) => gloc(sp ? sp.pick(s.why, s.whyFirst, s.spoils) : s.why),
-  /** Every title a guide gives away (its stops' and its blurb's), in order:
-   *  what the Spoilers card names. */
-  spoils: (g, includeOptional = true): string[] => [...new Set([
-    ...(g.blurbSpoils || []),
-    ...(g.stops || []).filter(s => includeOptional || !s.optional).flatMap(s => s.spoils || []),
-  ])],
+  why: (s) => gloc(s.why),
   title: (id) => (window.TITLES || []).find(t => t.id === id) || null,
   // The stops with their titles and numbers. Essential stops are numbered
   // 1..n in order; optional ones carry no number, so switching them on never
@@ -649,21 +640,6 @@ function guideShelves(excludeId) {
   const last = full[full.length - 1];
   return full.slice(0, -1).concat({ ...last, items: last.items.concat(rest) });
 }
-// The Guides page's Collections row (Notion "Guides page: the Catch up guides
-// lead Collections…", Andre, 2026-12-19): the Catch up guides first, the
-// soonest release first, while their film or series is still ahead or in
-// theaters ('now'); once a guide turns into a story guide ('after') it takes
-// its shelf's place like any other. Then the shelves' order. The hero's guide
-// is left out.
-function landingGuides(excludeId, n = 4) {
-  const day = (g) => relDay(MCU_GUIDE.title(g.target)) || '9999';
-  const lead = MCU_GUIDE.all()
-    .filter(g => g.id !== excludeId && g.target && MCU_GUIDE.title(g.target)
-      && (!window.MCU_isReleased(MCU_GUIDE.title(g.target)) || MCU_GUIDE.phase(g) === 'now'))
-    .sort((a, b) => (day(a) < day(b) ? -1 : day(a) > day(b) ? 1 : 0));
-  const rest = guideShelves(excludeId).flatMap(sh => sh.items).filter(g => lead.indexOf(g) === -1);
-  return lead.concat(rest).slice(0, n);
-}
 const shelfLabel = (key) => gtr(key === 'all' ? 'guide.shelf.all' : key === 'more' ? 'guide.shelf.more' : 'guide.group.' + key);
 // What a guide is, in one word ("Story", "Character"), for kickers.
 const guideType = (g) => gtr('guide.type.' + shelfGroup(g));
@@ -713,7 +689,6 @@ const HERO_DROP = ['',
   'group-data-[fit=6]/strip:hidden',
 ];
 function GuidesHero({ guide, followed, onPick, phone = false }) {
-  const sp = useSpoilers();
   const { statusOf, states, toggleSeen, toggleWatchlist } = window.useCollection();
   useGuideSkips();
   const [said, setSaid] = React.useState('');
@@ -797,13 +772,13 @@ function GuidesHero({ guide, followed, onPick, phone = false }) {
           <button type="button" className={cn('g-row g-hero-title cursor-pointer rounded-sm text-left', FOCUS)} onClick={() => onPick(guide.id)}>{name}</button>
         </h2>
         <p className="g-hero-blurb m-0 max-w-[480px] text-body leading-[1.45] text-muted-foreground in-[.app.touch]:hidden">
-          {done ? <>{gloc(guide.done) && <b className="text-(--seen-text)">{gloc(guide.done)} </b>}{gtr('guide.allEssentialSeen')}</> : MCU_GUIDE.blurb(guide, sp)}
+          {done ? <>{gloc(guide.done) && <b className="text-(--seen-text)">{gloc(guide.done)} </b>}{gtr('guide.allEssentialSeen')}</> : MCU_GUIDE.blurb(guide)}
         </p>
         {prog('in-[.app.touch]:hidden')}
         {/* The countdown beside About this guide (Notion countdown ticket,
             desktop A). */}
         <div ref={actsRef} className="g-hero-act group/acts flex w-full flex-nowrap items-center gap-x-4 gap-y-3 data-[fit=1]:flex-wrap in-[.app.touch]:hidden">
-          <Button variant="outline" className="g-hero-about h-[38px] text-label" onClick={() => onPick(guide.id)}>{gtr('guide.about')}</Button>
+          <Button variant="outline" className="g-hero-about h-[38px] px-3.5 text-label" onClick={() => onPick(guide.id)}>{gtr('guide.about')}</Button>
           <GuideTicker title={upcoming} now={MCU_GUIDE.phase(guide) === 'now'} complete={p.complete} divider/>
         </div>
       </div>
@@ -1078,29 +1053,44 @@ function ContinueShelf({ heroId, onPick, phone }) {
   );
 }
 
+// A shelf: its name, and with more than 4 guides "See all" and ‹ › (desktop).
+// The row scrolls sideways, 4 cards to a view on desktop and with the next
+// card peeking on phones; "See all" lays the whole shelf out as a grid.
+function GuideShelf({ shelf, onPick }) {
+  const row = React.useRef(null);
+  const [all, setAll] = React.useState(false);
+  const many = shelf.items.length > 4;
+  const id = 'g-shelf-' + shelf.key;
+  const arrow = (dir, label) => shelfArrow(row, dir, label);
+  return (
+    <section className="g-shelf flex flex-col gap-3.5" aria-labelledby={id}>
+      <div className="g-shelf-head flex items-center gap-2.5">
+        <h2 id={id} className="m-0 text-label font-semibold tracking-[.04em] text-muted-foreground uppercase">{shelfLabel(shelf.key)}</h2>
+        <span className="flex-1"/>
+        {many && <Button variant="ghost" size="sm" className="g-shelf-all h-7 px-2 text-label font-medium text-muted-foreground hover:text-foreground" aria-expanded={all} onClick={() => setAll(!all)}>{gtr(all ? 'guide.shelf.seeLess' : 'guide.shelf.seeAll')}</Button>}
+        {many && !all && <>{arrow(-1, gtr('guide.shelf.prev'))}{arrow(1, gtr('guide.shelf.next'))}</>}
+      </div>
+      <div ref={row} className={cn('g-shelf-row',
+        // Phones: two a row, one under 360px (Andre, 2026-11-16: three across
+        // squeezed the names and pushed Follow out of the card). The width
+        // steps come after max-[900px], so they win on a narrow screen.
+        all ? 'grid grid-cols-4 gap-(--grid-gutter) max-[900px]:grid-cols-3 max-[600px]:grid-cols-2 max-[359px]:grid-cols-1 in-[.app.touch]:gap-3'
+          : 'flex snap-x snap-mandatory gap-(--grid-gutter) overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden in-[.app.touch]:-mx-3.5 in-[.app.touch]:gap-3 in-[.app.touch]:scroll-px-3.5 in-[.app.touch]:px-3.5')}>
+        {shelf.items.map(g => (
+          <GuideCard key={g.id} guide={g} onPick={onPick}
+            className={all ? '' : 'w-[calc((100%-3*var(--grid-gutter))/4)] flex-none snap-start in-[.app.touch]:w-[min(64vw,240px)]'}/>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 // `inMain`: phones render the page inside their own main area, so it is a
 // region there rather than a second main landmark. "‹ Guides" from an open
 // guide comes back to where the list was scrolled (for the visit).
-// The Guides page with explainers (Notion "A multiverse explainer guide", B1;
-// App Screens "Guides · with Explainers", 572:24438, phone 575:16841): the
-// page title, the hero slot (the Guide promo, or the Explainer promo once it
-// is switched on), the Continue shelf, one Collections row with a centered
-// "See all", then the Explainers shelf. "See all" opens Collections, every
-// guide by kind (App Screens "Collections"). `sub` is the page within Guides
-// that app.tsx keeps in the address: 'collections' or an explainer's id.
 let guidesPageScroll = 0;
-function GuidesPage({ onPick, inMain = false, sub = null, onSub = () => {}, onTitle = () => {}, onChar = () => {}, onMap = () => {} }) {
+function GuidesPage({ onPick, inMain = false }) {
   window.useI18n();
-  const ex = sub && sub !== 'collections' && window.ExplainerPage ? (window.MCU_EXPLAINERS || []).find(e => e.id === sub) : null;
-  if (ex) {
-    return <window.ExplainerPage id={ex.id} phone={inMain} inMain={inMain} onBack={() => onSub(null)}
-      onTitle={onTitle} onChar={onChar} onMap={onMap} onExplainer={(id) => onSub(id)}/>;
-  }
-  if (sub === 'collections') return <CollectionsPage onPick={onPick} inMain={inMain} onBack={() => onSub(null)}/>;
-  return <GuidesIndex onPick={onPick} inMain={inMain} onSub={onSub}/>;
-}
-const SHELF_H = 'm-0 text-label font-semibold tracking-[.04em] text-muted-foreground uppercase';
-function GuidesIndex({ onPick, inMain, onSub }) {
   const pageRef = React.useRef(null);
   // Restored on mount; kept as it scrolls (a detached element reads 0).
   React.useLayoutEffect(() => {
@@ -1111,75 +1101,14 @@ function GuidesIndex({ onPick, inMain, onSub }) {
   useFollowedGuides();
   const today = window.todayISO();
   const hero = MCU_GUIDE.leadUpComplete(statusOf, today) || MCU_GUIDE.focus(statusOf, today) || MCU_GUIDE.heroPick(statusOf, today);
-  // The Explainer promo (B2) takes the hero slot when switched on (off until
-  // a few weeks after Doomsday; explainers-data.ts EXPLAINER_PROMO).
-  const promo = window.MCU_EXPLAINER_PROMO && window.MCU_EXPLAINER_PROMO.on
-    ? (window.MCU_EXPLAINERS || []).find(e => e.id === window.MCU_EXPLAINER_PROMO.id) : null;
-  const heroGuide = promo ? null : hero;
-  // Collections: the Catch up guides, then the shelves' order; the hero's
-  // guide left out (landingGuides).
-  const firstFour = landingGuides(heroGuide ? heroGuide.id : null);
-  const explainers = window.MCU_EXPLAINERS || [];
+  const shelves = guideShelves(hero ? hero.id : null);
   return (
-    <div ref={pageRef} onScroll={(e) => { guidesPageScroll = e.currentTarget.scrollTop; }} className="g-page @container min-h-0 flex-1 overflow-y-auto px-(--grid-margin) pt-10 pb-[72px] in-[.app.touch]:px-4 in-[.app.touch]:pt-5 in-[.app.touch]:pb-6" role={inMain ? 'region' : 'main'} aria-labelledby="g-page-title">
+    <div ref={pageRef} onScroll={(e) => { guidesPageScroll = e.currentTarget.scrollTop; }} className="g-page @container min-h-0 flex-1 overflow-y-auto px-(--grid-margin) pt-8 pb-[72px] in-[.app.touch]:px-3.5 in-[.app.touch]:pt-4 in-[.app.touch]:pb-6" role={inMain ? 'region' : 'main'} aria-labelledby="g-page-title">
       <div className="step-sizes mx-auto flex max-w-(--content-max) flex-col gap-11 in-[.app.touch]:gap-7">
-        <h1 id="g-page-title" className="m-0 -mb-3 text-display font-semibold text-foreground in-[.app.touch]:-mb-2 in-[.app.touch]:text-display-sm">{gtr('guide.menuTitle')}</h1>
-        {promo && window.ExplainerPromo && <window.ExplainerPromo ex={promo} phone={inMain} onOpen={(id) => onSub(id)}/>}
-        {heroGuide && <GuidesHero guide={heroGuide} followed={MCU_GUIDE.isFollowed(heroGuide.id)} onPick={onPick} phone={inMain}/>}
-        <ContinueShelf heroId={heroGuide ? heroGuide.id : null} onPick={onPick} phone={inMain}/>
-        <section className="g-shelf g-collections flex flex-col gap-5 in-[.app.touch]:gap-3" aria-labelledby="g-shelf-collections">
-          <div className="g-shelf-head flex items-center gap-2.5">
-            <h2 id="g-shelf-collections" className={SHELF_H}>{gtr('guide.collections')}</h2>
-          </div>
-          <div className="g-shelf-row flex snap-x snap-mandatory gap-(--grid-gutter) overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden in-[.app.touch]:-mx-4 in-[.app.touch]:gap-3 in-[.app.touch]:scroll-px-4 in-[.app.touch]:px-4">
-            {firstFour.map(g => (
-              <GuideCard key={g.id} guide={g} onPick={onPick}
-                className="w-[calc((100%-3*var(--grid-gutter))/4)] flex-none snap-start in-[.app.touch]:w-[min(64vw,240px)]"/>
-            ))}
-          </div>
-          <div className="flex justify-center">
-            <Button variant="outline" className="g-collections-all px-5 in-[.app.touch]:w-full" onClick={() => onSub('collections')}>{gtr('guide.shelf.seeAll')}</Button>
-          </div>
-        </section>
-        {explainers.length > 0 && window.ExplainerTile && (
-          <section className="g-explainers flex flex-col gap-5 in-[.app.touch]:gap-3" aria-labelledby="g-shelf-explainers">
-            <div className="g-shelf-head flex items-center gap-2.5">
-              <h2 id="g-shelf-explainers" className={SHELF_H}>{gtr('guide.explainers')}</h2>
-            </div>
-            <div className="grid grid-cols-4 gap-6 max-[900px]:grid-cols-3 max-[600px]:grid-cols-2 in-[.app.touch]:gap-x-4 in-[.app.touch]:gap-y-7">
-              {explainers.map(e => <window.ExplainerTile key={e.id} ex={e} onOpen={(id) => onSub(id)}/>)}
-            </div>
-          </section>
-        )}
-      </div>
-    </div>
-  );
-}
-
-// Collections (App Screens "Collections"): every guide, by kind, each shelf
-// shown whole. The Back link returns to the Guides page.
-function CollectionsPage({ onPick, inMain, onBack }) {
-  useFollowedGuides();
-  const pageRef = React.useRef(null);
-  React.useLayoutEffect(() => { if (pageRef.current) pageRef.current.scrollTop = 0; }, []);
-  const shelves = guideShelves(null);
-  return (
-    <div ref={pageRef} className="g-page g-collections-page @container min-h-0 flex-1 overflow-y-auto px-(--grid-margin) pt-10 pb-20 in-[.app.touch]:px-4 in-[.app.touch]:pt-3 in-[.app.touch]:pb-6" role={inMain ? 'region' : 'main'} aria-labelledby="g-page-title">
-      <div className="step-sizes mx-auto flex max-w-(--content-max) flex-col gap-12 in-[.app.touch]:gap-8">
-        <div className="flex flex-col gap-3">
-          {window.BackLink && <window.BackLink label={gtr('guide.menuTitle')} onBack={onBack}/>}
-          <h1 id="g-page-title" className="m-0 text-display font-semibold text-foreground in-[.app.touch]:text-display-sm">{gtr('guide.collections')}</h1>
-        </div>
-        {shelves.map(sh => (
-          <section key={sh.key} className="g-shelf flex flex-col gap-5 in-[.app.touch]:gap-3" aria-labelledby={'g-shelf-' + sh.key}>
-            <div className="g-shelf-head flex items-center gap-2.5">
-              <h2 id={'g-shelf-' + sh.key} className={SHELF_H}>{shelfLabel(sh.key)}</h2>
-            </div>
-            <div className="g-shelf-row grid grid-cols-4 gap-(--grid-gutter) max-[900px]:grid-cols-3 max-[600px]:grid-cols-2 max-[359px]:grid-cols-1 in-[.app.touch]:gap-3">
-              {sh.items.map(g => <GuideCard key={g.id} guide={g} onPick={onPick}/>)}
-            </div>
-          </section>
-        ))}
+        <h1 id="g-page-title" className="story-sr">{gtr('guide.menuTitle')}</h1>
+        {hero && <GuidesHero guide={hero} followed={MCU_GUIDE.isFollowed(hero.id)} onPick={onPick} phone={inMain}/>}
+        <ContinueShelf heroId={hero ? hero.id : null} onPick={onPick} phone={inMain}/>
+        {shelves.map(sh => <GuideShelf key={sh.key} shelf={sh} onPick={onPick}/>)}
       </div>
     </div>
   );
@@ -1317,7 +1246,6 @@ function GuideWidget({ guide, p, next, current = null, stepIndex = -1, currentId
 }
 
 function GuideModule({ guide, layout = 'list', includeOptional, setIncludeOptional, stepIndex, stepCount, currentId = null, onOpenNext, onSeenNext, onOpenPage, onPrev, onNext, onJump = null, onClose }) {
-  const sp = useSpoilers();
   window.useI18n();
   const { statusOf, states } = window.useCollection();
   useGuideSkips();
@@ -1401,7 +1329,7 @@ function GuideModule({ guide, layout = 'list', includeOptional, setIncludeOption
           <div className="gm-gtext min-w-0">
             <div className={cn('gm-kind text-label font-medium [&>span]:text-muted-foreground', complete ? 'done text-(--seen-text)' : 'text-foreground')}>{complete ? gtr('guide.complete') : MCU_GUIDE.kind(guide)} <span>· {sub.join(' · ')}</span></div>
             <h2 className="gm-name mt-[5px] text-title leading-[1.25] font-bold">{MCU_GUIDE.name(guide)}</h2>
-            <p className={cn('gm-blurb mt-1.5 line-clamp-2 text-body leading-normal', DIM)}>{MCU_GUIDE.blurb(guide, sp)}</p>
+            <p className={cn('gm-blurb mt-1.5 line-clamp-2 text-body leading-normal', DIM)}>{MCU_GUIDE.blurb(guide)}</p>
           </div>
         </div>
         <div className="gm-where flex min-w-0 flex-col justify-center gap-3 border-l border-(--gm-line) px-5 py-4 max-[1100px]:border-t max-[1100px]:border-l-0">
@@ -1686,8 +1614,7 @@ function GuideSwitcher({ guide, phone, onPick, onAll }) {
 // title (the switcher), the blurb, progress, then Following / Stop
 // following, Share and Include optional. "Mark N more seen" stays at the end
 // of the progress row (the bulk action, with its Undo; Andre to confirm).
-function GuideHeader({ guide, includeOptional, setIncludeOptional, phone, onBack, onPick, onConnections = null, onOpen = null }) {
-  const sp = useSpoilers();
+function GuideHeader({ guide, includeOptional, setIncludeOptional, phone, onBack, onPick, onConnections = null }) {
   const { statusOf } = window.useCollection();
   useGuideSkips();
   useFollowedGuides();
@@ -1713,27 +1640,6 @@ function GuideHeader({ guide, includeOptional, setIncludeOptional, phone, onBack
     if (followed) { MCU_GUIDE.unfollow(guide.id); setSaid(gtr('guide.unfollowedSaid', { name })); }
     else { MCU_GUIDE.follow(guide.id); setSaid(gtr('guide.followedSaid', { name })); }
   };
-  // The Spoilers card (Round 3): right of the title on desktop, its top on
-  // the title's (Andre, 2026-12-17: "align the spoilers box with the top of
-  // the headline"), and under everything when the row is too narrow (the
-  // column keeps 44rem, so Portuguese at 1100 still fits the countdown beside
-  // the buttons, test-countdown); phones
-  // get one quiet row with a sheet (Option 1, Andre: "Approved").
-  const spoils = MCU_GUIDE.spoils(guide, includeOptional);
-  const colRef = React.useRef<HTMLDivElement>(null), titleRef = React.useRef<HTMLHeadingElement>(null), cardRef = React.useRef<HTMLDivElement>(null);
-  const [cardTop, setCardTop] = React.useState(0);
-  React.useLayoutEffect(() => {
-    if (phone || !spoils.length) return;
-    const measure = () => {
-      const col = colRef.current, title = titleRef.current, card = cardRef.current;
-      if (!col || !title || !card) return;
-      setCardTop(card.offsetLeft > col.offsetLeft + 8 ? title.offsetTop : 0);
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    if (colRef.current) ro.observe(colRef.current);
-    return () => ro.disconnect();
-  }, [phone, spoils.length]);
   const back = (
     <button type="button" onClick={onBack} aria-label={gtr('guide.backAria')}
       className={cn('g-back -ml-1 inline-flex h-9 cursor-pointer items-center gap-1 rounded-md px-1 text-body text-muted-foreground hover:text-foreground [&_svg]:size-4', FOCUS)}>
@@ -1742,16 +1648,15 @@ function GuideHeader({ guide, includeOptional, setIncludeOptional, phone, onBack
     </button>
   );
   return (
-    <section className={cn('g-head relative flex min-w-0', phone ? 'flex-col items-start gap-3' : 'flex-wrap items-start gap-x-10 gap-y-4')} aria-label={name}>
-      <div ref={colRef} className={cn('g-head-main flex min-w-0 flex-col items-start gap-3', phone ? 'w-full' : 'min-w-[min(100%,44rem)] flex-1')}>
+    <section className="g-head flex min-w-0 flex-col items-start gap-3" aria-label={name}>
       {phone ? <div className="flex w-full items-center justify-between">{back}<GuideShare guide={guide} className="g-share h-10 px-3.5"/></div> : back}
       <p className={cn('g-kind m-0 text-label font-semibold tracking-[.04em] uppercase', p.complete ? 'done text-(--seen-text)' : BRAND_TEXT)}>{kicker}</p>
-      <h2 ref={titleRef} className="g-title-h m-0 text-display leading-[1.12] font-semibold tracking-tight text-foreground">
+      <h2 className="g-title-h m-0 text-display leading-[1.12] font-semibold tracking-tight text-foreground">
         <GuideSwitcher guide={guide} phone={phone} onPick={onPick} onAll={onBack}/>
       </h2>
       {p.complete
         ? <p className="g-ready m-0 max-w-[560px] text-body leading-[1.45] text-muted-foreground [&_b]:text-(--seen-text)">{gloc(guide.done) && <><b>{gloc(guide.done)}</b> </>}{gtr('guide.allEssentialSeen')}</p>
-        : <p className="g-blurb m-0 max-w-[560px] text-body leading-[1.45] text-muted-foreground">{MCU_GUIDE.blurb(guide, sp)}</p>}
+        : <p className="g-blurb m-0 max-w-[560px] text-body leading-[1.45] text-muted-foreground">{MCU_GUIDE.blurb(guide)}</p>}
       {/* Desktop: Mark all seen right beside the count (Findability 18,
           the library's Guide header without the spacer). */}
       <div className={cn('g-meter flex w-full flex-wrap items-center gap-x-3 gap-y-2 text-label font-semibold text-muted-foreground tabular-nums', phone && 'max-w-[560px]')}>
@@ -1777,7 +1682,7 @@ function GuideHeader({ guide, includeOptional, setIncludeOptional, phone, onBack
             2026-11-18): Connections with the guide open, landing as a shared
             guide link (/guides/<id>) does. */}
         {onConnections && (
-          <Button variant="outline" className="g-connections h-10 gap-1.5 text-body [&_svg]:size-3.5 in-[.g-desk]:h-(--step-control-h)"
+          <Button variant="outline" className="g-connections h-10 gap-1.5 px-3.5 text-body [&_svg]:size-3.5 in-[.g-desk]:h-(--step-control-h)"
             onClick={onConnections}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="8" r="2.5"/><circle cx="10" cy="18" r="2.5"/><path d="M8.4 6.5 15.6 7.5M7 8.4 9.2 15.6M16.5 10.1 11.6 16.2"/></svg>
             {gtr('guide.seeConnections')}
@@ -1799,13 +1704,6 @@ function GuideHeader({ guide, includeOptional, setIncludeOptional, phone, onBack
         {!phone && <GuideTicker title={upcoming} now={MCU_GUIDE.phase(guide) === 'now'} complete={p.complete} divider/>}
       </div>
       <span className="story-sr" aria-live="polite">{said}</span>
-      {phone && <div className="w-full max-w-[560px]"><SpoilerRow spoils={spoils} onTitle={onOpen || undefined}/></div>}
-      </div>
-      {!phone && spoils.length > 0 && (
-        <div ref={cardRef} className="g-spoilers w-[21rem] max-w-full shrink-0" style={{ marginTop: cardTop }}>
-          <SpoilerCard kind="guide" spoils={spoils} onTitle={onOpen || undefined}/>
-        </div>
-      )}
     </section>
   );
 }
@@ -1936,7 +1834,6 @@ function GuideDest({ guide, phone, current, onOpen }) {
 // with its number and its reason. Skip and Unskip as before. The phone List
 // (`surface` phone) and the desktop list.
 function GuideView({ guide, includeOptional, setIncludeOptional, surface, currentId, openId, onOpen, onFollow, onBack, onPick, onConnections = null }) {
-  const sp = useSpoilers();
   const { statusOf } = window.useCollection();
   window.useI18n();
   // Desktop: ↑ ↓ / Home / End between stops, as in the List.
@@ -1977,7 +1874,7 @@ function GuideView({ guide, includeOptional, setIncludeOptional, surface, curren
     const skipped = isSkipped(s);
     const isNext = !!next && next.id === s.id;
     const t = s.title;
-    const why = MCU_GUIDE.why(s, sp);
+    const why = MCU_GUIDE.why(s);
     const joins = joinsDest && i === stops.length - 1;
     const numLabel = s.optional
       ? gtr(seen ? 'guide.optSeenAria' : skipped ? 'guide.optSkippedAria' : 'guide.optAria')
@@ -2052,7 +1949,7 @@ function GuideView({ guide, includeOptional, setIncludeOptional, surface, curren
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentId, guide.id]);
   const announcer = <><span className="story-sr" aria-live="polite">{said}</span><span className="story-sr" aria-live="polite">{stepSaid}</span></>;
-  const header = <GuideHeader guide={guide} includeOptional={includeOptional} setIncludeOptional={setIncludeOptional} phone={phone} onBack={onBack} onPick={onPick} onConnections={onConnections} onOpen={onOpen}/>;
+  const header = <GuideHeader guide={guide} includeOptional={includeOptional} setIncludeOptional={setIncludeOptional} phone={phone} onBack={onBack} onPick={onPick} onConnections={onConnections}/>;
   const dest = <GuideDest guide={guide} phone={phone} current={!!guide.target && currentId === guide.target} onOpen={onOpen}/>;
 
   if (phone) {
@@ -2089,7 +1986,6 @@ function GuideView({ guide, includeOptional, setIncludeOptional, surface, curren
 // Start with the next stop and Follow, About this guide, then every stop with
 // its sentence. A stop opens that title in the drawer.
 function GuidePanel({ guide, includeOptional = false, headingRef = null, headingId = 'drawer-title', onOpen, phone = false }) {
-  const sp = useSpoilers();
   const { statusOf } = window.useCollection();
   window.useI18n();
   useGuideSkips();
@@ -2134,7 +2030,7 @@ function GuidePanel({ guide, includeOptional = false, headingRef = null, heading
         {!phone && (
           <div className="mt-2 flex flex-wrap items-center gap-2">
             {next && (
-              <Button className="g-panel-start h-10 text-body" onClick={() => onOpen(next.id)}>
+              <Button className="g-panel-start h-10 px-3.5 text-body" onClick={() => onOpen(next.id)}>
                 {gtr(p.ess.seen ? 'guide.continueWith' : 'guide.startWith', { i: next.n })}
               </Button>
             )}
@@ -2157,7 +2053,7 @@ function GuidePanel({ guide, includeOptional = false, headingRef = null, heading
       {phone && (
         <div className="g-panel-actions flex flex-wrap items-center gap-2">
           {next && (
-            <Button className="g-panel-start h-10 flex-[1_0_auto] text-body" onClick={() => onOpen(next.id)}>
+            <Button className="g-panel-start h-10 flex-[1_0_auto] px-2.5 text-body" onClick={() => onOpen(next.id)}>
               {p.ess.seen ? gtr('guide.continueWith', { i: next.n }) : gtr('guide.start')}
             </Button>
           )}
@@ -2173,7 +2069,7 @@ function GuidePanel({ guide, includeOptional = false, headingRef = null, heading
         <ol className="-mx-2 my-0 flex list-none flex-col gap-1 p-0">
           {stops.map(st => {
             const seen = statusOf(st.id) === 'seen';
-            const why = MCU_GUIDE.why(st, sp);
+            const why = MCU_GUIDE.why(st);
             return (
               <li key={st.id}>
                 <button type="button" onClick={() => onOpen(st.id)} data-title={st.id}
@@ -2486,7 +2382,6 @@ function GuideCaughtUp({ promo, touch, onClose }) {
 }
 
 function GuidePromoOffer({ promo, touch, onStart, onClose }) {
-  const sp = useSpoilers();
   const { statusOf } = window.useCollection();
   useGuideSkips();
   window.useI18n();
@@ -2544,7 +2439,7 @@ function GuidePromoOffer({ promo, touch, onStart, onClose }) {
       <div className={P.body}>
         {started && <GuideMeter guide={g} includeOptional={false} className="gp-meter mb-3.5"/>}
         <h2 id="gp-title" className={P.h}>{MCU_GUIDE.name(g)}</h2>
-        <p className={P.b}>{MCU_GUIDE.blurb(g, sp)}</p>
+        <p className={P.b}>{MCU_GUIDE.blurb(g)}</p>
         <div className={P.foot}>
           <span className={P.meta}>{MCU_GUIDE.size(g)}</span>
           {!touch && later}

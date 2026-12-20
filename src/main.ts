@@ -38,7 +38,6 @@ import './supabase-client'; // window.mcuSupabase, window.MCU_SUPABASE_STATUS
 import './data/data';       // window.TITLES, CHARACTERS, BUDGETS, ratings, credits
 import './data/guides';     // window.GUIDES, window.CONTINUITY
 import './data/media-data'; // window.MEDIA, window.mediaURL
-import './app/portraits';   // the app's own faces, as window.mediaURL overrides
 
 // The app itself: every view and component, in the order index.html loaded
 // them as `text/babel` scripts. They are imported for their side effects for
@@ -69,7 +68,6 @@ import './app/desktop-list';
 import './app/upnext';
 import './app/watch';
 import './app/guides-ui';
-import './app/explainer'; // explainers on the Guides page: the page, tile and promo (V6)
 import './app/picker';
 // Settings (V4): the first surface built from the shadcn components. After
 // watch and guides-ui, whose region and guide stores it drives.

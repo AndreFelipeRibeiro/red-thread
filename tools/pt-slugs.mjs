@@ -2,10 +2,7 @@
 // title and character (Notion "Findability 6"; Andre, 2026-11-24, chose
 // Portuguese words: /pt/guias/antes-de-…, /pt/titulos/homem-de-ferro).
 //
-// Run it when a title, character or guide is ADDED, in the catalog or
-// outside it (src/data/outside-data.ts: every work outside the MCU is a title,
-// and every character outside it that isn't the MCU's own person a character;
-// Notion "Outside the MCU, build 4"). It keeps every slug
+// Run it when a title, character or guide is ADDED. It keeps every slug
 // already in the file, so a later rename never breaks a link someone shared
 // or a search engine indexed; only new ids get a slug, from their Portuguese
 // name (a guide's short name). To change an existing slug on purpose, edit
@@ -13,10 +10,9 @@
 //
 //   node tools/pt-slugs.mjs          write the file
 //   node tools/pt-slugs.mjs --check  exit 1 if an id has no slug (qa uses it)
-import { readFileSync, writeFileSync, existsSync, unlinkSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
-import { tmpdir } from 'node:os';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { transformWithOxc } from 'vite';
 
@@ -30,15 +26,7 @@ async function load() {
     vm.runInNewContext(code.replace(/^export \{\};?\s*$/m, ''), { window, console });
   }
   vm.runInNewContext(readFileSync(join(root, 'locales/pt-BR.js'), 'utf8'), { window });
-  // The works and characters outside the MCU are plain exports, not window
-  // globals: import them (they import nothing but types).
-  const file = 'src/data/outside-data.ts';
-  const { code } = await transformWithOxc(readFileSync(join(root, file), 'utf8'), file, { lang: 'ts' });
-  const tmp = join(tmpdir(), `rt-pt-slugs-outside-${process.pid}.mjs`);
-  writeFileSync(tmp, code);
-  let outside;
-  try { outside = await import(pathToFileURL(tmp).href); } finally { unlinkSync(tmp); }
-  return { titles: window.TITLES, characters: window.CHARACTERS, guides: window.GUIDES, pt: window.MCU_LOCALES['pt-BR'], outside };
+  return { titles: window.TITLES, characters: window.CHARACTERS, guides: window.GUIDES, pt: window.MCU_LOCALES['pt-BR'] };
 }
 
 /** "Seu Amigão da Vizinhança: Homem-Aranha" → "seu-amigao-da-vizinhanca-homem-aranha". */
@@ -53,16 +41,10 @@ function existing() {
   return m ? JSON.parse(m[1]) : { title: {}, guide: {}, char: {} };
 }
 
-const { titles, characters, guides, pt, outside } = await load();
+const { titles, characters, guides, pt } = await load();
 const names = {
-  title: titles.map((t) => [t.id, (pt.titles && pt.titles[t.id]) || t.title, String(t.year || '')])
-    // Outside the MCU: Brazil's name, then the year on a clash.
-    .concat(outside.OUTSIDE_WORKS.map((w) => [w.id, w.name['pt-BR'], String(w.year)])),
-  char: Object.keys(characters).map((id) => [id, (pt.characters && pt.characters[id]) || characters[id].name, id])
-    // Outside the MCU: the name (the same in both languages), then the actor
-    // on a clash ("charles-xavier-patrick-stewart"). The MCU's own people
-    // (same: 'same') keep the catalog's page and slug.
-    .concat(outside.OUTSIDE_CHARACTERS.filter((c) => c.same !== 'same').map((c) => [c.id, c.name, c.actor])),
+  title: titles.map((t) => [t.id, (pt.titles && pt.titles[t.id]) || t.title, String(t.year || '')]),
+  char: Object.keys(characters).map((id) => [id, (pt.characters && pt.characters[id]) || characters[id].name, id]),
   guide: guides.map((g) => [g.id, (g.short && g.short['pt-BR']) || g.name['pt-BR'] || g.name.en, g.id]),
 };
 const old = existing();
@@ -70,28 +52,16 @@ const out = { title: {}, guide: {}, char: {} };
 const missing = [];
 for (const kind of ['title', 'guide', 'char']) {
   const used = new Set(Object.values(old[kind] || {}));
-  // A new slug is never another thing's id either (addresses.ts reads a
-  // second thing in a Portuguese query by slug or id).
-  const ids = new Set(names[kind].map(([id]) => id));
   for (const [id, name, extra] of names[kind]) {
     if (old[kind] && old[kind][id]) { out[kind][id] = old[kind][id]; continue; }
     missing.push(kind + '/' + id);
-    const taken = (x) => used.has(x) || (x !== id && ids.has(x));
     let s = slugify(name) || id;
     // Same name twice (two Peter Parkers; a series' seasons): add the year, then the id.
-    if (taken(s)) s = slugify(name + ' ' + extra);
-    if (taken(s)) s = slugify(name + ' ' + id);
-    if (taken(s)) throw new Error(`pt-slugs: no free slug for ${kind} ${id}`);
+    if (used.has(s)) s = slugify(name + ' ' + extra);
+    if (used.has(s)) s = slugify(name + ' ' + id);
     used.add(s);
     out[kind][id] = s;
   }
-}
-// The pages within Guides that aren't guides (Notion "A multiverse explainer
-// guide"): Collections and each explainer have /guides/<id> addresses too,
-// with slugs written by hand. Their ids aren't in GUIDES, so keep them.
-const explainerIds = [...readFileSync(join(root, 'src/data/explainers-data.ts'), 'utf8').matchAll(/^\s*id: '([a-z0-9-]+)',/gm)].map((m) => m[1]);
-for (const id of ['collections', ...explainerIds]) {
-  if (old.guide && old.guide[id] && !out.guide[id]) out.guide[id] = old.guide[id];
 }
 
 if (process.argv.includes('--check')) {
