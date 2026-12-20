@@ -43,6 +43,8 @@
 // `spoils: []`). src/app/explainer.tsx reads
 // the First watch fields through useSpoilers() (src/app/spoilers.tsx).
 
+import { OUTSIDE_WORKS } from './outside-data';
+
 export type Loc = { en: string; 'pt-BR': string };
 
 /** The studio lines Marvel's films outside the MCU come from, in the order
@@ -65,7 +67,7 @@ export const STUDIO_LINES: { id: StudioLine; name: Loc; studio: Loc; animated?: 
   { id: 'marvel-tv', name: { en: 'Marvel Television', 'pt-BR': 'Marvel Television' }, studio: { en: 'ABC, Hulu and Freeform', 'pt-BR': 'ABC, Hulu e Freeform' } },
   { id: 'netflix-defenders', name: { en: 'Netflix’s Defenders', 'pt-BR': 'Os Defensores da Netflix' }, studio: { en: 'Netflix', 'pt-BR': 'Netflix' } },
   { id: 'sony-animation', name: { en: 'Spider-Verse', 'pt-BR': 'Aranhaverso' }, studio: { en: 'Sony Pictures Animation', 'pt-BR': 'Sony Pictures Animation' }, animated: true },
-  { id: 'marvel-animated', name: { en: 'Marvel Animated Features', 'pt-BR': 'Filmes animados da Marvel' }, studio: { en: 'Lionsgate and Marvel Animation', 'pt-BR': 'Lionsgate e Marvel Animation' }, animated: true },
+  { id: 'marvel-animated', name: { en: 'Marvel’s animated films', 'pt-BR': 'Filmes animados da Marvel' }, studio: { en: 'Lionsgate and Marvel Animation', 'pt-BR': 'Lionsgate e Marvel Animation' }, animated: true },
 ];
 
 /** The lanes chart's three posters beside each line's name (the approved
@@ -292,95 +294,10 @@ export type Explainer = {
 
 const NOTE_616: Loc = { en: 'Home to nearly every MCU character.', 'pt-BR': 'Lar de quase todos os personagens do MCU.' };
 
-export const OUTSIDE_MCU: OutsideFilm[] = [
-  // Sony's Spider-Man, live action.
-  { id: 'spider-man-2002', line: 'sony-spider-man', kind: 'film', tmdb: 557, name: { en: 'Spider-Man', 'pt-BR': 'Homem-Aranha' }, studio: 'Sony Pictures', year: 2002, poster: '/or6XJBVpcEbIkma0V9zshnbEtx4.jpg', returnsIn: ['no-way-home'] },
-  { id: 'spider-man-2', line: 'sony-spider-man', kind: 'film', tmdb: 558, name: { en: 'Spider-Man 2', 'pt-BR': 'Homem-Aranha 2' }, studio: 'Sony Pictures', year: 2004, poster: '/aGuvNAaaZuWXYQQ6N2v7DeuP6mB.jpg', returnsIn: ['no-way-home'] },
-  { id: 'spider-man-3', line: 'sony-spider-man', kind: 'film', tmdb: 559, name: { en: 'Spider-Man 3', 'pt-BR': 'Homem-Aranha 3' }, studio: 'Sony Pictures', year: 2007, poster: '/qFmwhVUoUSXjkKRmca5yGDEXBIj.jpg', returnsIn: ['no-way-home'] },
-  { id: 'amazing-spider-man', line: 'sony-spider-man', kind: 'film', tmdb: 1930, name: { en: 'The Amazing Spider-Man', 'pt-BR': 'O Espetacular Homem-Aranha' }, studio: 'Sony Pictures', year: 2012, poster: '/3zbb5XD0hEA8IpAcUmv1J9Rej3B.jpg', returnsIn: ['no-way-home'] },
-  { id: 'amazing-spider-man-2', line: 'sony-spider-man', kind: 'film', tmdb: 102382, name: { en: 'The Amazing Spider-Man 2', 'pt-BR': 'O Espetacular Homem-Aranha 2: A Ameaça de Electro' }, studio: 'Sony Pictures', year: 2014, poster: '/bU7nTmvmy0h3VUP01v1T2imgH6N.jpg', returnsIn: ['no-way-home'] },
-  // Sony's Spider-Man Universe, in release order (Marvel on screen: Works, TMDB 2026-12-16).
-  { id: 'venom-2018', line: 'sony-spider-man-universe', kind: 'film', tmdb: 335983, name: { en: 'Venom', 'pt-BR': 'Venom' }, studio: 'Sony Pictures', year: 2018, poster: '/2uNW4WbgBXL25BAbXGLnLqX71Sw.jpg' },
-  { id: 'venom-let-there-be-carnage', line: 'sony-spider-man-universe', kind: 'film', tmdb: 580489, name: { en: 'Venom: Let There Be Carnage', 'pt-BR': 'Venom: Tempo de Carnificina' }, studio: 'Sony Pictures', year: 2021, poster: '/pzKsRuKLFmYrW5Q0q8E8G78Tcgo.jpg', returnsIn: ['no-way-home'] },
-  { id: 'morbius', line: 'sony-spider-man-universe', kind: 'film', tmdb: 526896, name: { en: 'Morbius', 'pt-BR': 'Morbius' }, studio: 'Sony Pictures', year: 2022, poster: '/Av8Z2jZhEm1FLkFzMThzz9hndJF.jpg' },
-  { id: 'madame-web', line: 'sony-spider-man-universe', kind: 'film', tmdb: 634492, name: { en: 'Madame Web', 'pt-BR': 'Madame Teia' }, studio: 'Sony Pictures', year: 2024, poster: '/rULWuutDcN5NvtiZi4FRPzRYWSh.jpg' },
-  { id: 'venom-the-last-dance', line: 'sony-spider-man-universe', kind: 'film', tmdb: 912649, name: { en: 'Venom: The Last Dance', 'pt-BR': 'Venom: A Última Rodada' }, studio: 'Sony Pictures', year: 2024, poster: '/vGXptEdgZIhPg3cGlc7e8sNPC2e.jpg' },
-  { id: 'kraven-the-hunter', line: 'sony-spider-man-universe', kind: 'film', tmdb: 539972, name: { en: 'Kraven the Hunter', 'pt-BR': 'Kraven: O Caçador' }, studio: 'Sony Pictures', year: 2024, poster: '/1GvBhRxY6MELDfxFrete6BNhBB5.jpg' },
-  // Spider-Noir: Sony's first Spider-Man Universe series (Andre, "lets add", 2026-12-17).
-  { id: 'spider-noir', line: 'sony-spider-man-universe', kind: 'series', tmdb: 220102, name: { en: 'Spider-Noir', 'pt-BR': 'Spider-Noir' }, studio: 'Sony Pictures Television', year: 2026, poster: '/oD8WSVqz84ZRfelkr7JPeJwR9Iv.jpg' },
-  // Sony Pictures Animation.
-  { id: 'into-the-spider-verse', line: 'sony-animation', kind: 'film', tmdb: 324857, name: { en: 'Spider-Man: Into the Spider-Verse', 'pt-BR': 'Homem-Aranha no Aranhaverso' }, studio: 'Sony Pictures Animation', year: 2018, poster: '/iiZZdoQBEYBv6id8su7ImL0oCbD.jpg' },
-  { id: 'across-the-spider-verse', line: 'sony-animation', kind: 'film', tmdb: 569094, name: { en: 'Spider-Man: Across the Spider-Verse', 'pt-BR': 'Homem-Aranha: Através do Aranhaverso' }, studio: 'Sony Pictures Animation', year: 2023, poster: '/8Vt6mWEReuy4Of61Lnj5Xj704m8.jpg' },
-  // Fox's X-Men: every film, Earth-10005's (the entry above says so).
-  { id: 'x-men-2000', line: 'fox-x-men', kind: 'film', tmdb: 36657, name: { en: 'X-Men', 'pt-BR': 'X-Men: O Filme' }, studio: '20th Century Fox', year: 2000, poster: '/bRDAc4GogyS9ci3ow7UnInOcriN.jpg', returnsIn: ['deadpool-3'] },
-  { id: 'x2', line: 'fox-x-men', kind: 'film', tmdb: 36658, name: { en: 'X2', 'pt-BR': 'X-Men 2' }, studio: '20th Century Fox', year: 2003, poster: '/bst4alFUXCxISwdRUKSMhhkrX1M.jpg', returnsIn: ['deadpool-3'] },
-  { id: 'x-men-last-stand', line: 'fox-x-men', kind: 'film', tmdb: 36668, name: { en: 'X-Men: The Last Stand', 'pt-BR': 'X-Men: O Confronto Final' }, studio: '20th Century Fox', year: 2006, poster: '/a2xicU8DpKtRizOHjQLC1JyCSRS.jpg', returnsIn: ['marvels', 'deadpool-3'] },
-  { id: 'x-men-origins-wolverine', line: 'fox-x-men', kind: 'film', tmdb: 2080, name: { en: 'X-Men Origins: Wolverine', 'pt-BR': 'X-Men Origens: Wolverine' }, studio: '20th Century Fox', year: 2009, poster: '/yj8LbTju1p7CUJg7US2unSBk33s.jpg' },
-  { id: 'x-men-first-class', line: 'fox-x-men', kind: 'film', tmdb: 49538, name: { en: 'X-Men: First Class', 'pt-BR': 'X-Men: Primeira Classe' }, studio: '20th Century Fox', year: 2011, poster: '/hNEokmUke0dazoBhttFN0o3L7Xv.jpg' },
-  { id: 'the-wolverine', line: 'fox-x-men', kind: 'film', tmdb: 76170, name: { en: 'The Wolverine', 'pt-BR': 'Wolverine: Imortal' }, studio: '20th Century Fox', year: 2013, poster: '/t2wVAcoRlKvEIVSbiYDb8d0QqqS.jpg' },
-  { id: 'x-men-days-of-future-past', line: 'fox-x-men', kind: 'film', tmdb: 127585, name: { en: 'X-Men: Days of Future Past', 'pt-BR': 'X-Men: Dias de um Futuro Esquecido' }, studio: '20th Century Fox', year: 2014, poster: '/tYfijzolzgoMOtegh1Y7j2Enorg.jpg' },
-  { id: 'deadpool-2016', line: 'fox-x-men', kind: 'film', tmdb: 293660, name: { en: 'Deadpool', 'pt-BR': 'Deadpool' }, studio: '20th Century Fox', year: 2016, poster: '/3E53WEZJqP6aM84D8CckXx4pIHw.jpg', returnsIn: ['deadpool-3'] },
-  { id: 'x-men-apocalypse', line: 'fox-x-men', kind: 'film', tmdb: 246655, name: { en: 'X-Men: Apocalypse', 'pt-BR': 'X-Men: Apocalipse' }, studio: '20th Century Fox', year: 2016, poster: '/ikA8UhYdTGpqbatFa93nIf6noSr.jpg' },
-  { id: 'logan', line: 'fox-x-men', kind: 'film', tmdb: 263115, name: { en: 'Logan', 'pt-BR': 'Logan' }, studio: '20th Century Fox', year: 2017, poster: '/fnbjcRDYn6YviCcePDnGdyAkYsB.jpg', returnsIn: ['deadpool-3'] },
-  { id: 'deadpool-2', line: 'fox-x-men', kind: 'film', tmdb: 383498, name: { en: 'Deadpool 2', 'pt-BR': 'Deadpool 2' }, studio: '20th Century Fox', year: 2018, poster: '/gyfPKfFYcVW54MoqhYlwwDDIfJR.jpg', returnsIn: ['deadpool-3'] },
-  { id: 'dark-phoenix', line: 'fox-x-men', kind: 'film', tmdb: 320288, name: { en: 'Dark Phoenix', 'pt-BR': 'X-Men: Fênix Negra' }, studio: '20th Century Fox', year: 2019, poster: '/cCTJPelKGLhALq3r51A9uMonxKj.jpg' },
-  { id: 'new-mutants', line: 'fox-x-men', kind: 'film', tmdb: 340102, name: { en: 'The New Mutants', 'pt-BR': 'Os Novos Mutantes' }, studio: '20th Century Studios', year: 2020, poster: '/xiDGcXJTvu1lazFRYip6g1eLt9c.jpg' },
-  // Fox’s X-Men on TV.
-  { id: 'legion', line: 'fox-x-men-tv', kind: 'series', tmdb: 67195, name: { en: 'Legion', 'pt-BR': 'Legion' }, studio: 'FX', year: 2017, poster: '/xhJtYVTsdXQCIlB5hAXkMCPUG9y.jpg' },
-  { id: 'the-gifted', line: 'fox-x-men-tv', kind: 'series', tmdb: 69629, name: { en: 'The Gifted', 'pt-BR': 'The Gifted' }, studio: 'Fox', year: 2017, poster: '/nshCqszjTNuqhrB53vrSqWO18sE.jpg' },
-  // Fox’s Fantastic Four.
-  { id: 'fantastic-four-2005', line: 'fox-fantastic-four', kind: 'film', tmdb: 9738, name: { en: 'Fantastic Four', 'pt-BR': 'Quarteto Fantástico' }, studio: '20th Century Fox', year: 2005, poster: '/4YMcYEFS8sFuW3soP1HVmgR3cSm.jpg', returnsIn: ['deadpool-3'] },
-  { id: 'fantastic-four-rise-of-the-silver-surfer', line: 'fox-fantastic-four', kind: 'film', tmdb: 1979, name: { en: 'Fantastic Four: Rise of the Silver Surfer', 'pt-BR': 'Quarteto Fantástico e o Surfista Prateado' }, studio: '20th Century Fox', year: 2007, poster: '/9wRfzTcMyyzkQxVDqBHv8RwuZOv.jpg' },
-  { id: 'fantastic-four-2015', line: 'fox-fantastic-four', kind: 'film', tmdb: 166424, name: { en: 'Fantastic Four', 'pt-BR': 'Quarteto Fantástico' }, studio: '20th Century Fox', year: 2015, poster: '/cDroz5qSlP8xZ6tOpeYoPkBvKyL.jpg' },
-  // Fox’s Daredevil and Elektra.
-  { id: 'daredevil-2003', line: 'fox-daredevil-elektra', kind: 'film', tmdb: 9480, name: { en: 'Daredevil', 'pt-BR': 'Demolidor: O Homem Sem Medo' }, studio: '20th Century Fox', year: 2003, poster: '/oCDBwSkntYamuw8VJIxMRCtDBmi.jpg', returnsIn: ['deadpool-3'] },
-  { id: 'elektra-2005', line: 'fox-daredevil-elektra', kind: 'film', tmdb: 9947, name: { en: 'Elektra', 'pt-BR': 'Elektra' }, studio: '20th Century Fox', year: 2005, poster: '/delKBZg2QeVH2FMdU7YOuZSIG4Q.jpg', returnsIn: ['deadpool-3'] },
-  // New Line’s Blade.
-  { id: 'blade-1998', line: 'new-line-blade', kind: 'film', tmdb: 36647, name: { en: 'Blade', 'pt-BR': 'Blade: O Caçador de Vampiros' }, studio: 'New Line Cinema', year: 1998, poster: '/oWT70TvbsmQaqyphCZpsnQR7R32.jpg', returnsIn: ['deadpool-3'] },
-  { id: 'blade-ii', line: 'new-line-blade', kind: 'film', tmdb: 36586, name: { en: 'Blade II', 'pt-BR': 'Blade II: O Caçador de Vampiros' }, studio: 'New Line Cinema', year: 2002, poster: '/wAn6VYamKbnOtfyTZ6arVtkMzDv.jpg' },
-  { id: 'blade-trinity', line: 'new-line-blade', kind: 'film', tmdb: 36648, name: { en: 'Blade: Trinity', 'pt-BR': 'Blade Trinity' }, studio: 'New Line Cinema', year: 2004, poster: '/6f7iXvPOnf83MaLB1JmPzUor1rr.jpg' },
-  { id: 'blade-the-series', line: 'new-line-blade', kind: 'series', tmdb: 4619, name: { en: 'Blade: The Series', 'pt-BR': 'Blade: A Série' }, studio: 'Spike', year: 2006, poster: '/e3pnvrKkwgX3GKI0vzgQ0igFt0l.jpg' },
-  // Before the MCU: other studios’ films. Ghost Rider (2007) is ghost-rider-2007,
-  // because the catalog’s ghost-rider is the MCU’s (Works says ghost-rider).
-  { id: 'howard-the-duck', line: 'before-mcu', kind: 'film', tmdb: 10658, name: { en: 'Howard the Duck', 'pt-BR': 'Howard, o Super-Herói' }, studio: 'Universal Pictures', year: 1986, poster: '/30tnH0hy6S5FjGCfCdnkBd3wqS2.jpg' },
-  { id: 'the-punisher-1989', line: 'before-mcu', kind: 'film', tmdb: 8867, name: { en: 'The Punisher', 'pt-BR': 'O Justiceiro' }, studio: 'New World Pictures', year: 1989, poster: '/tA0O0hYyHX7Hl2Fl8VEtGtfBtjI.jpg' },
-  { id: 'captain-america-1990', line: 'before-mcu', kind: 'film', tmdb: 13995, name: { en: 'Captain America', 'pt-BR': 'Capitão América' }, studio: '21st Century Film', year: 1990, poster: '/vdHrLFfHcJX9nlvUfG3LK2a2hq4.jpg' },
-  { id: 'hulk-2003', line: 'before-mcu', kind: 'film', tmdb: 1927, name: { en: 'Hulk', 'pt-BR': 'Hulk' }, studio: 'Universal Pictures', year: 2003, poster: '/UllIft2jLSBaay3zQyMV4GNdfy.jpg' },
-  { id: 'the-punisher-2004', line: 'before-mcu', kind: 'film', tmdb: 7220, name: { en: 'The Punisher', 'pt-BR': 'O Justiceiro' }, studio: 'Lionsgate', year: 2004, poster: '/7rmA1HwYp2GKM85BL0cVwCaosGr.jpg' },
-  { id: 'man-thing', line: 'before-mcu', kind: 'film', tmdb: 18882, name: { en: 'Man-Thing', 'pt-BR': 'O Homem-Coisa: A Natureza do Medo' }, studio: 'Lionsgate', year: 2005, poster: '/kfPPnOygXSGaBFpsCUyu7xQdkoO.jpg' },
-  { id: 'ghost-rider-2007', line: 'before-mcu', kind: 'film', tmdb: 1250, name: { en: 'Ghost Rider', 'pt-BR': 'Motoqueiro Fantasma' }, studio: 'Columbia Pictures', year: 2007, poster: '/4quwR1VwZouD0YF9AaD72kQAjxH.jpg' },
-  { id: 'punisher-war-zone', line: 'before-mcu', kind: 'film', tmdb: 13056, name: { en: 'Punisher: War Zone', 'pt-BR': 'O Justiceiro: Em Zona de Guerra' }, studio: 'Lionsgate', year: 2008, poster: '/oOvKJgYUIpfswGHAdW6159bPbvM.jpg' },
-  { id: 'ghost-rider-spirit-of-vengeance', line: 'before-mcu', kind: 'film', tmdb: 71676, name: { en: 'Ghost Rider: Spirit of Vengeance', 'pt-BR': 'Motoqueiro Fantasma: Espírito de Vingança' }, studio: 'Columbia Pictures', year: 2012, poster: '/xEoBT6lYfQNpSpTm8gJMTrQytiw.jpg' },
-  // Marvel Television.
-  { id: 'agents-of-shield', line: 'marvel-tv', kind: 'series', tmdb: 1403, name: { en: 'Agents of S.H.I.E.L.D.', 'pt-BR': 'Agentes da S.H.I.E.L.D.' }, studio: 'ABC', year: 2013, poster: '/cXiETfFK1BTLest5fhTLfDLRdL6.jpg' },
-  { id: 'agent-carter', line: 'marvel-tv', kind: 'series', tmdb: 61550, name: { en: 'Agent Carter', 'pt-BR': 'Agente Carter' }, studio: 'ABC', year: 2015, poster: '/7kqIsjjDMZA5GRMH5VCdQYZJqc6.jpg' },
-  { id: 'inhumans', line: 'marvel-tv', kind: 'series', tmdb: 68716, name: { en: 'Inhumans', 'pt-BR': 'Inumanos' }, studio: 'ABC', year: 2017, poster: '/zKfGip55oJ9tdzhyd9ayGyFFhuo.jpg' },
-  { id: 'runaways', line: 'marvel-tv', kind: 'series', tmdb: 67466, name: { en: 'Runaways', 'pt-BR': 'Fugitivos' }, studio: 'Hulu', year: 2017, poster: '/hnHEhbzh0F7kN3Ah1lzRjtQuW16.jpg' },
-  { id: 'cloak-and-dagger', line: 'marvel-tv', kind: 'series', tmdb: 66190, name: { en: 'Cloak & Dagger', 'pt-BR': 'Manto & Adaga' }, studio: 'Freeform', year: 2018, poster: '/pYnRJuBPEqZO1o4fcxBTgmKNHfy.jpg' },
-  { id: 'helstrom', line: 'marvel-tv', kind: 'series', tmdb: 88987, name: { en: 'Helstrom', 'pt-BR': 'Helstrom' }, studio: 'Hulu', year: 2020, poster: '/5QmcKsepYpO9XYsWNLwsiULoaAu.jpg' },
-  // Netflix’s Defenders. Daredevil and the Punisher carry on in Daredevil: Born Again.
-  { id: 'daredevil-netflix', line: 'netflix-defenders', kind: 'series', tmdb: 61889, name: { en: 'Daredevil', 'pt-BR': 'Demolidor' }, studio: 'Netflix', year: 2015, poster: '/QWbPaDxiB6LW2LjASknzYBvjMj.jpg', returnsIn: ['daredevil-born-again'] },
-  { id: 'jessica-jones', line: 'netflix-defenders', kind: 'series', tmdb: 38472, name: { en: 'Jessica Jones', 'pt-BR': 'Jessica Jones' }, studio: 'Netflix', year: 2015, poster: '/oxnWofiE9fHOgUfs9NJa6nG6NTR.jpg' },
-  { id: 'luke-cage', line: 'netflix-defenders', kind: 'series', tmdb: 62126, name: { en: 'Luke Cage', 'pt-BR': 'Luke Cage' }, studio: 'Netflix', year: 2016, poster: '/yzM1hMB3PUJqbISX0f421b3xOjB.jpg' },
-  { id: 'iron-fist', line: 'netflix-defenders', kind: 'series', tmdb: 62127, name: { en: 'Iron Fist', 'pt-BR': 'Punho de Ferro' }, studio: 'Netflix', year: 2017, poster: '/4l6KD9HhtD6nCDEfg10Lp6C6zah.jpg' },
-  { id: 'the-defenders', line: 'netflix-defenders', kind: 'series', tmdb: 62285, name: { en: 'The Defenders', 'pt-BR': 'Os Defensores' }, studio: 'Netflix', year: 2017, poster: '/49XzINhH4LFsgz7cx6TOPcHUJUL.jpg' },
-  { id: 'the-punisher-netflix', line: 'netflix-defenders', kind: 'series', tmdb: 67178, name: { en: 'The Punisher', 'pt-BR': 'O Justiceiro' }, studio: 'Netflix', year: 2017, poster: '/tM6xqRKXoloH9UchaJEyyRE9O1w.jpg', returnsIn: ['daredevil-born-again'] },
-  // Marvel Animated Features: feature-length animated films, mostly direct to video.
-  { id: 'ultimate-avengers', line: 'marvel-animated', kind: 'film', tmdb: 14609, name: { en: 'Ultimate Avengers: The Movie', 'pt-BR': 'Os Supremos: O Filme' }, studio: 'Lionsgate', year: 2006, poster: '/iMCkGHVrYRdqKROPRPmVaJVSlg3.jpg' },
-  { id: 'ultimate-avengers-2', line: 'marvel-animated', kind: 'film', tmdb: 14611, name: { en: 'Ultimate Avengers 2', 'pt-BR': 'Os Supremos 2: Descubra o Poder da Pantera' }, studio: 'Lionsgate', year: 2006, poster: '/sMFyYZR9krqcQC99G6jnb10Zv4P.jpg' },
-  { id: 'the-invincible-iron-man', line: 'marvel-animated', kind: 'film', tmdb: 13647, name: { en: 'The Invincible Iron Man', 'pt-BR': 'O Invencível Homem de Ferro' }, studio: 'Lionsgate', year: 2007, poster: '/eebNTSRa5Hh5skPKGdGJIJpo9Ls.jpg' },
-  { id: 'doctor-strange-2007', line: 'marvel-animated', kind: 'film', tmdb: 14830, name: { en: 'Doctor Strange', 'pt-BR': 'Doutor Estranho' }, studio: 'Lionsgate', year: 2007, poster: '/7ygcpWXsWmEc83j7zE8P0lvC0Q.jpg' },
-  { id: 'next-avengers', line: 'marvel-animated', kind: 'film', tmdb: 14613, name: { en: 'Next Avengers: Heroes of Tomorrow', 'pt-BR': 'Os Novos Vingadores: Heróis do Amanhã' }, studio: 'Lionsgate', year: 2008, poster: '/1y4J9HZJoTIMdt77wCq80uXaQJ.jpg' },
-  { id: 'hulk-vs', line: 'marvel-animated', kind: 'film', tmdb: 394355, name: { en: 'Hulk Vs.', 'pt-BR': 'Hulk Vs.' }, studio: 'Lionsgate', year: 2009, poster: '/cjUNXJIXBHmKjpI0oH5MmEKgOTt.jpg' },
-  { id: 'planet-hulk', line: 'marvel-animated', kind: 'film', tmdb: 30675, name: { en: 'Planet Hulk', 'pt-BR': 'Planeta Hulk' }, studio: 'Lionsgate', year: 2010, poster: '/5wCzY3sAs6zHIzzHIcTKN2g0pu8.jpg' },
-  { id: 'thor-tales-of-asgard', line: 'marvel-animated', kind: 'film', tmdb: 63686, name: { en: 'Thor: Tales of Asgard', 'pt-BR': 'Thor: O Filho de Asgard' }, studio: 'Lionsgate', year: 2011, poster: '/nM2rBqEMrAFiNFHXKWOhUgdKK45.jpg' },
-  { id: 'iron-man-rise-of-technovore', line: 'marvel-animated', kind: 'film', tmdb: 169934, name: { en: 'Iron Man: Rise of Technovore', 'pt-BR': 'Homem de Ferro: A Batalha Contra Ezekiel Stane' }, studio: 'Madhouse', year: 2013, poster: '/eHDez1uN5X2ZAq4niX7HvhyZIIO.jpg' },
-  { id: 'iron-man-hulk-heroes-united', line: 'marvel-animated', kind: 'film', tmdb: 230896, name: { en: 'Iron Man & Hulk: Heroes United', 'pt-BR': 'Homem de Ferro e Hulk: Super-Heróis Unidos' }, studio: 'Marvel Animation', year: 2013, poster: '/xCBBQMPxXsqIlZUAbpeSo1SVj6R.jpg' },
-  { id: 'avengers-confidential', line: 'marvel-animated', kind: 'film', tmdb: 257346, name: { en: 'Avengers Confidential: Black Widow & Punisher', 'pt-BR': 'Os Vingadores Confidencial: Viúva Negra & Justiceiro' }, studio: 'Madhouse', year: 2014, poster: '/wJcyYVRPZDOZOD2w0r2R6wuZqqN.jpg' },
-  { id: 'iron-man-captain-america-heroes-united', line: 'marvel-animated', kind: 'film', tmdb: 284274, name: { en: 'Iron Man & Captain America: Heroes United', 'pt-BR': 'Homem de Ferro e Capitão América: Super-Heróis Unidos' }, studio: 'Marvel Animation', year: 2014, poster: '/CX7eRlaxFXiW3UGQBdQUoSVZRi.jpg' },
-  { id: 'hulk-where-monsters-dwell', line: 'marvel-animated', kind: 'film', tmdb: 422153, name: { en: 'Hulk: Where Monsters Dwell', 'pt-BR': 'Hulk: Onde os Monstros Habitam' }, studio: 'Marvel Animation', year: 2016, poster: '/udUnSnQKzYddDpU6WNdTMB5XVEE.jpg' },
-  { id: 'marvel-rising-secret-warriors', line: 'marvel-animated', kind: 'film', tmdb: 491633, name: { en: 'Marvel Rising: Secret Warriors', 'pt-BR': 'Marvel Rising: Guerreiros Secretos' }, studio: 'Marvel Animation', year: 2018, poster: '/rXmc4jvDBU04Wp8r5JMWy3HbhB3.jpg' },
-];
+// The works, with their dates, synopses, Earths and casts, live in
+// outside-data.ts (Notion Marvel on screen: Works, exported 2026-12-19). The
+// grids read the same records in the same order.
+export const OUTSIDE_MCU: OutsideFilm[] = OUTSIDE_WORKS;
 
 export const MULTIVERSE: Explainer = {
   id: 'multiverse-explained',
@@ -978,7 +895,10 @@ export const SPIDER_MAN: Explainer = {
  *  catalog (72) and Marvel on screen: Works (73 in 12 lines, 2026-12-17):
  *  recheck them whenever either changes. */
 export const COMPLETE: Explainer = {
-  id: 'complete-guide',
+  // Renamed from complete-guide before anyone used it (Andre, 2026-12-17:
+  // "I have a feeling we'll have other 'complete guides'"; "no one knows
+  // about this page yet", so no redirect). Permanent from here on.
+  id: 'every-marvel-film-and-series',
   published: '2026-12-17',
   minutes: 5,
   title: { en: 'The complete guide to every Marvel film and series', 'pt-BR': 'O guia completo de todos os filmes e séries da Marvel' },
