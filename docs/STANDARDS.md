@@ -210,6 +210,18 @@ rules carry over unchanged.
   iOS Safari from running out of memory when zoomed out.
 - Images: posters and portraits go through `PosterArt` / `Portrait`, which fall
   back to generated art or initials and remember failed addresses per session.
+- A group of titles is drawn as a poster stack, never as one poster (Andre,
+  2026-12-20, on the studio lines: "Let's have that as a rule — that we
+  always show a stack when talking about a given studio (except on these
+  accordions)"). Wherever a row, header or card stands for a studio line
+  (or a reality, as the Reality card already does), its picture is the
+  Reality card's stack: the group's first works, each a step to the right
+  of the one before and the later one on top, a 0.75 px ring in
+  `background`, up to four (`RealityCard` in `header-controls.tsx`: 30 × 45
+  stepping 10; larger stacks keep about a third of a poster's width as the
+  step). One poster means one title, and it opens that title. The one
+  exception is the explainers' studio line accordions (`AccordionRow` in
+  `explainer.tsx`), which keep their strip of six thumbnails and "+N".
 - Search uses one normalisation, `MCU_I18N.fold()` (case and accents), for
   filtering, suggestions and highlights.
 
@@ -302,8 +314,15 @@ once (`/mcp`, then figma, then Authenticate). Codex adds it with
       gets a 1 px stroke, solid black at 10% opacity, aligned Inside. The
       stroke isn't bound to a variable, so it reads the same in Light and
       Dark sections. Note cards keep their own border.
-    - A frame's title sits with its bottom 48 px above the frame's top,
-      which leaves room for Figma's own frame-name label.
+    - Any text above a frame (its title, a caption, a row heading) ends
+      at least 96 px above the frame's top, so Figma's own frame-name
+      label gets its own line instead of printing over the text (Andre,
+      2026-12-20: "The labels and page titles are overlapping, let's
+      space them out more"; his example, ✅ 18's Round 1, leaves about
+      92 px). The label keeps the same size on screen as you zoom out,
+      so a smaller gap overlaps on an overview. 48 px, the earlier
+      rule, wasn't enough.
+    - A row heading sits about 90 px above the captions under it.
     - Its caption starts 32 px below the frame's bottom.
     - When a title wraps to two lines, it grows upward, not into the frame.
 - Work from links, not descriptions: a design ticket's **Figma** field links

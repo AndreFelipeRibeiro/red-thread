@@ -6,6 +6,9 @@
 //     still ahead or in theaters) are the first cards, the soonest release
 //     first, unless one is the hero; then the shelves' order. Four cards, none
 //     of them the hero's guide.
+//   - The promoted guide names its release (✅ 37 · Promoted guide release,
+//     B · v1): "Gets you ready for …, streaming Jan 13" under the hero's name
+//     and blurb, the date in the kicker, the release ending the strip.
 //   - Checked with the clock fixed: before Doomsday (Doomsday's guide is the
 //     hero, Secret Wars leads Collections), the day after it opened (the
 //     animated series guide is the hero, both Catch up guides lead), and after
@@ -41,6 +44,9 @@ eval(head + `
       cards: [...document.querySelectorAll('.g-collections .g-gcard .g-card-open')].map(b => byName.get(b.textContent) || b.textContent),
       names: [...document.querySelectorAll('.g-collections .g-gcard .g-card-open')].map(b => b.textContent),
       over: document.documentElement.scrollWidth > innerWidth,
+      ready: (document.querySelector('.g-hero-ready') || {}).textContent || null,
+      kicker: (document.querySelector('.g-hero-kicker') || {}).textContent || null,
+      dest: !!document.querySelector('.g-hero .g-strip > .g-hstop.dest:last-child'),
     };
   };
   const CASES = [
@@ -52,10 +58,14 @@ eval(head + `
       [s.hero === 'animated', 'the hero should be the animated series guide, got ' + s.hero],
       [s.cards[0] === 'before-doomsday' && s.cards[1] === 'before-secret-wars', 'the two Catch up guides should lead Collections, soonest first: ' + s.cards.join(', ')],
       [s.names[0] === 'Catch up before Avengers: Doomsday', 'name ' + s.names[0]],
+      [s.ready === 'Gets you ready for Your Friendly Neighborhood Spider-Man Season 2, streaming Jan 13', 'ready line ' + s.ready],
+      [s.kicker === 'Coming up · Jan 13', 'kicker ' + s.kicker],
+      [s.dest, 'the strip should end with the release'],
     ]],
     ['the day after Doomsday, Portuguese phone', 'pt-BR', '2026-12-19T12:00:00', true, s => [
       [s.cards[0] === 'before-doomsday' && s.cards[1] === 'before-secret-wars', 'the two Catch up guides should lead Collections: ' + s.cards.join(', ')],
       [s.names[0] === 'Prepare-se para Vingadores: Doutor Destino' && s.names[1] === 'Prepare-se para Vingadores: Guerras Secretas', 'names ' + s.names.slice(0, 2).join(' | ')],
+      [/^Prepara você para Seu Amigão da Vizinhança: Homem-Aranha/.test(s.ready || '') && /no streaming em 13 de jan/.test(s.ready || ''), 'ready line ' + s.ready],
     ]],
     ['after the spoiler window', 'en', '2027-01-20T12:00:00', false, s => [
       [s.cards[0] === 'before-secret-wars', 'Secret Wars should lead once Doomsday is a story guide: ' + s.cards.join(', ')],

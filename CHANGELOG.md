@@ -13,9 +13,31 @@ landed related files separately; each is listed rather than implying those were
 separate product releases. The merge checkpoint is included explicitly.
 
 
+## V7 — Explainers and Marvel beyond the MCU
+
+V7 started on 2026-12-20 (Andre: "everything related to beyond the MCU as well as the explainers should be tagged as v7"). `version/7.0` was cut from the V6 tip, `fdbde89`, and V7 batches count from 1. That work began under V6, and those entries keep their V6 headings: the Explainers and the Guides page with Collections (V6 Batches 16, 17, 18, 20, 21 and 22), First watch and Rewatching and the X-Men list (Batch 19), and Outside the MCU (Batch 23). Notion lists those tickets as Version V7. `version/6.0` is frozen at Batch 14 with Batch 15 (Video Snippets and turning points) re-applied, tagged `v6-final`, at `red-thread-v6.vercel.app`.
+
+## V7 Batch 1 — Guides that say what they get you ready for and what's worth watching outside the MCU, Where it leads on phones, and studio lines as poster stacks
+
+Recorded: 2026-12-20 14:47 EST (-0500). Pushed to `version/7.0` (V7 staging, `red-thread-git-version-70-afr-bfcd.vercel.app`) at 14:42 on 2026-12-20, [74844d6](https://github.com/AndreFelipeRibeiro/red-thread/commit/74844d6). Andre: "Let's go ahead and ship batch 24" (it was Batch 24 until V7 started).
+
+**Figma gate**
+- Studio line poster stacks and the thread header: published (DS · 2026-12-20 · Studio line poster stacks, · Studio line thread header) and in App Screens. The held row builds to the published Held row. The label and the line address change nothing the library draws.
+- **Waived** by Andre ("Waive it for this push") for the guide release line (✅ 37), Also worth watching (✅ 38), Where it leads on phones (✅ 40) and the search row's 24 × 36 stack: approved Explorations boards, not yet in the Design System or App Screens. V6 - Guides and V6/V7 - Beyond MCU add them, and Andre publishes.
+- No Major feature. Counts: the Outside the MCU label counts lines and films from the data.
+
+- **Guides** ([0708349](https://github.com/AndreFelipeRibeiro/red-thread/commit/0708349)): a promoted guide says "Gets you ready for" its release (the Doomsday guide's in-theaters rule is now its own ticket); "Also worth watching · outside the MCU" after a guide's stops, starting with the X-Men films in the Doomsday guide; Where it leads on phones takes the desktop card's look, with no "Then:".
+- **Outside the MCU** ([c8ef119](https://github.com/AndreFelipeRibeiro/red-thread/commit/c8ef119)): the held row as designed; the label counts studio lines; a studio line is a poster stack whose row opens its thread, with a header that fits the name; the thread has its own address (`?line=`); search lists a studio line as a result of its own.
+- **Docs** ([74844d6](https://github.com/AndreFelipeRibeiro/red-thread/commit/74844d6)): text above a Figma frame ends 96 px above it.
+- Verified:
+  - Full regression on a frozen copy of tree `6edd4e8`, JOBS=6, 19m 24s: all 131 check runs clean.
+  - The pushed tree is `6edd4e8`, the tree tested.
+  - V7 staging after the deploy: the smoke test is clean (72 cards, 72 list rows, 72 phone rows, no errors); `/titles/deadpool-3?line=fox-x-men` answers 200.
+- Not checked: real iPhone Safari and Android.
+
 ## V6 Batch 23 — Outside the MCU: a page, a panel and search results for every film, series and character; Catch up guides first in Collections
 
-Recorded: 2026-12-20 00:55 EST (-0500). Pushed to `version/6.0` (V6 staging) at 00:50 on 2026-12-20, [b10988a](https://github.com/AndreFelipeRibeiro/red-thread/commit/b10988a). Andre: "Yes, approve both and ship it" (staging and the merge to main), after approving the four outside builds, the What's new line, the Collections part of the Guides ticket and the docs ticket ("Yes").
+Recorded: 2026-12-20 00:55 EST (-0500). Pushed to `version/6.0` (V6 staging) at 00:50 on 2026-12-20, [b10988a](https://github.com/AndreFelipeRibeiro/red-thread/commit/b10988a). Merged to `main` (production) at 00:56 on 2026-12-20, [55cfa15](https://github.com/AndreFelipeRibeiro/red-thread/commit/55cfa15); production's smoke test is clean, and IndexNow accepted 973 addresses (971 new or changed, 2 removed). Andre: "Yes, approve both and ship it" (staging and the merge to main), after approving the four outside builds, the What's new line, the Collections part of the Guides ticket and the docs ticket ("Yes").
 
 **Figma gate**
 - Outside builds 1, 3 and 4, the Complete Guide revision (its Skyline legend published 2026-12-17), the Fit tooltip, the Collections order and the QA and celebrations fixes change nothing the library draws, or already match it.

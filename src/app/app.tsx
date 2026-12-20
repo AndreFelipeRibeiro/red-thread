@@ -1555,7 +1555,7 @@ function readDisplayPrefs() {
 // to whoever opens the link), the search text, the language or anything from
 // the account. The names avoid code / state / error, which the sign-in
 // redirect uses (account.jsx stripAuthParams).
-const URL_KEYS = ['view', 'sort', 'order', 'phase', 'type', 'budget', 'release', 'reality', 'title', 'char', 'guide', 'explore'];
+const URL_KEYS = ['view', 'sort', 'order', 'phase', 'type', 'budget', 'release', 'reality', 'title', 'char', 'guide', 'explore', 'line'];
 function readURLState() {
   const out = { any: false };
   let q;
@@ -1591,6 +1591,15 @@ function readURLState() {
   // addresses (Notion "Films outside the MCU", build 2).
   if (!out.title && t && isOutside('work', t)) out.outside = { kind: 'work', id: t };
   else if (!out.char && !out.title && c && isOutside('char', c)) out.outside = { kind: 'char', id: c };
+  // A studio line's thread (Notion "a studio line's thread has an address of
+  // its own"): ?line=fox-x-men, on the path of what it was opened from
+  // (/titles/deadpool-3?line=fox-x-men), so Back to details still works.
+  const ln = q.get('line');
+  if (ln && isOutside('line', ln)) {
+    const from = out.title ? { kind: 'mcu', id: out.title } : out.outside || (out.char ? { kind: 'char', id: out.char } : null);
+    out.outside = { kind: 'line', id: ln, from };
+    delete out.title; delete out.char;
+  }
   const g = q.get('guide'); if (g && (window.GUIDES || []).some(x => x.id === g)) out.guide = g;
   // A page within Guides (Notion "A multiverse explainer guide"): Collections
   // or an explainer, at /guides/<id> as a guide is, on the Guides tab.
@@ -6241,6 +6250,7 @@ function App() {
       const at = outsideNow.kind === 'line' ? outsideNow.from : outsideNow;
       if (at && (at.kind === 'work' || at.kind === 'mcu')) p.title = at.id;
       else if (at && at.kind === 'char') p.char = at.id;
+      if (outsideNow.kind === 'line') p.line = outsideNow.id;
     }
     if (guideId) p.guide = guideId;
     // Collections and an explainer have the guide's path (/guides/<id>), and
@@ -6262,7 +6272,7 @@ function App() {
     }
     // An outside work or person (Films outside the MCU, build 2).
     if (u.outside) {
-      if (!outsideNow || outsideNow.kind !== u.outside.kind || outsideNow.id !== u.outside.id) showOutside({ kind: u.outside.kind, id: u.outside.id, from: null });
+      if (!outsideNow || outsideNow.kind !== u.outside.kind || outsideNow.id !== u.outside.id) showOutside({ kind: u.outside.kind, id: u.outside.id, from: u.outside.from || null });
       return;
     }
     if (outsideNow) showOutside(null);

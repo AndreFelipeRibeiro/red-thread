@@ -22,6 +22,13 @@
 // that title's release (or the target's), the guide is promoted to returning
 // visitors. One guide is `evergreen`: promoted when nothing is coming up.
 // A Secret Wars guide added later as an event guide needs no code.
+// `outside` lists optional works made outside the MCU (OUTSIDE_WORKS ids, in
+// outside-data.ts), shown after the stops as "Also worth watching · outside
+// the MCU" with `outsideNote` above them (✅ 38 · Outside the MCU in guides).
+// Picked by hand, not worked out from a work's meets: a cameo stays out, as a
+// stop's would. Each has a reason in both languages and `spoils` as on a stop:
+// in First watch a pick whose spoils aren't all Seen is held in one gray row.
+// They are never stops: no number, no Seen, not in the guide's time.
 //
 // Rules for editing:
 //   - Ids are permanent: they are used in addresses (?guide=) and progress.
@@ -120,6 +127,14 @@ const ALL_GUIDES = [
         },
       },
     },
+    // Also worth watching · outside the MCU (see the header).
+    outsideNote: { en: "Fox's X-Men films, for Professor X, Magneto and the other mutants in Doomsday's cast.", 'pt-BR': "Os filmes dos X-Men da Fox, pelo Professor X, Magneto e os outros mutantes do elenco de Doutor Destino." },
+    outside: [
+      { id: 'x-men-2000', why: { en: "Where Professor X, Magneto, Cyclops and Mystique begin. All four are in Doomsday's cast.", 'pt-BR': "Onde começam Professor X, Magneto, Ciclope e Mística. Os quatro estão no elenco de Doutor Destino." }, spoils: [] },
+      { id: 'x2', why: { en: "Nightcrawler joins them. He's in Doomsday's cast too.", 'pt-BR': "Noturno se junta a eles. Ele também está no elenco de Doutor Destino." }, spoils: [] },
+      { id: 'x-men-last-stand', why: { en: "Kelsey Grammer's Beast joins the story. He's in Doomsday's cast too.", 'pt-BR': "O Fera de Kelsey Grammer entra na história. Ele também está no elenco de Doutor Destino." }, spoils: [] },
+      { id: 'x-men-days-of-future-past', why: { en: "Professor X and Magneto on the same side, with their younger selves. The original cast's last film together.", 'pt-BR': "Professor X e Magneto do mesmo lado, com suas versões jovens. O último filme do elenco original junto." }, spoils: [] },
+    ],
     stops: [
       { id: 'infinity-war', weight: 'essential', why: { en: "Thanos collects the six Infinity Stones and wins: the first half of the story Endgame finishes.", 'pt-BR': "Thanos reúne as seis Joias do Infinito e vence: a primeira metade da história que Ultimato conclui." },
         whyFirst: { en: "Thanos goes after the six Infinity Stones: the first half of the story Endgame finishes.", 'pt-BR': "Thanos vai atrás das seis Joias do Infinito: a primeira metade da história que Ultimato conclui." }, spoils: ['infinity-war'] },
@@ -195,6 +210,17 @@ const ALL_GUIDES = [
       en: "For anyone who wants Tom Holland's Peter Parker on his own, without the rest of the MCU around him. These seven films start with his first appearance in Captain America: Civil War, go through his own films and the two Avengers films he fights in, and end with Spider-Man: Brand New Day. Together they take about 17 hours. Peter is a supporting player in Civil War, Infinity War and Endgame, but what happens to him there shapes his own films, so they stay in.\n\nAndrew Garfield's and Tobey Maguire's Spider-Men, from the earlier Sony films, return in No Way Home, so it lands harder if you know them, but the guide doesn't require it. Tony Stark is Peter's mentor through the first films, and the Iron Man guide shows that side of the story. Your Friendly Neighborhood Spider-Man, an animated retelling of Peter's first year on another Earth, is in The animated series guide. Frank Castle, the Punisher, comes into Brand New Day from Daredevil: Born Again and The Punisher: One Last Kill, which the Street level guide follows.",
       'pt-BR': "Para quem quer acompanhar o Peter Parker de Tom Holland sem o resto do MCU em volta. Estes sete filmes começam na primeira aparição dele, em Capitão América: Guerra Civil, passam pelos filmes dele e pelos dois filmes dos Vingadores em que ele luta, e terminam em Homem-Aranha: Um Novo Dia. Juntos, levam cerca de 17 horas. Peter é coadjuvante em Guerra Civil, Guerra Infinita e Ultimato, mas o que acontece com ele ali molda os filmes dele, por isso eles ficam.\n\nOs Homens-Aranha de Andrew Garfield e Tobey Maguire, dos filmes anteriores da Sony, voltam em Sem Volta para Casa, então o filme pesa mais se você os conhece, mas o guia não exige isso. Tony Stark é o mentor de Peter nos primeiros filmes, e o guia Homem de Ferro mostra esse lado da história. Seu Amigão da Vizinhança: Homem-Aranha, uma releitura animada do primeiro ano de Peter em outra Terra, está no guia As séries animadas. Frank Castle, o Justiceiro, chega a Um Novo Dia vindo de Demolidor: Renascido e O Justiceiro: Uma Última Morte, que o guia Nas ruas acompanha.",
     },
+    // Also worth watching · outside the MCU (see the header).
+    outsideNote: { en: "Sony's earlier Spider-Man films and its animated ones.", 'pt-BR': "Os filmes anteriores do Homem-Aranha da Sony e os animados." },
+    outside: [
+      { id: 'spider-man-2002', why: { en: "Tobey Maguire's Peter and Willem Dafoe's Green Goblin, both back in No Way Home.", 'pt-BR': "O Peter de Tobey Maguire e o Duende Verde de Willem Dafoe, os dois de volta em Sem Volta para Casa." }, spoils: ['no-way-home'] },
+      { id: 'spider-man-2', why: { en: "Alfred Molina's Doctor Octopus, who crosses into No Way Home.", 'pt-BR': "O Doutor Octopus de Alfred Molina, que atravessa para Sem Volta para Casa." }, spoils: ['no-way-home'] },
+      { id: 'spider-man-3', why: { en: "Sandman's story, before he crosses into No Way Home.", 'pt-BR': "A história do Homem-Areia, antes de ele atravessar para Sem Volta para Casa." }, spoils: ['no-way-home'] },
+      { id: 'amazing-spider-man', why: { en: "Andrew Garfield's Peter and the Lizard, both in No Way Home.", 'pt-BR': "O Peter de Andrew Garfield e o Lagarto, os dois em Sem Volta para Casa." }, spoils: ['no-way-home'] },
+      { id: 'amazing-spider-man-2', why: { en: "Electro, and the loss Garfield's Peter carries into No Way Home.", 'pt-BR': "Electro, e a perda que o Peter de Garfield leva para Sem Volta para Casa." }, spoils: ['no-way-home'] },
+      { id: 'into-the-spider-verse', why: { en: "Miles Morales, and the idea of a Spider-Person on every Earth.", 'pt-BR': "Miles Morales, e a ideia de um Aranha em cada Terra." }, spoils: [] },
+      { id: 'across-the-spider-verse', why: { en: "Miles travels the multiverse, with a nod to No Way Home.", 'pt-BR': "Miles viaja pelo multiverso, com uma referência a Sem Volta para Casa." }, spoils: [] },
+    ],
     stops: [
       { id: 'civil-war', weight: 'essential', why: { en: "Tony recruits Peter: where his MCU story begins.", 'pt-BR': "Tony recruta Peter: onde começa sua história no MCU." }, spoils: [] },
       { id: 'homecoming', weight: 'essential', why: { en: "Peter tries to prove himself to Tony, and to Queens.", 'pt-BR': "Peter tenta provar seu valor a Tony, e ao Queens." }, spoils: [] },
@@ -252,6 +278,14 @@ const ALL_GUIDES = [
       en: "For anyone who has lost track of the multiverse since Endgame and wants only the titles that build it. These six stops, four films and two seasons of Loki, show how branching timelines broke open, how other universes started spilling into this one, and who the Multiverse Saga's big threats are. In this order they take about 19 hours: about 9 of films and 10 of Loki. It leads to Avengers: Doomsday and Avengers: Secret Wars, the two films that close the saga.\n\nEach stop opens the multiverse a little wider: Loki's first season sets the rules, No Way Home and Multiverse of Madness show what happens when realities collide, Quantumania brings in Kang, and Deadpool & Wolverine crosses into Fox's X-Men universe. The saga's other films and series are mostly side stories. If you're heading to the theater, the two Catch up guides narrow this down to what each film needs, and The animated series covers What If…?, where the multiverse is the whole premise.",
       'pt-BR': "Para quem se perdeu no multiverso depois de Ultimato e quer só os títulos que o constroem. Estas seis paradas, quatro filmes e duas temporadas de Loki, mostram como as linhas do tempo ramificadas se abriram, como outros universos começaram a invadir este e quais são as grandes ameaças da Saga do Multiverso. Nesta ordem, levam cerca de 19 horas: umas 9 de filmes e 10 de Loki. O guia leva a Vingadores: Doutor Destino e Vingadores: Guerras Secretas, os dois filmes que encerram a saga.\n\nCada parada abre o multiverso um pouco mais: a primeira temporada de Loki define as regras, Sem Volta para Casa e Multiverso da Loucura mostram o que acontece quando realidades colidem, Quantumania traz Kang, e Deadpool & Wolverine cruza para o universo dos X-Men da Fox. Os outros filmes e séries da saga são quase todos histórias paralelas. Se você vai ao cinema, os dois guias Prepare-se reduzem isto ao que cada filme pede, e As séries animadas cobre What If…?, em que o multiverso é a premissa inteira.",
     },
+    // Also worth watching · outside the MCU (see the header).
+    outsideNote: { en: "The Fox and Sony films its crossings build on.", 'pt-BR': "Os filmes da Fox e da Sony em que os cruzamentos se apoiam." },
+    outside: [
+      { id: 'deadpool-2016', why: { en: "Wade Wilson becomes Deadpool: the story Deadpool & Wolverine carries on.", 'pt-BR': "Wade Wilson vira Deadpool: a história que Deadpool & Wolverine continua." }, spoils: [] },
+      { id: 'deadpool-2', why: { en: "Wade's found family, Colossus and Negasonic among them, back in Deadpool & Wolverine.", 'pt-BR': "A família que Wade escolheu, com Colossus e Míssil Adolescente Megassônico, de volta em Deadpool & Wolverine." }, spoils: [] },
+      { id: 'logan', why: { en: "Hugh Jackman's Wolverine, years on. Deadpool & Wolverine picks up from it.", 'pt-BR': "O Wolverine de Hugh Jackman, anos depois. Deadpool & Wolverine parte dele." }, spoils: [] },
+      { id: 'into-the-spider-verse', why: { en: "A Spider-Person on every Earth: the multiverse idea, told outside the MCU.", 'pt-BR': "Um Aranha em cada Terra: a ideia do multiverso, contada fora do MCU." }, spoils: [] },
+    ],
     stops: [
       { id: 'loki-s1', weight: 'essential', why: { en: "The TVA and the Sacred Timeline: how the multiverse opens up.", 'pt-BR': "A AVT e a Linha do Tempo Sagrada: como o multiverso se abre." }, spoils: [] },
       { id: 'no-way-home', weight: 'essential', why: { en: "A spell gone wrong lets other universes' villains in.", 'pt-BR': "Um feitiço que dá errado traz vilões de outros universos." }, spoils: [] },
@@ -354,6 +388,11 @@ const ALL_GUIDES = [
       en: "For anyone who wants the shield's whole story. These nine stops follow Steve Rogers from a skinny volunteer in 1940s Brooklyn to the end of his time as Captain America, then Sam Wilson as he decides whether to take up the shield and what it means to carry it. Eight films and one series, The Falcon and the Winter Soldier, take about 24 and a half hours in this order. Bucky Barnes runs through most of it, so the guide is also the story of the friendship at the center of both men's arcs.\n\nIf you want only Steve's arc, stop after Endgame: the last two stops are Sam's, and The Falcon and the Winter Soldier is where he decides to become Captain America. Sam carries the shield into Avengers: Doomsday, which the Catch up before Avengers: Doomsday guide prepares for, and Bucky's story goes on in Thunderbolts*.",
       'pt-BR': "Para quem quer a história completa do escudo. Estas nove paradas acompanham Steve Rogers, de voluntário franzino no Brooklyn dos anos 1940 até o fim da sua época como Capitão América, e depois Sam Wilson, que decide se vai assumir o escudo e o que significa carregá-lo. Oito filmes e uma série, Falcão e o Soldado Invernal, levam cerca de 24 horas e meia nesta ordem. Bucky Barnes atravessa quase tudo, então o guia também conta a amizade no centro da história dos dois.\n\nSe você quer só o arco de Steve, pare depois de Ultimato: as duas últimas paradas são de Sam, e Falcão e o Soldado Invernal é onde ele decide se tornar o Capitão América. Sam leva o escudo para Vingadores: Doutor Destino, para o qual o guia Prepare-se para Vingadores: Doutor Destino prepara, e a história de Bucky continua em *Os Novos Vingadores.",
     },
+    // Also worth watching · outside the MCU (see the header).
+    outsideNote: { en: "Peggy Carter's own series.", 'pt-BR': "A série da própria Peggy Carter." },
+    outside: [
+      { id: 'agent-carter', why: { en: "Peggy Carter's own story after the war, with Howard Stark and his butler, Jarvis.", 'pt-BR': "A história da própria Peggy Carter depois da guerra, com Howard Stark e seu mordomo, Jarvis." }, spoils: [] },
+    ],
     stops: [
       { id: 'cap-first-avenger', weight: 'essential', why: { en: "Steve becomes Captain America alongside Bucky.", 'pt-BR': "Steve vira Capitão América ao lado de Bucky." }, spoils: [] },
       { id: 'avengers', weight: 'essential', why: { en: "A man out of his time finds a team to lead.", 'pt-BR': "Um homem fora do seu tempo encontra uma equipe para liderar." }, spoils: [] },
@@ -756,6 +795,12 @@ const ALL_GUIDES = [
       en: "For anyone who wants the MCU at street level, far from the cosmic fights. These four series and a special trade world-ending threats for personal ones: Clint Barton and Kate Bishop at Christmas in Hawkeye, Maya Lopez going home in Echo, two seasons of Daredevil: Born Again, where Matt Murdock faces Wilson Fisk as mayor of New York, and Frank Castle on his own in The Punisher: One Last Kill. Together they take about 24 hours. The fights are smaller and the stakes are personal, and Echo, Daredevil and The Punisher are rougher than most of the MCU, so they suit older viewers.\n\nHawkeye is the lightest of the five, a holiday adventure that introduces Kate Bishop and brings in Maya Lopez and Wilson Fisk. Echo follows Maya after that, back to her Choctaw roots in Oklahoma. Daredevil: Born Again continues Matt Murdock's story from Netflix's Daredevil, with Charlie Cox and Vincent D'Onofrio back in their roles, but it's made so you can start fresh. One Last Kill, an hour-long special, gives Frank Castle a story of his own alongside Born Again's second season. Matt also appears in Spider-Man: No Way Home and She-Hulk: Attorney at Law, and Kate carries on in The next generation guide. A third season of Born Again is on the way.",
       'pt-BR': "Para quem quer o MCU nas ruas, longe das lutas cósmicas. Estas quatro séries e um especial trocam ameaças ao mundo por ameaças pessoais: Clint Barton e Kate Bishop no Natal em Gavião Arqueiro, Maya Lopez voltando para casa em Echo, duas temporadas de Demolidor: Renascido, em que Matt Murdock enfrenta Wilson Fisk como prefeito de Nova York, e Frank Castle por conta própria em O Justiceiro: Uma Última Morte. Juntos, levam cerca de 24 horas. As lutas são menores e o que está em jogo é pessoal, e Echo, Demolidor e O Justiceiro são mais pesados que a maior parte do MCU, por isso servem melhor a um público adulto.\n\nGavião Arqueiro é a mais leve das cinco paradas, uma aventura de fim de ano que apresenta Kate Bishop e traz Maya Lopez e Wilson Fisk. Echo acompanha Maya depois disso, de volta às raízes Choctaw em Oklahoma. Demolidor: Renascido continua a história de Matt Murdock do Demolidor da Netflix, com Charlie Cox e Vincent D'Onofrio de volta aos papéis, mas foi feita para você começar do zero. Uma Última Morte, um especial de uma hora, dá a Frank Castle uma história só dele, ao lado da segunda temporada de Renascido. Matt também aparece em Homem-Aranha: Sem Volta para Casa e Mulher-Hulk: Defensora de Heróis, e Kate continua no guia A nova geração. Uma terceira temporada de Demolidor: Renascido está a caminho.",
     },
+    // Also worth watching · outside the MCU (see the header).
+    outsideNote: { en: "Netflix's Daredevil and The Punisher, which Born Again carries on.", 'pt-BR': "Demolidor e O Justiceiro, da Netflix, que Demolidor: Renascido continua." },
+    outside: [
+      { id: 'daredevil-netflix', why: { en: "Charlie Cox's Matt Murdock and Vincent D'Onofrio's Wilson Fisk, the story Born Again carries on.", 'pt-BR': "O Matt Murdock de Charlie Cox e o Wilson Fisk de Vincent D'Onofrio, a história que Renascido continua." }, spoils: [] },
+      { id: 'the-punisher-netflix', why: { en: "Jon Bernthal's Frank Castle, before Born Again and his own special.", 'pt-BR': "O Frank Castle de Jon Bernthal, antes de Renascido e do especial dele." }, spoils: [] },
+    ],
     stops: [
       { id: 'hawkeye', weight: 'essential', why: { en: "Clint and Kate against a New York gang, and who runs it.", 'pt-BR': "Clint e Kate contra uma gangue de Nova York, e quem a comanda." },
         whyFirst: { en: "Clint and Kate against a New York gang, at Christmas.", 'pt-BR': "Clint e Kate contra uma gangue de Nova York, no Natal." }, spoils: ['hawkeye'] },

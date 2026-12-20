@@ -241,6 +241,15 @@ function ssOutside(q) {
     const named = OUTSIDE_WORKS.filter(w => w.line === l.id).map(w => ssBest(Object.values(w.name), q)).filter(x => x !== null);
     lineScore[l.id] = Math.min(ls, ...named);
   });
+  // The line itself is a row too, ahead of its works, and opens its thread
+  // (Andre, 2026-12-20: "Studio lines and it's thread panel should be
+  // searchable").
+  STUDIO_LINES.forEach(l => {
+    if (lineScore[l.id] === undefined) return;
+    const works = OUTSIDE_WORKS.filter(w => w.line === l.id);
+    if (!works.length) return;
+    out.push({ kind: 'outside-line', outside: 'line', key: 'o:l:' + l.id, id: l.id, line: l, works, label: l.name[lang], score: exact(Object.values(l.name)) ? -1 : lineScore[l.id], rankBy: [-1, 0] });
+  });
   OUTSIDE_WORKS.forEach(w => {
     const names = Object.values(w.name);
     const own = ssBest(names, q);
@@ -509,6 +518,18 @@ function SsThumb({ item }) {
       {media && !failed && <img src={media.poster_base + item.work.poster} alt="" loading="lazy" onError={() => setFailed(true)}/>}
     </span>
   );
+  // A studio line: its first works as a stack, as everywhere a line is named
+  // (docs/STANDARDS.md, "A group of titles is drawn as a poster stack"), in a
+  // character's 32px column so the names line up.
+  if (item.kind === 'outside-line') return (
+    <span className="ss-thumb o-stack relative inline-block h-9 w-8 flex-none" aria-hidden="true" data-cards={Math.min(3, item.works.length)}>
+      {item.works.slice(0, 3).map((w, i) => (
+        <span key={w.id} className="absolute top-0 h-9 w-6 overflow-hidden rounded-xs bg-muted ring-[0.75px] ring-background [&_img]:block [&_img]:size-full [&_img]:object-cover" style={{ left: i * 4 }}>
+          {media && <img src={media.poster_base + w.poster} alt="" loading="lazy" onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }}/>}
+        </span>
+      ))}
+    </span>
+  );
   if (item.kind === 'outside-char') {
     const initials = item.char.name.split(/\s+/).filter(w => /^\p{L}/u.test(w)).slice(0, 2).map(w => w[0]).join('');
     return (
@@ -712,6 +733,11 @@ function SearchInput({ value, onChange, onPickTitle, onPickPerson, onSubmit, pla
     // Outside the MCU: a work's studio line and year ("Fox’s X-Men · 2003"),
     // a person's performer and first work, as a character row names its
     // performer.
+    if (item.kind === 'outside-line') {
+      const films = item.works.filter(w => w.kind === 'film').length, series = item.works.length - films;
+      const count = !series ? tr('explainer.films', { n: films }) : !films ? tr('explainer.seriesCount', { n: series }) : tr('explainer.filmsAndSeries', { films: tr('explainer.films', { n: films }), series: tr('explainer.seriesCount', { n: series }) });
+      return tr('suggest.outsideLine', { count });
+    }
     if (item.kind === 'outside-work') { const l = STUDIO_LINES.find(x => x.id === item.work.line); return `${l ? l.name[ssLang()] : item.work.studio} · ${item.work.year}`; }
     // An Earth: its nickname, else the work it opens.
     if (item.kind === 'outside-earth') return item.earth.nickname ? item.earth.nickname[ssLang()] : item.work.name[ssLang()];

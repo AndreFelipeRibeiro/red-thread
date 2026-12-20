@@ -42,6 +42,10 @@ export const ICONS = {
   // Fit to screen, the zoom control's fourth segment (Notion "Canvas: a
   // "Fit to screen" button beside the zoom control", 2026-12-17): lucide's scan.
   scan: '<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/>',
+  // The Held row's tile, what First watch shows in place of rows that would
+  // give a film away (Notion build 2 of "Films outside the MCU…", DS ·
+  // 2026-12-20 · Outside the MCU rows): lucide's eye-off.
+  'eye-off': '<path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/>',
 };
 
 // An icon's geometry, order-free: every drawing attribute, with each path

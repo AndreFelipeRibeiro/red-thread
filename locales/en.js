@@ -827,6 +827,16 @@ window.MCU_LOCALES.en = {
     'guide.fact.forAfter': '{title} ({year})',
     'guide.fact.forFilm': '{title}, in theaters {date}',
     'guide.fact.forSeries': '{title}, streaming {date}',
+    // A guide that prepares for a release, under its name and blurb (✅ 37 · Promoted guide release).
+    'guide.readyFor': 'Gets you ready for {what}',
+    // Also worth watching · outside the MCU, after a guide's stops (✅ 38 · Outside the MCU in guides).
+    'guide.outside.title': 'Also worth watching · outside the MCU',
+    'guide.outside.optional': { one: 'Optional: not part of the {n} stop.', other: 'Optional: not part of the {n} stops.' },
+    'guide.outside.optionalTime': { one: 'Optional: not part of the {n} stop or the {h} hours.', other: 'Optional: not part of the {n} stops or the {h} hours.' },
+    'guide.outside.details': 'Details',
+    'guide.outside.openAria': 'Details for {title}',
+    'guide.outside.held': { one: '{n} more title', other: '{n} more titles' },
+    'guide.outside.heldFilms': { one: '{n} more film', other: '{n} more films' },
     'guide.fact.updated': 'Updated',
     'guide.start': 'Start guide',
     'guide.startAria': 'Start {name}: follow this guide',
@@ -850,7 +860,6 @@ window.MCU_LOCALES.en = {
     'guide.continue.seen': 'Seen',
     'guide.continue.manage': 'Manage',
     'guide.optN': '{n} optional',
-    'guide.then': 'Then: {title}',
     'suggest.guides': 'Guides',
     // Search's Earths, eras and Sagas, turning points and Nexus events (Notion
     // "Search: find Earths, eras, turning points, Nexus events and Sagas").
@@ -874,6 +883,7 @@ window.MCU_LOCALES.en = {
     // Outside the MCU search group (build 3)
     'suggest.outsides': 'Outside the MCU',
     'suggest.outsideMore': '{n} more',
+    'suggest.outsideLine': 'Studio line · {count}',
     'suggest.outsideMoreAria': 'Show {n} more from outside the MCU',
     // Earth-1127: seen only on a TVA screen in the Encore cut of Endgame
     // (shared with the Multiverse explainer; Andre to check the wording).
@@ -996,8 +1006,7 @@ window.MCU_LOCALES.en = {
     'outside.mcuSelf.unconfirmed': 'Played by the same actor as the MCU’s {name}, though never said to be the same person.',
     'outside.mcuSelf.identity': 'The same character as the MCU’s {name}, in another continuity.',
     'outside.openMcuChar': 'Open {name}',
-    'outside.meetsAria': '{title}, outside the MCU',
-    'outside.rev.label': 'Outside the MCU · {count}',
+    'outside.rev.label': 'Outside the MCU · {lines} · {count}',
     'outside.rev.how.earth': 'Its Earth',
     'outside.rev.someOf': '{n} of its {all}',
     'outside.rev.earth': '{title} is set on their Earth, {earth}.',
