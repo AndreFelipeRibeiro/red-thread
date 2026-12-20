@@ -166,9 +166,12 @@ function upToDate(e) {
   return newestThisWeek().some(t => t.id === e.title.id) ? e.title : null;
 }
 // A release in its week that the visitor hasn't marked seen: when the star
-// pop is fetched.
+// pop is fetched. Not on a first visit: marking a first title shows the
+// first-title toast, whose star pop waits for an interaction (Notion
+// "Celebrations: a first visit in a release week downloads the star pop").
 function nearUpToDate(states) {
   if (!states || !window.MCU_PREFS.celebrations() || reducedMotion()) return false;
+  if (!Object.values(states).some(s => s === 'seen')) return false;
   return newestThisWeek().some(t => states[t.id] !== 'seen');
 }
 
