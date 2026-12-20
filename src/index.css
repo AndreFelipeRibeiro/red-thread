@@ -42,6 +42,7 @@
 @source "./app/hints.tsx";
 @source "./app/first-visit.tsx";
 @source "./app/char-card.tsx";
+@source "./app/outside-panel.tsx";
 @source "./app/shortcuts.tsx";
 @source "./app/celebrate.tsx";
 @source "./app/picker.tsx";

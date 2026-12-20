@@ -317,7 +317,7 @@ export function Synopsis({ title, className = '' }: { title: Title; className?: 
 // Nothing is stored. Where to watch and "Part of" start closed (Notion
 // "Explore E 2/5"); "Part of" keeps two states, so opening it outside a guide
 // doesn't open it inside one, where the banner already says it.
-const detailOpen: Record<string, boolean> = { cast: true, watch: false, guides: false, guidesInGuide: false, fits: false };
+const detailOpen: Record<string, boolean> = { cast: true, watch: false, guides: false, guidesInGuide: false, fits: false, outside: false, meets: true };
 const detailOpenListeners = new Set<() => void>();
 export function useDetailOpen(key: string): [boolean, (v: boolean) => void] {
   const [, bump] = React.useReducer((x: number) => x + 1, 0);
@@ -528,6 +528,8 @@ export function TitleDetailsBody({ title, surface, search, headingRef, headingId
         <DetailSlot name="watch" title={title}/>
         <DetailSlot name="guides" title={title}/>
         <WhereItFits title={title}/>
+        {/* Outside the MCU (Explorations 🚧 36, Round 4; outside-panel.tsx). */}
+        <DetailSlot name="outside" title={title}/>
       </div>
       {cast}
       {onThread && <FollowThreadButton title={title} onThread={onThread} className={surface === 'drawer' ? 'px-6 pb-6' : ''}/>}

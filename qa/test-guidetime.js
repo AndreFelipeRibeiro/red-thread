@@ -8,7 +8,11 @@
 //   once Endgame is seen its stop shows the quiet seen line;
 // - the welcome on a first visit offers the promoted guide first (one button,
 //   "Get ready for …", Notion "Welcome: streamline the first moment"); Start the
-//   guide follows it and opens it.
+//   guide follows it and opens it. The clock is fixed (Notion "QA: checks
+//   that assumed Doomsday was still ahead fail since its release"): before
+//   Avengers: Doomsday's release (2026-12-10) it offers the Doomsday guide;
+//   the day after (2026-12-19) it offers the next release's guide, the
+//   animated series one, for Your Friendly Neighborhood Spider-Man season 2.
 // Every failed expectation lands in `errors`, which is what regress.sh gates on.
 const QA_PORT = +process.env.PORT || 8245; // regress/quick give each check its own port
 const { chromium } = require('playwright');
@@ -35,8 +39,9 @@ const server = http.createServer((req, res) => {
 const URL = `http://127.0.0.1:${QA_PORT}/`;
 const DESK = { viewport: { width: 1440, height: 900 } };
 const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+const BEFORE_DOOMSDAY = '2026-12-10T12:00:00', AFTER_DOOMSDAY = '2026-12-19T12:00:00';
 
-async function ctxPage(browser, opts, { seen = [], lang = 'en', welcome = false } = {}) {
+async function ctxPage(browser, opts, { seen = [], lang = 'en', welcome = false, time = BEFORE_DOOMSDAY } = {}) {
   const ctx = await browser.newContext(opts);
   const states = {};
   seen.forEach(id => { states[id] = 'seen'; });
@@ -44,6 +49,7 @@ async function ctxPage(browser, opts, { seen = [], lang = 'en', welcome = false 
     + (welcome ? "" : "localStorage.setItem('mcu.welcome.v1','test');localStorage.setItem('mcu.collection.v1', " + JSON.stringify(JSON.stringify({ version: 1, states })) + ");")
     + "localStorage.setItem('mcu.signInNudge.v1','2');localStorage.setItem('mcu.lang.v1'," + JSON.stringify(lang) + ");}");
   const page = await ctx.newPage();
+  await page.clock.setFixedTime(new Date(time));
   const errors = [];
   page.on('console', m => { if (m.type() === 'error' && !m.text().includes('ERR_FAILED')) errors.push(m.text()); });
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
@@ -114,18 +120,22 @@ const text = (sel) => (document.querySelector(sel) || {}).textContent || null;
   }
 
   // ---- The tour's finish offers the promoted guide (Notion "First visit") ---
-  {
-    const { ctx, page, errors: e } = await ctxPage(browser, DESK, { welcome: true });
+  for (const [when, time, want, wantId] of [
+    ['before Doomsday', BEFORE_DOOMSDAY, /Get ready for Avengers: Doomsday/, 'before-doomsday'],
+    ['the day after Doomsday', AFTER_DOOMSDAY, /Get ready for Your Friendly Neighborhood Spider-Man Season 2/, 'animated'],
+  ]) {
+    const { ctx, page, errors: e } = await ctxPage(browser, DESK, { welcome: true, time });
     await page.goto(URL + '?welcome'); await appReady(page); await page.waitForTimeout(800);
     await page.locator('.welcome-tour').click(); await page.waitForTimeout(400); await page.locator('.tour-skip').click(); await page.waitForTimeout(600);
     const w = await page.evaluate(() => { const b = [...document.querySelectorAll('.tour-finish .tour-choice')]; return { q: b[0] && b[0].dataset.choice === 'guide' ? b[0].textContent : null, first: b.length ? b[0].textContent : null }; });
-    out.welcome = w;
-    expect(!!w.q && /Get ready for Avengers: Doomsday/.test(w.first || '') && /Start the guide/.test(w.first || ''), `the finish should offer the guide first: ${JSON.stringify(w)}`);
+    out['welcome ' + when] = w;
+    expect(!!w.q && want.test(w.first || '') && /Start the guide/.test(w.first || ''), `${when}: the finish should offer the guide first: ${JSON.stringify(w)}`);
     if (w.q) {
       await page.locator('.tour-choice[data-choice="guide"]').click(); await page.waitForTimeout(900);
       const after = await page.evaluate(() => ({ url: (location.search + ((p) => ({ titles: 'title', guides: 'guide', characters: 'char' })[p[1]] && p[2] ? (location.search ? '&' : '?') + ({ titles: 'title', guides: 'guide', characters: 'char' })[p[1]] + '=' + p[2] : ({ titles: 'list', guides: 'guides' })[p[1]] && !p[2] ? (location.search ? '&' : '?') + 'view=' + ({ titles: 'list', guides: 'guides' })[p[1]] : '')(location.pathname.split('/'))), followed: window.MCU_GUIDE.followed(), open: !!document.querySelector('.tour-finish') }));
-      out.welcomeStart = after;
-      expect(/guide=/.test(after.url) && after.followed.length === 1 && !after.open, `Start the guide should close the finish, follow and open the guide: ${JSON.stringify(after)}`);
+      out['welcomeStart ' + when] = after;
+      expect(/guide=/.test(after.url) && after.followed.length === 1 && !after.open, `${when}: Start the guide should close the finish, follow and open the guide: ${JSON.stringify(after)}`);
+      expect(after.followed[0] === wantId && after.url.includes('guide=' + wantId), `${when}: Start the guide should open ${wantId}: ${JSON.stringify(after)}`);
     }
     errors.push(...e);
     await ctx.close();

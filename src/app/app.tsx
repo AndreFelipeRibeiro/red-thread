@@ -8,6 +8,7 @@
 import { FirstHint, MCU_HINTS, useHintsVersion } from './hints'
 import { TOUR_TITLE, TOUR_CHANGE_MS } from './first-visit';
 import { CharCard, CharPanel } from './char-card';
+import { OutsideBody, isOutside, outsideLabel, outsideTouches } from './outside-panel';
 import { Grabber, UnfoldSheet } from './unfold-sheet';
 import { MCU_KEYS, ShortcutsDialog, SORT_BY_KEY, SORT_KEY_ALIASES, SECTION_BY_KEY, STATUS_BY_KEY, keyIsTaken } from './shortcuts';
 import React from 'react';
@@ -1516,7 +1517,7 @@ const DESKTOP_VIEW_VALUES = ['spatial', 'list'];
 // choice, or an address with a sort, still wins.
 const defaultSort = () => 'chrono';
 // Whether an address is about a title, a guide or a character.
-const linkedThing = (u) => !!(u.title || u.guide || u.char);
+const linkedThing = (u) => !!(u.title || u.guide || u.char || u.outside);
 
 function readDisplayPrefs() {
   // Phones open on Connections, the Multiverse's canvas, as desktop does
@@ -1586,6 +1587,10 @@ function readURLState() {
   else if (q.get('reality') === 'none') out.reality = 'none';
   const t = q.get('title'); if (t && window.TITLES.some(x => x.id === t)) out.title = t;
   const c = q.get('char'); if (c && window.CHARACTERS && window.CHARACTERS[c]) out.char = c;
+  // A film or series made outside the MCU, or a person in one, at the same
+  // addresses (Notion "Films outside the MCU", build 2).
+  if (!out.title && t && isOutside('work', t)) out.outside = { kind: 'work', id: t };
+  else if (!out.char && !out.title && c && isOutside('char', c)) out.outside = { kind: 'char', id: c };
   const g = q.get('guide'); if (g && (window.GUIDES || []).some(x => x.id === g)) out.guide = g;
   // A page within Guides (Notion "A multiverse explainer guide"): Collections
   // or an explainer, at /guides/<id> as a guide is, on the Guides tab.
@@ -1723,6 +1728,10 @@ function App() {
   const drawerSubjectRef = useRef(null);
   drawerSubjectRef.current = drawerSubject;
   useEffect(() => { if (drawerId) setDrawerSubject(null); }, [drawerId]);
+  // Phones: an outside work, person or studio line in its own sheet
+  // (outside-panel.tsx), or null. Desktop keeps it in drawerSubject.
+  const [outsideSheet, setOutsideSheet] = useState(null);
+  useEffect(() => { if (drawerId) setOutsideSheet(null); }, [drawerId]);
   // Phones (Findability 18): the guide's dock or the Character card unfolded
   // into its sheet ('guide' | 'char'), or null.
   const [phoneFold, setPhoneFold] = useState(null);
@@ -4742,6 +4751,58 @@ function App() {
     setDrawerId(id);
     if (!isTouch && desktopView === 'spatial') setSelectedId(id);
   };
+  // ---- Outside the MCU (Notion "Films outside the MCU", build 2) ----------
+  // A film or series made outside the MCU, a person in one, or a studio line's
+  // thread (outside-panel.tsx). Desktop: the drawer's subject, over the canvas
+  // with nothing selected, the MCU cards it meets ringed as a guide's stop is.
+  // Phones: a sheet of its own. `from` is what ‹ goes back to.
+  const outsideNow = isTouch ? outsideSheet : (drawerSubject && drawerSubject.kind === 'outside' ? drawerSubject.subject : null);
+  const showOutside = (s) => {
+    if (isTouch) { if (s) setDrawerId(null); setOutsideSheet(s); return; }
+    if (!s) { if (drawerSubjectRef.current && drawerSubjectRef.current.kind === 'outside') setDrawerSubject(null); return; }
+    if (highlightedChar) unpinCharacter();
+    setDrawerId(null);
+    if (selectedIdRef.current) { selectionReturnRef.current = null; setSelectedId(null); }
+    setDrawerSubject({ kind: 'outside', id: s.kind + ':' + s.id, subject: s });
+  };
+  const openOutside = (kind, id, from = null) => {
+    // The MCU's own person (Charlie Cox's Matt Murdock) is the MCU character.
+    if (kind === 'char' && !isOutside('char', id) && window.CHARACTERS[id]) {
+      showOutside(null);
+      if (isTouch) pickPerson({ kind: 'character', id });
+      else setDrawerSubject({ kind: 'char', id });
+      return true;
+    }
+    if (!isOutside(kind, id)) return false;
+    showOutside({ kind, id, from });
+    return true;
+  };
+  window.MCU_openOutside = (kind, id, fromTitle) => openOutside(kind, id, fromTitle && window.TITLES.some(t => t.id === fromTitle) ? { kind: 'mcu', id: fromTitle } : null);
+  const outsideNav = (s) => ({
+    onTitle: (id) => { showOutside(null); pickTitle(id); },
+    onOutside: (kind, id) => openOutside(kind, id, s),
+    onMcuChar: (id) => openOutside('char', id),
+    back: s.from ? {
+      label: outsideLabel(s.from),
+      onBack: () => { if (s.from.kind === 'mcu') { showOutside(null); pickTitle(s.from.id); } else showOutside(s.from); },
+    } : null,
+  });
+  // The MCU cards an open outside work or person meets (desktop canvas).
+  const outsideRing = useMemo(() => {
+    if (isTouch || !outsideNow) return null;
+    const ids = outsideTouches(outsideNow);
+    return ids.length ? new Set(ids) : null;
+  }, [isTouch, outsideNow && outsideNow.kind + ':' + outsideNow.id]);
+  // The canvas glides to the first card it meets, centered in what the
+  // drawer leaves of it, at the zoom it has (nothing is selected).
+  useEffect(() => {
+    if (!outsideRing || desktopView !== 'spatial' || section !== 'explore') return;
+    const p = positions[[...outsideRing][0]], vp = viewportRef.current;
+    if (!p || !vp) return;
+    const cur = viewRef.current;
+    const w = vp.clientWidth - drawerW(), h = vp.clientHeight;
+    glideTo({ x: w / 2 - (p.x + CARD_W / 2) * cur.scale, y: h / 2 - (p.y + CARD_H / 2) * cur.scale, scale: cur.scale });
+  }, [outsideRing]);
   // Opening the suggestion: its details, and in Spatial its card too, so the
   // camera glides to it. A pinned character stays pinned (the suggestion is
   // one of their titles) and the stepper moves to it.
@@ -6173,6 +6234,14 @@ function App() {
     if (realityFilter !== 'all') p.reality = realityFilter;
     if (urlTitle) p.title = urlTitle;
     if (urlChar) p.char = urlChar;
+    // An outside panel has the address an MCU title or character has
+    // (/titles/x2, /characters/laura-keen); a studio line's thread keeps the
+    // address of the work it was opened from.
+    if (outsideNow && !urlTitle && !urlChar) {
+      const at = outsideNow.kind === 'line' ? outsideNow.from : outsideNow;
+      if (at && (at.kind === 'work' || at.kind === 'mcu')) p.title = at.id;
+      else if (at && at.kind === 'char') p.char = at.id;
+    }
     if (guideId) p.guide = guideId;
     // Collections and an explainer have the guide's path (/guides/<id>), and
     // being on Guides goes without saying there.
@@ -6191,6 +6260,12 @@ function App() {
       if (u.guide) openGuide(u.guide, null, { fromURL: true });
       else closeGuide({ fromURL: true });
     }
+    // An outside work or person (Films outside the MCU, build 2).
+    if (u.outside) {
+      if (!outsideNow || outsideNow.kind !== u.outside.kind || outsideNow.id !== u.outside.id) showOutside({ kind: u.outside.kind, id: u.outside.id, from: null });
+      return;
+    }
+    if (outsideNow) showOutside(null);
     if (u.char) {
       if (urlChar !== u.char) pinSubject([u.char], null, u.title);
       if (u.title && !isTouch) setDrawerId(u.title);
@@ -6303,7 +6378,7 @@ function App() {
   };
   const homeAnnouncer = <div className="story-sr" aria-live="polite">{homeAnnounce}</div>;
   useEffect(() => {
-    if (urlAtLoad.title || urlAtLoad.char) applyURLSubject(urlAtLoad);
+    if (urlAtLoad.title || urlAtLoad.char || urlAtLoad.outside) applyURLSubject(urlAtLoad);
     // Phones (Notion "Phones: a character link opens the Character sheet
     // unfolded"): a character address with no title, loaded fresh, lands
     // with the Character sheet open, as desktop opens its panel. The sheet
@@ -6337,7 +6412,7 @@ function App() {
     return off;
   }, []);
   useEffect(() => { writeURLState(urlParams(), addressFrozenRef.current ? pathAtLoad : null); },
-    [isTouch, viewMode, desktopView, guidesPage, guidesSub, sort, sortDir, phaseFilter, typeFilter, budgetFilter, releaseFilter, realityFilter, urlTitle, urlChar, guideId, explore && explore.kind]);
+    [isTouch, viewMode, desktopView, guidesPage, guidesSub, sort, sortDir, phaseFilter, typeFilter, budgetFilter, releaseFilter, realityFilter, urlTitle, urlChar, guideId, explore && explore.kind, outsideNow && outsideNow.kind + ':' + outsideNow.id]);
   // The tab title follows the address (Notion "Findability 2"): the open
   // title, else the guide, else the pinned character, the same order the path
   // takes (src/share-card/addresses.ts) and the same words each page's own
@@ -6863,9 +6938,13 @@ function App() {
   // title holds it. A stop or a title opens in the drawer, with the stepper
   // on it; a person in "Shares the most titles with" is pinned in turn.
   const subjectShown = !isTouch && !drawerTitle && !settingsOpen && !settingsShown && drawerSubject
-    && (drawerSubject.kind === 'guide' ? !!guide && guide.id === drawerSubject.id : !!window.CHARACTERS[drawerSubject.id])
+    && (drawerSubject.kind === 'guide' ? !!guide && guide.id === drawerSubject.id
+      : drawerSubject.kind === 'outside' ? true : !!window.CHARACTERS[drawerSubject.id])
     ? drawerSubject : null;
   const renderDrawerSubject = (d, headingRef) => {
+    if (d.kind === 'outside') {
+      return <OutsideBody key={d.id} subject={d.subject} surface="drawer" headingRef={headingRef} headingId="drawer-title" nav={outsideNav(d.subject)}/>;
+    }
     if (d.kind === 'guide') {
       return guide ? <window.GuidePanel guide={guide} includeOptional={guideOptional} headingRef={headingRef} onOpen={(id) => stepTo(id)}/> : null;
     }
@@ -7100,7 +7179,7 @@ function App() {
               guideBadge={guideBadges ? guideBadges[t.id] : null}
               guide={guide} guideSkip={guideSkipInfo ? guideSkipInfo[t.id] : null} onGuideSkip={onCanvasSkip}
               isHighlighted={isHighlighted}
-              isDimmed={isDimmed}
+              isDimmed={isDimmed || (!!outsideRing && !outsideRing.has(t.id))}
               isCollDimmed={isCollDimmed}
               isRingHidden={!!shownIds && !shownIds.has(t.id)}
               isRingFocus={!!ringIds && selectedId === t.id}
@@ -7108,7 +7187,7 @@ function App() {
               isCurrent={!!highlightedChar && stepId === t.id}
               lineView={charLine}
               isUpNext={upNextCardId === t.id && !tour} isEcho={lanesShown && barHot === t.id} isPeek={!isTouch && peekId === t.id}
-              isGuideAt={!!guide && (stepId || drawerId) === t.id}
+              isGuideAt={(!!guide && (stepId || drawerId) === t.id) || (!!outsideRing && outsideRing.has(t.id))}
               curColor={highlightedChar ? window.CHARACTERS[highlightedChar].color : null}
               // Selected, a title takes its lead's color,
               // as its ring's lines and "Thor · in 10 of these" do (Andre,
@@ -7584,6 +7663,13 @@ function App() {
               setDrawerId(null);
             }}
           />
+        )}
+        {/* Outside the MCU (build 2): a work, a person or a studio line. */}
+        {outsideSheet && !drawerTitle && (
+          <window.Sheet key={outsideSheet.kind + ':' + outsideSheet.id} onClose={() => setOutsideSheet(null)} tall label={outsideLabel(outsideSheet)}
+            className={outsideSheet.kind === 'line' ? 'ex-sheet h-[calc(100dvh-32px-env(safe-area-inset-top,0px))] [&_.m-grab]:hidden [&_.m-sheet-body]:pt-2' : ''}>
+            <OutsideBody subject={outsideSheet} surface="sheet" nav={outsideNav(outsideSheet)}/>
+          </window.Sheet>
         )}
       </div>
     );

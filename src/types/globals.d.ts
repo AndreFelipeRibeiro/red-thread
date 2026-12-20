@@ -394,6 +394,10 @@ declare global {
     MCU_detailSlots: Record<string, React.ComponentType<{ title: Title }> & { has?(title: Title): boolean }>;
     MCU_activeGuideId: string | null;
     MCU_openGuide(id: string): void;
+    /** Opens the Details panel for a film or series made outside the MCU
+     *  ('work') or a person in one ('char'); false for an unknown id
+     *  (app.tsx). Search's Outside the MCU group calls it. */
+    MCU_openOutside?(kind: 'work' | 'char' | 'line', id: string, fromTitle?: string): boolean;
     MCU_openPicker(): void;
     /** The details hop to another title, pushing the one shown (Notion "Explore E 2/5"). */
     MCU_hopTitle(id: string): void;

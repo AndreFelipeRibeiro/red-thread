@@ -8,6 +8,9 @@
 // control", 2026-12-17): from a zoom in, the zoom control's fourth segment
 // puts every card inside the canvas (the Multiverse, clear of its time bar)
 // or opens the overview (Release order), and is disabled once it fits.
+// Hovering it shows its "Fit to screen" tooltip (Notion "Canvas: the Fit to
+// screen tooltip never appears": the library Button took no ref, so the
+// tooltip never opened).
 // Every failed expectation lands in `errors`, which is what regress.sh gates on.
 // Borrows test-refocus's server and page helpers: its header, then the body
 // below the marker, run as one script (consts made inside an eval stay there).
@@ -82,6 +85,9 @@ const near = (a, b) => a !== null && Math.abs(a - b) < 0.01;
       for (let i = 0; i < 3; i++) { await c2.page.locator('.zoom-btn[aria-label="Zoom in"]').click(); await c2.page.waitForTimeout(120); }
       await c2.page.waitForTimeout(600);
       const before = await c2.page.evaluate(() => document.querySelector('.zoom-fit').disabled);
+      await c2.page.locator('.zoom-fit').hover(); await c2.page.waitForTimeout(700);
+      const tip = await c2.page.evaluate(() => [...document.querySelectorAll('[data-slot="tooltip-content"]')].map(t => t.textContent.trim()).filter(Boolean));
+      expect(tip.includes('Fit to screen'), `${key} ${sort}: hovering Fit to screen should show its tooltip; saw ${JSON.stringify(tip)}`);
       await c2.page.locator('.zoom-fit').click(); await c2.page.waitForTimeout(1600);
       const f = r['fit ' + sort] = await c2.page.evaluate(() => {
         const vp = document.querySelector('.viewport').getBoundingClientRect();

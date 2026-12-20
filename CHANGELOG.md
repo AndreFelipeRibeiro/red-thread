@@ -13,9 +13,34 @@ landed related files separately; each is listed rather than implying those were
 separate product releases. The merge checkpoint is included explicitly.
 
 
+## V6 Batch 23 — Outside the MCU: a page, a panel and search results for every film, series and character; Catch up guides first in Collections
+
+Recorded: 2026-12-20 00:55 EST (-0500). Pushed to `version/6.0` (V6 staging) at 00:50 on 2026-12-20, [b10988a](https://github.com/AndreFelipeRibeiro/red-thread/commit/b10988a). Andre: "Yes, approve both and ship it" (staging and the merge to main), after approving the four outside builds, the What's new line, the Collections part of the Guides ticket and the docs ticket ("Yes").
+
+**Figma gate**
+- Outside builds 1, 3 and 4, the Complete Guide revision (its Skyline legend published 2026-12-17), the Fit tooltip, the Collections order and the QA and celebrations fixes change nothing the library draws, or already match it.
+- **Build 2: gate waived** by Andre ("Waive it for this push"). The panel's "Where it meets the MCU" row and gray hidden row aren't in the Design System or App Screens yet; V6/V7 - Beyond MCU adds them after the push, and Andre publishes.
+- **Major feature:** pages for every film, series and character outside the MCU. What's new's Explainers line names them in English and Portuguese; they're in the sitemap with link previews; at the V7 split this moves to Version 7.
+
+- **The date-driven checks fix their own date** ([2606182](https://github.com/AndreFelipeRibeiro/red-thread/commit/2606182)): test-partof, test-firstvisit and test-guidetime broke when Avengers: Doomsday came out; they set the clock to Dec 10, and two add a Dec 19 case where the tour offers the Spider-Man guide.
+- **No star pop download on a first visit in a release week** ([74687d2](https://github.com/AndreFelipeRibeiro/red-thread/commit/74687d2)): since Doomsday came out, every first visit downloaded two Lottie files it couldn't use; now only a visitor with a title marked seen gets the prefetch. Found by test-cel in this batch's regression.
+- **The Fit to screen tooltip appears** ([f8d3bae](https://github.com/AndreFelipeRibeiro/red-thread/commit/f8d3bae)).
+- **The Catch up guides lead Collections** ([05ad86c](https://github.com/AndreFelipeRibeiro/red-thread/commit/05ad86c)): the Doomsday and Secret Wars guides sit in the Guides page's first row. The promoted guide's release line waits for Andre's pick.
+- **Outside the MCU, build 1** ([b4c311b](https://github.com/AndreFelipeRibeiro/red-thread/commit/b4c311b)): 73 works, 412 characters and 34 Earths from Notion's Marvel on screen database; "Marvel's animated films"; the Complete Guide's id becomes `every-marvel-film-and-series`.
+- **Outside the MCU, build 2** ([1d1cc03](https://github.com/AndreFelipeRibeiro/red-thread/commit/1d1cc03)): Details panels for an outside work, a person in one and a studio line, with "Where it meets the MCU"; MCU title panels gain an Outside the MCU section. Also the Complete Guide revision's skyline: pills on the line, wider on desktop, a magnifier with poster cards, and studio-line bubbles.
+- **Outside the MCU, build 3** ([256f1ef](https://github.com/AndreFelipeRibeiro/red-thread/commit/256f1ef)): search lists outside works, characters and studio lines in their own group, and a line's name lists its works ("x-men" gives all 13 Fox films). The empty box keeps leading with Doomsday for 30 days after release.
+- **Outside the MCU, build 4** ([0a1a924](https://github.com/AndreFelipeRibeiro/red-thread/commit/0a1a924)): 956 pages in English and Portuguese with link previews and sitemap entries; the Complete Guide moves to `/guides/every-marvel-film-and-series` (`/pt/guias/todos-os-filmes-e-series-da-marvel`), with no redirect, as Andre asked.
+- **Docs** ([b10988a](https://github.com/AndreFelipeRibeiro/red-thread/commit/b10988a)): "ship" vs "push" and the explainer Findability rule in the ship-batch skill; the Fit to screen library records.
+- Verified:
+  - Full regression on a frozen copy of tree `e6b6bee`, JOBS=6, 13m 45s: 130 check runs, two failures, test-recastname (counted the outside group as recasts; check fixed) and test-cel (the star pop bug; app fixed).
+  - Rerun on the fixed tree `decf437`, JOBS=6, 17m 22s: 130 runs, all clean but test-threads and test-phonetimebar, killed under load (exit 137); both passed when rerun on their own.
+  - The pushed tree is `decf437`, the tree tested.
+  - Staging after the deploy: the smoke test is clean (72 cards, 72 list rows, 72 phone rows, no errors); `/guides/every-marvel-film-and-series` answers 200; `/titles/logan` reads "Logan (2017), outside the MCU · Red Thread"; the sitemap lists the outside pages in both languages.
+- Not checked: real iPhone Safari and Android; the outside panels and pages on a phone in this push (the build sessions looked at them on 8126).
+
 ## V6 Batch 22 — "‹ Guides" always opens Guides, no scroll in the Multiverse timeline, one-pinch zoom, and Fit to screen
 
-Recorded: 2026-12-17 15:40 EST (-0500). Pushed to `version/6.0` (V6 staging) at 15:33 on 2026-12-17, [61030e0](https://github.com/AndreFelipeRibeiro/red-thread/commit/61030e0). Andre: "Ship Batch 22, including the canvas work (pinch, fit screen)", which approves all four tickets and the merge to `main` once staging passes.
+Recorded: 2026-12-17 15:40 EST (-0500). Pushed to `version/6.0` (V6 staging) at 15:33 on 2026-12-17, [61030e0](https://github.com/AndreFelipeRibeiro/red-thread/commit/61030e0). Andre: "Ship Batch 22, including the canvas work (pinch, fit screen)", which approves all four tickets and the merge to `main` once staging passes. Merged to `main` (production) at 15:36 on 2026-12-17 as [d483652](https://github.com/AndreFelipeRibeiro/red-thread/commit/d483652). The production smoke test was clean, and IndexNow had nothing to send (no page text changed).
 
 **Figma gate**
 - "‹ Guides", the timeline and pinch change nothing in Figma: they change behavior, and the timeline looks the same in the English App Screens frames.

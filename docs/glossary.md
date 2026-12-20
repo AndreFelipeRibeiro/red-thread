@@ -68,6 +68,11 @@ the Portuguese "Quero ver" by Andre on 2026-11-16.
 | The TVA, outside time (`tva`) | Outside time | Fora do tempo | The TVA (as a reality's name), End of time |
 | The What If…? branches (`whatif`) | What If…? | What If…? | Multiverse (as a reality's name), E se…? |
 | The Fantastic Four's Earth (`828`) | Earth-828 | Terra-828 | First Steps' Earth (unless Andre picks names) |
+| A film or series Marvel made outside the MCU (Notion "Films outside the MCU", 2026-12-19; `outside.*`): its badge, a person's kicker, and the section on an MCU title's panel that lists the studio lines meeting it (Andre chose the name, 2026-12-19; closed to start) | Outside the MCU | Fora do MCU | Beyond the MCU, Non-MCU, Other Marvel |
+| A studio line: the works one studio made of one franchise, in release order (`STUDIO_LINES`; "Fox's X-Men", "Sony's Spider-Man"). Its button on an outside work's panel opens the line's thread | Fox's X-Men · 13 films | Os X-Men da Fox · 13 filmes | Franchise, Series (for a line), Collection |
+| The section on an outside work's panel that lists the MCU titles it meets, one row each (`outside.meets`) | Where it meets the MCU | Onde encontra o MCU | Connections (that's the canvas), Crossovers |
+| How an outside work meets an MCU title (`outside.how.*`) | Becomes an Earth · Carried on · Crosses in · Crosses out · A nod | Vira uma Terra · Continua no MCU · Entra no MCU · Recebe o MCU · Uma referência | Cameo (alone), Easter egg |
+| The line under an outside work's title where an MCU title's story line goes (`outside.notOnTimeline`) | Not on the MCU timeline | Fora da linha do tempo do MCU | Non-canon, Not canon |
 | The Fox X-Men's Earth (`10005`) | Earth-10005 | Terra-10005 | Deadpool's Earth |
 | Your Friendly Neighborhood Spider-Man's Earth (`86445`) | Earth-86445 | Terra-86445 | Animated Earth |
 | An Earth a story visits without a lane of its own (Realities, Round 6): `838`, `96283`, `120703`, `void`, `xmen`. Only in sentences ("visits Earth-838") | Earth-838 · Earth-96283 · Earth-120703 · the Void · an X-Men Earth | Terra-838 · Terra-96283 · Terra-120703 · o Vazio · uma Terra dos X-Men | Universe-838 |

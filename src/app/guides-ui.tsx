@@ -649,6 +649,21 @@ function guideShelves(excludeId) {
   const last = full[full.length - 1];
   return full.slice(0, -1).concat({ ...last, items: last.items.concat(rest) });
 }
+// The Guides page's Collections row (Notion "Guides page: the Catch up guides
+// lead Collections…", Andre, 2026-12-19): the Catch up guides first, the
+// soonest release first, while their film or series is still ahead or in
+// theaters ('now'); once a guide turns into a story guide ('after') it takes
+// its shelf's place like any other. Then the shelves' order. The hero's guide
+// is left out.
+function landingGuides(excludeId, n = 4) {
+  const day = (g) => relDay(MCU_GUIDE.title(g.target)) || '9999';
+  const lead = MCU_GUIDE.all()
+    .filter(g => g.id !== excludeId && g.target && MCU_GUIDE.title(g.target)
+      && (!window.MCU_isReleased(MCU_GUIDE.title(g.target)) || MCU_GUIDE.phase(g) === 'now'))
+    .sort((a, b) => (day(a) < day(b) ? -1 : day(a) > day(b) ? 1 : 0));
+  const rest = guideShelves(excludeId).flatMap(sh => sh.items).filter(g => lead.indexOf(g) === -1);
+  return lead.concat(rest).slice(0, n);
+}
 const shelfLabel = (key) => gtr(key === 'all' ? 'guide.shelf.all' : key === 'more' ? 'guide.shelf.more' : 'guide.group.' + key);
 // What a guide is, in one word ("Story", "Character"), for kickers.
 const guideType = (g) => gtr('guide.type.' + shelfGroup(g));
@@ -1101,8 +1116,9 @@ function GuidesIndex({ onPick, inMain, onSub }) {
   const promo = window.MCU_EXPLAINER_PROMO && window.MCU_EXPLAINER_PROMO.on
     ? (window.MCU_EXPLAINERS || []).find(e => e.id === window.MCU_EXPLAINER_PROMO.id) : null;
   const heroGuide = promo ? null : hero;
-  // Collections: the first four guides in shelf order, the hero's left out.
-  const firstFour = guideShelves(heroGuide ? heroGuide.id : null).flatMap(sh => sh.items).slice(0, 4);
+  // Collections: the Catch up guides, then the shelves' order; the hero's
+  // guide left out (landingGuides).
+  const firstFour = landingGuides(heroGuide ? heroGuide.id : null);
   const explainers = window.MCU_EXPLAINERS || [];
   return (
     <div ref={pageRef} onScroll={(e) => { guidesPageScroll = e.currentTarget.scrollTop; }} className="g-page @container min-h-0 flex-1 overflow-y-auto px-(--grid-margin) pt-10 pb-[72px] in-[.app.touch]:px-4 in-[.app.touch]:pt-5 in-[.app.touch]:pb-6" role={inMain ? 'region' : 'main'} aria-labelledby="g-page-title">

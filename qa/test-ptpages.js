@@ -36,6 +36,22 @@ eval(head + `
       const vals = Object.values(slugs[kind]);
       if (new Set(vals).size !== vals.length) errors.push('pt-slugs.ts: two ' + kind + 's share a slug');
     }
+    // The works and characters outside the MCU (Notion "Outside the MCU,
+    // build 4"): every work and every character but the MCU's own people has
+    // a slug too, and no slug is another thing's id.
+    {
+      const tsc = require('typescript');
+      const js = tsc.transpileModule(fs.readFileSync(path.join(__dirname, '..', 'src/data/outside-data.ts'), 'utf8'), { compilerOptions: { target: tsc.ScriptTarget.ES2022, module: tsc.ModuleKind.CommonJS } }).outputText;
+      const O = {};
+      new Function('exports', 'require', js)(O, () => ({}));
+      const outIds = { title: O.OUTSIDE_WORKS.map(w => w.id), char: O.OUTSIDE_CHARACTERS.filter(c => c.same !== 'same').map(c => c.id) };
+      for (const kind of ['title', 'char']) {
+        const missing = outIds[kind].filter(id => !slugs[kind][id]);
+        if (missing.length) errors.push('pt-slugs.ts: no slug for outside ' + kind + ' ' + missing.slice(0, 5).join(', '));
+        for (const [id, slug] of Object.entries(slugs[kind])) if (slug !== id && slugs[kind][slug]) errors.push('pt-slugs.ts: ' + kind + ' ' + id + "'s slug " + slug + ' is another ' + kind + "'s id");
+      }
+      out.outsideSlugs = { title: outIds.title.length, char: outIds.char.length };
+    }
     out.slugs = { title: Object.keys(slugs.title).length, guide: Object.keys(slugs.guide).length, char: Object.keys(slugs.char).length };
     await ctx.close();
   }

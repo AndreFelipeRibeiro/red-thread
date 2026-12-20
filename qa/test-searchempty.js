@@ -1,6 +1,8 @@
 // Search's empty box and Explainers (Notion "Search: what the empty box
 // shows" and "Search: find Explainers", Round 2 on "✅ 31 · Search"):
-// - a first visit: no Recent heading, a few picks under each heading
+// - a first visit: no Recent heading, a few picks under each heading; a film
+//   in theaters (IN_THEATERS_DAYS) still leads, then the next dated release
+//   takes over (Andre, 2026-12-19: "Keep Doomsday a while")
 //   (Guides first, two at most, then Explainers), no full guide list;
 // - Explainers: their own group under Guides, matching their title in either
 //   language and their Earths as key words ("838", with "matches Earth-838",
@@ -29,8 +31,12 @@ const RECENT = 'mcu.searchRecent.v1';
   const under = (list, h) => { const i = list.indexOf('# ' + h); if (i === -1) return []; const rest = list.slice(i + 1); const j = rest.findIndex(x => x.startsWith('# ')); return j === -1 ? rest : rest.slice(0, j); };
   const tr = (page, k, v) => page.evaluate(([k, v]) => window.MCU_I18N.tr(k, v), [k, v]);
 
-  // Desktop, English, first visit.
+  // Desktop, English, first visit, on a fixed day: 2026-12-30, twelve days
+  // after Avengers: Doomsday came out, inside IN_THEATERS_DAYS
+  // (src/lib/in-theaters.ts), so it still leads as the next release
+  // (Andre, 2026-12-19: "Keep Doomsday a while").
   let { ctx, page, errors } = await ctxPage(browser, { viewport: { width: 1440, height: 900 }, locale: 'en-US' }, ART + SEED);
+  await page.clock.setFixedTime(new Date('2026-12-30T12:00:00'));
   await page.goto('http://127.0.0.1:' + QA_PORT + '/'); await require('./ready').appReady(page);
   const box = page.locator('.search-wrap input');
   const ask = async (q) => { await box.click(); await box.fill(''); if (q) await box.type(q); await page.waitForTimeout(200); return items(page); };
@@ -44,13 +50,36 @@ const RECENT = 'mcu.searchRecent.v1';
   if (!/· \\d+ min read$/.test(under(out.first, 'Explainers')[0] || '')) errors.push('first visit: the Explainer row does not say its reading time: ' + under(out.first, 'Explainers')[0]);
   const titles = under(out.first, 'Titles');
   if (!/Avengers: Doomsday \\| Film · out /.test(titles[0] || '')) errors.push('first visit: the first title is not the next release, said as out: ' + titles[0]);
-  if (titles.length !== 2) errors.push('first visit: expected the next and the latest release: ' + JSON.stringify(titles));
+  if (titles.length !== 2) errors.push('first visit: expected the film in theaters and the next release: ' + JSON.stringify(titles));
+  if (/Avengers: Doomsday/.test(titles[1] || '') || !/ · out /.test(titles[1] || '')) errors.push('first visit: the second title is not the next release after Doomsday: ' + titles[1]);
   if (!/Thor/.test(under(out.first, 'Characters')[0] || '')) errors.push('first visit: the character is not Thor (the next release\\'s, in the most titles): ' + JSON.stringify(under(out.first, 'Characters')));
   if (!/The Multiverse/.test(under(out.first, 'Eras and Sagas')[0] || '')) errors.push('first visit: the era is not the current one: ' + JSON.stringify(under(out.first, 'Eras and Sagas')));
   if (out.first.some(x => x.startsWith('R '))) errors.push('first visit: a Recent row is showing');
   const firstEarth = under(out.first, 'Earths');
   if (firstEarth.length !== 1 || !/^ {2}earth: Earth-10005 \| .* \| 1 title$/.test(firstEarth[0])) errors.push('first visit: the Earth is not Earth-10005 with its count: ' + JSON.stringify(firstEarth));
   await page.screenshot({ path: path.join(S, 'shots', 'searchempty-d1440-first.png'), clip: { x: 0, y: 0, width: 1440, height: 900 } });
+
+  // Past the window (2027-01-20, 33 days on): the next dated release takes
+  // over the guide, the first title and the character.
+  {
+    const late = await ctxPage(browser, { viewport: { width: 1440, height: 900 }, locale: 'en-US' }, ART + SEED);
+    await late.page.clock.setFixedTime(new Date('2027-01-20T12:00:00'));
+    await late.page.goto('http://127.0.0.1:' + QA_PORT + '/'); await require('./ready').appReady(late.page);
+    const lbox = late.page.locator('.search-wrap input');
+    await lbox.click(); await late.page.waitForTimeout(250);
+    out.late = await items(late.page);
+    const lt = under(out.late, 'Titles');
+    out.lateNext = await late.page.evaluate(() => {
+      const I = window.MCU_I18N, day = t => I.releaseDay(t) || t.release || '';
+      const next = window.TITLES.filter(t => /^\d{4}-\d{2}-\d{2}$/.test(day(t)) && day(t) > '2027-01-20').sort((a, b) => day(a).localeCompare(day(b)))[0];
+      return next ? I.titleName(next) : null;
+    });
+    if (/Avengers: Doomsday/.test(lt[0] || '')) errors.push('past the window: Avengers: Doomsday still leads the titles: ' + JSON.stringify(lt));
+    if (out.lateNext && !(lt[0] || '').includes(out.lateNext + ' |')) errors.push('past the window: the first title is not the next dated release (' + out.lateNext + '): ' + JSON.stringify(lt));
+    if (/Catch up before Avengers: Doomsday/.test(under(out.late, 'Guides')[0] || '')) errors.push('past the window: the Doomsday guide still leads: ' + JSON.stringify(under(out.late, 'Guides')));
+    errors.push(...late.errors.map(e => 'past the window: ' + e));
+    await late.ctx.close();
+  }
 
   // Explainers: title in either language, key words, ranking.
   out.multi = await ask('multiverse');

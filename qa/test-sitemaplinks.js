@@ -76,8 +76,9 @@ const KNOWN_GAPS = {
   // scripts/og-previews.js leaves Collections out of llms-full.txt on purpose
   // (llms.txt links it under Indexes): a by-design entry, if Andre agrees.
   '/guides/collections': ['llms'],
-  // Titles in no guide: llms-full.txt names a title only as a guide's stop.
-  '/titles/she-hulk': ['llms'],
+  // Titles in no guide: llms-full.txt names a title only as a guide's stop
+  // (or, since Outside the MCU build 4, as an MCU title an outside work
+  // meets: She-Hulk passes that way).
   '/titles/secret-invasion': ['llms'],
   '/titles/wonder-man': ['llms'],
   '/titles/visionquest': ['llms'],

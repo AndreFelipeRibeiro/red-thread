@@ -16,7 +16,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils';
 import * as B from './banners';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Tooltip as TooltipPrimitive } from '@base-ui/react/tooltip';
@@ -88,9 +88,13 @@ export function ZoomControl({ scale, min, max, touch, rest, edit, onEdit, onComm
       {/* Plain (beside the time bar): a short hairline before it, as between
           the time bar's own groups; boxed: the segments' own border. */}
       {plain && !touch && <span aria-hidden="true" className="zoom-sep mx-0.5 my-1.5 w-px self-stretch bg-border"/>}
+      {/* A plain <button> with the Button styles, not <Button>: under React 18
+          the library Button takes no ref, so the tooltip had nothing to anchor
+          to and never opened (Notion "Canvas: the Fit to screen tooltip never
+          appears"). The video snippet's full-screen button does the same. */}
       <Tooltip>
         <TooltipTrigger delay={400} render={
-          <Button variant="ghost" className={cn(btn, 'zoom-fit', !(plain && !touch) && 'border-l border-border', plain && !touch && 'w-6!', touch && 'rounded-r-md after:left-0 after:-right-3')}
+          <button type="button" data-slot="button" className={cn(buttonVariants({ variant: 'ghost' }), btn, 'zoom-fit', !(plain && !touch) && 'border-l border-border', plain && !touch && 'w-6!', touch && 'rounded-r-md after:left-0 after:-right-3')}
             onClick={onFit} disabled={fits} aria-label={tr('canvas.fit')}/>
         }>
           <ScanIcon aria-hidden="true" className="size-4"/>
