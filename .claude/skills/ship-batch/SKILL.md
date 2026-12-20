@@ -15,6 +15,13 @@ for. When he says to commit or push a batch that is in Awaiting review
 0 and 1 come before the push; the rest follow it in the same turn, in this
 order:
 
+**"Ship" and "push" mean different things** (Andre, 2026-12-17: "When I say
+ship, I usually mean staging + merge into main. When I say push that's just
+staging."). "Ship Batch N" approves both the push to `version/6.0` and the
+merge of that batch to `main`, once staging's smoke test passes. "Push" stops
+at staging, and the merge waits for its own word. Anything unclear is asked,
+never assumed.
+
 0. **Every ticket in the batch has its Batch**: query the board for
    Development tickets, and Ops tickets with commits, that are In progress,
    Awaiting review or Ship approved with an empty Batch, and fix them before
@@ -168,6 +175,13 @@ don't get it.
 - **Links and addresses:** a page of its own is linked from a crawlable page
   (Guides, a title page). It's in the sitemap, with a link preview and
   structured data.
+- **Findability re-test:** a new explainer, or other editorial page people
+  would search for, adds its questions to the next open findability re-test
+  ticket in Notion (the Findability epic; Findability 21 for the
+  post-Doomsday run). That means four or five questions people would ask,
+  one in Portuguese, and the page's own address to look for in the answers
+  (Andre, 2026-12-17: "Add the rule", after the editorial content group was
+  added to the panel).
 
 The ticket says which of these it needed and which it didn't, and why.
 

@@ -23,6 +23,26 @@ Those entries are rebuilt from CHANGELOG.md, the git history of
 Notion tickets. To see one of those states in Figma, open the file's version
 history (File → Show version history) at the entry's date.
 
+## DS · 2026-12-17 · Zoom control: Fit to screen
+
+Published 2026-12-17 by Andre ("done"), with a named version of the same name; Zoom control and icon/scan read Current. Notion "Canvas: a "Fit to screen" button beside the zoom control", shipped in V6 Batch 22 (`61030e0`). Andre picked A · scan in chat on 2026-12-17, and waived the Figma gate for that push; this closes it.
+
+- **Icons**, App areas and actions: **icon/scan** (`991:987`, new), Lucide's scan, added to `tools/figma/icons.js`.
+- **App bar & navigation**, **Zoom control** (`414:678`): a fourth segment, **fit**, after +, with an `icon/scan` instance at 16 in `muted-foreground` (stroke 1.33, as Lucide draws it at that size).
+  - **Default** (`20:32`): 24 wide, with the segments' border before it.
+  - **Plain** (`414:671`): a 1px hairline in `border`, 16 tall with 2px each side, then a 24-wide fit. In the build the control sits 12px from the right and the Time bar stops 166px from the right.
+  - **Phone** (`512:5433`): + is 44 wide now, and the fit is 32 wide with its border.
+  - The set's description and its caption (`414:679`) say where each style is used and when the fit dims. [figma-library.md](figma-library.md) has the same.
+- **Changelog page** row `993:714`.
+
+## Screens · 2026-12-17 · Zoom control: Fit to screen
+
+Follows the DS release above. Andre accepted the update and saved this named version on 2026-12-17 ("done"): all 34 zoom controls show the Fit segment, and the Plain ones end 12 px from the frame edge, or from the details panel where it is open.
+
+- **Desktop**: the 18 frames with the Plain zoom control (The Multiverse, its wayfinding, the lens and Character lens frames, and First visit 0, 4 and 6, Light and Dark). The zoom control moved 19px left, so it ends 12px from the canvas edge at its new 137px width. The Time bar is 1250 wide (166px from the right, was 150). The 16 frames with the Default control need no move: it grows to the right from 24px.
+- **Phone**: no frame shows the zoom control (it rests hidden).
+- **Changelog page** row `686:2`.
+
 ## Screens · 2026-12-17 · Explainers side by side
 
 Named version saved by Andre ("Saved"). Layout only, no library change. Andre, in chat, 2026-12-17: "let's have the explainer pages side by side on the App Screen files, not on top of each other".
