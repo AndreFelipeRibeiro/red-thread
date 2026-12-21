@@ -89,6 +89,7 @@
     "src/app/celebrations/": ["test-cel"],
     "src/data/earths-data.ts": ["test-suggest"],
     "src/app/search-suggest.tsx": ["test-guidesearch", "test-reality", "test-threads", "test-suggest", "test-pickperson", "test-searchempty", "test-guides", "test-outsidesearch", "test-nearsearch"],
+    "src/lib/in-theaters.ts": ["test-searchempty", "test-guidephase", "test-guidelanding", "test-countdown", "test-previews"],
     "src/lib/search-match.ts": ["test-nearsearch", "test-suggest", "test-outsidesearch", "test-searchempty", "test-charmark", "test-accent", "test-guidesearch"],
     "src/app/poster.tsx": ["test-monogram", "test-portrait", "test-recastname", "test-motion"],
     "i18n.js": ["test-filtercombo", "test-ptpages", "test-i18n"],

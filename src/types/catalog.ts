@@ -166,7 +166,7 @@ export interface Guide {
   /** Dated states of an event guide (src/data/guides.ts): `now` from the
    *  target's release day, `after` from its `from` day; each replaces the
    *  fields it names. */
-  phases?: { now?: GuidePhase; after?: GuidePhase & { from: string } };
+  phases?: { now?: GuidePhase; after?: GuidePhase };
 }
 export interface GuidePhase {
   group?: string;

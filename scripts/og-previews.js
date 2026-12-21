@@ -61,12 +61,14 @@ const require = createRequire(import.meta.url);
 // rather than giving the build process a fake window.
 async function loadCatalog(root) {
   const window = {};
-  for (const file of ['src/data/data.ts', 'src/data/guides.ts', 'src/data/media-data.ts']) {
+  // src/lib/in-theaters.ts first: the guides' dated states read its rule on
+  // `window` (window.MCU_IN_THEATERS).
+  for (const file of ['src/lib/in-theaters.ts', 'src/data/data.ts', 'src/data/guides.ts', 'src/data/media-data.ts']) {
     // Type-stripping only: the data files import nothing but types.
     const { code } = await transformWithOxc(readFileSync(join(root, file), 'utf8'), file, { lang: 'ts' });
-    // Oxc keeps the file a module with an empty `export {};`; the sandbox runs
-    // it as a plain script.
-    vm.runInNewContext(code.replace(/^export \{\};?\s*$/m, ''), { window, console });
+    // Oxc keeps the file a module with an empty `export {};`, and
+    // in-theaters.ts exports its rule; the sandbox runs each as a plain script.
+    vm.runInNewContext(code.replace(/^export \{\};?\s*$/m, '').replace(/^export (const|function) /gm, '$1 '), { window, console });
   }
   return { titles: window.TITLES, characters: window.CHARACTERS, guides: window.GUIDES, media: window.MEDIA };
 }

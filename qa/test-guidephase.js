@@ -12,9 +12,11 @@
 //       English: "In theaters now" in the kicker and the ticker, the now
 //       words, For "…, in theaters since Dec 18", Updated the release day,
 //       Where it leads "In theaters now · since …";
-//       from 2027-01-15: "The road to Avengers: Doomsday", a story guide on
-//       the Stories shelf, no countdown, For "Avengers: Doomsday (2026)",
-//       Updated January 15, 2027, Where it leads "Released …".
+//       from the day the film leaves theaters (src/lib/in-theaters.ts, the
+//       rule Search follows: January 17, 2027 in English, January 16 in
+//       Portuguese): "The road to Avengers: Doomsday", a story guide on the
+//       Stories shelf, no countdown, For "Avengers: Doomsday (2026)",
+//       Updated January 17, 2027, Where it leads "Released …".
 // Every failed expectation lands in `errors`, which is what regress.sh gates on.
 const QA_PORT = +process.env.PORT || 8266; // regress/quick give each check its own port
 const base = require('fs').readFileSync(__dirname + '/test-jit2.js', 'utf8');
@@ -128,8 +130,12 @@ eval(head + `
       [/^Nos cinemas · desde /.test(s.release || ''), 'Where it leads ' + s.release],
       [s.updated === '17 de dezembro de 2026', 'Updated ' + s.updated],
     ]],
-    ['the day before the window ends', 'en', '2027-01-14T23:00:00', s => [
+    ['the last day in theaters', 'en', '2027-01-16T23:00:00', s => [
       [s.phase === 'now', 'phase ' + s.phase],
+    ]],
+    ['Portuguese, the day it leaves theaters in Brazil', 'pt-BR', '2027-01-16T12:00:00', s => [
+      [s.phase === 'after', 'phase ' + s.phase],
+      [s.updated === '16 de janeiro de 2027', 'Updated ' + s.updated],
     ]],
     ['after the spoiler window', 'en', '2027-01-20T12:00:00', s => [
       [s.phase === 'after' && s.group === 'stories', 'phase ' + s.phase + ' group ' + s.group],
@@ -139,7 +145,7 @@ eval(head + `
       [s.blurb === 'The twelve films and series that led to Avengers: Doomsday, in order.', 'blurb ' + s.blurb],
       [/^For anyone who has seen Avengers: Doomsday/.test(s.about), 'About ' + s.about.slice(0, 80)],
       [s.forFact === 'Avengers: Doomsday (2026)', 'For ' + s.forFact],
-      [s.updated === 'January 15, 2027', 'Updated ' + s.updated],
+      [s.updated === 'January 17, 2027', 'Updated ' + s.updated],
       [/^Released /.test(s.release || ''), 'Where it leads ' + s.release],
     ]],
     ['after the spoiler window, Portuguese', 'pt-BR', '2027-01-20T12:00:00', s => [

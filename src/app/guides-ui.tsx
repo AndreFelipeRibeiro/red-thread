@@ -15,6 +15,7 @@ import * as S from './shell';
 import { GuideTicker } from './countdown';
 import { OUTSIDE_WORKS } from '../data/outside-data';
 import { PosterSeal } from './nexus';
+import { inTheaters, leavesTheaters } from '@/lib/in-theaters';
 import { useSpoilers, SpoilerCard, SpoilerRow, type Spoilers } from './spoilers';
 
 // On the design system since Notion "shadcn pass 6" (this file is listed with
@@ -208,7 +209,7 @@ const MCU_GUIDE = {
       // streaming Jan 13".
       out.push({ key: 'for', label: gtr('guide.fact.for'), value: MCU_GUIDE.forLine(MCU_GUIDE.preparesTitle(g)) });
     }
-    const reviewed = phase === 'after' ? g.phases.after.from : phase === 'now' ? relDay(target) : g.reviewed;
+    const reviewed = phase === 'after' ? leavesTheaters(relDay(target)) : phase === 'now' ? relDay(target) : g.reviewed;
     if (/^\d{4}-\d{2}-\d{2}$/.test(reviewed || '')) {
       let day = reviewed;
       try { day = new Intl.DateTimeFormat(document.documentElement.lang || 'en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }).format(new Date(reviewed + 'T00:00:00Z')); } catch (e) { /* keep the ISO day */ }
@@ -403,6 +404,17 @@ Object.assign(MCU_GUIDE, {
     const grp = GUIDE_GROUPS.indexOf(g.group || 'stories');
     return (grp < 0 ? GUIDE_GROUPS.length : grp) * 1000 + all.indexOf(g);
   },
+  // Guides whose film is in theaters today (src/lib/in-theaters.ts, the rule
+  // Search's empty box follows): they lead the Guides page as a release still
+  // ahead would, then step back for the next release (Notion "Guides: the
+  // Doomsday guide follows the in-theaters rule", Andre, 2026-12-20).
+  showing(today) {
+    if (!today) return [];
+    return MCU_GUIDE.all().filter(g => {
+      const t = g.target ? MCU_GUIDE.title(g.target) : null;
+      return t && t.type === 'film' && inTheaters(relDay(t), today);
+    });
+  },
   // Guides leading to a dated release still ahead, the soonest first.
   comingUp(today) {
     return MCU_GUIDE.all()
@@ -495,11 +507,13 @@ Object.assign(MCU_GUIDE, {
     writeFollowed(list.concat({ id, at: Date.now() }));
   },
   unfollow(id) { writeFollowed((followedCache || readFollowed()).filter(x => x.id !== id)); },
-  // The guide in focus: a followed guide leading to a release in the next 60
-  // days (the soonest), else the most recent followed guide; never a
-  // finished one.
+  // The guide in focus: a followed guide whose film is in theaters, else one
+  // leading to a release in the next 60 days (the soonest), else the most
+  // recent followed guide; never a finished one.
   focus(statusOf, today) {
     const open = MCU_GUIDE.followed().map(MCU_GUIDE.get).filter(g => g && !MCU_GUIDE.finished(g, statusOf));
+    const showing = MCU_GUIDE.showing(today).find(g => open.indexOf(g) !== -1);
+    if (showing) return showing;
     const soon = today ? MCU_GUIDE.comingUp(today).find(x => x.days <= PROMO_LEAD_DAYS && open.indexOf(x.guide) !== -1) : null;
     return soon ? soon.guide : open[0] || null;
   },
@@ -512,11 +526,14 @@ Object.assign(MCU_GUIDE, {
     const x = today ? MCU_GUIDE.comingUp(today).find(x => x.days <= PROMO_LEAD_DAYS && MCU_GUIDE.progress(x.guide, statusOf).complete) : null;
     return x ? x.guide : null;
   },
-  // The Guides page's hero when nothing followed is in focus: the guide the
-  // promotion rules would pick (one leading to a release in the next 60
-  // days, else the evergreen one, else the unfinished guide closest to done),
-  // without the device's "already promoted" memory, which is the dialog's.
+  // The Guides page's hero when nothing followed is in focus: an unfinished
+  // guide whose film is in theaters, else the guide the promotion rules would
+  // pick (one leading to a release in the next 60 days, else the evergreen
+  // one, else the unfinished guide closest to done), without the device's
+  // "already promoted" memory, which is the dialog's.
   heroPick(statusOf, today) {
+    const showing = MCU_GUIDE.showing(today).find(g => !MCU_GUIDE.finished(g, statusOf));
+    if (showing) return showing;
     const ahead = MCU_GUIDE.comingUp(today).filter(x => x.days <= PROMO_LEAD_DAYS && !MCU_GUIDE.finished(x.guide, statusOf));
     if (ahead.length) return ahead[0].guide;
     const open = MCU_GUIDE.all().filter(g => !MCU_GUIDE.finished(g, statusOf));

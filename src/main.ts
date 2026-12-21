@@ -36,6 +36,7 @@ import { startAnalytics } from './analytics';
 startAnalytics();
 import './supabase-client'; // window.mcuSupabase, window.MCU_SUPABASE_STATUS
 import './data/data';       // window.TITLES, CHARACTERS, BUDGETS, ratings, credits
+import './lib/in-theaters'; // window.MCU_IN_THEATERS, read by the guides' dated states
 import './data/guides';     // window.GUIDES, window.CONTINUITY
 import './data/media-data'; // window.MEDIA, window.mediaURL
 import './app/portraits';   // the app's own faces, as window.mediaURL overrides

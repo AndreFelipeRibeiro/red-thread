@@ -116,9 +116,12 @@ declare global {
     RT_SCORES: Record<string, number>;
     IMDB_RATINGS: Record<string, number>;
     GUIDES: Guide[];
-    /** A guide's dated state: 'now' from its target's release day, 'after'
-     *  from `phases.after.from`, else null (src/data/guides.ts). */
+    /** A guide's dated state: 'now' from its target's release day while it is
+     *  in theaters, 'after' from the day it leaves them, else null
+     *  (src/data/guides.ts, src/lib/in-theaters.ts). */
     MCU_guidePhase(g: Pick<Guide, 'target' | 'phases'>, now?: number): 'now' | 'after' | null;
+    /** The in-theaters rule (src/lib/in-theaters.ts), on window for the guides. */
+    MCU_IN_THEATERS: { days: number; inTheaters(release: string, today: string): boolean; leavesTheaters(release: string): string | null };
     CONTINUITY: Record<string, ContinuityMark>;
     MEDIA: Media;
     mediaURL(kind: string, key: string, fallback?: string): string | undefined;
