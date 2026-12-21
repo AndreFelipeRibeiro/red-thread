@@ -1143,6 +1143,17 @@ function ContinueShelf({ heroId, onPick, phone }) {
 // guide by kind (App Screens "Collections"). `sub` is the page within Guides
 // that app.tsx keeps in the address: 'collections' or an explainer's id.
 let guidesPageScroll = 0;
+// A link to /guides#explainers (the Explainers launch posts; Notion "Guides
+// page: a #explainers link opens the page at the Explainers shelf") opens the
+// page at the Explainers shelf. It's used once, then the hash leaves the
+// address, so a later return to Guides restores its scroll as before.
+function takeExplainersHash() {
+  if (window.location.hash !== '#explainers') return false;
+  try {
+    window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+  } catch (e) { /* the hash staying in the address is harmless */ }
+  return true;
+}
 function GuidesPage({ onPick, inMain = false, sub = null, onSub = () => {}, onTitle = () => {}, onChar = () => {}, onMap = () => {} }) {
   window.useI18n();
   const ex = sub && sub !== 'collections' && window.ExplainerPage ? (window.MCU_EXPLAINERS || []).find(e => e.id === sub) : null;
@@ -1157,8 +1168,16 @@ const SHELF_H = 'm-0 text-label font-semibold tracking-[.04em] text-muted-foregr
 function GuidesIndex({ onPick, inMain, onSub }) {
   const pageRef = React.useRef(null);
   // Restored on mount; kept as it scrolls (a detached element reads 0).
+  // A #explainers link starts at the Explainers shelf instead.
   React.useLayoutEffect(() => {
-    if (pageRef.current) pageRef.current.scrollTop = guidesPageScroll;
+    const page = pageRef.current;
+    if (!page) return;
+    const shelf = takeExplainersHash() ? page.querySelector('#explainers') : null;
+    if (shelf) {
+      page.scrollTop = shelf.getBoundingClientRect().top - page.getBoundingClientRect().top + page.scrollTop
+        - parseFloat(getComputedStyle(page).paddingTop);
+      guidesPageScroll = page.scrollTop;
+    } else page.scrollTop = guidesPageScroll;
   }, []);
   const { statusOf } = window.useCollection();
   useGuideSkips();
@@ -1196,7 +1215,7 @@ function GuidesIndex({ onPick, inMain, onSub }) {
           </div>
         </section>
         {explainers.length > 0 && window.ExplainerTile && (
-          <section className="g-explainers flex flex-col gap-5 in-[.app.touch]:gap-3" aria-labelledby="g-shelf-explainers">
+          <section id="explainers" className="g-explainers flex flex-col gap-5 in-[.app.touch]:gap-3" aria-labelledby="g-shelf-explainers">
             <div className="g-shelf-head flex items-center gap-2.5">
               <h2 id="g-shelf-explainers" className={SHELF_H}>{gtr('guide.explainers')}</h2>
             </div>
