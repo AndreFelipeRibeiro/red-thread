@@ -1953,8 +1953,8 @@ function GuideDestApart({ guide, current, onOpen }) {
         <button type="button" className={cn('g-open flex min-w-0 flex-1 cursor-pointer items-center gap-4 rounded-md text-left', FOCUS)} onClick={() => onOpen(target.id)}>
           <span className={cn(POSTER, 'h-24 w-16 flex-none rounded-md border border-dashed border-muted-foreground/60')}><window.PosterArt title={target}/></span>
           <span className="flex min-w-0 flex-col gap-1">
-            <span className="text-label font-semibold tracking-[.04em] text-muted-foreground uppercase">{gtr('guide.destPos')}</span>
-            <span className="g-title text-body leading-[1.3] font-semibold text-foreground">{GI18N.titleName(target)}</span>
+            <span className="g-dest-label text-caption font-semibold tracking-[.04em] text-muted-foreground uppercase">{gtr('guide.destPos')}</span>
+            <span className="g-title text-(length:--step-title) leading-[1.3] font-semibold text-foreground">{GI18N.titleName(target)}</span>
             <window.ReleaseLine title={target} now={MCU_GUIDE.phase(guide) === 'now'} className="g-release text-label"/>
           </span>
         </button>
@@ -1990,7 +1990,7 @@ function GuideDest({ guide, current, onOpen }) {
           {statusOf(target.id) === 'seen' && <PosterSeen className="top-[3px] right-[3px] bottom-auto"/>}
         </span>
         <span className="flex min-w-0 flex-col gap-1">
-          <span className="g-dest-label text-label font-semibold tracking-[.04em] text-muted-foreground uppercase">{gtr('guide.destPos')}</span>
+          <span className="g-dest-label text-caption font-semibold tracking-[.04em] text-muted-foreground uppercase">{gtr('guide.destPos')}</span>
           <span className="g-title text-body leading-[1.3] font-semibold text-foreground">{GI18N.titleName(target)}</span>
           <window.ReleaseLine title={target} now={MCU_GUIDE.phase(guide) === 'now'} className="g-release text-label"/>
         </span>

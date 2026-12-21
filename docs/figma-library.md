@@ -170,7 +170,7 @@ surface uses them, so they have no Figma counterpart until one does.
 | Guide header (State: In progress, Complete) | `172:774` | `guides-ui.tsx` (g-head) |
 | Guide stop (Up next, Default, Seen); the list's meta line, the reason on its own line, a Reality switch (2026-11-29); a Nexus switch, the 16px Nexus seal in the poster corner (2026-12-12) | `45:670` | `guides-ui.tsx` (g-stop) |
 | Phone guide header (State: In progress, Complete) | `172:1009` | `guides-ui.tsx` (g-head, phones) |
-| Guide destination (State: Watchlist off, On Watchlist; "Where it leads", Placement = Set apart, with Mark seen beside the Watchlist button since 2026-12-13; Placement = Stacked retired 2026-12-13) | `192:1614` | `guides-ui.tsx` `GuideDestApart` |
+| Guide destination (State: Watchlist off, On Watchlist; "Where it leads", Placement = Set apart, with Mark seen beside the Watchlist button since 2026-12-13; Placement = Stacked retired 2026-12-13; title text-title and eyebrow text-caption since 2026-12-20) | `192:1614` | `guides-ui.tsx` `GuideDestApart` |
 | Guide destination, Placement = Set apart: 32 px under the last stop, joined to its poster by the dashed thread, no route mark (since 2026-12-03, Notion "Where it leads: join the destination to the last stop") | `550:1570` | `guides-ui.tsx` `GuideDestApart`, the last row's `g-thread` |
 | Card guide mark (Kind: Stop, Destination): a guide stop's mark in a Spatial card's poster corner; the destination's is a flag in a dashed ring (2026-12-03) | `578:870` | `spatial-card.tsx` `gnumClass`, `CardMark`, `DestFlag`; the badges in `app.tsx` |
 | Phone guide destination (State: Watchlist off, On Watchlist; "Then: …" after the stops) | `192:1629` | `guides-ui.tsx` `GuideDest` (phones) |

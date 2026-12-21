@@ -23,6 +23,17 @@ Those entries are rebuilt from CHANGELOG.md, the git history of
 Notion tickets. To see one of those states in Figma, open the file's version
 history (File → Show version history) at the entry's date.
 
+## DS · 2026-12-20 · Where it leads title and eyebrow sizes, outside pick Details label
+
+Published (Guide destination, Phone guide destination and Outside pick row read Current, checked 2026-12-20). Notion "Where it leads: the title matches the guide rows' size, and a smaller eyebrow (desktop and phones)" (V7 Batch 3, Visual). Andre, in chat, 2026-12-20: the destination's title should match the rows' size, and the eyebrow can go down.
+
+- **What changed** (Guides & Up next, section Guide destination `343:845`):
+  - **Guide destination** (`192:1614`), both Set apart variants: the title is text-title (20, the Guide stop titles' `--step-title`), the "WHERE IT LEADS" eyebrow text-caption (12).
+  - **Phone guide destination** (`192:1629`), all three states: the eyebrow is 13.5 (text-caption at the phone scale). The title stays 15.8, already the Phone guide stop title's size.
+  - **Outside pick row** (`1035:1452`), Desktop: the "Details ›" label is text-label Regular (13), as the app draws it. Andre, in chat, 2026-12-20: "Library matches app". The app is unchanged.
+  - **App Screens** (Changelog row `724:52798`, "Screens · 2026-12-20 · Where it leads title and eyebrow sizes, outside pick Details label"): Desktop Event guide Light `82:7456` and Dark `97:7866`, both Guide destination · Set apart instances and the eight Outside pick rows take the published versions; no fill overrides on the 10. The Phone page has no Phone guide destination or Outside pick row instances.
+- **Ticket:** Notion "Where it leads: the title matches the guide rows' size, and a smaller eyebrow (desktop and phones)" (V7 Batch 3).
+
 ## DS · 2026-12-20 · Studio line thread header
 
 Published (Studio line thread header and Studio line row (panel) read Current, checked 2026-12-20). Andre, in chat, 2026-12-20, asked whether the header's ladder is captured in the Design System, then "Add it". Notion "Outside the MCU: a studio line is a stacked poster, and its row opens only the thread" (V6 Batch 24). Explorations 36, Round 6 v2.
