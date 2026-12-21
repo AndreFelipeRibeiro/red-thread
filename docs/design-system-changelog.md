@@ -47,6 +47,16 @@ Published (Phone guide destination, Guide promo, Phone guide promo, Guide header
   - **App Screens** (Screens · 2026-12-20 · Guides: release line, outside picks, phone Where it leads, Changelog row `722:53599`): Desktop Event guide — Light (`82:7456`) and — Dark (`97:7866`) gain "Also worth watching · outside the MCU" after Where it leads (heading, note, four Outside pick rows: X-Men, X2, The Last Stand, Days of Future Past). Guide promo and Guide header on Desktop (10 instances) and Phone guide promo on Phone (2) swapped to the published versions, Ready for off: these frames show the Doomsday and Thor guides, which prepare for no release. No frame shows a phone guide page, so Phone guide destination isn't used there. No fill overrides on any of the 20 instances.
 - **Ticket:** Notion "Guides: a promoted guide says which release it prepares for, and the Doomsday guide follows the in-theaters rule" (✅ 37), "Guides: "Outside the MCU" picks, starting with the X-Men films in the Doomsday guide" (✅ 38) and "Guides on phones: Where it leads matches the desktop's look" (✅ 40), all V7 Batch 1.
 
+## DS · 2026-12-20 · Search studio line stack
+
+Published (Poster stack, Search suggestion, Studio line row (panel) and Studio line thread header read Current, checked 2026-12-20; the last two only nest the stack). Built in V7 Batch 1 with its Figma gate waived (Notion "Studio lines and their thread are searchable", Andre, 2026-12-20: "Studio lines and it's thread panel should be searchable"). Andre, in chat, 2026-12-20: "Promote the search row's poster stack to the DS now".
+
+- **What changed:**
+  - **Poster stack** (`1019:953`): new variant Size=Search (`1031:1736`): 24 × 36 cards stepping 4, up to three, in a 32 × 36 box so names line up with the other rows, a 0.75px background ring and 4px corners (radius-xs). Code: `SsThumb` in `src/app/search-suggest.tsx`.
+  - **Search suggestion** (`41:759`): new Kind=Studio line, Default (`1031:1745`) and Active (`1031:1763`): the Poster stack (Size=Search), the line's name and "Studio line · 13 films" ("Linha de estúdio · 13 filmes"; films, series or both). Picking it opens the line's thread with `?line=`; it isn't saved to Recent.
+  - App Screens: no frame shows the search list with a studio line, so nothing changed there.
+- **Ticket:** Notion "Studio lines and their thread are searchable" (V7 Batch 1).
+
 ## DS · 2026-12-20 · Studio line thread header
 
 Published (Studio line thread header and Studio line row (panel) read Current, checked 2026-12-20). Andre, in chat, 2026-12-20, asked whether the header's ladder is captured in the Design System, then "Add it". Notion "Outside the MCU: a studio line is a stacked poster, and its row opens only the thread" (V6 Batch 24). Explorations 36, Round 6 v2.
