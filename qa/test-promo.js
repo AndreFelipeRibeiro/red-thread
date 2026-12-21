@@ -17,7 +17,9 @@
 //   with none); once per release (countdown, confetti, Share; Escape and Back
 //   close it);
 // - the guide a person opens is reopened on the home page, forgotten when they
-//   close it or finish it, and a link in the address wins without forgetting.
+//   close it or finish it, and a link in the address wins without forgetting;
+// - a link to the Explainers shelf (/guides#explainers) is such a link: no
+//   promotion over the shelf, and no guide reopened in its place.
 // Every failed expectation lands in `errors`, which is what regress.sh gates on.
 const { chromium } = require('playwright');
 const path = require('path');
@@ -440,6 +442,39 @@ const labelsOverlap = (page) => page.evaluate(() => {
     expect(body === want, `every guide finished on ${date}: "${body}"`);
     errors.push(...e);
     await ctx.close();
+  }
+
+  // ---- A link to the Explainers shelf is a shared link -----------------------
+  // /guides#explainers keeps a returning visitor on the shelf: no promotion
+  // over it, and a guide being followed doesn't reopen in its place (Notion
+  // "Guides page: a #explainers link isn't covered by the guide promotion for
+  // returning visitors"). The same visits to a plain /guides still get both.
+  // Each case has its own context, so the cases of one size run side by side.
+  for (const [kind, opts, lang, at] of [['desktop', DESK, 'en', 'guides'], ['phone', PHONE, 'pt-BR', 'pt/guias']]) {
+    const cases = [];
+    for (const [who, extra] of [['returning', {}], ['following a guide', { 'mcu.guide.v1': 'before-doomsday' }]]) {
+      for (const hash of ['#explainers', '']) cases.push((async () => {
+        const name = kind + ', ' + who + ', /' + at + hash;
+        const { ctx, page, errors: e } = await ctxPage(browser, opts, '2026-11-01');
+        await seed(page, storage({ lang, extra }));
+        await page.goto(URL + at + '?ref=x' + hash); await settle(page);
+        const promo = !!(await promoState(page));
+        const opened = await page.evaluate(() => !!document.querySelector('.g-head'));
+        if (hash) {
+          expect(!promo, name + ': a promotion covers the shelf');
+          expect(!opened, name + ': the followed guide opened instead of the shelf');
+          const top = await page.evaluate(() => {
+            const p = document.querySelector('.g-page'), s = document.querySelector('#explainers');
+            return p && s ? Math.round(s.getBoundingClientRect().top - p.getBoundingClientRect().top) / p.clientHeight : null;
+          });
+          expect(top !== null && top >= 0 && top <= 0.5, name + ': the shelf is not at the top (' + top + ')');
+        } else if (extra['mcu.guide.v1']) expect(opened, name + ': the followed guide did not reopen');
+        else expect(promo, name + ': no promotion on a plain visit');
+        errors.push(...e.map(x => name + ': ' + x));
+        await ctx.close();
+      })());
+    }
+    await Promise.all(cases);
   }
 
   // ---- An automated browser is not offered a promotion ----------------------

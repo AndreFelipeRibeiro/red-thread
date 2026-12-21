@@ -5875,8 +5875,13 @@ function App() {
   // looked unfinished then (Notion V4 Tasks, "Don't promote a guide that the
   // user has already finished"). The pick reads the titles again when it
   // fires, and is re-checked while it is up.
+  // A link to the Guides page's Explainers shelf, /guides#explainers, counts as
+  // a link too. It's read once, at load: the Guides page takes the hash out of
+  // the address (Notion "Guides page: a #explainers link isn't covered by the
+  // guide promotion for returning visitors").
+  const [explainersAtLoad] = useState(() => window.location.hash === '#explainers');
   const urlLinked = !!(urlAtLoad.title || urlAtLoad.char || urlAtLoad.guide || urlAtLoad.phase
-    || urlAtLoad.type || urlAtLoad.budget || urlAtLoad.release || urlAtLoad.reality);
+    || urlAtLoad.type || urlAtLoad.budget || urlAtLoad.release || urlAtLoad.reality || explainersAtLoad);
   const [promo, setPromo] = useState(null);
   const homeStartRef = useRef(false);
   const guideIdNowRef = useRef(guideId);
