@@ -370,7 +370,6 @@ export function OutsideWorkBody({ id, surface, headingRef, headingId, nav }: {
   const drawer = surface === 'drawer';
   const t = asTitle(w);
   const name = workName(w);
-  const works = lineWorks(w.line);
   const slots = (window.MCU_detailSlots || {}) as Record<string, (React.FC<{ title: Title }> & { has?: (t: Title) => boolean }) | undefined>;
   const Watch = slots.watch;
   const W = (window as unknown as { WATCH?: { titles?: Record<string, unknown> } }).WATCH;
@@ -414,7 +413,7 @@ export function OutsideWorkBody({ id, surface, headingRef, headingId, nav }: {
                     className={cn('o-cast-row flex items-center gap-3 rounded-lg px-2 py-1.5 no-underline hover:bg-accent', FOCUS)}>
                     <Portrait c={c} className="size-9"/>
                     <span className="flex min-w-0 flex-col">
-                      <span className="truncate text-body font-medium text-foreground">{c.name}{c.aka ? <span className="font-normal text-muted-foreground"> · {loc(c.aka)}</span> : null}</span>
+                      <span className="text-body font-medium text-foreground">{c.name}{c.aka ? <span className="font-normal text-muted-foreground"> · {loc(c.aka)}</span> : null}</span>
                       <span className="truncate text-label text-muted-foreground">{c.actor}</span>
                     </span>
                   </a>
@@ -425,8 +424,11 @@ export function OutsideWorkBody({ id, surface, headingRef, headingId, nav }: {
         )}
       </div>
       <div className={cn('td-thread-wrap', drawer ? 'px-6 pb-6' : '')}>
-        <Button className="o-line-btn td-thread mt-4 h-[max(48px,3rem)] w-full gap-1.5 text-body font-semibold [&_svg]:size-4" onClick={() => nav.onOutside('line', w.line)}>
-          {tr('outside.lineButton', { line: lineName(w.line), count: countWords(works) })}
+        {/* The line's name alone: its count is on the thread this opens, and
+            both together ran past the button on phones. A name that still
+            doesn't fit wraps. */}
+        <Button className="o-line-btn td-thread mt-4 h-auto min-h-[max(48px,3rem)] w-full gap-1.5 py-2 text-body leading-snug font-semibold whitespace-normal [&_svg]:size-4 [&_svg]:flex-none" onClick={() => nav.onOutside('line', w.line)}>
+          <span className="min-w-0 text-balance">{lineName(w.line)}</span>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
         </Button>
       </div>
@@ -645,7 +647,7 @@ export function OutsideLineView({ id, from, surface, headingRef, headingId, nav 
                 <PosterThumb path={w.poster} className="h-[60px] w-10 flex-none rounded-xs"/>
                 <span className="min-w-0 flex-1">
                   <span className="line-clamp-2 text-body font-semibold text-foreground [overflow-wrap:anywhere]">{workName(w)}</span>
-                  <span className={cn('mt-0.5 block truncate text-label tabular-nums', here ? 'text-(--brand)' : 'text-muted-foreground')}>
+                  <span className={cn('mt-0.5 block text-label text-pretty tabular-nums', here ? 'text-(--brand)' : 'text-muted-foreground')}>
                     {w.year} · {kindWord(w)}{meets ? ' · ' + tr('outside.meetsCount', { n: meets }) : ''}{here ? ' · ' + tr('trail.here') : ''}
                   </span>
                 </span>

@@ -14,6 +14,8 @@
 //                          the sitemap's lastmod and tools/indexnow.js
 // and middleware.ts serves the .html at /titles/<id>, /characters/<id> and
 // /guides/<id> (Notion "Findability 3"), redirecting the old ?title= links.
+// Each explainer gets a preview image too (dist/og/guide/<id>.jpg), drawn from
+// src/share-card/explainer-pages.ts.
 // Images are static files: the CDN caches them and they cost nothing per
 // visit. The app-wide card is dist/og/default.jpg, and index.html points at it.
 // JPEG, because the posters make PNGs of 250–450 KB and WhatsApp skips a
@@ -47,7 +49,7 @@ import { pageTexts, INDEXES } from '../src/share-card/page-text.ts';
 import { thingPath, indexPath, homePath, ptSlug } from '../src/share-card/addresses.ts';
 import { robotsTxt, sitemapXml, sitemapPairs, llmsTxt, llmsFullTxt } from '../src/share-card/site-files.ts';
 import { datePages, readPageDates, pageFingerprint } from '../src/share-card/page-dates.ts';
-import { guidesExtraPages, explainersLlms, collectionsLlms, guidesIndexExtra, explainerLlmsFull } from '../src/share-card/explainer-pages.ts';
+import { guidesExtraPages, explainersLlms, collectionsLlms, guidesIndexExtra, explainerLlmsFull, explainerPreviews } from '../src/share-card/explainer-pages.ts';
 import { EXPLAINERS } from '../src/data/explainers-data.ts';
 import { OUTSIDE_PAGE_WORKS, OUTSIDE_PAGE_CHARS, OUTSIDE_PAGE_KEYS, outsidePreviewEntries, outsidePageTexts, outsideStructuredData, addOutsideToIndexes, outsideLlms, outsideLlmsFull } from '../src/share-card/outside-pages.ts';
 import { CHAR_PORTRAITS } from '../src/data/portraits.ts';
@@ -83,6 +85,11 @@ export function loadFonts() {
   const file = (w) => readFileSync(require.resolve(`@fontsource/inter/files/inter-latin-${w}-normal.woff`));
   return [400, 500, 600, 700].map((weight) => ({ name: 'Inter', data: file(weight), weight, style: 'normal' }));
 }
+/** Instrument Serif for the explainers' titles, as on their pages. Only their
+ *  images get it: Satori also draws a letter Inter lacks ("ć") from any other
+ *  font it has, which would change the other previews. */
+const loadSerif = () => ({ name: 'Instrument Serif', weight: 400, style: 'normal',
+  data: readFileSync(require.resolve('@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff')) });
 
 /** About 100–200 KB a card, with the posters still clean at feed size. */
 const JPEG_QUALITY = 85;
@@ -275,6 +282,20 @@ export async function buildPreviews({ root, outDir }) {
   mkdirSync(cardCache, { recursive: true });
   const usedCards = new Set();
   let cardHits = 0;
+  /** A card's JPEG, from the cache when its SVG hasn't changed. */
+  async function draw(input, withFonts = fonts) {
+    const svg = await satori(linkCard(input, colors, brand), { ...LINK, fonts: withFonts });
+    // The text is already outlines, so resvg needs no fonts: without this it
+    // scans the machine's system fonts for every image (about a second each).
+    const cardName = createHash('sha256').update(svg).update(String(JPEG_QUALITY)).digest('hex').slice(0, 32) + '.jpg';
+    usedCards.add(cardName);
+    const cached = join(cardCache, cardName);
+    if (existsSync(cached)) { cardHits++; return readFileSync(cached); }
+    const pic = new Resvg(svg, { fitTo: { mode: 'width', value: LINK.width }, font: { loadSystemFonts: false } }).render();
+    const jpg = jpeg.encode({ data: pic.pixels, width: pic.width, height: pic.height }, JPEG_QUALITY).data;
+    writeFileSync(cached, jpg);
+    return jpg;
+  }
   for (const e of entries) {
     if (noArt(e)) {
       writeFileSync(join(outDir, 'og', e.kind, e.id + '.html'), finish(applyPreviewTags(index, {
@@ -284,18 +305,7 @@ export async function buildPreviews({ root, outDir }) {
       }), e.kind + '/' + e.id, pairFor(e.kind, e.id)));
       continue;
     }
-    const svg = await satori(linkCard(e.input, colors, brand), { ...LINK, fonts });
-    // The text is already outlines, so resvg needs no fonts: without this it
-    // scans the machine's system fonts for every image (about a second each).
-    const cardName = createHash('sha256').update(svg).update(String(JPEG_QUALITY)).digest('hex').slice(0, 32) + '.jpg';
-    usedCards.add(cardName);
-    const cached = join(cardCache, cardName);
-    let jpg;
-    if (existsSync(cached)) { jpg = readFileSync(cached); cardHits++; } else {
-      const pic = new Resvg(svg, { fitTo: { mode: 'width', value: LINK.width }, font: { loadSystemFonts: false } }).render();
-      jpg = jpeg.encode({ data: pic.pixels, width: pic.width, height: pic.height }, JPEG_QUALITY).data;
-      writeFileSync(cached, jpg);
-    }
+    const jpg = await draw(e.input);
     const dir = e.kind === 'default' ? join(outDir, 'og') : join(outDir, 'og', e.kind);
     mkdirSync(dir, { recursive: true });
     const name = e.kind === 'default' ? 'default' : e.id;
@@ -309,6 +319,17 @@ export async function buildPreviews({ root, outDir }) {
       url: SITE + thingPath(e.kind, e.id),
       image: `${SITE}/og/${e.kind}/${name}.jpg`,
     }), e.kind + '/' + e.id, pairFor(e.kind, e.id)));
+  }
+  // The explainers' images; their pages are written below.
+  const explainerCards = new Map(explainerPreviews(SITE.replace(/^https:\/\//, ''), en, EXPLAINERS, colors, (id) => {
+    if (id.endsWith('.jpg')) return { src: 'data:image/jpeg;base64,' + readFileSync(join(root, 'src/assets/portraits', id)).toString('base64'), color: colors.card };
+    return media.posters[id] ? images.poster(id) : outsideImages.poster(id);
+  }).map((p) => [p.id, p]));
+  for (const p of explainerCards.values()) {
+    if (JSON.stringify(p.input).includes('"src":""')) throw new Error('link previews: explainer ' + p.id + ' needs the poster of a title that has none yet');
+    const jpg = await draw(p.input, [...fonts, loadSerif()]);
+    writeFileSync(join(outDir, 'og', 'guide', p.id + '.jpg'), jpg);
+    bytes += jpg.length;
   }
   for (const f of readdirSync(cardCache)) if (!usedCards.has(f)) unlinkSync(join(cardCache, f));
   console.log(`link previews: ${cardHits} of ${usedCards.size} cards from the cache (node_modules/.cache/og-cards)`);
@@ -356,7 +377,8 @@ export async function buildPreviews({ root, outDir }) {
   }
   // Collections and the explainers (Notion "A multiverse explainer guide"):
   // pages of their own at /guides/<id> and /pt/guias/<slug>, with their text
-  // and the app-wide card as their preview (src/share-card/explainer-pages.ts).
+  // and their preview: each explainer's own image, the app-wide card for
+  // Collections (src/share-card/explainer-pages.ts).
   const extraKeys = [];
   for (const [list, lang] of [[guidesExtraPages(SITE, catalog, en, EXPLAINERS, 'en'), 'en'], [guidesExtraPages(SITE, catalog, pt, EXPLAINERS, 'pt-BR'), 'pt-BR']]) {
     for (const p of list) {
@@ -365,7 +387,9 @@ export async function buildPreviews({ root, outDir }) {
       const pair = pairFor('guide', id);
       const url = lang === 'pt-BR' ? pair[1] : pair[0];
       const html = applyPreviewTags(lang === 'pt-BR' ? ptIndex : index, {
-        title: p.title, description: p.description, alt: (lang === 'pt-BR' ? ptTr : tr)('og.defaultAlt'), url, image: `${SITE}/og/default.jpg`,
+        title: p.title, description: p.description, url,
+        alt: explainerCards.has(id) ? explainerCards.get(id).alt[lang] : (lang === 'pt-BR' ? ptTr : tr)('og.defaultAlt'),
+        image: explainerCards.has(id) ? `${SITE}/og/guide/${id}.jpg` : `${SITE}/og/default.jpg`,
       });
       const ld = jsonLdScript(p.jsonLd);
       hashes.set(url, createHash('sha256').update(pageFingerprint(html, p.text, ld, pair)).digest('hex').slice(0, 16));
@@ -411,5 +435,5 @@ export async function buildPreviews({ root, outDir }) {
     .filter((p) => p.key !== 'guide/collections').map((p) => explainerLlmsFull(SITE, p));
   // Then every work outside the MCU, with its facts, cast and crossings.
   writeFileSync(join(outDir, 'llms-full.txt'), [llmsFullTxt(SITE, catalog, en, mcuPages), ...explainerMd, outsideLlmsFull(SITE, catalog, en)].join('\n'));
-  return { count: entries.length, bytes, ms: Date.now() - started };
+  return { count: entries.length + explainerCards.size, bytes, ms: Date.now() - started };
 }

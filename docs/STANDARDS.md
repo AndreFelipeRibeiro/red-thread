@@ -305,7 +305,11 @@ once (`/mcp`, then figma, then Authenticate). Codex adds it with
     under More explainers at the end of another explainer, on desktop and
     phone, before it's approved for build. When an explainer reaches past
     the catalog (the complete guide, Every Earth), the round also explores
-    its thumbnail, since one catalog poster would undersell it.
+    its thumbnail, since one catalog poster would undersell it. It also
+    needs a link preview picture (`EXPLAINER_PICTURES` in
+    `src/share-card/explainer-pages.ts`; the build fails without one). An
+    explainer about one character takes the three pictures on the red thread
+    (Andre, 2026-12-21: "for consistency").
   - **Mockup frames are outlined and their text is kept clear** (Andre,
     2026-12-06), in every exploration and design page. The rule exists so
     the layout doesn't blend into the section's background and the text

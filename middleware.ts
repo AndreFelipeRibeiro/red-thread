@@ -28,6 +28,8 @@
 //         slug with no page gets the Portuguese home page with a 404. The
 //         slugs are frozen in src/share-card/pt-slugs.ts; this file needs
 //         only the files' names.
+//   A page whose address was renamed (RENAMED) → a permanent redirect to its
+//     new address, the query kept.
 //   Anything else passes through untouched.
 //
 // The path takes the first of title, guide and character, the order the app
@@ -64,6 +66,14 @@ const PT_INDEX = /^\/pt\/(titulos|guias|personagens)\/?$/;
 /** The view each index address stands for, when it stands for one. */
 const INDEX_VIEW: Record<string, string | null> = { guides: 'guides', titles: 'list', characters: null };
 
+/** Pages whose address changed after search engines were given the old one.
+ *  The complete guide was live at these for three days, and both were sent to
+ *  Google (Andre, 2026-12-21: "Add the redirect"). */
+const RENAMED: Record<string, string> = {
+  '/guides/complete-guide': '/guides/every-marvel-film-and-series',
+  '/pt/guias/guia-completo': '/pt/guias/todos-os-filmes-e-series-da-marvel',
+};
+
 const HTML_HEADERS = {
   'content-type': 'text/html; charset=utf-8',
   // As for index.html: always revalidated, so a new deploy shows at once.
@@ -81,6 +91,9 @@ const headersFor = (host: string): Record<string, string> =>
 export default async function middleware(request: Request): Promise<Response | undefined> {
   const url = new URL(request.url);
   if (OLD_HOSTS.includes(url.hostname)) return Response.redirect(PUBLIC + url.pathname + url.search, 308);
+
+  const renamed = RENAMED[url.pathname.replace(/\/$/, '')];
+  if (renamed) return Response.redirect(url.origin + renamed + url.search, 308);
 
   // Portuguese (Findability 6).
   const serve = async (file: string, status = 200) => {

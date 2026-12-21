@@ -1001,7 +1001,6 @@ window.MCU_LOCALES.en = {
     'outside.held.appearances': { one: '{n} more appearance', other: '{n} more appearances' },
     'outside.held.note': { one: 'Hidden in First watch. It gives away {titles}.', other: 'Hidden in First watch. They give away {titles}.' },
     'outside.cast': 'Main cast',
-    'outside.lineButton': '{line} · {count}',
     'outside.lineList': '{line}, in release order',
     'outside.meetsCount': { one: 'meets {n} MCU title', other: 'meets {n} MCU titles' },
     'outside.inMcu': { one: '{n} in the MCU', other: '{n} in the MCU' },

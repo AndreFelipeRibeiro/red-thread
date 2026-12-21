@@ -101,7 +101,7 @@ const READ_WORK = () => {
           if (!/Becomes an Earth/.test(w.meets[0].text)) errors.push('x2 first watch: "Becomes an Earth" missing');
           if (/Crosses in|Pyro/.test(w.meets[0].text)) errors.push('x2 first watch: gives away who crosses in');
         }
-        if (!/Fox’s X-Men · 13 films/.test(w.line || '')) errors.push(`x2: line button "${w.line}"`);
+        if (w.line !== 'Fox’s X-Men') errors.push(`x2: line button "${w.line}"`);
       }
       const addr = await page.evaluate(() => location.pathname);
       if (addr !== '/titles/x2') errors.push(`x2: address became ${addr}`);
@@ -188,6 +188,42 @@ const READ_WORK = () => {
       errors.push(...e.map(x => `dp3 ${mode} console: ` + x));
       await ctx.close();
     }
+    // On phones, every line's button keeps its name inside it (it ran past
+    // both edges when it also carried the count), and no row of a line or of a
+    // cast cuts its text: both languages, the default and the largest text.
+    await Promise.all([['en', 390, ''], ['en', 320, 'large'], ['pt-BR', 390, ''], ['pt-BR', 320, 'large']].map(async ([lang, width, size]) => {
+      const tag = `long ${lang} ${width}${size && ' ' + size}`;
+      const ctx = await browser.newContext({ viewport: { width, height: 844 }, hasTouch: true, isMobile: true });
+      await ctx.addInitScript("localStorage.setItem('mcu.welcome.v1','test');localStorage.setItem('mcu.signInNudge.v1','2');localStorage.setItem('mcu.spoilers.v1','rewatch');"
+        + `localStorage.setItem('mcu.lang.v1','${lang}');` + (size ? `localStorage.setItem('mcu.textSize.v1','${size}');` : ''));
+      const page = await ctx.newPage();
+      await page.route('**/*', route => (route.request().url().startsWith('http://127.0.0.1') ? route.continue() : route.abort()));
+      await page.goto(BASE + 'titles/x2');
+      await appReady(page);
+      const cut = () => [...document.querySelectorAll('.o-line .ex-row span, .o-work .o-cast-row span')].filter(s => s.textContent.trim() && getComputedStyle(s).textOverflow === 'ellipsis' && s.scrollWidth > s.clientWidth + 1).map(s => s.textContent.trim());
+      let lines = 0;
+      // One work per line, and Deadpool 2 for the longest cast name.
+      for (const id of ['x2', 'legion', 'fantastic-four-2005', 'daredevil-2003', 'spider-man-2002', 'morbius', 'blade-1998', 'hulk-2003', 'agent-carter', 'jessica-jones', 'across-the-spider-verse', 'planet-hulk', 'deadpool-2']) {
+        await page.evaluate(i => window.MCU_openOutside('work', i), id);
+        await page.waitForSelector(`.o-work[data-outside="${id}"] .o-line-btn`);
+        const b = await page.evaluate(() => {
+          const el = document.querySelector('.o-line-btn'); const r = el.getBoundingClientRect();
+          const g = document.createRange(); g.selectNodeContents(el.querySelector('span')); const t = g.getBoundingClientRect(); const v = el.querySelector('svg').getBoundingClientRect();
+          return { text: el.textContent.trim(), left: Math.round(t.left - r.left), right: Math.round(r.right - v.right), top: Math.round(t.top - r.top), bottom: Math.round(r.bottom - t.bottom), h: Math.round(r.height) };
+        });
+        if (b.left < 8 || b.right < 8 || b.top < 4 || b.bottom < 4 || b.h < 48) errors.push(`${tag}: ${id}'s line button doesn't hold its text: ${JSON.stringify(b)}`);
+        const castCut = await page.evaluate(cut);
+        if (castCut.length) errors.push(`${tag}: ${id}'s cast is cut: ${castCut.join(' / ')}`);
+        if (id === 'deadpool-2') continue;
+        await page.locator('.o-line-btn').click();
+        await page.waitForSelector('.o-line .ex-row');
+        lines++;
+        const rowsCut = await page.evaluate(cut);
+        if (rowsCut.length) errors.push(`${tag}: ${id}'s line rows are cut: ${rowsCut.join(' / ')}`);
+      }
+      out[tag] = lines;
+      await ctx.close();
+    }));
     // The header's fit on the longest name, in Portuguese: it steps down
     // until no word is wider than its column and the name takes at most
     // three lines; "Homem-Aranha" never breaks.
