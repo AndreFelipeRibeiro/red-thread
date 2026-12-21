@@ -17,6 +17,27 @@ separate product releases. The merge checkpoint is included explicitly.
 
 V7 started on 2026-12-20 (Andre: "everything related to beyond the MCU as well as the explainers should be tagged as v7"). `version/7.0` was cut from the V6 tip, `fdbde89`, and V7 batches count from 1. That work began under V6, and those entries keep their V6 headings: the Explainers and the Guides page with Collections (V6 Batches 16, 17, 18, 20, 21 and 22), First watch and Rewatching and the X-Men list (Batch 19), and Outside the MCU (Batch 23). Notion lists those tickets as Version V7. `version/6.0` is frozen at Batch 14 with Batch 15 (Video Snippets and turning points) re-applied, tagged `v6-final`, at `red-thread-v6.vercel.app`.
 
+## V7 Batch 5 — A sharing image for every explainer, the complete guide's old addresses, and two phone fixes
+
+Recorded: 2026-12-21 09:57 EST (-0500). Pushed to `version/7.0` (V7 staging) at 09:54 on 2026-12-21, [db3953f](https://github.com/AndreFelipeRibeiro/red-thread/commit/db3953f). Andre: "Ship Batch 5" (staging and the merge to main). Merged to `main` (production) at 09:55 on 2026-12-21, [3c4f73b](https://github.com/AndreFelipeRibeiro/red-thread/commit/3c4f73b); production's smoke test is clean, and IndexNow accepted 8 new or changed addresses.
+
+- **A link preview image for each explainer** ([469fffb](https://github.com/AndreFelipeRibeiro/red-thread/commit/469fffb)): a shared explainer link showed the app-wide card. The Multiverse, explained shows one thread branching into six Earths, Every Spider-Man and Every Loki each show three pictures on the red thread, and the complete guide shows a wall of posters. The build fails when an explainer has no picture. The Portuguese pages use the same English images, as every other page does. Andre: "Social sharing images approved". Notion "Explainers: a link preview image for each one".
+- **The complete guide's old addresses** ([331c1ac](https://github.com/AndreFelipeRibeiro/red-thread/commit/331c1ac)): `/guides/complete-guide` and `/pt/guias/guia-completo`, live for three days and sent to Google, now redirect permanently (308) to `/guides/every-marvel-film-and-series` and `/pt/guias/todos-os-filmes-e-series-da-marvel`, query kept. They answered 404 since the rename. Notion "Redirect the complete guide's old addresses to the new ones".
+- **The studio line button** ([db3953f](https://github.com/AndreFelipeRibeiro/red-thread/commit/db3953f)): at the end of an outside title's panel it shows the line's name alone and wraps when it has to; with the count it ran past its edges on phones. The rows of a studio line and the cast rows wrap instead of cutting text off. Notion "Outside the MCU: the studio line button runs past its edges on phones".
+- **The Spoilers card on phones** ([a537eb8](https://github.com/AndreFelipeRibeiro/red-thread/commit/a537eb8)): a long title stays left-aligned when it wraps, and takes the full width when no comma follows it. Notion "Spoilers card on phones: a long title sits centered when it wraps".
+
+**Figma gate**
+- No library release. App Screens' four X2 panel frames take the button's shorter text ("Screens · 2026-12-21 · Studio line button shows the name only"). The four preview images are drawn in the Social Media and OG link preview file. The Spoiler card and the three studio line parts read Current.
+- Tokens: this batch changes none. The check lists 18 differences that date from 2026-12-14: the explainers' eight type sizes, and two line heights, have no Figma variables or text styles. Notion "Design System: add the Explainers' text sizes as Figma text styles".
+- **Correction to Batch 4:** its library release was published on 2026-12-21, all ten components read Current, and App Screens is up to date. The repo's design records say so since [a537eb8](https://github.com/AndreFelipeRibeiro/red-thread/commit/a537eb8).
+
+- Verified:
+  - Full regression on a frozen copy, JOBS=6, 14m 20s: all 132 check runs clean. The pushed tree is the one tested (`131af66`) plus one line in `docs/glossary.md`; the merge to `main` has the same tree as staging.
+  - Every button on 2,874 outside-the-MCU panels, measured in English and Portuguese at 320, 390 and 1440 px and at the Large text size: 325 long or cut labels before, none after.
+  - The other 694 preview images are byte-identical to the ones already live.
+  - V7 staging and production after the deploys: the smoke tests are clean, the old addresses redirect with and without a trailing slash and with a query, the four images load, and Morbius's button fits at 390 and 320 px.
+- Not checked: a real iPhone or Android phone, and the images inside WhatsApp or any other chat app, which can keep an old preview for a while.
+
 ## V7 Batch 4 — Every Loki in the MCU, dates on every explainer, and the #explainers link without the promotion
 
 Recorded: 2026-12-21 01:12 EST (-0500). Pushed to `version/7.0` (V7 staging) at 01:09 on 2026-12-21, [f50c479](https://github.com/AndreFelipeRibeiro/red-thread/commit/f50c479). Andre: "Let's ship this last batch" (staging and the merge to main). Merged to `main` (production) at 01:11 on 2026-12-21, [e91d91c](https://github.com/AndreFelipeRibeiro/red-thread/commit/e91d91c); production's smoke test is clean, and IndexNow accepted 52 new or changed addresses.
