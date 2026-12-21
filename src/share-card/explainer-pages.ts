@@ -11,6 +11,8 @@ import { thingPath, indexPath, type AddressLang } from './addresses';
 import { STUDIO_LINES, type Explainer, type Loc, type ExplainerBlock } from '../data/explainers-data';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+/** "The Void" at the start of a line, from "the Void". */
+const upFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** Visually hidden, still read (as page-text.ts). */
 const HIDDEN = 'position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0';
 
@@ -52,6 +54,13 @@ export function guidesExtraPages(site: string, cat: Catalog, loc: LocaleTables, 
   const wrap = (body: string) => `<article id="mcu-page-text" style="${HIDDEN}">${back}${body}${footer}</article>`;
   const L2 = (b: ExplainerBlock): string => {
     if ('p' in b) return `<p>${esc(L(b.p))}</p>`;
+    // A clip or a still is its line; a profile, its name, who plays them, its
+    // text and facts. A First watch stand-in (`held`) has nothing to add.
+    if ('clip' in b || 'still' in b) return `<p>${esc(L(b.caption))}</p>`;
+    if ('profiles' in b) {
+      return b.profiles.map((p) => `<section><h3>${esc(L(p.name))}</h3><p>${esc(upFirst(tr('reality.' + p.earth)))} · ${esc(L(p.by))}</p><p>${esc(L(p.text))}</p><ul>${p.facts.map((f) =>
+        `<li>${esc(L(f.label))}: ${esc(L(f.value))}</li>`).join('')}</ul></section>`).join('');
+    }
     if ('quote' in b) return `<blockquote><p>${esc(L(b.quote))}</p></blockquote>`;
     if ('aside' in b) return `<aside><h3>${esc(L(b.aside.title))}</h3><p>${esc(L(b.aside.body))}</p></aside>`;
     if ('entries' in b) {
@@ -79,7 +88,9 @@ export function guidesExtraPages(site: string, cat: Catalog, loc: LocaleTables, 
   const out: ExtraPage[] = explainers.map((ex) => {
     const name = L(ex.title);
     const url = site + thingPath('guide', ex.id, lang);
-    const body = `<h1>${esc(name)}</h1><p>${esc(tr('explainer.kicker', { n: ex.minutes }))}</p><p>${esc(L(ex.intro))}</p>`
+    const dayOf = (iso: string) => new Date(iso + 'T00:00:00Z').toLocaleDateString(pt ? 'pt-BR' : 'en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
+    const days = tr('explainer.published', { date: dayOf(ex.published) }) + (ex.updated ? ' · ' + tr('page.updated', { date: dayOf(ex.updated) }) : '');
+    const body = `<h1>${esc(name)}</h1><p>${esc(tr('explainer.kicker', { n: ex.minutes }))}</p><p>${esc(days)}</p><p>${esc(L(ex.intro))}</p>`
       + ex.chapters.map((c, i) => `<section><h2>${esc(tr('explainer.chapter', { n: i + 1 }))}: ${esc(L(c.title))}</h2>${c.blocks.map(L2).join('')}</section>`).join('');
     return {
       key: 'guide/' + ex.id,
@@ -91,7 +102,7 @@ export function guidesExtraPages(site: string, cat: Catalog, loc: LocaleTables, 
       text: wrap(body),
       jsonLd: {
         '@context': 'https://schema.org', '@type': 'Article', headline: name, description: L(ex.dekFirst || ex.dek),
-        inLanguage: pt ? 'pt-BR' : 'en', url, datePublished: ex.published,
+        inLanguage: pt ? 'pt-BR' : 'en', url, datePublished: ex.published, dateModified: ex.updated || ex.published,
         isPartOf: { '@type': 'WebSite', name: app, url: site + '/' },
       },
     };

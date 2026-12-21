@@ -55,9 +55,12 @@ export function motionReduced(): boolean {
  *  and full screen buttons (only where the card can take a click: the turning
  *  point's popover, the phone's turning point card and the Nexus tap card,
  *  whose clip sits above its follow button; not the bridge card at the
- *  pointer). */
-export function VideoSnippet({ snip, sound = false, className }: { snip: Snippet; sound?: boolean; className?: string }) {
+ *  pointer).
+ *  `inView`: on a page rather than a card (an explainer's clip), it loads
+ *  once it's on screen and pauses while it's off it. */
+export function VideoSnippet({ snip, sound = false, inView = false, className }: { snip: Snippet; sound?: boolean; inView?: boolean; className?: string }) {
   window.useI18n();
+  const boxRef = React.useRef<HTMLDivElement>(null);
   const videoRef = React.useRef<HTMLVideoElement>(null);
   const [load, setLoad] = React.useState(false);
   const [playing, setPlaying] = React.useState(false);
@@ -71,9 +74,19 @@ export function VideoSnippet({ snip, sound = false, className }: { snip: Snippet
 
   React.useEffect(() => {
     if (motionReduced()) return;
-    const wait = window.setTimeout(() => setLoad(true), DWELL_MS);
-    return () => window.clearTimeout(wait);
-  }, [snip]);
+    let wait = 0;
+    if (!inView || !boxRef.current) {
+      wait = window.setTimeout(() => setLoad(true), DWELL_MS);
+      return () => window.clearTimeout(wait);
+    }
+    const seen = new IntersectionObserver(([e]) => {
+      window.clearTimeout(wait);
+      if (e.isIntersecting) wait = window.setTimeout(() => { setLoad(true); videoRef.current?.play().catch(() => {}); }, DWELL_MS);
+      else if (!snippetFull()) videoRef.current?.pause();
+    }, { threshold: 0.25 });
+    seen.observe(boxRef.current);
+    return () => { window.clearTimeout(wait); seen.disconnect(); };
+  }, [snip, inView]);
 
   const toggleSound = () => {
     const v = videoRef.current;
@@ -155,7 +168,7 @@ export function VideoSnippet({ snip, sound = false, className }: { snip: Snippet
     v.play().catch(() => {});
   };
   return (
-    <div data-snippet={snip.id} data-phase={playing ? 'playing' : 'cover'}
+    <div ref={boxRef} data-snippet={snip.id} data-phase={playing ? 'playing' : 'cover'}
       className={cn('video-snippet relative isolate mb-3 aspect-video flex-none overflow-hidden bg-muted',
         // Full bleed: undo the card's padding, and take its corners.
         'in-[.turn-pop]:-mx-3.5 in-[.turn-pop]:-mt-3.5 in-[.turn-pop]:mb-[-2px] in-[.turn-pop]:rounded-t-md',

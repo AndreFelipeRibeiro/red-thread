@@ -33,6 +33,18 @@
 //   text 24px on the right; Portuguese at /pt/guias/todos-os-homens-aranha;
 // - each explainer shows the others under "More explainers", as Explainer
 //   cards.
+// Every Loki in the MCU (Notion "In depth: Every Loki in the MCU", V7 Batch 4;
+// board Round 4, approved 2026-12-20):
+// - eleven Lokis in the who's who and eleven profiles in Rewatching, two of
+//   each in First watch, with held rows naming the count; with Loki season 1
+//   Seen only the three from What If…? stay out;
+// - a card in the who's who goes to its profile; three clips, loading only
+//   once they're on screen, none of them in First watch; the still picture;
+// - the index's twelve titles in three groups, plain labels where the page has
+//   no entry for the Earth; nothing past an edge from 320px, in Portuguese at
+//   Large too.
+// Every explainer: the day it came out under the kicker and on its tile and
+// cards, and the hero's buttons after its films and shows.
 // The complete guide to every Marvel film and series (Notion "The Complete
 // Guide: build", V6 Batch 21; board "✅ The Complete Guide", 1130:37112):
 // - the hero's skyline holds every catalog title above the line and every
@@ -71,13 +83,16 @@ const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile:
 const ID = 'multiverse-explained';
 const SPIDER = 'every-spider-man';
 const GUIDE = 'every-marvel-film-and-series';
+const LOKI = 'every-loki';
 
-async function open(browser, opts, { lang = 'en', size = null, url }) {
+async function open(browser, opts, { lang = 'en', size = null, mode = null, seen = null, url }) {
   const ctx = await browser.newContext(opts);
   await ctx.addInitScript("if (!sessionStorage.getItem('qa-seeded')) { sessionStorage.setItem('qa-seeded', '1');"
     + "localStorage.setItem('mcu.welcome.v1','test');localStorage.setItem('mcu.signInNudge.v1','2');"
     + "localStorage.setItem('mcu.lang.v1'," + JSON.stringify(lang) + ");"
     + (size ? "localStorage.setItem('mcu.textSize.v1'," + JSON.stringify(size) + ");" : '')
+    + (mode ? "localStorage.setItem('mcu.spoilers.v1'," + JSON.stringify(mode) + ");" : '')
+    + (seen ? "localStorage.setItem('mcu.collection.v1'," + JSON.stringify(JSON.stringify({ version: 1, states: Object.fromEntries(seen.map(id => [id, 'seen'])) })) + ");" : '')
     + "localStorage.setItem('mcu.promoted.v1', JSON.stringify((window.GUIDES || []).map(g => g.id)));}");
   const page = await ctx.newPage();
   const errors = [];
@@ -182,6 +197,31 @@ const READ_SPIDER = () => {
   };
 };
 
+// What Every Loki shows: who's on the page, what's held back, its index.
+const READ_LOKI = () => {
+  const page = document.querySelector('.ex-page');
+  if (!page) return { page: false };
+  const all = (sel) => [...page.querySelectorAll(sel)];
+  const ul = page.querySelector('.ex-index ul');
+  const after = (a, b) => !!(a && b && a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+  return {
+    page: true, h1: page.querySelector('#ex-title').textContent, path: location.pathname,
+    published: (page.querySelector('.ex-published') || {}).textContent, day: (page.querySelector('.ex-published time') || {}).dateTime,
+    who: all('.ex-who-card').map(c => c.dataset.person), whoHeld: (page.querySelector('.ex-who-held') || {}).textContent || '',
+    people: all('.ex-profile').map(c => c.dataset.person),
+    noText: all('.ex-profile').filter(c => !c.querySelector('p.text-read').textContent || !c.querySelectorAll('.ex-fact').length).length,
+    heldRows: all('.ex-held').map(h => h.textContent),
+    clips: all('.ex-clip').map(c => c.dataset.clip), stills: all('.ex-still').length,
+    chapters: all('.ex-chapter').length, index: all('.ex-index-group').map(g => g.querySelectorAll('.ex-poster').length).join(),
+    counts: all('.ex-index-group .tabular-nums').map(n => n.textContent), links: all('button.ex-index-item').length,
+    actionsAfterIndex: after(page.querySelector('.ex-index'), page.querySelector('.ex-actions')),
+    broken: all('.ex-profile img, .ex-who-card img, .ex-still img').filter(i => !/\/assets\/loki-|\/portraits\/loki-/.test(i.src)).length,
+    hScroll: document.documentElement.scrollWidth > innerWidth, stripRight: Math.round(ul.getBoundingClientRect().right),
+    past: all('.ex-article *, .ex-hero *').filter(e => e.getClientRects().length && !e.closest('.ex-index ul') && !e.closest('.ex-who ul'))
+      .filter(e => { const b = e.getBoundingClientRect(); return b.width && (b.right > innerWidth + 0.5 || b.left < -0.5); }).length,
+  };
+};
+
 // First watch and Rewatching (Notion "Spoilers: a first-watch mode…";
 // explainers-data.ts): every chapter, the hero's intro, dek and promo, and
 // every stop say which titles they spoil, each a catalog title. Where the list
@@ -242,7 +282,25 @@ const SPOILERS = () => {
           c.blocks.forEach((b, j) => {
             const w = `${where} block ${j + 1}`;
             if ('quote' in b) { two(`${w} quote`, b.quote, b.quoteFirst, b.spoils, 'quote'); inChapter(w, b.spoils); }
-            if ('aside' in b) { two(`${w} aside`, b.aside.body, b.aside.bodyFirst, b.spoils, 'aside'); inChapter(w, b.spoils); }
+            // Left out of First watch altogether: it only has to say for which
+            // titles, in the chapter's list.
+            if ('needs' in b) {
+              if (!b.needs || !b.needs.length) errs.push(`${w}: needs nothing`);
+              inChapter(w, b.needs);
+              if (b.held && (!b.held.name['pt-BR'] || !b.held.note['pt-BR'])) errs.push(`${w}: a held row without its Portuguese`);
+            }
+            (b.profiles || []).forEach(p => {
+              const pw = `${where} profile ${p.id}`;
+              // Shown once `needs` are Seen, so its own list may name a later
+              // season the chapter doesn't (Frost Giant Loki); it swaps its
+              // text and facts itself, and the card names what's left.
+              if (p.needs && p.needs.length) {
+                p.needs.concat(p.spoils || []).forEach(id => { if (!ids.has(id)) errs.push(`${pw}: "${id}" is not a title`); });
+                const late = (p.spoils || []).filter(id => !p.needs.includes(id));
+                if (late.length && !p.textFirst) errs.push(`${pw}: spoils ${late.join(', ')} but has no First watch text`);
+              } else { inChapter(pw, p.spoils); two(pw, p.text, p.textFirst, p.spoils, 'text'); }
+            });
+            if ('aside' in b && !b.needs) { two(`${w} aside`, b.aside.body, b.aside.bodyFirst, b.spoils, 'aside'); inChapter(w, b.spoils); }
             (b.entries || []).forEach(it => item(`${where} entry ${it.earth}`, it));
             (b.groups || []).forEach(g => {
               const gw = `${where} group "${g.title.en}"`;
@@ -428,7 +486,7 @@ const SPOILERS = () => {
       if (r.groupCounts.join() !== r.wantCounts.join() || r.entryCounts.join() !== r.wantCounts.join()) errors.push(`${label}: counts index ${r.groupCounts.join()}, entries ${r.entryCounts.join()} ≠ Peter's ${r.wantCounts.join()}`);
       if (r.spine || r.chapters !== 5 || r.outside !== 13 || r.lines !== 'sony-spider-man:5,sony-spider-man-universe:7,sony-animation:2') errors.push(`${label}: spine ${r.spine}, ${r.chapters} chapters, ${r.outside} outside posters in ${r.lines}`);
       if (r.map || !/Peter/.test(r.follow)) errors.push(`${label}: hero button "${r.follow}", map ${r.map}`);
-      const more = phone && /pt/.test(label) ? 'O guia completo de todos os filmes e séries da Marvel,O Multiverso, explicado' : 'The complete guide to every Marvel film and series,The Multiverse, explained';
+      const more = phone && /pt/.test(label) ? 'Todos os Lokis do MCU,O Multiverso, explicado' : 'Every Loki in the MCU,The Multiverse, explained';
       if (r.more.join() !== more) errors.push(`${label}: More explainers ${JSON.stringify(r.more)}`);
       if (phone) {
         if (r.rowFits) errors.push(`${label}: the index strip doesn't scroll sideways`);
@@ -512,6 +570,53 @@ const SPOILERS = () => {
       errors.push(...e.map(x => label + ' console: ' + x));
       await ctx.close();
     }
+    // 5. Every Loki: First watch, Rewatching, and Loki season 1 Seen.
+    const EVERY = ['original', 'tva', 'sylvie', 'classic', 'kid', 'boastful', 'alligator', 'president', 'ruler', 'frost', 'prince'].join();
+    const checkLoki = (r, label, mode, { phone = false, w = 1440, pt = false } = {}) => {
+      if (!r.page) { errors.push(`${label}: Every Loki did not open`); return; }
+      const want = mode === 'first' ? 'original,tva' : mode === 'season 1' ? EVERY.split(',').slice(0, 8).join() : EVERY;
+      if (r.who.join() !== want || r.people.join() !== want) errors.push(`${label}: who's who ${r.who.join()}, profiles ${r.people.join()}, expected ${want}`);
+      const rows = mode === 'first' ? 3 : mode === 'season 1' ? 1 : 0;
+      if (r.heldRows.length !== rows || !!r.whoHeld !== !!rows) errors.push(`${label}: held rows ${JSON.stringify(r.heldRows)}, card "${r.whoHeld}"`);
+      if (r.clips.join() !== (mode === 'first' ? '' : 'loki-escapes,loki-and-sylvie,lokis-of-the-void') || r.stills !== (mode === 'first' ? 0 : 1)) errors.push(`${label}: clips ${r.clips.join()}, stills ${r.stills}`);
+      if (r.noText || r.broken) errors.push(`${label}: ${r.noText} profiles without text or facts, ${r.broken} pictures not hosted here`);
+      if (r.chapters !== 5 || r.index !== '7,2,3' || r.links) errors.push(`${label}: ${r.chapters} chapters, index ${r.index}, ${r.links} index links`);
+      if (r.day !== '2026-12-21' || r.published !== (pt ? 'Publicado em 21 de dezembro de 2026' : 'Published December 21, 2026')) errors.push(`${label}: "${r.published}" (${r.day})`);
+      if (!r.actionsAfterIndex) errors.push(`${label}: the hero's buttons come before the films and shows`);
+      if (r.hScroll || r.past) errors.push(`${label}: past an edge (scroll ${r.hScroll}, ${r.past} elements)`);
+      if (phone && Math.abs(r.stripRight - w) > 1) errors.push(`${label}: the strip ends at ${r.stripRight}px, not the screen's edge ${w}`);
+    };
+    for (const [label, opts, o] of [
+      ['loki desktop first', DESK, { mode: 'first' }], ['loki desktop', DESK, { mode: 'rewatch' }],
+      ['loki desktop season 1', DESK, { mode: 'first', seen: ['infinity-war', 'endgame', 'loki-s1'] }],
+      ['loki phone 320', { ...PHONE, viewport: { width: 320, height: 844 } }, { mode: 'rewatch' }],
+      ['loki phone 390 first', PHONE, { mode: 'first' }],
+      ['loki phone 390 pt', PHONE, { mode: 'rewatch', lang: 'pt-BR', size: 'large' }],
+    ]) {
+      const { ctx, page, errors: e } = await open(browser, opts, { ...o, url: '?guide=' + LOKI });
+      const r = await page.evaluate(READ_LOKI);
+      out[label] = `${r.who.length} Lokis, ${r.heldRows.length} held rows, card "${r.whoHeld}", ${r.counts.join('/')}`;
+      checkLoki(r, label, o.seen ? 'season 1' : o.mode, { phone: !!opts.isMobile, w: opts.viewport.width, pt: o.lang === 'pt-BR' });
+      if (o.lang === 'pt-BR' && (r.h1 !== 'Todos os Lokis do MCU' || r.path !== '/pt/guias/todos-os-lokis')) errors.push(`${label}: "${r.h1}" at ${r.path}`);
+      if (label === 'loki desktop') {
+        // Only what's on screen loads: no clip at the top of the page, the
+        // first once it's reached.
+        const vids = () => page.evaluate(() => [...document.querySelectorAll('.ex-clip')].map(c => (c.querySelector('video') ? c.dataset.clip : '')).filter(Boolean).join());
+        const top = await vids();
+        await page.locator('.ex-clip').first().scrollIntoViewIfNeeded(); await page.waitForTimeout(900);
+        const one = await vids();
+        out.lokiClips = { top, one };
+        if (top || one !== 'loki-escapes') errors.push(`${label}: clips loaded at the top "${top}", at the first "${one}"`);
+        await page.evaluate(() => { document.querySelector('.ex-page').scrollTop = 0; });
+        await page.locator('.ex-who-card[data-person="kid"] button').click(); await page.waitForTimeout(1200);
+        const at = await page.evaluate(() => Math.round(document.getElementById('ex-person-kid').getBoundingClientRect().top));
+        if (at < -2 || at > 450) errors.push(`${label}: Kid Loki's profile is at ${at}px after his card's click`);
+        const cards = await page.evaluate(() => [...document.querySelectorAll('.ex-more .ex-card-kicker')].map(k => k.textContent).join(' | '));
+        if (cards !== '8 min read · Dec 14, 2026 | 6 min read · Dec 15, 2026') errors.push(`${label}: More explainers' lines "${cards}"`);
+      }
+      errors.push(...e.map(x => label + ' console: ' + x));
+      await ctx.close();
+    }
     // 3. The complete guide.
     const READ_GUIDE = () => {
       const page = document.querySelector('.ex-page');
@@ -553,7 +658,7 @@ const SPOILERS = () => {
       if (r.lines.length !== 12 || total !== 73 || r.lines[0] !== 'fox-x-men:13' || r.lines[11] !== 'marvel-animated:14') errors.push(`${label}: line rows ${r.lines.join()}`);
       if (r.groups.join(' / ') !== 'Live action · 10 lines, 57 films and series / Animated films · 2 lines, 16 films') errors.push(`${label}: groups ${r.groups.join(' / ')}`);
       if (r.guideBanner || !r.next) errors.push(`${label}: complete guide banner ${r.guideBanner}, Multiverse banner ${r.next}`);
-      if (r.cards.join() !== 'every-spider-man,every-earth:soon') errors.push(`${label}: More explainers ${r.cards.join()}`);
+      if (r.cards.join() !== 'every-loki,every-spider-man') errors.push(`${label}: More explainers ${r.cards.join()}`);
       if (mode === 'first' ? !(r.reveal && r.ch3First) : (r.reveal || r.ch3First)) errors.push(`${label}: chapter 3 first ${r.ch3First}, Show this chapter ${r.reveal}`);
       if (r.hScroll || r.past) errors.push(`${label}: past an edge (scroll ${r.hScroll}, ${r.past} elements)`);
       const phoneSky = label.includes('phone');
@@ -581,6 +686,7 @@ const SPOILERS = () => {
   }
   await browser.close();
   server.close();
-  console.log(JSON.stringify({ ...out, errors }, null, 1));
-  process.exit(errors.length ? 1 : 0);
+  // Written out before the exit: past the pipe's buffer, exiting at once cut
+  // the end off, `errors` included.
+  process.stdout.write(JSON.stringify({ ...out, errors }, null, 1) + '\n', () => process.exit(errors.length ? 1 : 0));
 })();

@@ -899,10 +899,16 @@ window.MCU_LOCALES.en = {
     'guide.explainers': 'Explainers',
     'explainer.kicker': 'Explainer · {n} min read',
     'explainer.minutes': '{n} min read',
+    // The day an explainer came out: a line of its own in the hero, and after
+    // the read time on its tile and cards ("6 min read · Dec 21, 2026").
+    'explainer.published': 'Published {date}',
+    'explainer.minutesDate': '{n} min read · {date}',
     'explainer.promoKicker': 'New explainer · {n} min read',
     'explainer.read': 'Read the explainer',
     'explainer.openMap': 'Open the Multiverse map',
     'explainer.indexTitle': '{earths} Earths, {n} films and shows',
+    'explainer.indexTitleOf': '{name} in {n} films and shows',
+    'explainer.seasons': { one: '{n} season', other: '{n} seasons' },
     'explainer.indexAria': '{name}: {count}. Go to its entry',
     'explainer.earthsWord.2': 'Two', 'explainer.earthsWord.3': 'Three', 'explainer.earthsWord.4': 'Four', 'explainer.earthsWord.5': 'Five',
     'explainer.earthsWord.6': 'Six', 'explainer.earthsWord.7': 'Seven', 'explainer.earthsWord.8': 'Eight', 'explainer.earthsWord.9': 'Nine',

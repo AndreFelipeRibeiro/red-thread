@@ -24,17 +24,19 @@
 // details, a character their Character panel (app.tsx's handlers).
 import React from 'react';
 import { cn } from '@/lib/utils';
-import { ChevronDownIcon, EyeOffIcon } from 'lucide-react';
+import { ChevronDownIcon, ChevronRightIcon, EyeOffIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { Title } from '../types/catalog';
 import {
   EXPLAINERS, EXPLAINER_PROMO, explainerById, type Explainer, type Loc, type EarthEntry, type EarthGlimpse,
   type GlimpseGroup, type OutsideFilm, type ExplainerBlock, type WhoCard, STUDIO_LINES, OUTSIDE_MCU, COMPLETE_GUIDE,
-  LANE_POSTERS, LINE_JOINS, COMING_SOON, type ComingSoon,
+  LANE_POSTERS, LINE_JOINS, COMING_SOON, type ComingSoon, type Profile, chapterSpoils,
 } from '@/data/explainers-data';
 import type { ExplainerStop, ExplainerChapter } from '@/data/explainers-data';
 import { TURN_YEARS } from '@/data/eras-data';
 import { useSpoilers, SpoilerCard } from './spoilers';
+import { VideoSnippet } from './snippet';
+import { snippetById } from '@/data/snippets-data';
 import { realityText } from './title-details';
 import { portraitURL } from './portraits';
 import { EARTHS } from '@/data/earths-data';
@@ -84,12 +86,36 @@ const earthTitles = (earth: string) => window.TITLES.filter(t => earthOf(t) === 
 /** An Earth's titles as this explainer counts them: every title on it, or,
  *  in an explainer about one character (Every Spider-Man), only theirs. */
 const exTitles = (ex: Explainer, earth: string) => {
+  const named = ex.index.find(it => it.earth === earth)?.titles;
+  if (named) return named.flatMap(id => titleById(id) || []);
   const all = earthTitles(earth);
   return ex.subject ? all.filter(t => t.cast.includes(ex.subject!.char)) : all;
 };
 const charTitles = (id: string) => window.TITLES.filter(t => t.cast.includes(id));
 /** An Earth's name: the locales' reality name, the Sacred Timeline's number. */
 const earthName = (earth: string) => tr('reality.' + earth);
+
+/** A headline whose hyphenated names stay whole: "Spider-Man" never breaks
+ *  at its hyphen, which balanced lines would otherwise pick. */
+const keepHyphens = (s: string) => s.split(/(\S+-\S+)/).map((w, i) => (i % 2 ? <span key={i} className="whitespace-nowrap">{w}</span> : w));
+
+/** The day an explainer came out: "December 21, 2026" in the hero, "Dec 21,
+ *  2026" on its tile and cards; in Portuguese "21 de dezembro de 2026" and
+ *  the app's short release day, "21 Dez. 2026" (i18n.js release). */
+function dayLong(iso: string) {
+  return new Intl.DateTimeFormat(document.documentElement.lang || 'en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }).format(new Date(iso + 'T00:00:00Z'));
+}
+function dayShort(iso: string) {
+  const f = new Intl.DateTimeFormat(document.documentElement.lang || 'en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
+  const day = new Date(iso + 'T00:00:00Z');
+  if (window.MCU_I18N.lang !== 'pt-BR') return f.format(day);
+  const parts = f.formatToParts(day);
+  const part = (type: string) => (parts.find(p => p.type === type) || { value: '' }).value;
+  const month = part('month');
+  return [part('day'), month.charAt(0).toUpperCase() + month.slice(1), part('year')].join(' ');
+}
+/** "6 min read · Dec 21, 2026", over a tile's and a card's title. */
+const readAndDay = (ex: Explainer) => tr('explainer.minutesDate', { n: ex.minutes, date: dayShort(ex.published) });
 
 // ---- Small parts ----------------------------------------------------------
 
@@ -100,6 +126,12 @@ function RoundedPoster({ id, className = '' }: { id: string; className?: string 
   const t = titleById(id);
   if (!t) return null;
   return <span className={cn(ROUNDED, 'aspect-[2/3]', className)}><window.PosterArt title={t}/></span>;
+}
+/** A picture for an explainer's tile or card: a file in
+ *  src/assets/portraits/, cropped to a poster's shape, or a catalog title. */
+function CoverArt({ art, className = '' }: { art: string; className?: string }) {
+  if (!art.endsWith('.jpg')) return <AnyPoster id={art} className={className}/>;
+  return <span className={cn(ROUNDED, 'aspect-[2/3]', className)}><img src={portraitURL(art)} alt="" loading="lazy" className="object-cover object-top"/></span>;
 }
 /** A poster that opens its title, named for screen readers. */
 function PosterButton({ id, className = '', onTitle }: { id: string; className?: string; onTitle: (id: string) => void }) {
@@ -287,7 +319,9 @@ function withEarths(text: string, onTitle: (id: string) => void): React.ReactNod
 const EYEBROW = 'm-0 text-caption font-semibold tracking-[.04em] text-muted-foreground uppercase';
 /** The reading text, in the intro's gray rather than black (Andre,
  *  2026-12-15: "a dark grey as opposed to the current black"). */
-const READ = 'm-0 text-read text-muted-foreground';
+// Reading paragraphs wrap naturally; everything shorter on the page is
+// balanced (text-balance on the page's root, below).
+const READ = 'm-0 text-read text-pretty text-muted-foreground';
 const CHAPTER_TITLE = 'm-0 font-display text-chapter font-normal text-foreground';
 /** Phones: the running text ends 24 px in from the page's edge (Andre,
  *  2026-12-15, on the Every Spider-Man board: headlines and body "getting
@@ -485,7 +519,7 @@ function EarthEntryBlock({ ex, e: full, phone, h }: { ex: Explainer; e: EarthEnt
           <h4 className={EYEBROW}>{tr('explainer.keyChars')}</h4>
           {e.chars
             ? <div className="flex flex-wrap gap-2">{e.chars.map(id => <CharLink key={id} id={id} onChar={h.onChar}/>)}</div>
-            : e.note && <p className="m-0 text-body text-muted-foreground">{loc(e.note)}</p>}
+            : e.note && <p className="m-0 text-body text-pretty text-muted-foreground">{loc(e.note)}</p>}
         </div>
       </div>
       <div className={cn('flex flex-none gap-2', phone ? '' : 'w-[15.5rem]')}>
@@ -514,7 +548,7 @@ function Glimpse({ g: full, phone, h }: { g: EarthGlimpse; phone: boolean; h: Ex
           <div className="flex min-w-0 flex-1 flex-col gap-1">{head}</div>
         </div>
       ) : head}
-      <p className="m-0 text-body text-muted-foreground">{withEarths(loc(g.blurb), h.onTitle)}</p>
+      <p className="m-0 text-body text-pretty text-muted-foreground">{withEarths(loc(g.blurb), h.onTitle)}</p>
       {g.chars && <div className="flex flex-wrap gap-2">{g.chars.map(id => <CharLink key={id} id={id} onChar={h.onChar}/>)}</div>}
       {seen && (
         <button type="button" className={cn('ex-seen group mt-auto flex cursor-pointer items-center gap-2.5 rounded-md pt-1 text-left', FOCUS)} onClick={() => h.onTitle(seen.id)}>
@@ -542,7 +576,7 @@ function GlimpseGroups({ groups, phone, h }: { groups: GlimpseGroup[]; phone: bo
             id={gr.items.some(g => g.earth) ? 'ex-group-' + gr.items.find(g => g.earth)!.earth : undefined}
             data-group-earths={gr.items.map(g => g.earth).filter(Boolean).join(' ') || undefined}>
             <h3 className="m-0 text-heading font-semibold text-foreground">{loc(first && gr.titleFirst ? gr.titleFirst : gr.title)}</h3>
-            <p className="m-0 text-body text-muted-foreground">{loc(first && gr.subFirst ? gr.subFirst : gr.sub)}</p>
+            <p className="m-0 text-body text-pretty text-muted-foreground">{loc(first && gr.subFirst ? gr.subFirst : gr.sub)}</p>
             {!first && (
               <div className={cn('grid gap-6', phone ? 'grid-cols-1 gap-3' : 'grid-cols-2')}>
                 {gr.items.map((g, j) => <Glimpse key={j} g={g} phone={phone} h={h}/>)}
@@ -1128,7 +1162,7 @@ function StudioLanes({ phone, spoils }: { phone: boolean; spoils: string[] }) {
             <li key={f.id} className="flex min-w-0 items-center gap-2.5">
               <PosterImg id={f.id} className="flex-none rounded-[2px]" style={{ width: 20, height: 30 }}/>
               <span className="flex min-w-0 flex-col">
-                <span className="text-caption font-medium text-pretty text-foreground">{loc(f.name)}</span>
+                <span className="text-caption font-medium text-balance text-foreground">{loc(f.name)}</span>
                 <span className="text-caption text-muted-foreground tabular-nums">{f.year} · {kindWord(f.kind)}</span>
               </span>
             </li>
@@ -1242,8 +1276,8 @@ function MarvelBanner({ phone, cls, labelId, posters, kicker, title, blurb, acti
       </span>
       <span className="flex flex-col items-start gap-3">
         <span className="text-label font-semibold tracking-[0.5px] text-(--brand-text) uppercase">{kicker}</span>
-        <h3 id={labelId} className="m-0 font-display text-banner font-normal text-pretty text-foreground">{title}</h3>
-        <p className="m-0 text-body text-muted-foreground">{blurb}</p>
+        <h3 id={labelId} className="m-0 font-display text-banner font-normal text-balance text-foreground">{title}</h3>
+        <p className="m-0 text-body text-pretty text-muted-foreground">{blurb}</p>
         <Button size="lg" className="mt-1" onClick={onAction}>{action}</Button>
       </span>
     </aside>
@@ -1278,7 +1312,8 @@ function ExplainerBanner({ id, posters, phone, onExplainer }: { id: string; post
 // ---- More explainers: Explainer cards ---------------------------------------
 
 /** Library "Explainer card" (Large; Small on phones): three whole posters on a
- *  muted band, then the reading time (or "Coming soon"), title and one line.
+ *  muted band, then the reading time and day (or "Coming soon"), title and
+ *  one line; small, one poster beside the words.
  *  A coming-soon card opens nothing. */
 function ExplainerCard({ ex, soon, phone, onOpen }: { ex?: Explainer; soon?: ComingSoon; phone: boolean; onOpen: (id: string) => void }) {
   const sp = useSpoilers();
@@ -1286,19 +1321,36 @@ function ExplainerCard({ ex, soon, phone, onOpen }: { ex?: Explainer; soon?: Com
   if (!item) return null;
   const title = loc(item.title);
   const dek = ex ? loc(sp.pick(ex.dek, ex.dekFirst, ex.dekSpoils)) : loc(item.dek);
+  const kicker = ex ? readAndDay(ex) : tr('explainer.comingSoon');
+  const pics = ex && ex.pictures;
+  const open = (
+    ex
+      ? <button type="button" className="ex-card-open cursor-pointer text-left outline-none after:absolute after:inset-0 after:rounded-[14px] focus-visible:after:ring-3 focus-visible:after:ring-ring/50" onClick={() => onOpen(ex.id)}>{title}</button>
+      : title
+  );
+  // Phones (Every Loki's board, Round 4): one poster beside the words.
+  if (phone) {
+    return (
+      <article className="ex-card group relative flex min-w-0 items-center gap-3.5 rounded-[14px] border bg-card p-3.5" data-card={item.id} data-soon={soon ? '' : undefined}>
+        <span className="w-12 flex-none" aria-hidden="true"><CoverArt art={pics ? sp.pick(pics.cover, pics.coverFirst, pics.spoils) : item.art[0]} className="w-full"/></span>
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <p className="ex-card-kicker m-0 text-caption font-semibold text-(--brand-text)">{kicker}</p>
+          <h3 className="m-0 text-heading font-semibold text-balance text-foreground">{open}</h3>
+          <p className="m-0 text-caption text-balance text-muted-foreground">{dek}</p>
+        </div>
+        {!soon && <ChevronRightIcon className="size-4 flex-none text-foreground" aria-hidden="true"/>}
+      </article>
+    );
+  }
   return (
     <article className={cn('ex-card group relative flex min-w-0 flex-col overflow-hidden rounded-[14px] border bg-card', !soon && 'transition-shadow hover:shadow-card-hover')} data-card={item.id} data-soon={soon ? '' : undefined}>
-      <span className={cn('flex justify-center bg-muted', phone ? 'gap-2 p-4' : 'gap-3 p-6')} aria-hidden="true">
-        {item.art.map(id => <AnyPoster key={id} id={id} className={phone ? 'w-[4.5rem]' : 'w-28'}/>)}
+      <span className="flex justify-center gap-3 bg-muted p-6" aria-hidden="true">
+        {(pics ? sp.pick(pics.card, pics.cardFirst, pics.spoils) : item.art).map(id => <CoverArt key={id} art={id} className="w-28"/>)}
       </span>
-      <div className={cn('flex flex-col gap-2', phone ? 'px-4 pt-4 pb-5' : 'px-6 pt-5 pb-6')}>
-        <p className="m-0 text-label font-semibold text-(--brand-text)">{ex ? tr('explainer.minutes', { n: ex.minutes }) : tr('explainer.comingSoon')}</p>
-        <h3 className={cn('m-0 font-display font-normal text-foreground', phone ? 'text-tile' : 'text-display', !soon && 'group-hover:text-(--brand-text)')}>
-          {ex
-            ? <button type="button" className="ex-card-open cursor-pointer text-left outline-none after:absolute after:inset-0 after:rounded-[14px] focus-visible:after:ring-3 focus-visible:after:ring-ring/50" onClick={() => onOpen(ex.id)}>{title}</button>
-            : title}
-        </h3>
-        <p className="m-0 text-body text-muted-foreground">{dek}</p>
+      <div className="flex flex-col gap-2 px-6 pt-5 pb-6">
+        <p className="ex-card-kicker m-0 text-label font-semibold text-(--brand-text)">{kicker}</p>
+        <h3 className={cn('m-0 font-display text-display font-normal text-foreground', !soon && 'group-hover:text-(--brand-text)')}>{open}</h3>
+        <p className="m-0 text-body text-pretty text-muted-foreground">{dek}</p>
       </div>
     </article>
   );
@@ -1350,14 +1402,120 @@ const chapterTitle = (c: ExplainerChapter, open: boolean) => loc(!open && c.titl
 
 /** Every title the page gives away (the hero's intro, the chapters, the
  *  stops): what its Spoilers card names. The dek and promo live elsewhere. */
-const pageSpoils = (ex: Explainer): string[] => {
-  const all = [...ex.introSpoils];
-  for (const c of ex.chapters) {
-    all.push(...(c.spoils || []));
-    for (const b of c.blocks) if ('stops' in b) for (const st of b.stops) all.push(...st.spoils);
-  }
-  return [...new Set(all)];
-};
+const pageSpoils = (ex: Explainer): string[] => [...new Set([...ex.introSpoils, ...chapterSpoils(ex)])];
+
+// ---- A page about people: profiles, clips and stills -----------------------
+
+/** An Earth's Reality tag that starts a line: "The Void", not "the Void". */
+const TAG_LINE = 'text-label [&_.reality-name]:first-letter:uppercase';
+
+/** "episode 7" and "season 3" stay on one line. */
+const withNumbers = (s: string) => s.replace(/(seasons?|episodes?|episódios?) (?=\d)/g, '$1\u00a0');
+
+/** A line under a clip or a still. */
+const CAPTION = 'm-0 text-label text-balance text-muted-foreground';
+
+/** A film clip on the page (Every Loki, Round 4): the Video Snippet, playing
+ *  once it's on screen, with its sound and full screen buttons. */
+function Clip({ id, caption }: { id: string; caption: string }) {
+  const snip = snippetById(id);
+  if (!snip) return null;
+  return (
+    <figure className="ex-clip m-0 flex flex-col gap-2.5" data-clip={id}>
+      <VideoSnippet snip={snip} sound inView className="mb-0 rounded-[12px]"/>
+      <figcaption className={CAPTION}>{caption}</figcaption>
+    </figure>
+  );
+}
+
+/** One person: the picture, their Reality tag, name and who plays them, a
+ *  paragraph, and rows of facts. On phones the name sits beside the picture
+ *  and the words run under both. `rule`: a line above, for every profile but
+ *  the first shown; the first after a clip keeps more room instead. */
+function ProfileBlock({ p, rule, room, phone, h }: { p: Profile; rule: boolean; room: boolean; phone: boolean; h: ExplainerHandlers }) {
+  const sp = useSpoilers();
+  const open = sp.open(p.spoils);
+  const facts = p.facts.filter(f => open || !f.hold);
+  const name = (
+    <div className="flex min-w-0 flex-col gap-1">
+      <window.RealityTag reality={p.earth} always className={TAG_LINE}/>
+      <h3 className="m-0 text-title font-semibold text-balance text-foreground">{loc(p.name)}</h3>
+      <p className="m-0 text-label text-muted-foreground">{loc(p.by)}</p>
+    </div>
+  );
+  const picture = <span className={cn('ex-profile-picture relative block aspect-[4/5] flex-none overflow-hidden rounded-[10px] bg-muted', phone ? 'w-30' : 'w-50')}><img src={portraitURL(p.picture)} alt="" loading="lazy" className="block size-full object-cover"/></span>;
+  const words = (
+    <>
+      <p className={READ}>{withEarths(loc(!open && p.textFirst ? p.textFirst : p.text), h.onTitle)}</p>
+      <dl className={cn('m-0 flex flex-col', phone ? 'pt-1.5' : 'pt-3')}>
+        {facts.map((f, i) => (
+          <div key={f.label.en} className={cn('ex-fact flex gap-4 py-2.5', i > 0 && 'border-t border-border/70')}>
+            <dt className={cn('flex-none text-label leading-[1.45] font-semibold text-balance text-foreground', phone ? 'w-24' : 'w-28')}>{loc(f.label)}</dt>
+            <dd className="m-0 min-w-0 flex-1 text-body text-balance text-muted-foreground">{withNumbers(loc(!open && f.first ? f.first : f.value))}</dd>
+          </div>
+        ))}
+      </dl>
+    </>
+  );
+  return (
+    <article id={'ex-person-' + p.id} data-person={p.id}
+      className={cn('ex-profile flex scroll-mt-6 flex-col', phone ? 'gap-4' : '', rule && (phone ? 'border-t pt-7' : 'border-t pt-9'), room && (phone ? 'pt-9' : 'pt-11'))}>
+      {phone
+        ? <><div className="flex items-center gap-4">{picture}{name}</div>{words}</>
+        : <div className="flex items-start gap-8">{picture}<div className="flex min-w-0 flex-1 flex-col gap-3">{name}{words}</div></div>}
+    </article>
+  );
+}
+
+/** What First watch holds back, in a row of its own (library "Held row"). */
+function HeldPeople({ name, note }: { name: string; note: string }) {
+  return (
+    <div className="ex-held flex items-center gap-3 rounded-lg px-2 py-2.5" data-held="first-watch">
+      <span className="flex h-12 w-8 flex-none items-center justify-center rounded-md bg-muted" aria-hidden="true"><EyeOffIcon className="size-4 text-muted-foreground"/></span>
+      <span className="flex min-w-0 flex-col gap-0.5">
+        <span className="text-body leading-[1.3] font-medium text-foreground">{name}</span>
+        <span className="text-label text-muted-foreground">{note}</span>
+      </span>
+    </div>
+  );
+}
+
+/** Whether a page is told person by person (Every Loki): its chapters take
+ *  the board's wider spacing, and its text the page's full width on phones. */
+const byPerson = (ex: Explainer) => ex.chapters.some(c => c.blocks.some(b => 'profiles' in b));
+
+/** A chapter of a page told person by person: the heading and its text as
+ *  one group, then each block, held-back ones left out so they leave no gap. */
+function PeopleChapter({ c, i, open, ex, phone, h }: { c: ExplainerChapter; i: number; open: boolean; ex: Explainer; phone: boolean; h: ExplainerHandlers }) {
+  const sp = useSpoilers();
+  const shown = chapterBlocks(c, open).filter(b => ('held' in b ? !sp.open(b.needs) && sp.open(b.after) : 'needs' in b ? sp.open(b.needs) : true));
+  const text = shown.filter(b => 'p' in b), rest = shown.filter(b => !('p' in b));
+  return (
+    <>
+      <div className={cn('flex flex-col', phone ? 'gap-3.5' : 'gap-4.5')}>
+        <p className="m-0 text-caption font-semibold text-(--brand-text)">{tr('explainer.chapter', { n: i + 1 })}</p>
+        <h2 id={'ex-ch-title-' + (i + 1)} className={cn(CHAPTER_TITLE, 'text-balance')}>{chapterTitle(c, open)}</h2>
+        {text.map((b, j) => 'p' in b && <p key={j} className={READ}>{withEarths(loc(b.p), h.onTitle)}</p>)}
+      </div>
+      {rest.map((b, j) => {
+        const media = j > 0 && 'clip' in rest[j - 1];
+        if ('clip' in b) return <Clip key={j} id={b.clip} caption={loc(b.caption)}/>;
+        if ('still' in b) {
+          return (
+            <figure key={j} className={cn('ex-still m-0 flex flex-col gap-2.5', phone ? 'pt-9' : 'pt-11')}>
+              <img src={portraitURL(b.still)} alt="" loading="lazy" className="block aspect-video w-full rounded-[12px] bg-muted object-cover"/>
+              <figcaption className={CAPTION}>{loc(b.caption)}</figcaption>
+            </figure>
+          );
+        }
+        if ('held' in b) return <HeldPeople key={j} name={loc(b.held.name)} note={loc(b.held.note)}/>;
+        if ('profiles' in b) return b.profiles.filter(p => sp.open(p.needs)).map((p, k) => <ProfileBlock key={p.id} p={p} rule={k > 0} room={k === 0 && media} phone={phone} h={h}/>);
+        if ('stops' in b) return <div key={j} className="[&>ol]:mt-0"><Stops stops={b.stops} h={h}/></div>;
+        return <Block key={j} b={b} ex={ex} phone={phone} h={h}/>;
+      })}
+    </>
+  );
+}
 
 function Block({ b, ex, phone, h }: { b: ExplainerBlock; ex: Explainer; phone: boolean; h: ExplainerHandlers }) {
   const sp = useSpoilers();
@@ -1382,10 +1540,10 @@ function Block({ b, ex, phone, h }: { b: ExplainerBlock; ex: Explainer; phone: b
   }
   if ('aside' in b) {
     return (
-      <aside className={cn('ex-aside flex flex-col gap-1.5 rounded-[14px] bg-muted', phone ? 'mt-2 p-4' : 'mt-8 px-6 py-5')}>
+      <aside className={cn('ex-aside flex flex-col gap-1.5 bg-muted', byPerson(ex) ? cn('rounded-[12px] py-5', phone ? 'px-4' : 'px-6') : cn('rounded-[14px]', phone ? 'mt-2 p-4' : 'mt-8 px-6 py-5'))}>
         <h3 className="m-0 text-label font-semibold text-foreground">{loc(sp.pick(b.aside.title, b.aside.titleFirst, b.spoils))}</h3>
         {/* On phones the aside's lines open up to the reading text's (Andre, 2026-12-15). */}
-        <p className={cn('m-0 text-body text-muted-foreground', phone && 'leading-[var(--lh-read)]')}>{withEarths(loc(sp.pick(b.aside.body, b.aside.bodyFirst, b.spoils)), h.onTitle)}</p>
+        <p className={cn('m-0 text-body text-pretty text-muted-foreground', phone && 'leading-[var(--lh-read)]')}>{withEarths(loc(sp.pick(b.aside.body, b.aside.bodyFirst, b.spoils)), h.onTitle)}</p>
         {b.aside.link && (
           <button type="button" onClick={() => h.onExplainer(b.aside.link!.explainer)}
             className={cn('ex-aside-link mt-1 cursor-pointer self-start rounded-sm text-left text-body font-semibold text-foreground underline decoration-1 underline-offset-4 hover:text-(--brand-text)', FOCUS)}>
@@ -1420,31 +1578,39 @@ const goEarth = (earth: string) => {
  *  name goes to the Earth's entry. Desktop keeps one row, the posters 88 px
  *  wide and smaller when the row doesn't fit (65 px at 900, the board's
  *  "C1"); phones scroll the row sideways, 64 px posters, out to the screen's
- *  edge. */
+ *  edge. An explainer that names its own titles (Every Loki) says who they
+ *  are of, counts its series in seasons, and takes its board's sizes: 80 px,
+ *  72 px on phones. A name with no entry on the page is no button. */
 function TitleIndex({ ex, phone, h }: { ex: Explainer; phone: boolean; h: ExplainerHandlers }) {
   const groups = ex.index.map(it => ({ earth: it.earth, titles: exTitles(ex, it.earth) })).filter(g => g.titles.length);
   const n = groups.reduce((a, g) => a + g.titles.length, 0);
   // Desktop: every gap is fixed (8 between posters, 32 between Earths), the
   // posters share what's left of the content width, up to 88 px.
-  const fixed = (n - groups.length) * 8 + (groups.length - 1) * 32;
-  const style = phone ? undefined : { '--ex-pw': `min(5.5rem, calc((min(100cqw, var(--content-max)) - ${fixed}px) / ${n}))` } as React.CSSProperties;
+  const named = ex.index.some(it => it.titles);
+  const fixed = (n - groups.length) * 8 + (groups.length - 1) * (named ? 24 : 32);
+  const style = phone ? undefined : { '--ex-pw': `min(${named ? '5rem' : '5.5rem'}, calc((min(100cqw, var(--content-max)) - ${fixed}px) / ${n}))` } as React.CSSProperties;
   return (
-    <section className={cn('ex-index flex flex-col', phone ? 'gap-2.5 pt-2' : 'gap-3 pt-4')} aria-labelledby="ex-index-title">
-      <h2 id="ex-index-title" className="m-0 text-label font-semibold text-muted-foreground">{tr('explainer.indexTitle', { earths: tr('explainer.earthsWord.' + groups.length), n })}</h2>
+    <section className={cn('ex-index flex flex-col', phone ? 'gap-2.5' : 'gap-3')} aria-labelledby="ex-index-title">
+      <h2 id="ex-index-title" className="m-0 text-label font-semibold text-muted-foreground">{named ? tr('explainer.indexTitleOf', { name: loc(ex.subject!.name), n }) : tr('explainer.indexTitle', { earths: tr('explainer.earthsWord.' + groups.length), n })}</h2>
       <ul style={style} className={cn('m-0 flex list-none p-0',
-        phone ? '-mr-4 gap-5 overflow-x-auto pr-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden' : 'gap-8')}>
+        phone ? cn('-mr-4 overflow-x-auto pr-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', named ? 'gap-4' : 'gap-5') : named ? 'gap-6' : 'gap-8')}>
         {groups.map(g => {
-          const count = countLine(g.titles);
+          const count = named && g.titles.every(t => t.type !== 'film') ? tr('explainer.seasons', { n: g.titles.length }) : countLine(g.titles);
+          const label = (
+            <>
+              <window.RealityTag reality={g.earth} always className="text-caption"/>
+              <span className="text-caption text-muted-foreground tabular-nums group-hover:text-foreground" aria-hidden="true">{count}</span>
+            </>
+          );
           return (
             <li key={g.earth} className="ex-index-group flex flex-none flex-col gap-1.5">
-              <div className={cn('flex', phone ? 'gap-1.5' : 'gap-2')}>
-                {g.titles.map(t => <PosterButton key={t.id} id={t.id} onTitle={h.onTitle} className={phone ? 'w-16' : 'w-(--ex-pw)'}/>)}
+              <div className={cn('flex', phone && !named ? 'gap-1.5' : 'gap-2')}>
+                {g.titles.map(t => <PosterButton key={t.id} id={t.id} onTitle={h.onTitle} className={phone ? (named ? 'w-18' : 'w-16') : 'w-(--ex-pw)'}/>)}
               </div>
-              <button type="button" onClick={() => goEarth(g.earth)} aria-label={tr('explainer.indexAria', { name: earthName(g.earth), count })}
+              {earthChapter(ex, g.earth) < 0 ? <div className="ex-index-item mt-1 flex flex-col items-start gap-1.5">{label}</div> : <button type="button" onClick={() => goEarth(g.earth)} aria-label={tr('explainer.indexAria', { name: earthName(g.earth), count })}
                 className={cn('ex-index-item group mt-1 flex cursor-pointer flex-col items-start gap-1.5 self-start rounded-sm text-left', FOCUS)}>
-                <window.RealityTag reality={g.earth} always className="text-caption"/>
-                <span className="text-caption text-muted-foreground tabular-nums group-hover:text-foreground" aria-hidden="true">{count}</span>
-              </button>
+                {label}
+              </button>}
             </li>
           );
         })}
@@ -1466,10 +1632,11 @@ function earthPlace(ex: Explainer, earth: string): HTMLElement | null {
     || document.querySelector<HTMLElement>(`[data-group-earths~="${earth}"]`) || document.getElementById('ex-ch-' + (earthChapter(ex, earth) + 1));
 }
 
-/** Where a who's-who card goes: the person's Earth entry or glimpse, or, when
+/** Where a who's-who card goes: the person's profile (Every Loki), or their
+ *  Earth entry or glimpse, or, when
  *  First watch keeps the chapter to its summary, the chapter. */
-function goWho(ex: Explainer, earth: string) {
-  const el = earthPlace(ex, earth);
+function goWho(ex: Explainer, c: WhoCard) {
+  const el = c.at ? document.getElementById('ex-person-' + c.at) : earthPlace(ex, c.earth);
   if (el) el.scrollIntoView({ behavior: window.MCU_MOTION && window.MCU_MOTION.reduced() ? 'auto' : 'smooth', block: 'start' });
 }
 
@@ -1507,7 +1674,8 @@ function WhoLine({ c }: { c: WhoCard }) {
   if (c.role === 'visitor') return <span className="text-caption text-muted-foreground">{tr('explainer.who.visitor', { earth: earthName(c.earth) })}</span>;
   return (
     <>
-      <window.RealityTag reality={c.earth} always className="text-caption"/>
+      <window.RealityTag reality={c.earth} always className={cn('max-w-full items-start [&_.reality-dot]:mt-[calc((1lh-6px)/2)] [&_.reality-name]:whitespace-normal', c.at ? TAG_LINE : 'text-caption')}/>
+      {c.by && <span className="text-caption text-muted-foreground">{loc(c.by)}</span>}
       {c.role === 'voice' && <span className="text-caption text-muted-foreground">{tr('explainer.who.voice')}</span>}
     </>
   );
@@ -1517,36 +1685,48 @@ function WhoLine({ c }: { c: WhoCard }) {
  *  the approved board, 2026-12-17): a card per person, 160 px on desktop,
  *  124 px in a sideways strip on phones. Each goes to its Earth entry or
  *  glimpse. First watch leaves out the cards that spoil an unseen title and
- *  says so in a card of its own. */
+ *  says so in a card of its own. A strip wider than the page scrolls sideways
+ *  on both (Every Loki's eleven). */
 function WhoStrip({ ex, phone }: { ex: Explainer; phone: boolean }) {
   const sp = useSpoilers();
   const who = ex.who;
   if (!who) return null;
   const shown = who.cards.filter(c => sp.open(c.spoils));
   const held = shown.length < who.cards.length ? who.held : undefined;
+  const out = who.cards.length - shown.length;
+  // Some shown, some still held: how many are left, and which series they
+  // wait for.
+  const waits = held?.left && shown.some(c => c.spoils && c.spoils.length)
+    ? [...new Set(who.cards.filter(c => !shown.includes(c)).flatMap(c => c.spoils || []))].filter(id => !sp.open([id])) : null;
+  const left = waits ? held!.left!.bodies.find(b => waits.every(id => b.spoils.includes(id))) : null;
+  const long = who.cards.length > 6;
   const width = phone ? 'w-31' : 'w-40';
   return (
     <section className="ex-who flex flex-col gap-3" aria-labelledby="ex-who-title">
       <h2 id="ex-who-title" className={EYEBROW}>{loc(held && who.titleFirst ? who.titleFirst : who.title)}</h2>
-      <ul className={cn('m-0 flex list-none items-start p-0',
-        phone ? '-mr-4 gap-3 overflow-x-auto pr-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden' : 'gap-4')}>
+      {/* `relative` keeps the tags' screen reader text inside the scroll box. */}
+      <ul className={cn('relative m-0 flex list-none items-start p-0',
+        phone ? '-mr-4 gap-3 overflow-x-auto pr-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
+          // Room above and at the left for the lift and the focus ring, which
+          // a scroll box would clip.
+          : long ? '-mx-1.5 -my-2 gap-4 overflow-x-auto px-1.5 py-2 [scrollbar-width:thin]' : 'gap-4')}>
         {shown.map(c => (
-          <li key={c.earth} className={cn('ex-who-card flex-none', width)} data-earth={c.earth}>
-            <button type="button" onClick={() => goWho(ex, c.earth)}
+          <li key={c.at || c.earth} className={cn('ex-who-card flex-none', width)} data-earth={c.earth} data-person={c.at}>
+            <button type="button" onClick={() => goWho(ex, c)}
               className={cn('group flex w-full cursor-pointer flex-col items-start gap-1.5 rounded-lg text-left', FOCUS)}>
               <span className={cn(ROUNDED, 'mb-0.5 aspect-[4/5] w-full', LIFT)}><img src={portraitURL(c.card)} alt="" loading="lazy"/></span>
-              <span className="text-body font-semibold text-foreground group-hover:text-(--brand-text)">{c.name}</span>
+              <span className="text-body font-semibold text-foreground group-hover:text-(--brand-text)">{typeof c.name === 'string' ? c.name : loc(c.name)}</span>
               <WhoLine c={c}/>
             </button>
           </li>
         ))}
         {held && (
           <li className={cn('ex-who-held flex flex-none flex-col items-start gap-1.5', width)}>
-            <span className="mb-0.5 flex aspect-[4/5] w-full flex-col justify-center gap-2.5 rounded-lg bg-muted px-3.5">
+            <span className="mb-0.5 flex aspect-[4/5] w-full flex-col justify-center gap-2.5 rounded-lg bg-muted px-3.5 py-1">
               <EyeOffIcon className="size-6 text-muted-foreground" aria-hidden="true"/>
-              <span className="text-caption text-muted-foreground">{loc(held.body)}</span>
+              <span className="text-caption text-muted-foreground">{loc(left ? left.body : held.body)}</span>
             </span>
-            <span className="text-body font-semibold text-foreground">{loc(held.name)}</span>
+            <span className="text-body font-semibold text-foreground">{loc((left && held.left!.names[out]) || held.name)}</span>
             <span className="text-caption text-muted-foreground">{loc(held.note)}</span>
           </li>
         )}
@@ -1562,7 +1742,7 @@ function EarthIndex({ ex, phone }: { ex: Explainer; phone: boolean }) {
   const go = goEarth;
   const words = tr('explainer.earthsWord.' + ex.index.length);
   return (
-    <section className={cn('ex-index flex flex-col', phone ? 'gap-2.5 pt-2' : 'gap-3 pt-4')} aria-labelledby="ex-index-title">
+    <section className={cn('ex-index flex flex-col', phone ? 'gap-2.5' : 'gap-3')} aria-labelledby="ex-index-title">
       <h2 id="ex-index-title" className="m-0 text-label font-semibold text-muted-foreground">{tr('explainer.indexTitle', { earths: words, n: total })}</h2>
       <ul className={cn('m-0 list-none p-0', phone ? 'flex flex-col' : 'flex gap-4')}>
         {ex.index.map(it => {
@@ -1610,32 +1790,42 @@ export function ExplainerPage({ id, phone = false, inMain = false, onBack, ...h 
   // More explainers: the others, but the one this page's last banner names,
   // then what's coming soon, two in all (the approved board).
   const banners = ex.chapters.flatMap(c => c.blocks.flatMap(b => ('banner' in b ? [b.banner] : [])));
-  const others = EXPLAINERS.filter(e => e.id !== ex.id && !banners.includes(e.id));
+  const others = ex.more ? ex.more.flatMap(id => explainerById(id) || []) : EXPLAINERS.filter(e => e.id !== ex.id && !banners.includes(e.id));
   const soon = COMING_SOON.slice(0, Math.max(0, 2 - others.length));
   const spoils = pageSpoils(ex);
+  const people = byPerson(ex);
   const opens = ex.chapters.map((c, i) => sp.open(c.spoils) || revealed.includes(i));
-  // The Spoilers card (Round 3): right of the headline on desktop, its top
-  // on the headline's (Andre, 2026-12-17); under the lede on phones.
+  // The Spoilers card (Round 3): at the right on desktop, its top level with
+  // the Back link (Every Loki, Round 4; it was on the headline's); under the
+  // intro on phones.
   const card = <SpoilerCard kind="explainer" spoils={spoils} onTitle={h.onTitle} big={phone} className={phone ? 'ex-spoilers' : 'ex-spoilers w-[21rem]'}/>;
   return (
-    <div ref={pageRef} className="ex-page @container min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-(--grid-margin) pb-[72px] in-[.app.touch]:px-4 in-[.app.touch]:pb-6"
+    <div ref={pageRef} className="ex-page @container min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-(--grid-margin) pb-[72px] text-balance in-[.app.touch]:px-4 in-[.app.touch]:pb-6"
       role={inMain ? 'region' : 'main'} aria-labelledby="ex-title" data-explainer={ex.id}>
       <div className="mx-auto flex max-w-(--content-max) flex-col">
-        <header className={cn('ex-hero flex flex-col', phone ? 'gap-4 pt-3 pb-7' : 'gap-5 pt-14 pb-10')}>
-          <BackLink label={tr('guide.menuTitle')} onBack={onBack}/>
-          <p className="ex-kicker m-0 text-label font-semibold text-muted-foreground">{tr('explainer.kicker', { n: ex.minutes })}</p>
-          {/* Desktop: the card right of the headline and lede, its top on the
-              headline's; phones: under the lede. */}
-          <div className={cn(!phone && !ex.skyline && spoils.length > 0 && 'flex flex-wrap items-start justify-between gap-x-10 gap-y-5')}>
-            <div className={cn('flex flex-col', phone ? 'gap-4' : 'min-w-[min(100%,24rem)] flex-1 gap-5')}>
-              <h1 id="ex-title" className={cn('m-0 font-display text-explainer font-normal text-foreground', phone && PHONE_INSET)}>{title}</h1>
-              <p className={cn('ex-intro m-0 max-w-[47.5rem] text-dek text-muted-foreground', phone && PHONE_INSET)}>{loc(sp.pick(ex.intro, ex.introFirst, ex.introSpoils))}</p>
+        {/* The hero every explainer shares (Every Loki's board, Round 4,
+            approved 2026-12-20): the day it came out under the kicker, the
+            intro in full color, and the buttons under the films and shows. */}
+        <header className={cn('ex-hero flex flex-col', phone ? 'gap-5 pt-5.5 pb-8.5' : 'gap-8 pt-10 pb-14')}>
+          {/* Desktop: the Spoilers card at the right, its top level with the
+              Back link; phones: under the intro. */}
+          <div className={cn(!phone && !ex.skyline && spoils.length > 0 && 'flex flex-wrap items-start justify-between gap-x-12 gap-y-5')}>
+            <div className={cn('flex flex-col gap-3.5', !phone && 'min-w-[min(100%,24rem)] flex-1')}>
+              <BackLink label={tr('guide.menuTitle')} onBack={onBack}/>
+              <div className="flex flex-col gap-1">
+                <p className="ex-kicker m-0 text-label font-semibold text-muted-foreground">{tr('explainer.kicker', { n: ex.minutes })}</p>
+                <p className="ex-published m-0 text-label text-muted-foreground"><time dateTime={ex.published}>{tr('explainer.published', { date: dayLong(ex.published) })}</time>
+                  {ex.updated && <> · <time className="ex-updated" dateTime={ex.updated}>{tr('page.updated', { date: dayLong(ex.updated) })}</time></>}</p>
+              </div>
+              <h1 id="ex-title" className={cn('m-0 font-display text-explainer font-normal text-balance text-foreground', phone && !people && PHONE_INSET)}>{keepHyphens(title)}</h1>
+              <p className={cn('ex-intro m-0 max-w-[47.5rem] text-dek text-pretty text-foreground', phone && !people && PHONE_INSET)}>{loc(sp.pick(ex.intro, ex.introFirst, ex.introSpoils))}</p>
             </div>
             {!phone && !ex.skyline && card}
           </div>
           {phone && !ex.skyline && card}
           {ex.who && <WhoStrip ex={ex} phone={phone}/>}
-          <div className={cn('ex-actions flex flex-wrap gap-3', phone ? 'pt-1' : 'pt-4')}>
+          {ex.skyline ? <Skyline phone={phone} h={h}/> : ex.subject ? <TitleIndex ex={ex} phone={phone} h={h}/> : <EarthIndex ex={ex} phone={phone}/>}
+          <div className="ex-actions flex flex-wrap gap-3">
             {ex.skyline
               ? <Button variant="outline" size="lg" className={cn('ex-skip px-5', phone && 'w-full')} onClick={() => go(ex.skyline!.skipTo)}>{tr('explainer.skipTo', { name: chapterTitle(ex.chapters[ex.skyline.skipTo], opens[ex.skyline.skipTo]) })}</Button>
               : ex.subject
@@ -1644,7 +1834,6 @@ export function ExplainerPage({ id, phone = false, inMain = false, onBack, ...h 
             {!phone && <window.ShareButton className="ex-share h-10 px-5" label={tr('share.guideLabel', { name: title })}
               payload={() => ({ params: { guide: ex.id }, text: tr('share.explainerText', { name: title }) })}/>}
           </div>
-          {ex.skyline ? <Skyline phone={phone} h={h}/> : ex.subject ? <TitleIndex ex={ex} phone={phone} h={h}/> : <EarthIndex ex={ex} phone={phone}/>}
         </header>
         <article className={cn('ex-article mx-auto flex w-full max-w-[42.5rem] flex-col', phone ? 'gap-5 pt-8 pb-10' : 'gap-5 pt-10 pb-10')}>
           <nav className="ex-contents flex flex-col" aria-labelledby="ex-contents">
@@ -1664,7 +1853,9 @@ export function ExplainerPage({ id, phone = false, inMain = false, onBack, ...h 
             </ol>
           </nav>
           {ex.chapters.map((c, i) => (
-            <section key={i} id={'ex-ch-' + (i + 1)} data-first={!opens[i] || undefined} className={cn('ex-chapter flex scroll-mt-6 flex-col gap-5', phone ? 'pt-12' : 'pt-14')} aria-labelledby={'ex-ch-title-' + (i + 1)}>
+            <section key={i} id={'ex-ch-' + (i + 1)} data-first={!opens[i] || undefined}
+              className={cn('ex-chapter flex scroll-mt-6 flex-col', people ? (phone ? 'gap-7 pt-9' : 'gap-9 pt-17') : cn('gap-5', phone ? 'pt-12' : 'pt-14'))} aria-labelledby={'ex-ch-title-' + (i + 1)}>
+              {people ? <PeopleChapter c={c} i={i} open={opens[i]} ex={ex} phone={phone} h={{ ...h, onGuides: onBack }}/> : <>
               <p className="m-0 text-caption font-semibold text-(--brand-text)">{tr('explainer.chapter', { n: i + 1 })}</p>
               <h2 id={'ex-ch-title-' + (i + 1)} className={cn(CHAPTER_TITLE, phone && PHONE_INSET)}>{chapterTitle(c, opens[i])}</h2>
               {chapterBlocks(c, opens[i]).map((b, j) => (
@@ -1675,6 +1866,7 @@ export function ExplainerPage({ id, phone = false, inMain = false, onBack, ...h 
                   )}
                 </React.Fragment>
               ))}
+              </>}
             </section>
           ))}
         </article>
@@ -1684,7 +1876,7 @@ export function ExplainerPage({ id, phone = false, inMain = false, onBack, ...h 
               <h2 id="ex-more" className="m-0 text-label font-semibold tracking-[.04em] text-muted-foreground uppercase">{tr('explainer.more')}</h2>
               <Button variant="ghost" size="xs" className="ex-more-all" onClick={onBack}>{tr('explainer.seeAll')}</Button>
             </div>
-            <div className={cn('grid items-start', phone ? 'grid-cols-1 gap-4' : 'grid-cols-2 gap-6')}>
+            <div className={cn('grid items-start', phone ? 'grid-cols-1 gap-3' : 'grid-cols-2 gap-6')}>
               {others.slice(0, 2).map(o => <ExplainerCard key={o.id} ex={o} phone={phone} onOpen={h.onExplainer}/>)}
               {soon.map(c => <ExplainerCard key={c.id} soon={c} phone={phone} onOpen={h.onExplainer}/>)}
             </div>
@@ -1695,7 +1887,8 @@ export function ExplainerPage({ id, phone = false, inMain = false, onBack, ...h 
   );
 }
 
-/** Explainer tile: one poster, the read time, the title, its one line. */
+/** Explainer tile: one poster (or a picture of who it's about), the read time
+ *  and day, the title, its one line. */
 export function ExplainerTile({ ex, onOpen }: { ex: Explainer; onOpen: (id: string) => void }) {
   window.useI18n();
   const sp = useSpoilers();
@@ -1705,10 +1898,12 @@ export function ExplainerTile({ ex, onOpen }: { ex: Explainer; onOpen: (id: stri
         ? <span className={cn(ROUNDED, 'grid aspect-[2/3] w-full grid-cols-2 grid-rows-2 [&>:first-child]:size-auto', LIFT)} data-tile-art="">
             {ex.tileArt.map(id => <PosterImg key={id} id={id} className="size-full min-h-0"/>)}
           </span>
+        : ex.pictures
+        ? <CoverArt art={sp.pick(ex.pictures.cover, ex.pictures.coverFirst, ex.pictures.spoils)} className={cn('w-full', LIFT)}/>
         : <RoundedPoster id={ex.art[0]} className={cn('w-full', LIFT)}/>}
       <span className="h-1" aria-hidden="true"/>
-      <div className="flex flex-col gap-1.5 pr-4">
-        <p className="m-0 text-caption font-semibold text-(--brand-text)">{tr('explainer.minutes', { n: ex.minutes })}</p>
+      <div className="flex flex-col gap-1.5 pr-4 text-balance">
+        <p className="m-0 text-caption font-semibold text-(--brand-text)">{readAndDay(ex)}</p>
         <h3 className="m-0 font-display text-tile font-normal text-foreground group-hover:text-(--brand-text)">
           <button type="button" className="ex-tile-open cursor-pointer text-left outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-3 focus-visible:after:ring-ring/50" onClick={() => onOpen(ex.id)}>{loc(ex.title)}</button>
         </h3>
@@ -1727,7 +1922,7 @@ export function ExplainerPromo({ ex, phone = false, onOpen }: { ex: Explainer; p
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         <p className="m-0 text-label font-semibold tracking-[.04em] text-(--brand-text) uppercase">{tr('explainer.promoKicker', { n: ex.minutes })}</p>
         <h2 id="ex-promo-title" className="m-0 font-display text-promo font-normal text-foreground">{loc(ex.title)}</h2>
-        <p className="m-0 text-body text-muted-foreground">{loc(sp.pick(ex.promo, ex.promoFirst, ex.promoSpoils))}</p>
+        <p className="m-0 text-body text-pretty text-muted-foreground">{loc(sp.pick(ex.promo, ex.promoFirst, ex.promoSpoils))}</p>
         <span className="h-1" aria-hidden="true"/>
         <Button size="lg" className={cn('px-6', phone ? 'w-full' : 'self-start')} onClick={() => onOpen(ex.id)}>{tr('explainer.read')}</Button>
       </div>

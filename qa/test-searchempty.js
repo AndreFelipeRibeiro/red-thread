@@ -52,7 +52,7 @@ const RECENT = 'mcu.searchRecent.v1';
   if (!/Avengers: Doomsday \\| Film · out /.test(titles[0] || '')) errors.push('first visit: the first title is not the next release, said as out: ' + titles[0]);
   if (titles.length !== 2) errors.push('first visit: expected the film in theaters and the next release: ' + JSON.stringify(titles));
   if (/Avengers: Doomsday/.test(titles[1] || '') || !/ · out /.test(titles[1] || '')) errors.push('first visit: the second title is not the next release after Doomsday: ' + titles[1]);
-  if (!/Thor/.test(under(out.first, 'Characters')[0] || '')) errors.push('first visit: the character is not Thor (the next release\\'s, in the most titles): ' + JSON.stringify(under(out.first, 'Characters')));
+  if (!/Loki/.test(under(out.first, 'Characters')[0] || '')) errors.push('first visit: the character is not Loki (the next release\\'s, in the most titles): ' + JSON.stringify(under(out.first, 'Characters')));
   if (!/The Multiverse/.test(under(out.first, 'Eras and Sagas')[0] || '')) errors.push('first visit: the era is not the current one: ' + JSON.stringify(under(out.first, 'Eras and Sagas')));
   if (out.first.some(x => x.startsWith('R '))) errors.push('first visit: a Recent row is showing');
   const firstEarth = under(out.first, 'Earths');
