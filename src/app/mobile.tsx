@@ -8,6 +8,7 @@
 import React from 'react';
 import type { Title } from '../types/catalog';
 import { cn } from '@/lib/utils';
+import { matchRanges } from '@/lib/search-match';
 import * as S from './shell';
 import { EmptyState, PhoneRow, GROUP, LIST } from './list-parts';
 
@@ -98,31 +99,24 @@ function useFitSteps(ref, max, deps) {
 // header-controls.tsx (Notion "shadcn pass 1/5"), where
 // they are built on the design system.
 
-// Wraps the substring(s) of `text` matching `query` in a <mark> so the UI can
-// show exactly what triggered a search result.
+// Wraps the part(s) of `text` matching `query` in a <mark> so the UI can show
+// exactly what triggered a search result. Case, accents, spaces and
+// punctuation don't count, as in the search itself, and each compared letter
+// remembers where it sits in the shown text, so "capitao" marks "Capitão" and
+// "xmen" marks "X-Men". With no exact match in this text, a near one is marked
+// ("avengrs" marks "Avengers"; src/lib/search-match.ts).
 function Highlight({ text, query }) {
   if (text == null) return null;
   const str = String(text);
-  const q = query ? MI18N.fold(query.trim()) : '';
-  if (!q) return str;
-  // Fold one character at a time (case and accents, as the search does) and
-  // remember where each folded character came from, so "capitao" marks the
-  // "Capitão" it matched.
-  let folded = '';
-  const from = [];
-  for (let i = 0; i < str.length; i++) {
-    for (const ch of MI18N.fold(str[i])) { folded += ch; from.push(i); }
-  }
+  const ranges = query && query.trim() ? matchRanges(str, query.trim(), true) : [];
+  if (!ranges.length) return str;
   const out = [];
-  let last = 0, at = folded.indexOf(q);
-  while (at >= 0) {
-    const start = from[at], end = from[at + q.length - 1] + 1;
+  let last = 0;
+  ranges.forEach(([start, end]) => {
     if (start > last) out.push(str.slice(last, start));
     out.push(<mark key={start} className="hl">{str.slice(start, end)}</mark>);
     last = end;
-    at = folded.indexOf(q, at + q.length);
-  }
-  if (!out.length) return str;
+  });
   if (last < str.length) out.push(str.slice(last));
   return out;
 }

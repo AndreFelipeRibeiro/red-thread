@@ -19,6 +19,7 @@ import { addressFor, homePath, parseThingPath, stateParams } from '@/share-card/
 import { LEADS } from '@/data/leads';
 import { STORY_ERAS, STORY_TURNS, ERA_STARTS, storyYear, eraStartOrders as eraStartsFrom, eraAt, eraYearsWith } from '@/data/eras-data';
 import { Button } from '@/components/ui/button';
+import { NEAR_MIN, compact, matchText } from '@/lib/search-match';
 
 // Red Thread — the app shell and the floating (Spatial) canvas layout
 
@@ -2307,25 +2308,40 @@ function App() {
   // Maps title id -> array of cast character ids whose name/actor matched the
   // search text (empty array if the title only matched on its own title text).
   // null when there's no active search.
+  // Spaces and punctuation don't count ("xmen", "x men" find X-Men); with no
+  // exact match anywhere, a typed word of five or more letters finds names one
+  // letter off ("avengrs"), as the search box's suggestions do
+  // (src/lib/search-match.ts; Notion "Search: find near matches").
+  const searchNear = useMemo(() => {
+    const q = search.trim();
+    if (!compact(q) || compact(q).length < NEAR_MIN) return false;
+    // Anything else search matches exactly ("terra" names the Earths) keeps
+    // the list to exact matches too.
+    if (window.MCU_searchExact && window.MCU_searchExact(q)) return false;
+    const hit = n => !!matchText(n, q);
+    return !window.TITLES.some(t => I18N.titleNames(t).some(hit)
+      || t.cast.some(c => window.CHARACTERS[c] && (I18N.charNames(c).some(hit) || hit(window.MCU_credit(t, c)))));
+  }, [search]);
   const searchCharMatches = useMemo(() => {
-    const q = I18N.fold(search.trim());
-    if (!q) return null;
+    const q = search.trim();
+    if (!compact(q)) return null;
+    const hit = n => !!matchText(n, q, searchNear);
     const m = {};
     window.TITLES.forEach(t => {
       // Names in every language match, whichever language is showing.
       // Character-name matches come before actor-name ones, so "Sam" shows Sam
       // Wilson ahead of Nick Fury (Samuel L. Jackson) in the match badge.
-      const byName = c => I18N.charNames(c).some(n => I18N.fold(n).includes(q));
+      const byName = c => I18N.charNames(c).some(hit);
       // Matched on the credit for *this* title, not the character's default,
       // so "Edward Norton" finds The Incredible Hulk and nothing else.
       const chars = t.cast.filter(c => {
         const ch = window.CHARACTERS[c];
-        return ch && (byName(c) || I18N.fold(window.MCU_credit(t, c)).includes(q));
+        return ch && (byName(c) || hit(window.MCU_credit(t, c)));
       }).sort((a, b) => byName(b) - byName(a));
-      if (I18N.titleNames(t).some(n => I18N.fold(n).includes(q)) || chars.length) m[t.id] = chars;
+      if (I18N.titleNames(t).some(hit) || chars.length) m[t.id] = chars;
     });
     return m;
-  }, [search]);
+  }, [search, searchNear]);
 
   // NOTE: the collection filter (seen/watchlist/unseen) deliberately does NOT
   // belong in here. `filtered` feeds computeLayout -> basePositions -> resetView,
@@ -3089,8 +3105,8 @@ function App() {
     const credit = (t, c) => window.MCU_credit(t, c);
     const q = search.trim();
     if (q && searchCharMatches) {
-      const fq = I18N.fold(q);
-      const byName = c => I18N.charNames(c).some(n => I18N.fold(n).includes(fq));
+      const hit = n => !!matchText(n, q, searchNear);
+      const byName = c => I18N.charNames(c).some(hit);
       const out = {};
       window.TITLES.forEach(t => {
         const chars = searchCharMatches[t.id];
@@ -3109,7 +3125,7 @@ function App() {
             // The family's name, unless only a variant's own name matched
             // ("raimi" finds "Peter Parker (Raimi)").
             const family = I18N.charName(g.prime);
-            const name = !g.named || g.chars.includes(g.prime) || I18N.fold(family).includes(fq) ? family : I18N.charName(g.chars[0]);
+            const name = !g.named || g.chars.includes(g.prime) || hit(family) ? family : I18N.charName(g.chars[0]);
             return { chars: g.chars, name, actor: g.named ? null : credit(t, g.chars[0]), actorMatched: !g.named };
           }),
         };
@@ -3135,7 +3151,7 @@ function App() {
       out[t.id] = { groups: [{ chars, name: I18N.charName(prime), actor, actorMatched: false }] };
     });
     return out;
-  }, [search, searchCharMatches, highlightedChar, pinnedActor, pinnedChars, lang]);
+  }, [search, searchCharMatches, searchNear, highlightedChar, pinnedActor, pinnedChars, lang]);
   // A selected title's ring names its connections on the cards, not on the
   // spokes (Notion "Connections: fewer labels", the ring's "names on the
   // cards", Andre 2026-11-28): each card of the first circle says who else it
