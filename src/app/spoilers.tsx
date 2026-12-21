@@ -97,7 +97,7 @@ function TitleList({ ids, tail, onTitle }: { ids: string[]; tail: string; onTitl
     const mark = i === ids.length - 1 ? tail : i === ids.length - 2 ? '' : ',';
     const link = onTitle
       ? <button type="button" data-title={id} onClick={() => onTitle(id)}
-          className={cn('sp-title max-w-[calc(100%-0.5em)] cursor-pointer rounded-sm whitespace-normal font-medium text-foreground underline decoration-foreground/40 underline-offset-2 transition-colors hover:decoration-foreground', FOCUS)}>{name}</button>
+          className={cn('sp-title text-left', mark ? 'max-w-[calc(100%-0.5em)]' : 'max-w-full', 'cursor-pointer rounded-sm whitespace-normal font-medium text-foreground underline decoration-foreground/40 underline-offset-2 transition-colors hover:decoration-foreground', FOCUS)}>{name}</button>
       : <span data-title={id} className="sp-title whitespace-normal font-medium text-foreground">{name}</span>;
     parts.push(<span key={id} className={mark ? 'whitespace-nowrap' : undefined}>{link}{mark}</span>);
   });
