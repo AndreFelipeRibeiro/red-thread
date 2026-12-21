@@ -17,6 +17,26 @@ separate product releases. The merge checkpoint is included explicitly.
 
 V7 started on 2026-12-20 (Andre: "everything related to beyond the MCU as well as the explainers should be tagged as v7"). `version/7.0` was cut from the V6 tip, `fdbde89`, and V7 batches count from 1. That work began under V6, and those entries keep their V6 headings: the Explainers and the Guides page with Collections (V6 Batches 16, 17, 18, 20, 21 and 22), First watch and Rewatching and the X-Men list (Batch 19), and Outside the MCU (Batch 23). Notion lists those tickets as Version V7. `version/6.0` is frozen at Batch 14 with Batch 15 (Video Snippets and turning points) re-applied, tagged `v6-final`, at `red-thread-v6.vercel.app`.
 
+## V7 Batch 3 — Search finds near matches, the Doomsday guide follows the in-theaters rule, Where it leads sizes, and a link to the Explainers shelf
+
+Recorded: 2026-12-20 19:35 EST (-0500). Pushed to `version/7.0` (V7 staging) at 19:32 on 2026-12-20, [ffdf547](https://github.com/AndreFelipeRibeiro/red-thread/commit/ffdf547). Andre: "Let's ship batch 3" (staging and the merge to main). Merged to `main` (production) at 19:33 on 2026-12-20, [85134e7](https://github.com/AndreFelipeRibeiro/red-thread/commit/85134e7); production's smoke test is clean, `redthread.tv/guides#explainers` opens at the Explainers shelf, and IndexNow had nothing to send (no page added, changed or removed).
+
+**Figma gate**
+- Where it leads' sizes and the search studio line stack are published in the library (DS changelog entries of 2026-12-20, Current). Near matches, the in-theaters rule and the anchor change nothing the library draws.
+- No Major feature; no titles data changed, so no counts change.
+
+- **Search near matches** ([c2ac2a5](https://github.com/AndreFelipeRibeiro/red-thread/commit/c2ac2a5)): Search and the Titles filter match a query that is close but not exact: missing spaces and hyphens ("xmen", "spiderman"), small typos, and the short forms fans type (dr, gotg, aou, iw, nwh, mom, ff, f4, dd, tfatws, spidey; in Portuguese gdg, qf, dr for Doutor), in one matcher, `src/lib/search-match.ts`. Exact matches come first; cap, mcu and ucm are left out on purpose. New check `qa/test-nearsearch.js`. Notion "Search: find near matches".
+- **The Doomsday guide follows the in-theaters rule** ([5724161](https://github.com/AndreFelipeRibeiro/red-thread/commit/5724161)): a guide whose film is in theaters leads the Guides page and the guide in focus while it's showing, by the same rule as Search's empty box (`src/lib/in-theaters.ts`), and steps back for the next release the day it leaves theaters; the guide's after state starts that day too. Notion "Guides: the Doomsday guide follows the in-theaters rule".
+- **Where it leads sizes** ([98c8a74](https://github.com/AndreFelipeRibeiro/red-thread/commit/98c8a74)): the destination's title takes the guide stop titles' size and the eyebrow drops to text-caption, desktop and phones. Notion "Where it leads: the title matches the guide rows' size, and a smaller eyebrow".
+- **A link to the Explainers shelf** ([e157832](https://github.com/AndreFelipeRibeiro/red-thread/commit/e157832)): `/guides#explainers` (and `/pt/guias#explainers`) opens the Guides page at the Explainers shelf for the launch posts; the hash is used once, and the link skips the first-visit welcome. Notion "Guides page: a #explainers link opens the page at the Explainers shelf".
+- **Docs** ([6b0d051](https://github.com/AndreFelipeRibeiro/red-thread/commit/6b0d051), [ffdf547](https://github.com/AndreFelipeRibeiro/red-thread/commit/ffdf547)): the design system records Guides' release line, outside picks and phone Where it leads (shipped in V7 Batch 1), and the search studio line stack.
+- Verified:
+  - Full regression on a frozen copy of tree `9d646c1`, JOBS=8, 15m 38s: 126 check runs, all clean but four. `test-threads` and `test-phonetimebar` were killed under load (exit 137), and `test-segpill` and `test-snippets` missed a timing check; all four passed rerun one at a time on the same copy.
+  - The pushed tree is `9d646c1`, the tree tested.
+  - V7 staging after the deploy: the smoke test is clean.
+- Not checked: real iPhone Safari and Android.
+- Found after the merge: a returning visitor who follows a `#explainers` link can still get the guide promotion dialog over the shelf about a second later (the welcome is skipped, the promotion isn't). First-time visitors don't see it.
+
 ## V7 Batch 2 — The V7 launch: Version 7 in What's new, and the app at 7.0.0
 
 Recorded: 2026-12-20 15:23 EST (-0500). Pushed to `version/7.0` (V7 staging) at 15:22 on 2026-12-20, [46b304d](https://github.com/AndreFelipeRibeiro/red-thread/commit/46b304d). Andre: "Use these lines", then "Ship the V7 launch once checks pass" (staging and the merge to main). Merged to `main` (production) at 15:23 on 2026-12-20, [9f0d8c4](https://github.com/AndreFelipeRibeiro/red-thread/commit/9f0d8c4); production's smoke test is clean, its What's new opens with Version 7, and IndexNow had nothing to send (no page added, changed or removed).
