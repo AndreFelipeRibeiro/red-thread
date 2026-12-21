@@ -15,6 +15,9 @@
 //     guide ends on its release with a date chip.
 //   - char: the actor's portrait, then every title in release order, strung
 //     on one thread in the character's color over two rows.
+//   - people, branches, wall: the explainers (Notion "Explainers: a link
+//     preview image for each one", V7), whose headline is in Instrument
+//     Serif, as on their pages. See "The explainers' pictures" below.
 //
 // Plain data in (text already written, colors from the tokens, images as
 // data URIs the build fetched), a Satori layout out: nothing here reads the
@@ -48,8 +51,9 @@ export interface Copy {
   kicker: string;
   heading: string;
   /** 'name' is a title's or character's name (112, stepping down when long);
-   *  'line' is a sentence (60). */
-  headingKind: 'name' | 'line';
+   *  'line' is a sentence (60); 'explainer' an explainer's title, in
+   *  Instrument Serif (84, one size for all of them). */
+  headingKind: 'name' | 'line' | 'explainer';
   sub?: string;
   /** The support line's width: 430 on a title, 520 on a character. */
   subWidth?: number;
@@ -80,7 +84,13 @@ export interface Satellite {
 export type LinkArt =
   | { layout: 'hub'; center: CardInfo; satellites: Satellite[] }
   | { layout: 'guide'; stops: PosterArt[]; last: PosterArt; chip?: string; long: boolean }
-  | { layout: 'char'; portrait: string; color: string; posters: PosterArt[] };
+  | { layout: 'char'; portrait: string; color: string; posters: PosterArt[] }
+  /** Three pictures on the red thread; the middle one is larger. */
+  | { layout: 'people'; pictures: PosterArt[] }
+  /** One thread that branches to six posters, each branch in its color. */
+  | { layout: 'branches'; branches: { poster: PosterArt; color: string }[] }
+  /** Columns of posters that run off the frame. */
+  | { layout: 'wall'; columns: PosterArt[][] };
 
 export interface LinkInput { copy: Copy; site: string; art: LinkArt }
 
@@ -127,6 +137,40 @@ function lineSize(s: string): number {
   for (const size of [60, 54, 48]) if (lineCount(s, size, 520) <= 4) return size;
   return 44;
 }
+/** An explainer's title in Instrument Serif, one size for all (Andre,
+ *  2026-12-21: "for consistency"), broken into lines of whole words, so
+ *  "Spider-Man" never splits at its hyphen, and of even lengths, so "Every
+ *  Loki / in the MCU" breaks like "Every Spider-Man / in the MCU". */
+const SERIF = { size: 84, width: 545, max: 3 };
+function serifLines(s: string): { size: number; lines: string[] } {
+  // Instrument Serif sets at about 0.7 of Inter Semi Bold's width (measured on
+  // the first four titles, 0.67 to 0.72).
+  const words = s.split(/\s+/);
+  const wide = (from: number, to: number) => emWidth(words.slice(from, to).join(' ')) * 0.7;
+  for (const size of [SERIF.size, 72, 62]) {
+    for (let n = 1; n <= SERIF.max; n++) {
+      // Every way to cut the words into n lines: the one whose longest line
+      // is shortest, and among equals the one with the longer first line.
+      let best: { cuts: number[]; most: number } | null = null;
+      const walk = (cuts: number[], from: number) => {
+        if (cuts.length === n - 1) {
+          const ends = [...cuts, words.length];
+          const most = Math.max(...ends.map((e, i) => wide(i ? ends[i - 1] : 0, e)));
+          if (!best || most <= best.most) best = { cuts, most };
+          return;
+        }
+        for (let k = from; k < words.length; k++) walk([...cuts, k], k + 1);
+      };
+      walk([], 1);
+      const found = best as { cuts: number[]; most: number } | null;
+      if (found && found.most * size <= SERIF.width) {
+        const ends = [...found.cuts, words.length];
+        return { size, lines: ends.map((e, i) => words.slice(i ? ends[i - 1] : 0, e).join(' ')) };
+      }
+    }
+  }
+  throw new Error('share-card: the explainer title "' + s + '" does not fit its link preview in ' + SERIF.max + ' lines');
+}
 
 // ---------------------------------------------------------------------------
 // The canvas and the copy column
@@ -145,6 +189,7 @@ function canvas(c: PreviewColors): Node {
 function copyColumn(input: LinkInput, c: PreviewColors, brand: Brand): Node {
   const { copy } = input;
   const name = copy.headingKind === 'name';
+  const serif = copy.headingKind === 'explainer' ? serifLines(copy.heading) : null;
   const size = name ? nameSize(copy.heading) : lineSize(copy.heading);
   // Inter has no →: draw it, as the share card draws its check.
   const arrow = svgURI(`<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="${esc(c.brand)}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`);
@@ -152,7 +197,9 @@ function copyColumn(input: LinkInput, c: PreviewColors, brand: Brand): Node {
   const message: Child[] = [
     h('div', { display: 'flex', fontSize: 22, fontWeight: 600, letterSpacing: 1.76, textTransform: 'uppercase', color: c.brand }, copy.kicker),
     // Room under the last line, so a descender ("y" in Doomsday) never clips.
-    h('div', { display: 'flex', fontSize: size, fontWeight: 600, lineHeight: name && size >= 96 ? 1 : 1.04,
+    serif ? h('div', { display: 'flex', flexDirection: 'column', fontFamily: 'Instrument Serif', fontSize: serif.size, fontWeight: 400, lineHeight: 1,
+      letterSpacing: -0.015 * serif.size, color: c.foreground, paddingBottom: Math.round(serif.size * 0.1) },
+    ...serif.lines.map((l) => h('div', { display: 'flex', whiteSpace: 'nowrap' }, l))) : h('div', { display: 'flex', fontSize: size, fontWeight: 600, lineHeight: name && size >= 96 ? 1 : 1.04,
       letterSpacing: -0.03 * size, color: c.foreground, paddingBottom: Math.round(size * 0.08) }, copy.heading),
   ];
   if (copy.reality) {
@@ -166,7 +213,7 @@ function copyColumn(input: LinkInput, c: PreviewColors, brand: Brand): Node {
   if (copy.sub) {
     message.push(h('div', { display: 'flex', width: copy.subWidth || 520, fontSize: 30, lineHeight: 1.28, letterSpacing: -0.15, color: c.muted }, copy.sub));
   }
-  return h('div', { position: 'absolute', left: 72, top: 56, width: 520, height: 518, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' },
+  return h('div', { position: 'absolute', left: 72, top: 56, width: serif ? SERIF.width : 520, height: 518, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' },
     h('div', { display: 'flex', alignItems: 'center', gap: 8 },
       img(brand.mark, 23.347, 44),
       img(brand.word, 221.712, 41.5)),
@@ -381,8 +428,84 @@ function charArt(art: Extract<LinkArt, { layout: 'char' }>, c: PreviewColors): N
   return out;
 }
 
+// ---------------------------------------------------------------------------
+// The explainers' pictures
+// ---------------------------------------------------------------------------
+
+// People: three pictures on the red thread, all inside the frame, each pinned
+// at its bottom center (Figma OG · Explainer · people). Every explainer about
+// one character takes it (Andre, 2026-12-21: "The same layout as the Every
+// Spider-man Explainer with the 3 images connected by a thread").
+const PEOPLE = [
+  { x: 622, y: 204, w: 168, h: 226 },
+  { x: 806, y: 66, w: 206, h: 278 },
+  { x: 1028, y: 236, w: 148, h: 222 },
+];
+function peopleArt(art: Extract<LinkArt, { layout: 'people' }>, c: PreviewColors): Node[] {
+  if (art.pictures.length !== PEOPLE.length) throw new Error('share-card: the people preview takes three pictures, not ' + art.pictures.length);
+  const [a, b, d] = PEOPLE.map((p) => [p.x + p.w / 2, p.y + p.h] as [number, number]);
+  const path = `M560 700 C600 560 660 ${a[1] + 60} ${a[0]} ${a[1]} C${a[0] + 80} ${a[1] - 60} ${b[0] - 90} ${b[1] + 90} ${b[0]} ${b[1]}`
+    + ` C${b[0] + 90} ${b[1] - 60} ${d[0] - 80} ${d[1] + 70} ${d[0]} ${d[1]} C${d[0] + 40} ${d[1] - 30} 1190 500 1230 520`;
+  return [
+    threadsLayer([{ d: path, color: c.brand }], LINE.thread),
+    ...art.pictures.map((p, i) => picture(p, PEOPLE[i].x, PEOPLE[i].y, PEOPLE[i].w, PEOPLE[i].h, 14)),
+    ...[a, b, d].map(([x, y]) => nodeDot(x, y, 23, LINE.thread, c.brand, c.card)),
+  ];
+}
+
+/** A poster or picture with a softer shadow than a guide's stops, and its top
+ *  kept when it's cropped, where the face is. */
+function picture(p: PosterArt, x: number, y: number, w: number, hgt: number, radius: number, shadow = '0 10px 22px rgba(0, 0, 0, 0.35)'): Node {
+  return h('div', { position: 'absolute', left: x, top: y, width: w, height: hgt, display: 'flex', borderRadius: radius,
+    overflow: 'hidden', backgroundColor: p.color, boxShadow: shadow },
+  img(p.src, w, hgt, { objectFit: 'cover', objectPosition: 'top' }));
+}
+
+// Branches (Figma OG · Explainer · branches): the red thread comes up to a
+// node and splits, one branch per poster, in the order given: three to the
+// near column, three to the far one, whose branches run through the near
+// column's gaps. The first far poster runs off the top.
+const BRANCH = { w: 116, h: 174, near: 790, far: 1000, nearY: [44, 240, 436], farMid: [22, 229, 425], root: [656, 327] as [number, number] };
+function branchesArt(art: Extract<LinkArt, { layout: 'branches' }>, c: PreviewColors): Node[] {
+  if (art.branches.length !== 6) throw new Error('share-card: the branches preview takes six posters, not ' + art.branches.length);
+  const [rx, ry] = BRANCH.root;
+  const at = art.branches.map((b, i) => (i < 3
+    ? { ...b, x: BRANCH.near, mid: BRANCH.nearY[i] + BRANCH.h / 2 }
+    : { ...b, x: BRANCH.far, mid: BRANCH.farMid[i - 3] }));
+  // The far column's lines first, so the near posters sit over nothing.
+  const paths = [...at.slice(3), ...at.slice(0, 3)].map((b) => ({ color: b.color, d: b.x === BRANCH.far
+    ? `M${rx} ${ry} C712 ${ry} 712 ${b.mid} 772 ${b.mid} L${b.x} ${b.mid}`
+    : level([rx, ry], [b.x, b.mid]) }));
+  return [
+    threadsLayer([{ d: `M560 700 C590 560 600 ${ry} ${rx} ${ry}`, color: c.brand }, ...paths], LINE.thread),
+    ...at.map((b) => picture(b.poster, b.x, b.mid - BRANCH.h / 2, BRANCH.w, BRANCH.h, 12)),
+    nodeDot(rx, ry, 23, LINE.thread, c.brand, c.card),
+    ...at.map((b) => nodeDot(b.x, b.mid, 19, LINE.thread, b.color, c.card)),
+  ];
+}
+
+// Wall (Figma OG · Explainer · wall): five columns of four posters, each
+// column starting at its own height, running off the top, bottom and right.
+const WALL = { x: 640, w: 112, h: 168, gap: 12, tops: [-40, -110, -20, -90, -50] };
+function wallArt(art: Extract<LinkArt, { layout: 'wall' }>): Node[] {
+  if (art.columns.length !== WALL.tops.length || art.columns.some((col) => col.length !== 4)) throw new Error('share-card: the wall preview takes five columns of four posters');
+  return art.columns.flatMap((col, i) => col.map((p, j) =>
+    picture(p, WALL.x + i * (WALL.w + WALL.gap), WALL.tops[i] + j * (WALL.h + WALL.gap), WALL.w, WALL.h, 10, '0 6px 14px rgba(0, 0, 0, 0.25)')));
+}
+
+function artFor(art: LinkArt, c: PreviewColors): Node[] {
+  switch (art.layout) {
+    case 'hub': return hubArt(art, c);
+    case 'guide': return guideArt(art, c);
+    case 'char': return charArt(art, c);
+    case 'people': return peopleArt(art, c);
+    case 'branches': return branchesArt(art, c);
+    case 'wall': return wallArt(art);
+  }
+}
+
 export function linkCard(input: LinkInput, c: PreviewColors, brand: Brand): Node {
-  const art = input.art.layout === 'hub' ? hubArt(input.art, c) : input.art.layout === 'guide' ? guideArt(input.art, c) : charArt(input.art, c);
+  const art = artFor(input.art, c);
   return h('div', { position: 'relative', display: 'flex', width: LINK.width, height: LINK.height, overflow: 'hidden', fontFamily: 'Inter', color: c.foreground },
     canvas(c), ...art, copyColumn(input, c, brand));
 }

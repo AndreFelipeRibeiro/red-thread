@@ -174,10 +174,10 @@ It is switched on in the Vercel project's Analytics tab.
   drawn; one that doesn't load leaves its color in its place. Phones that can
   share files send the image through the share sheet; elsewhere it can be
   downloaded.
-- Link previews: a shared title, character or guide shows its own preview card
+- Link previews: a shared title, character, guide or explainer shows its own preview card
   in chat apps and social networks (its name, a short description and the
   app's own card art, no studio imagery). The build draws one 1200×630 image
-  per title, character and guide (`scripts/og-previews.js`, a few seconds),
+  per title, character, guide and explainer (`scripts/og-previews.js`, a few seconds),
   and `middleware.ts` serves each one's page at its own address with that
   preview's tags. Previews are English (the Portuguese pages use them too);
   unknown ids get the app-wide card.

@@ -555,6 +555,25 @@ const tagErrors = (html, label, url) => {
     want.push(...inGuides.map(id => `${PUBLIC}/guides/${id}`));
     wantPt.push(...inGuides.map(id => `${PUBLIC}/pt/guias/${PT_SLUGS.guide[id]}`));
     expect(inGuides.every(id => fs.existsSync(path.join(SITE, 'og', 'guide', id + '.html')) && fs.existsSync(path.join(SITE, 'og', 'pt', 'guide', PT_SLUGS.guide[id] + '.html'))), 'Collections or an explainer has no page of its own in the build');
+    // Each explainer has a preview image of its own, in both languages
+    // (Notion "Explainers: a link preview image for each one"); Collections
+    // shares the app-wide card.
+    for (const id of inGuides) {
+      const own = id !== 'collections';
+      const file = path.join(SITE, 'og', 'guide', id + '.jpg');
+      const image = own ? `${PUBLIC}/og/guide/${id}.jpg` : PUBLIC + '/og/default.jpg';
+      if (own) {
+        expect(fs.existsSync(file) && String(jpgSize(file)) === '1200,630', `explainer ${id}: og/guide/${id}.jpg missing or not a 1200×630 JPEG`);
+        expect(fs.existsSync(file) && fs.statSync(file).size < MAX_BYTES, `explainer ${id}: its preview image is 300 KB or more`);
+      }
+      const alts = [['og', 'guide', id + '.html'], ['og', 'pt', 'guide', PT_SLUGS.guide[id] + '.html']].map(parts => {
+        const at = path.join(SITE, ...parts);
+        const html = fs.existsSync(at) ? fs.readFileSync(at, 'utf8') : '';
+        expect(meta(html, 'og:image') === image, `${parts.join('/')}: og:image is ${meta(html, 'og:image')}, expected ${image}`);
+        return meta(html, 'og:image:alt');
+      });
+      if (own) expect(alts.every(Boolean) && alts[0] !== alts[1] && alts[0] !== meta(index, 'og:image:alt'), `explainer ${id}: its preview's alt text is missing, untranslated or the app-wide card's`);
+    }
     // ...and the Guides index pages link each of them in plain HTML (Notion
     // "Findability: link the explainer and Collections from the Guides index
     // pages").

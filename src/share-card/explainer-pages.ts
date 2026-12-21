@@ -2,12 +2,16 @@
 // explainer guide", V6 Batch 16): /guides/<explainer id> and
 // /guides/collections, in English and Portuguese (/pt/guias/<slug>). Like the
 // guide pages (page-text.ts), each carries the readable text of what the app
-// shows there, visually hidden until the app starts; its link preview is the
-// app-wide card for now. Plain data in, strings out: scripts/og-previews.js
-// writes the files, the sitemap and llms.txt.
+// shows there, visually hidden until the app starts. Each explainer has a link
+// preview of its own (explainerPreviews below; Notion "Explainers: a link
+// preview image for each one"); Collections shares the app-wide card. Plain
+// data in, strings out: scripts/og-previews.js writes the files, the images,
+// the sitemap and llms.txt.
 import type { Title } from '../types/catalog';
 import { makeTr, type Catalog, type LocaleTables } from './previews';
 import { thingPath, indexPath, type AddressLang } from './addresses';
+import type { LinkInput, PosterArt } from './link-cards';
+import type { PreviewColors } from './tokens';
 import { STUDIO_LINES, type Explainer, type Loc, type ExplainerBlock } from '../data/explainers-data';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -126,6 +130,66 @@ export function guidesExtraPages(site: string, cat: Catalog, loc: LocaleTables, 
     },
   });
   return out;
+}
+
+/** What an explainer's link preview shows. A new explainer needs an entry
+ *  here, or the build fails. Pictures are poster ids (the catalog's or the
+ *  outside works') or files in src/assets/portraits/. A preview never gives a
+ *  title away, so it takes only what the page shows in First watch. */
+type ExplainerPicture =
+  | { layout: 'people'; pictures: [string, string, string]; alt: Loc }
+  /** One branch per Earth in the explainer's index: three near, three far. */
+  | { layout: 'branches'; earths: string[]; alt: Loc }
+  | { layout: 'wall'; columns: string[][]; alt: Loc };
+export const EXPLAINER_PICTURES: Record<string, ExplainerPicture> = {
+  'multiverse-explained': {
+    layout: 'branches', earths: ['tva', '616', 'whatif', '828', '10005', '86445'],
+    alt: { en: 'One red thread that branches into six Earths, each ending on a Marvel poster', 'pt-BR': 'Um fio vermelho que se ramifica em seis Terras, cada uma terminando em um pôster da Marvel' },
+  },
+  'every-spider-man': {
+    layout: 'people', pictures: ['card-holland.jpg', 'card-earth-86445.jpg', 'card-zombie-hunter.jpg'],
+    alt: { en: 'Three versions of Peter Parker, joined by a red thread', 'pt-BR': 'Três versões de Peter Parker, ligadas por um fio vermelho' },
+  },
+  'every-marvel-film-and-series': {
+    layout: 'wall',
+    columns: [
+      ['spider-man-2002', 'iron-man', 'daredevil-netflix', 'loki-s1'],
+      ['avengers', 'into-the-spider-verse', 'venom-2018', 'logan'],
+      ['blade-1998', 'howard-the-duck', 'fantastic-four-2005', 'jessica-jones'],
+      ['legion', 'x-men-2000', 'elektra-2005', 'planet-hulk'],
+      ['deadpool-2016', 'endgame', 'agent-carter', 'wandavision'],
+    ],
+    alt: { en: 'A wall of posters from Marvel films and series, from the MCU and other studios', 'pt-BR': 'Uma parede de pôsteres de filmes e séries da Marvel, do MCU e de outros estúdios' },
+  },
+  'every-loki': {
+    layout: 'people', pictures: ['loki-original.jpg', 'loki-tva.jpg', 'what-if'],
+    alt: { en: 'The original Loki, the TVA Loki and the What If…? poster, joined by a red thread', 'pt-BR': 'O Loki original, o Loki da AVT e o pôster de What If…?, ligados por um fio vermelho' },
+  },
+};
+
+export interface ExplainerPreview { id: string; alt: Loc; input: LinkInput }
+
+/** Each explainer's link preview. The images are English, as every page's
+ *  are; the Portuguese pages point at the same ones with their own alt. */
+export function explainerPreviews(site: string, loc: LocaleTables, explainers: Explainer[], colors: PreviewColors, art: (picture: string) => PosterArt): ExplainerPreview[] {
+  const tr = makeTr(loc);
+  return explainers.map((ex) => {
+    const pic = EXPLAINER_PICTURES[ex.id];
+    if (!pic) throw new Error('explainer pages: ' + ex.id + ' has no link preview picture (EXPLAINER_PICTURES)');
+    const spoils = new Set([...(ex.who ? ex.who.cards.filter((w) => w.spoils && w.spoils.length).map((w) => w.card) : [])]);
+    const get = (id: string) => {
+      if (spoils.has(id)) throw new Error('explainer pages: ' + ex.id + '’s link preview shows ' + id + ', which First watch hides');
+      return art(id);
+    };
+    const drawn: LinkInput['art'] = pic.layout === 'people' ? { layout: 'people', pictures: pic.pictures.map(get) }
+      : pic.layout === 'wall' ? { layout: 'wall', columns: pic.columns.map((col) => col.map(get)) }
+        : { layout: 'branches', branches: pic.earths.map((earth) => {
+          const at = ex.index.find((i) => i.earth === earth);
+          if (!at || !colors.realities[earth]) throw new Error('explainer pages: ' + ex.id + ' has no Earth ' + earth + ' to branch to');
+          return { poster: get(at.poster), color: colors.realities[earth] };
+        }) };
+    return { id: ex.id, alt: pic.alt, input: { site, copy: { kicker: tr('explainer.kicker', { n: ex.minutes }), heading: ex.title.en, headingKind: 'explainer' }, art: drawn } };
+  });
 }
 
 /** llms.txt's Explainers section: each explainer, linked, with its line. */
