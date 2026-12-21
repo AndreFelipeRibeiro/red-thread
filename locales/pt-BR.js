@@ -942,7 +942,6 @@ window.MCU_LOCALES['pt-BR'] = {
     'outside.held.appearances': { one: 'Mais {n} aparição', other: 'Mais {n} aparições' },
     'outside.held.note': { one: 'Oculto em Primeira vez. Ele revela {titles}.', other: 'Ocultos em Primeira vez. Eles revelam {titles}.' },
     'outside.cast': 'Elenco principal',
-    'outside.lineButton': '{line} · {count}',
     'outside.lineList': '{line}, em ordem de lançamento',
     'outside.meetsCount': { one: 'encontra {n} título do MCU', other: 'encontra {n} títulos do MCU' },
     'outside.inMcu': { one: '{n} no MCU', other: '{n} no MCU' },
