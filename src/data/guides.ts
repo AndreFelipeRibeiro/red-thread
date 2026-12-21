@@ -97,8 +97,11 @@ const ALL_GUIDES = [
     // Its dated states (Notion "Doomsday guide: Now in theaters from release
     // day, then After Doomsday by date"; Explorations 18, A v1 and B v1;
     // Andre, 2026-12-06). `now`: from the release day in the visitor's market
-    // (December 17 in Brazil) until the spoiler window ends. `after`: from
-    // that day on, a story guide on the Stories shelf, with no countdown.
+    // (December 17 in Brazil) while the film is in theaters. `after`: from
+    // the day it leaves theaters, a story guide on the Stories shelf, with no
+    // countdown. Both follow the in-theaters rule Search's empty box follows
+    // (src/lib/in-theaters.ts; Notion "Guides: the Doomsday guide follows the
+    // in-theaters rule", Andre, 2026-12-20: "Doomsday follows the rule").
     phases: {
       now: {
         blurb: {
@@ -111,8 +114,6 @@ const ALL_GUIDES = [
         },
       },
       after: {
-        // The end of the spoiler window: about four weeks after release.
-        from: '2027-01-15',
         group: 'stories',
         name: { en: 'The road to Avengers: Doomsday', 'pt-BR': 'O caminho até Vingadores: Doutor Destino' },
         short: { en: 'Road to Doomsday', 'pt-BR': 'Caminho até Doutor Destino' },
@@ -944,23 +945,26 @@ const draftsShown = (() => {
 // Typed here, not imported: the link-preview step loads this file on its own.
 type MaybeDraft = (typeof ALL_GUIDES)[number] & { draft?: boolean; draftGroup?: string };
 // A guide's dated state (`phases` above): 'now' from its target's release
-// day in the visitor's market, 'after' from `phases.after.from`, both at
+// day in the visitor's market while it is in theaters, 'after' from the day it
+// leaves theaters (window.MCU_IN_THEATERS, src/lib/in-theaters.ts), both at
 // local midnight; null otherwise. Read on every use, so the page turns on the
 // day without a deploy (a page left open turns on its next render).
 const dayStart = (iso: string | null | undefined) => {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
   return m ? new Date(+m[1], +m[2] - 1, +m[3]).getTime() : null;
 };
-type Phased = { target?: string; phases?: { now?: Record<string, unknown>; after?: Record<string, unknown> & { from: string } } };
+type Phased = { target?: string; phases?: { now?: Record<string, unknown>; after?: Record<string, unknown> } };
 function guidePhase(g: Phased, now = Date.now()): 'now' | 'after' | null {
   const ph = g.phases;
   if (!ph) return null;
-  const after = ph.after ? dayStart(ph.after.from) : null;
-  if (after !== null && now >= after) return 'after';
   const t = g.target ? (window.TITLES || []).find((x) => x.id === g.target) : null;
   const day = t ? (window.MCU_I18N && window.MCU_I18N.releaseDay ? window.MCU_I18N.releaseDay(t) : t.release) : null;
   const start = dayStart(day);
-  return ph.now && start !== null && now >= start ? 'now' : null;
+  if (start === null || now < start) return null;
+  const rule = window.MCU_IN_THEATERS;
+  const end = rule && day ? dayStart(rule.leavesTheaters(day)) : null;
+  if (ph.after && end !== null && now >= end) return 'after';
+  return ph.now ? 'now' : null;
 }
 window.MCU_guidePhase = guidePhase;
 // The fields a phase changes read through it: a phase's value, else the
@@ -968,7 +972,7 @@ window.MCU_guidePhase = guidePhase;
 for (const g of ALL_GUIDES as (Phased & Record<string, unknown>)[]) {
   if (!g.phases) continue;
   const base: Record<string, unknown> = {};
-  const keys = new Set([...Object.keys(g.phases.now || {}), ...Object.keys(g.phases.after || {})].filter((k) => k !== 'from'));
+  const keys = new Set([...Object.keys(g.phases.now || {}), ...Object.keys(g.phases.after || {})]);
   for (const k of keys) {
     base[k] = g[k];
     Object.defineProperty(g, k, {

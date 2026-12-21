@@ -8,8 +8,8 @@
 //   it is complete (the eyebrow reads "Guide complete" and the ticker stays);
 // - the last day drops the days, release day reads "In theaters today", the
 //   day after "In theaters now" while the Doomsday guide is in its dated
-//   'now' state (src/data/guides.ts `phases`), and from the end of the
-//   spoiler window (2027-01-15) the ticker is gone;
+//   'now' state (src/data/guides.ts `phases`), and from the day the film
+//   leaves theaters (2027-01-17, src/lib/in-theaters.ts) the ticker is gone;
 // - screen readers get one line that changes by the day, never the digits;
 // - Portuguese: "min", the phone label "Até Vingadores: Doutor Destino · 17 de dez.",
 //   counting to Brazil's release day, a day earlier (Notion "Findability 6")
@@ -167,7 +167,7 @@ const TICKER = (sel) => {
     ['last day', '2026-12-17T20:00:00', { face: '04h 00m 00s', sr: 'Avengers: Doomsday comes out tomorrow', moment: 'count' }],
     ['release day', '2026-12-18T10:00:00', { face: 'In theaters today', sr: 'Avengers: Doomsday is in theaters today', moment: 'today' }],
     ['the day after', '2026-12-19T10:00:00', { face: 'In theaters now', sr: 'Avengers: Doomsday is in theaters now', moment: 'now' }],
-    ['the spoiler window ends', '2027-01-15T10:00:00', null],
+    ['the film leaves theaters', '2027-01-17T10:00:00', null],
   ]) {
     const { ctx, page } = await open(browser, DESK, storage(), time, GUIDE);
     const t = await page.evaluate(TICKER, '.g-actions .g-ticker');

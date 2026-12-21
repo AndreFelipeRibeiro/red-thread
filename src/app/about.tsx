@@ -37,8 +37,11 @@ function decideWelcome() {
     // to: no welcome over it, and none on the next visit either (it is
     // recorded as decided; About keeps it reachable). Promotions still wait
     // for a returning visit (Notion "Shared links: the welcome no longer
-    // covers the guide or title a first-time visitor came for").
-    const shared = ['guide', 'title', 'char'].some(k => stateParams(url.pathname, url.search).has(k));
+    // covers the guide or title a first-time visitor came for"). So does a
+    // link to the Guides page's Explainers shelf, /guides#explainers (Notion
+    // "Guides page: a #explainers link opens the page at the Explainers shelf").
+    const shared = ['guide', 'title', 'char'].some(k => stateParams(url.pathname, url.search).has(k))
+      || url.hash === '#explainers';
     ls.setItem(WELCOME_KEY, returning ? 'returning' : shared ? 'shared' : 'shown');
     returningVisit = returning;
     return !returning && !shared;

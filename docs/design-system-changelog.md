@@ -23,6 +23,40 @@ Those entries are rebuilt from CHANGELOG.md, the git history of
 Notion tickets. To see one of those states in Figma, open the file's version
 history (File → Show version history) at the entry's date.
 
+## DS · 2026-12-20 · Where it leads title and eyebrow sizes, outside pick Details label
+
+Published (Guide destination, Phone guide destination and Outside pick row read Current, checked 2026-12-20). Notion "Where it leads: the title matches the guide rows' size, and a smaller eyebrow (desktop and phones)" (V7 Batch 3, Visual). Andre, in chat, 2026-12-20: the destination's title should match the rows' size, and the eyebrow can go down.
+
+- **What changed** (Guides & Up next, section Guide destination `343:845`):
+  - **Guide destination** (`192:1614`), both Set apart variants: the title is text-title (20, the Guide stop titles' `--step-title`), the "WHERE IT LEADS" eyebrow text-caption (12).
+  - **Phone guide destination** (`192:1629`), all three states: the eyebrow is 13.5 (text-caption at the phone scale). The title stays 15.8, already the Phone guide stop title's size.
+  - **Outside pick row** (`1035:1452`), Desktop: the "Details ›" label is text-label Regular (13), as the app draws it. Andre, in chat, 2026-12-20: "Library matches app". The app is unchanged.
+  - **App Screens** (Changelog row `724:52798`, "Screens · 2026-12-20 · Where it leads title and eyebrow sizes, outside pick Details label"): Desktop Event guide Light `82:7456` and Dark `97:7866`, both Guide destination · Set apart instances and the eight Outside pick rows take the published versions; no fill overrides on the 10. The Phone page has no Phone guide destination or Outside pick row instances.
+- **Ticket:** Notion "Where it leads: the title matches the guide rows' size, and a smaller eyebrow (desktop and phones)" (V7 Batch 3).
+
+## DS · 2026-12-20 · Guides: release line, outside picks, phone Where it leads
+
+Published (Phone guide destination, Guide promo, Phone guide promo, Guide header, Phone guide header and Outside pick row read Current, checked 2026-12-20). Promotes three designs Andre approved on 2026-12-20 and that shipped in V7 Batch 1 with their Figma gates waived: Explorations ✅ 37 · Promoted guide release (B · v1), ✅ 38 · Outside the MCU in guides (A · v2) and ✅ 40 · Phone Where it leads (A · v2). Andre, in chat, 2026-12-20: "Please go ahead".
+
+- **What changed** (all on **Guides & Up next**):
+  - **Phone guide destination** (`192:1629`, section Guide destination `343:845`): redrawn as A · v2, the desktop card at phone size: brand tint and border, "WHERE IT LEADS", the title and release, the buttons full width below, and the dashed thread in the 32 px gap from the last stop, on the poster's center. New State=Seen (`1033:1250`). "Then: …" retired. The section now has the desktop set above the phone set.
+  - **Guide promo** (`147:698`), **Phone guide promo** (`167:815`), **Guide header** (`172:774`), **Phone guide header** (`172:1009`): a Ready for switch (off by default) and a Ready line text, "Gets you ready for Your Friendly Neighborhood Spider-Man Season 2, streaming Jan 13", Medium in foreground, after the name and blurb (after the title on the phone promo). An example of each with it on sits under its section's sets. On the phone header, turn off the countdown's "Until …" with it on. Code: `MCU_GUIDE.readyFor` in `src/app/guides-ui.tsx`.
+  - **Outside pick row** (`1035:1452`, new; Size = Desktop `1035:1425`, Phone `1035:1437`; Title, Meta, Why, an exposed Outside poster) in a new section, **Guide outside picks** (`1035:1446`), with an example of the whole Also worth watching section, ending in a Held row (`1013:910`). Code: `GuideOutside` in `src/app/guides-ui.tsx`.
+  - Sections below moved down to keep the 400 px gaps. Nothing retired.
+  - Known gap: the code draws the guide thread as a 2px dashed `--brand-border` line; the library draws it 1.5px dashed brand-text, as the desktop Guide destination already did.
+  - **App Screens** (Screens · 2026-12-20 · Guides: release line, outside picks, phone Where it leads, Changelog row `722:53599`): Desktop Event guide — Light (`82:7456`) and — Dark (`97:7866`) gain "Also worth watching · outside the MCU" after Where it leads (heading, note, four Outside pick rows: X-Men, X2, The Last Stand, Days of Future Past). Guide promo and Guide header on Desktop (10 instances) and Phone guide promo on Phone (2) swapped to the published versions, Ready for off: these frames show the Doomsday and Thor guides, which prepare for no release. No frame shows a phone guide page, so Phone guide destination isn't used there. No fill overrides on any of the 20 instances.
+- **Ticket:** Notion "Guides: a promoted guide says which release it prepares for, and the Doomsday guide follows the in-theaters rule" (✅ 37), "Guides: "Outside the MCU" picks, starting with the X-Men films in the Doomsday guide" (✅ 38) and "Guides on phones: Where it leads matches the desktop's look" (✅ 40), all V7 Batch 1.
+
+## DS · 2026-12-20 · Search studio line stack
+
+Published (Poster stack, Search suggestion, Studio line row (panel) and Studio line thread header read Current, checked 2026-12-20; the last two only nest the stack). Built in V7 Batch 1 with its Figma gate waived (Notion "Studio lines and their thread are searchable", Andre, 2026-12-20: "Studio lines and it's thread panel should be searchable"). Andre, in chat, 2026-12-20: "Promote the search row's poster stack to the DS now".
+
+- **What changed:**
+  - **Poster stack** (`1019:953`): new variant Size=Search (`1031:1736`): 24 × 36 cards stepping 4, up to three, in a 32 × 36 box so names line up with the other rows, a 0.75px background ring and 4px corners (radius-xs). Code: `SsThumb` in `src/app/search-suggest.tsx`.
+  - **Search suggestion** (`41:759`): new Kind=Studio line, Default (`1031:1745`) and Active (`1031:1763`): the Poster stack (Size=Search), the line's name and "Studio line · 13 films" ("Linha de estúdio · 13 filmes"; films, series or both). Picking it opens the line's thread with `?line=`; it isn't saved to Recent.
+  - App Screens: no frame shows the search list with a studio line, so nothing changed there.
+- **Ticket:** Notion "Studio lines and their thread are searchable" (V7 Batch 1).
+
 ## DS · 2026-12-20 · Studio line thread header
 
 Published (Studio line thread header and Studio line row (panel) read Current, checked 2026-12-20). Andre, in chat, 2026-12-20, asked whether the header's ladder is captured in the Design System, then "Add it". Notion "Outside the MCU: a studio line is a stacked poster, and its row opens only the thread" (V6 Batch 24). Explorations 36, Round 6 v2.

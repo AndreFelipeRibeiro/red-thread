@@ -36,7 +36,10 @@ eval(head + `
     const dp = dest.querySelector('.g-open > span').getBoundingClientRect();
     const t = th.getBoundingClientRect(), lr = last.getBoundingClientRect(), dr = dest.getBoundingClientRect();
     const r1 = (v) => Math.round(v * 10) / 10;
+    const capProbe = document.createElement('span'); capProbe.style.fontSize = 'var(--fs-caption)'; document.body.appendChild(capProbe); const cap = getComputedStyle(capProbe).fontSize; capProbe.remove();
     return {
+      titleSize: getComputedStyle(dest.querySelector('.g-title')).fontSize, stopTitleSize: getComputedStyle(last.querySelector('.g-title')).fontSize,
+      labelSize: getComputedStyle(dest.querySelector('.g-dest-label')).fontSize, captionSize: cap,
       lastBorder: getComputedStyle(last).borderBottomWidth, otherBorder: getComputedStyle(rows[0]).borderBottomWidth,
       route: !!document.querySelector('.g-desk .g-route'), threads: document.querySelectorAll('.g-desk .g-thread').length,
       gap: r1(dr.top - lr.bottom),
@@ -60,6 +63,8 @@ eval(head + `
       else {
         expect(m.lastBorder === '0px' && m.otherBorder !== '0px', key + ': the last stop should have no divider (others keep theirs): ' + JSON.stringify({ last: m.lastBorder, other: m.otherBorder }));
         expect(!m.route, key + ': the → route mark is still on the card');
+        expect(m.titleSize === m.stopTitleSize, key + ': the destination title should match the stop titles: ' + JSON.stringify({ dest: m.titleSize, stop: m.stopTitleSize }));
+        expect(m.labelSize === m.captionSize, key + ': the eyebrow should be text-caption: ' + JSON.stringify({ label: m.labelSize, caption: m.captionSize }));
         expect(m.threads === 1 && m.dashed === 'dashed', key + ': expected one dashed thread');
         expect(Math.abs(m.gap - 32) <= 1, key + ': Where it leads should sit 32 px under the last stop, not ' + m.gap);
         expect(Math.abs(m.threadX - m.lastPosterX) <= 1 && Math.abs(m.threadX - m.destPosterX) <= 1, key + ': the thread is not centered on both posters: ' + JSON.stringify({ thread: m.threadX, last: m.lastPosterX, dest: m.destPosterX }));
@@ -82,7 +87,9 @@ eval(head + `
     const dp = dest.querySelector('.g-open > span').getBoundingClientRect();
     const cs = getComputedStyle(dest), probe = document.createElement('span');
     probe.style.cssText = 'background:var(--brand-tint);border-color:var(--brand-border)'; document.body.appendChild(probe);
-    const want = getComputedStyle(probe); const out = {
+    const want = getComputedStyle(probe); const capProbe = document.createElement('span'); capProbe.style.fontSize = 'var(--fs-caption)'; document.body.appendChild(capProbe); const cap = getComputedStyle(capProbe).fontSize; capProbe.remove(); const out = {
+      titleSize: getComputedStyle(dest.querySelector('.g-title')).fontSize, stopTitleSize: getComputedStyle(last.querySelector('.g-title')).fontSize,
+      labelSize: getComputedStyle(dest.querySelector('.g-dest-label')).fontSize, captionSize: cap,
       label: (dest.querySelector('.g-dest-label') || {}).innerText || null, title: dest.querySelector('.g-title').textContent,
       tinted: cs.backgroundColor === want.backgroundColor, branded: cs.borderTopColor === want.borderTopColor,
       threads: document.querySelectorAll('.g-stops .g-thread').length, dashed: getComputedStyle(th).borderLeftStyle,
@@ -112,6 +119,8 @@ eval(head + `
         expect(Math.abs(m.threadTop) <= 1 && Math.abs(m.threadBottom) <= 1, key + ': the thread should run only in the gap: ' + JSON.stringify({ top: m.threadTop, bottom: m.threadBottom }));
         expect(Math.abs(m.threadX) <= 1, key + ': the thread is not centered on the destination poster: ' + m.threadX);
         expect(!m.seenMark, key + ': the poster shows the seen mark before it is Seen');
+        expect(m.titleSize === m.stopTitleSize, key + ': the destination title should match the stop titles: ' + JSON.stringify({ dest: m.titleSize, stop: m.stopTitleSize }));
+        expect(m.labelSize === m.captionSize, key + ': the eyebrow should be text-caption: ' + JSON.stringify({ label: m.labelSize, caption: m.captionSize }));
         expect(!m.overflow, key + ': the page scrolls sideways');
         if (width === 390 && lang === 'en') {
           await page.evaluate(() => window.MCU_COLLECTION.setStatus('doomsday', 'seen'));

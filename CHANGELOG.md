@@ -19,7 +19,7 @@ V7 started on 2026-12-20 (Andre: "everything related to beyond the MCU as well a
 
 ## V7 Batch 2 — The V7 launch: Version 7 in What's new, and the app at 7.0.0
 
-Recorded: 2026-12-20 15:23 EST (-0500). Pushed to `version/7.0` (V7 staging) at 15:23 on 2026-12-20, [46b304d](https://github.com/AndreFelipeRibeiro/red-thread/commit/46b304d). Andre: "Use these lines", then "Ship the V7 launch once checks pass" (staging and the merge to main).
+Recorded: 2026-12-20 15:23 EST (-0500). Pushed to `version/7.0` (V7 staging) at 15:22 on 2026-12-20, [46b304d](https://github.com/AndreFelipeRibeiro/red-thread/commit/46b304d). Andre: "Use these lines", then "Ship the V7 launch once checks pass" (staging and the merge to main). Merged to `main` (production) at 15:23 on 2026-12-20, [9f0d8c4](https://github.com/AndreFelipeRibeiro/red-thread/commit/9f0d8c4); production's smoke test is clean, its What's new opens with Version 7, and IndexNow had nothing to send (no page added, changed or removed).
 
 **Figma gate**
 - Text and the version number only: nothing the library draws changes.

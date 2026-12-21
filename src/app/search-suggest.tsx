@@ -13,6 +13,7 @@ import { NEXUS } from '../data/nexus-data';
 import { EXPLAINERS, STUDIO_LINES } from '../data/explainers-data';
 import { OUTSIDE_WORKS, OUTSIDE_CHARACTERS, OUTSIDE_EARTHS } from '../data/outside-data';
 import { inTheaters } from '@/lib/in-theaters';
+import { NEAR_MIN, compact, matchText, sameName } from '@/lib/search-match';
 import { ChevronDownIcon, XIcon } from 'lucide-react';
 
 // The suggestion list is on the design system since Notion "shadcn pass 5/5"
@@ -46,15 +47,20 @@ const ssEarthWord = q => q != null && /^(earths?|terras?)[\s-]*$/.test(q);
 // onto the displayed (NFC) name.
 const ssFold = s => window.MCU_I18N.fold(s);
 
+// Near matches ("avengrs", "thnos"): on only while ssBuild retries a query
+// that matched nothing exactly, so they never outrank an exact match and
+// Enter never picks one over it (Notion "Search: find near matches").
+let ssNear = false;
+
 // 0: the name or one of its words starts with the query ("vinga" matches
-// "Os Vingadores"), 1: it appears inside a word.
+// "Os Vingadores"), 1: it appears inside a word, 2: a near match. Spaces and
+// punctuation don't count, so "xmen" and "x men" find X-Men
+// (src/lib/search-match.ts).
 function ssScore(name, q) {
   // No query: every name matches (the empty box's index of everything).
   if (q === null) return 0;
-  const f = ssFold(name);
-  const i = f.indexOf(q);
-  if (i < 0) return null;
-  return i === 0 || /[\s\-:'’(.]/.test(f[i - 1]) ? 0 : 1;
+  const m = matchText(name, q, ssNear);
+  return m ? m.score : null;
 }
 
 function ssBest(names, q) {
@@ -229,7 +235,7 @@ const ssOutsideWork = new Map(OUTSIDE_WORKS.map(w => [w.id, w]));
 function ssOutside(q) {
   const lang = ssLang(), out = [];
   // A name typed in full ("venom", "wolverine", "demolidor") goes first.
-  const exact = names => names.some(n => ssFold(n) === q);
+  const exact = names => names.some(n => sameName(n, q));
   // A studio line's name ("x-men", "spider-verse", "netflix", "aranhaverso")
   // lists every work in it (Andre, 2026-12-19: "Match line names"). Its works
   // share one score, the line's or its best-named work's, so they read in
@@ -452,10 +458,20 @@ function ssBuild(query, outsideAll = false) {
   const q = ssFold(query.trim());
   if (!q) return ssEmpty();
   if (q.length < 2) return [];
-  const out = ssIndex(q);
+  let out = ssIndex(q);
   // Last, after every MCU match, so Enter (the top row) never picks it over
   // one; with no MCU match it is all there is, and Enter opens its first row.
-  const outside = ssOutsideGroup(q, outsideAll);
+  let outside = ssOutsideGroup(q, outsideAll);
+  // Nothing matched exactly: try near matches, one letter off in a word of
+  // five or more ("avengrs", "thnos"). Their rows read as an exact match's
+  // would; only the bold follows the near match.
+  if (!out.length && !outside.length && compact(q).length >= NEAR_MIN) {
+    ssNear = true;
+    try {
+      out = ssIndex(q).map(o => ({ ...o, near: true }));
+      outside = ssOutsideGroup(q, outsideAll).map(o => ({ ...o, near: true }));
+    } finally { ssNear = false; }
+  }
   // People: best match, then most titles. Titles: best match, then release
   // order. Explainers, Earths, eras and moments: best match, then their own
   // order.
@@ -498,13 +514,13 @@ function ssBuild(query, outsideAll = false) {
   return people.concat(titles, places, outside);
 }
 
-// Bold the matched part; when the shown name matched only in another language,
-// show it plain.
-function SsLabel({ text, query }) {
-  const q = ssFold(query.trim());
-  const i = ssFold(text).indexOf(q);
-  if (!q || i < 0) return text;
-  return <>{text.slice(0, i)}<b>{text.slice(i, i + q.length)}</b>{text.slice(i + q.length)}</>;
+// Bold the matched part, the letters it matched in the shown name ("xmen"
+// bolds "X-Men"); when the shown name matched only in another language, show
+// it plain. `near`: the row is a near match, so bold its near match.
+function SsLabel({ text, query, near = false }) {
+  const m = query.trim() ? matchText(text, query.trim(), near) : null;
+  if (!m) return text;
+  return <>{text.slice(0, m.start)}<b>{text.slice(m.start, m.end)}</b>{text.slice(m.end)}</>;
 }
 
 function SsThumb({ item }) {
@@ -749,7 +765,7 @@ function SearchInput({ value, onChange, onPickTitle, onPickPerson, onSubmit, pla
       if (item.covers) return tr('suggest.covers', { n: item.covers });
       if (!item.match) return tr('explainer.kicker', { n: item.ex.minutes });
       const [pre, post] = tr('suggest.matches', { name: '\u0001' }).split('\u0001');
-      return <span className="truncate">{pre}<SsLabel text={item.match} query={value}/>{post}</span>;
+      return <span className="truncate">{pre}<SsLabel text={item.match} query={value} near={item.near}/>{post}</span>;
     }
     if (SS_PLACES.indexOf(item.kind) !== -1) return item.sub;
     if (item.kind === 'actor') return tr('suggest.as', { names: item.chars.map(id => I.charName(id)).join(', ') });
@@ -775,13 +791,13 @@ function SearchInput({ value, onChange, onPickTitle, onPickPerson, onSubmit, pla
         return (
           <React.Fragment key={item.key}>
             {head && <li className="ss-head px-2 py-1.5 text-label font-medium text-muted-foreground" role="presentation">{head}</li>}
-            <li id={`${listId}-${i}`} role="option" aria-selected={i === active} data-kind={item.kind} data-recent={item.recent ? '' : undefined}
+            <li id={`${listId}-${i}`} role="option" aria-selected={i === active} data-kind={item.kind} data-recent={item.recent ? '' : undefined} data-near={item.near ? '' : undefined}
               aria-label={item.outside === 'more' ? tr('suggest.outsideMoreAria', { n: item.n }) : undefined}
               className={`ss-item group flex min-h-[max(44px,2.75rem)] cursor-pointer items-center gap-2.5 rounded-sm px-2 py-[5px]${i === active ? ' on bg-accent text-accent-foreground' : ''}`}
               onMouseDown={e => e.preventDefault()} onMouseEnter={() => setActive(i)} onClick={() => pick(item)}>
               <SsThumb item={item}/>
               <span className="ss-text flex min-w-0 flex-1 flex-col">
-                <span className="ss-main truncate text-body text-(--dim) [&_b]:font-bold [&_b]:text-foreground">{item.outside === 'more' ? tr('suggest.outsideMore', { n: item.n }) : <SsLabel text={item.label} query={value}/>}</span>
+                <span className="ss-main truncate text-body text-(--dim) [&_b]:font-bold [&_b]:text-foreground">{item.outside === 'more' ? tr('suggest.outsideMore', { n: item.n }) : <SsLabel text={item.label} query={value} near={item.near}/>}</span>
                 <span className="ss-sub flex min-w-0 items-center gap-1.5 truncate text-caption text-muted-foreground [&_b]:font-bold [&_b]:text-foreground">{secondary(item)}</span>
               </span>
               {/* A recent pick's X: on hover or highlight on desktop, always on
@@ -813,6 +829,15 @@ window.SearchInput = SearchInput;
 // person): app.tsx leaves the canvas alone when no title matches but this
 // does.
 window.MCU_searchSuggests = (q) => ssBuild(q).some(x => x.kind !== 'title');
+// Whether anything in search matches the typed text exactly (titles, people,
+// Earths, eras, guides, Explainers, Outside the MCU). The Titles list tries
+// near matches only when nothing does, so "terra", which names the Earths,
+// leaves the canvas alone (Notion "Search: find near matches").
+window.MCU_searchExact = (query) => {
+  const q = ssFold(String(query).trim());
+  if (q.length < 2) return false;
+  return ssIndex(q).length > 0 || ssOutside(q).length > 0;
+};
 
 // Exported so the shared `window` surface can be typed from the real
 // implementations rather than a second, drifting copy of their signatures

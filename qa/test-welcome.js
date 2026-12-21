@@ -80,7 +80,10 @@ const settled = (page) => page.evaluate(() => ({ layer: !!document.querySelector
   // visit recorded as decided, no promotion (Notion "Shared links: the
   // welcome no longer covers the guide or title a first-time visitor came for")
   out.sharedErrors = [];
-  const LANDS = { '?guide=before-doomsday': '.g-head, .g-title-h, .guide-banner, .g-module', '?title=iron-man': '.drawer h2, .m-sheet h2, .td-title', '?char=tony': '.char-card' };
+  // The Explainers launch posts link to /guides#explainers: it opens the
+  // Guides page at the Explainers shelf (Notion "Guides page: a #explainers
+  // link opens the page at the Explainers shelf").
+  const LANDS = { '?guide=before-doomsday': '.g-head, .g-title-h, .guide-banner, .g-module', '?title=iron-man': '.drawer h2, .m-sheet h2, .td-title', '?char=tony': '.char-card', 'guides?ref=x#explainers': '#explainers' };
   for (const [kind, opts] of [['d', { viewport: { width: 1440, height: 900 } }], ['m', { viewport: { width: 390, height: 760 }, hasTouch: true, isMobile: true }]]) {
     for (const [q, sel] of Object.entries(LANDS)) {
       ({ ctx, page, errors } = await ctxPage(browser, opts, ART));
@@ -91,6 +94,18 @@ const settled = (page) => page.evaluate(() => ({ layer: !!document.querySelector
       if (s.flag !== 'shared') out.sharedErrors.push(kind + ' ' + q + ': welcome flag is ' + s.flag);
       if (!lands) out.sharedErrors.push(kind + ' ' + q + ': ' + sel + ' not shown');
       if (promo) out.sharedErrors.push(kind + ' ' + q + ': a promotion shows on a first visit');
+      if (q.endsWith('#explainers')) {
+        const at = await page.evaluate(() => {
+          const p = document.querySelector('.g-page'), s = document.querySelector('#explainers');
+          if (!p || !s) return null;
+          return { top: Math.round(s.getBoundingClientRect().top - p.getBoundingClientRect().top), h: p.clientHeight, hash: location.hash };
+        });
+        if (!at) out.sharedErrors.push(kind + ' ' + q + ': no Guides page or Explainers shelf');
+        else {
+          if (at.top < 0 || at.top > at.h / 2) out.sharedErrors.push(kind + ' ' + q + ': the Explainers shelf is not at the top (' + at.top + 'px)');
+          if (at.hash) out.sharedErrors.push(kind + ' ' + q + ': the hash stayed in the address');
+        }
+      }
       await page.reload(); await require('./ready').appReady(page);
       const r = await st(page); if (r.dialog || r.sheet) out.sharedErrors.push(kind + ' ' + q + ': the welcome shows after a reload');
       out.sharedErrors.push(...errors.map(e => kind + ' ' + q + ': ' + e)); await ctx.close();
