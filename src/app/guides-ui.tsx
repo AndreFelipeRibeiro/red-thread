@@ -1219,7 +1219,9 @@ function GuidesIndex({ onPick, inMain, onSub }) {
             <div className="g-shelf-head flex items-center gap-2.5">
               <h2 id="g-shelf-explainers" className={SHELF_H}>{gtr('guide.explainers')}</h2>
             </div>
-            <div className="grid grid-cols-4 gap-6 max-[900px]:grid-cols-3 max-[600px]:grid-cols-2 in-[.app.touch]:gap-x-4 in-[.app.touch]:gap-y-7">
+            {/* Phones: one row that scrolls sideways out to the screen's edge
+                (Every Loki's board, Round 4). */}
+            <div className="grid grid-cols-4 gap-6 max-[900px]:grid-cols-3 max-[600px]:grid-cols-2 in-[.app.touch]:-mx-4 in-[.app.touch]:flex in-[.app.touch]:gap-3 in-[.app.touch]:overflow-x-auto in-[.app.touch]:px-4 in-[.app.touch]:[scrollbar-width:none] in-[.app.touch]:[&::-webkit-scrollbar]:hidden in-[.app.touch]:[&>*]:w-[12.5625rem] in-[.app.touch]:[&>*]:flex-none">
               {explainers.map(e => <window.ExplainerTile key={e.id} ex={e} onOpen={(id) => onSub(id)}/>)}
             </div>
           </section>

@@ -86,16 +86,20 @@ export const ModeIcon = ({ mode, className }: { mode: SpoilerMode; className?: s
 
 const titleById = (id: string): Title | null => (window.TITLES || []).find((t: Title) => t.id === id) || null;
 
-function TitleList({ ids, onTitle }: { ids: string[]; onTitle?: (id: string) => void }) {
+/** `tail` is the mark that follows the last title. A title and the mark after
+ *  it stay on one line, so no line of the card opens with a comma. */
+function TitleList({ ids, tail, onTitle }: { ids: string[]; tail: string; onTitle?: (id: string) => void }) {
   const parts: React.ReactNode[] = [];
   ids.forEach((id, i) => {
-    if (i > 0) parts.push(i === ids.length - 1 ? ` ${tr('spoilers.and')} ` : ', ');
+    if (i > 0) parts.push(i === ids.length - 1 ? ` ${tr('spoilers.and')} ` : ' ');
     const t = titleById(id);
     const name = t ? window.MCU_I18N.titleName(t) : id;
-    parts.push(onTitle
-      ? <button key={id} type="button" data-title={id} onClick={() => onTitle(id)}
-          className={cn('sp-title cursor-pointer rounded-sm font-medium text-foreground underline decoration-foreground/40 underline-offset-2 transition-colors hover:decoration-foreground', FOCUS)}>{name}</button>
-      : <span key={id} data-title={id} className="sp-title font-medium text-foreground">{name}</span>);
+    const mark = i === ids.length - 1 ? tail : i === ids.length - 2 ? '' : ',';
+    const link = onTitle
+      ? <button type="button" data-title={id} onClick={() => onTitle(id)}
+          className={cn('sp-title max-w-[calc(100%-0.5em)] cursor-pointer rounded-sm whitespace-normal font-medium text-foreground underline decoration-foreground/40 underline-offset-2 transition-colors hover:decoration-foreground', FOCUS)}>{name}</button>
+      : <span data-title={id} className="sp-title whitespace-normal font-medium text-foreground">{name}</span>;
+    parts.push(<span key={id} className={mark ? 'whitespace-nowrap' : undefined}>{link}{mark}</span>);
   });
   return <>{parts}</>;
 }
@@ -109,8 +113,15 @@ function Sentence({ k, ids, onTitle }: { k: string; ids: string[]; onTitle?: (id
   const last = ids.length ? titleById(ids[ids.length - 1]) : null;
   const lastName = last ? window.MCU_I18N.titleName(last) : '';
   const after = /[?!.…]$/.test(lastName) && rest.startsWith('.') ? rest.slice(1) : rest;
-  return <>{before}<TitleList ids={ids} onTitle={onTitle}/>{after}</>;
+  const tail = (/^[.,]/.exec(after) || [''])[0];
+  return <>{before}<TitleList ids={ids} tail={tail} onTitle={onTitle}/>{after.slice(tail.length)}</>;
 }
+
+/** A series named once: a later season stays out of the card's sentence while
+ *  an earlier one is in it ("Loki and What If…?", not "What If…? and What
+ *  If…? Season 2"; Every Loki, approved 2026-12-20). */
+const seriesOf = (id: string) => id.replace(/-s\d+$/, '');
+const oncePerSeries = (ids: string[]) => ids.filter((id, i) => ids.findIndex((x) => seriesOf(x) === seriesOf(id)) === i);
 
 type Kind = 'guide' | 'explainer';
 type State = 'ask' | 'first' | 'rewatch' | 'seen';
@@ -183,13 +194,14 @@ export function SpoilerCard({ kind, spoils, onTitle, big = false, className = ''
   const sp = useSpoilers();
   const id = React.useId();
   if (!spoils.length) return null;
-  const unseen = sp.unseen(spoils);
+  const all = sp.unseen(spoils);
+  const unseen = kind === 'explainer' ? oncePerSeries(all) : all;
   const state = stateOf(sp, unseen);
   return (
     <section className={cn('sp-card flex flex-col gap-3 rounded-xl border border-border bg-muted p-4', className)}
       data-state={state} aria-labelledby={id}>
       <h2 id={id} className="m-0 text-label font-semibold text-foreground">{tr('spoilers.title')}</h2>
-      <p className="sp-copy m-0 text-label text-foreground">
+      <p className="sp-copy m-0 text-label leading-[1.6] text-foreground">
         <Copy kind={kind} state={state} unseen={unseen} onTitle={onTitle}/>
       </p>
       {state !== 'seen' && <ModeSwitch sp={sp} big={big}/>}

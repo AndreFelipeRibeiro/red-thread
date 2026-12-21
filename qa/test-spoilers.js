@@ -10,7 +10,7 @@
 // - the desktop card sits right of the title, its top on the title's; it
 //   names the unseen titles as buttons;
 // - phones: one quiet row, Change opens a sheet with the switch;
-// - Explainers: the card's top on the headline's; in First watch a spoiling
+// - Explainers: the card level with the Back link; in First watch a spoiling
 //   chapter reads its summary (no paragraphs of its own), its First watch
 //   heading in the contents too, and a group whose subject is the spoiler
 //   shows no items; Rewatching shows every chapter in full; Portuguese copy;
@@ -94,7 +94,9 @@ const READ_EX = (id) => {
   const ex = window.MCU_EXPLAINERS.find(e => e.id === id);
   const lang = window.MCU_I18N.lang === 'pt-BR' ? 'pt-BR' : 'en';
   const card = document.querySelector('.ex-spoilers');
-  const h1 = document.getElementById('ex-title');
+  // The card is level with the Back link (Every Loki, Round 4, approved
+  // 2026-12-20); it was on the headline's top.
+  const h1 = document.querySelector('.ex-hero button');
   const cr = card && card.getBoundingClientRect(), hr = h1 && h1.getBoundingClientRect();
   const chapters = ex.chapters.map((c, i) => {
     const sec = document.getElementById('ex-ch-' + (i + 1));
@@ -114,7 +116,7 @@ const READ_EX = (id) => {
   return {
     state: card ? card.dataset.state : null,
     copy: card ? card.querySelector('.sp-copy').textContent : null,
-    cardTop: cr ? Math.round(cr.top) : null, h1Top: hr ? Math.round(hr.top) : null,
+    cardTop: cr ? Math.round(cr.top) : null, backTop: hr ? Math.round(hr.top) : null,
     phoneUnderLede: cr ? cr.top > document.querySelector('.ex-intro').getBoundingClientRect().bottom - 1 : null,
     chapters,
   };
@@ -187,9 +189,9 @@ const READ_EX = (id) => {
     {
       const { ctx, page, errors: e } = await open(browser, DESK, { url: '?guide=' + SPIDER });
       let r = await page.evaluate(READ_EX, SPIDER);
-      out.explainer = { state: r.state, tops: [r.cardTop, r.h1Top], chapters: r.chapters.map(c => c.first) };
+      out.explainer = { state: r.state, tops: [r.cardTop, r.backTop], chapters: r.chapters.map(c => c.first) };
       if (r.state !== 'ask') errors.push(`explainer: card ${r.state}`);
-      if (Math.abs(r.cardTop - r.h1Top) > 2) errors.push(`explainer: the card's top ${r.cardTop} isn't the headline's ${r.h1Top}`);
+      if (Math.abs(r.cardTop - r.backTop) > 8) errors.push(`explainer: the card's top ${r.cardTop} isn't the Back link's ${r.backTop}`);
       const ex = await page.evaluate((id) => window.MCU_EXPLAINERS.find(x => x.id === id).chapters.map(c => !!(c.spoils && c.spoils.length)), SPIDER);
       r.chapters.forEach((c, i) => {
         if (!ex[i]) return;

@@ -190,7 +190,14 @@ export type GlimpseGroup = {
  *  their show, named by who voices them); `visitor`, "<Earth> · visitor" in
  *  place of the tag. A card whose very presence spoils a title has `spoils`,
  *  and First watch leaves it out until those titles are Seen. */
-export type WhoCard = { name: string; earth: string; card: string; role?: 'voice' | 'visitor'; spoils?: string[] };
+export type WhoCard = {
+  name: string | Loc; earth: string; card: string; role?: 'voice' | 'visitor'; spoils?: string[];
+  /** The profile further down the page it goes to (Every Loki, where several
+   *  people share an Earth); without it, the Earth's entry or glimpse. */
+  at?: string;
+  /** Who plays them, under the Reality tag. */
+  by?: Loc;
+};
 
 /** The hero's who's who (Every Spider-Man, "✅ 35 · Spider-Man actor
  *  photos"): the people the explainer is about, side by side. While cards
@@ -200,16 +207,51 @@ export type WhoStrip = {
   title: Loc;
   titleFirst?: Loc;
   cards: WhoCard[];
-  held?: { name: Loc; note: Loc; body: Loc };
+  held?: {
+    name: Loc; note: Loc; body: Loc;
+    /** Once some of the cards show (Every Loki): the name by how many are
+     *  still held, and the body for the titles that hold them. */
+    left?: { names: Record<number, Loc>; bodies: { spoils: string[]; body: Loc }[] };
+  };
+};
+
+/** A person's profile in a chapter (Every Loki, Explorations "Every Loki in
+ *  the MCU · Round 4", approved 2026-12-20): a 4:5 picture, their Reality
+ *  tag, name and who plays them, a paragraph, and rows of facts. `needs`
+ *  leaves the whole profile out of First watch until those titles are Seen;
+ *  `spoils`, with `textFirst`, swaps the paragraph, and a fact's `first`
+ *  its value (`hold`: the row stays out). */
+export type Profile = {
+  id: string;
+  picture: string;
+  earth: string;
+  name: Loc;
+  by: Loc;
+  text: Loc;
+  textFirst?: Loc;
+  facts: { label: Loc; value: Loc; first?: Loc; hold?: true }[];
+  needs?: string[];
+  spoils: string[];
 };
 
 export type ExplainerBlock =
   | { p: Loc }
+  /** A Video Snippet by its id (snippets-data.ts), with a line under it. In
+   *  First watch it stays out until every title in `needs` is Seen. */
+  | { clip: string; caption: Loc; needs: string[] }
+  /** A film still (src/assets/portraits/), 16:9, held back like a clip. */
+  | { still: string; caption: Loc; needs: string[] }
+  | { profiles: Profile[] }
+  /** The gray row that stands in for profiles First watch holds back: shown
+   *  until `needs` is Seen, and, with `after`, only once those are. */
+  | { held: { name: Loc; note: Loc }; needs: string[]; after?: string[] }
   | { spine: true }
   | { quote: Loc; spoils?: string[]; quoteFirst?: Loc }
   | { aside: { title: Loc; body: Loc; titleFirst?: Loc; bodyFirst?: Loc;
     /** A link under the body that opens another explainer. */
-    link?: { explainer: string; label: Loc } }; spoils?: string[] }
+    link?: { explainer: string; label: Loc } }; spoils?: string[];
+    /** First watch leaves the whole note out until these are Seen. */
+    needs?: string[] }
   | { entries: EarthEntry[] }
   | { groups: GlimpseGroup[] }
   /** Chapter 4's studio line rows: the films, and how the count line names
@@ -269,7 +311,10 @@ export type Explainer = {
   art: string[];
   /** The hero's index: the Earths with films and shows, in lane order, and a
    *  poster for each. */
-  index: { earth: string; poster: string }[];
+  index: { earth: string; poster: string;
+    /** The titles to show, in an explainer about one character that names
+     *  its own (Every Loki): the strip then counts series in seasons. */
+    titles?: string[] }[];
   /** The Era spine's line for each Earth that branches in 2024. */
   /** With `spoils`, a note has `noteFirst` (First watch, as for items). */
   spineNotes: { earth: string; note: Loc; visited?: boolean; spoils?: string[]; noteFirst?: Loc }[];
@@ -283,10 +328,24 @@ export type Explainer = {
   /** The hero's who's who, under the intro. */
   who?: WhoStrip;
   chapters: ExplainerChapter[];
+  /** The two under "More explainers", in order (Every Loki, Round 4); left
+   *  out, the newest of the others. */
+  more?: string[];
+  /** The day it came out (YYYY-MM-DD): shown in the hero, on its tile and
+   *  cards. */
   published: string;
+  /** The day of its last major revision (YYYY-MM-DD): the page then says
+   *  Updated after Published, and search engines read it. Small fixes don't
+   *  set it (Andre, 2026-12-20). */
+  updated?: string;
   /** The complete guide's hero: the poster skyline instead of an index, and a
    *  button that skips to this chapter (0-based) instead of the map. */
   skyline?: { skipTo: number };
+  /** Pictures of the people it's about, for its tile and cards, in place of
+   *  posters: files in src/assets/portraits/, or catalog title ids. `cover`
+   *  is the tile's and the phone card's, `card` the desktop card's three;
+   *  each has a First watch version until `spoils` is Seen. */
+  pictures?: { cover: string; coverFirst: string; card: string[]; cardFirst: string[]; spoils: string[] };
   /** Four posters, 2 by 2, for its Explainer tile (catalog or OUTSIDE_MCU
    *  ids); without it the tile shows art[0]. */
   tileArt?: string[];
@@ -301,6 +360,7 @@ export const OUTSIDE_MCU: OutsideFilm[] = OUTSIDE_WORKS;
 
 export const MULTIVERSE: Explainer = {
   id: 'multiverse-explained',
+  more: ['every-loki', 'every-spider-man'],
   published: '2026-12-14',
   minutes: 8,
   title: { en: 'The Multiverse, explained', 'pt-BR': 'O Multiverso, explicado' },
@@ -627,6 +687,7 @@ export const MULTIVERSE: Explainer = {
 // approved Option C: Peter's 11 films and shows, grouped by Earth.
 export const SPIDER_MAN: Explainer = {
   id: 'every-spider-man',
+  more: ['every-loki', 'multiverse-explained'],
   published: '2026-12-15',
   minutes: 6,
   title: { en: 'Every Spider-Man in the MCU', 'pt-BR': 'Todos os Homens-Aranha do MCU' },
@@ -1013,7 +1074,421 @@ export const COMPLETE: Explainer = {
   ],
 };
 
-export const EXPLAINERS: Explainer[] = [COMPLETE, SPIDER_MAN, MULTIVERSE];
+// Every Loki in the MCU (Notion "V7 - Explainer: Every Loki in the MCU";
+// Explorations "Every Loki in the MCU · Round 4", approved by Andre,
+// 2026-12-20). Told person by person instead of Earth by Earth, since seven of
+// the eleven share the TVA's and the Void's two places.
+//
+// The Avengers stop's full line is keyed to Infinity War, the first title in
+// which the original Loki's story moves past New York, so the Spoilers card
+// names the four titles the approved board names.
+const POWERS: Loc = { en: 'Powers', 'pt-BR': 'Poderes' };
+const APPEARS: Loc = { en: 'Appears in', 'pt-BR': 'Aparece em' };
+const CHANGED: Loc = { en: 'What changed', 'pt-BR': 'O que mudou' };
+const TO_VOID_HE: Loc = { en: 'How he got to the Void', 'pt-BR': 'Como chegou ao Vazio' };
+const TO_VOID_SHE: Loc = { en: 'How she got to the Void', 'pt-BR': 'Como chegou ao Vazio' };
+const NEVER_SAYS: Loc = { en: 'The series never says.', 'pt-BR': 'A série nunca diz.' };
+const HIDDLESTON: Loc = { en: 'Tom Hiddleston', 'pt-BR': 'Tom Hiddleston' };
+const HIDDLESTON_VOICE: Loc = { en: 'Voiced by Tom Hiddleston', 'pt-BR': 'Voz de Tom Hiddleston' };
+const AFTER_LOKI: Loc = { en: 'Shown here once you’ve seen Loki, season 1.', 'pt-BR': 'Aparece aqui depois que você assistir à primeira temporada de Loki.' };
+const AFTER_LOKI_MANY: Loc = { en: 'Shown here once you’ve seen Loki, season 1.', 'pt-BR': 'Aparecem aqui depois que você assistir à primeira temporada de Loki.' };
+
+const LOKI_NAMES = {
+  original: { en: 'The original Loki', 'pt-BR': 'O Loki original' },
+  tva: { en: 'The TVA Loki', 'pt-BR': 'O Loki da AVT' },
+  sylvie: { en: 'Sylvie', 'pt-BR': 'Sylvie' },
+  classic: { en: 'Classic Loki', 'pt-BR': 'Loki Clássico' },
+  kid: { en: 'Kid Loki', 'pt-BR': 'Loki Criança' },
+  boastful: { en: 'Boastful Loki', 'pt-BR': 'Loki Fanfarrão' },
+  alligator: { en: 'Alligator Loki', 'pt-BR': 'Loki Jacaré' },
+  president: { en: 'President Loki', 'pt-BR': 'Presidente Loki' },
+  ruler: { en: 'The Loki who rules Earth', 'pt-BR': 'O Loki que governa a Terra' },
+  frost: { en: 'Frost Giant Loki', 'pt-BR': 'Loki Gigante de Gelo' },
+  prince: { en: 'Prince Loki of 1602', 'pt-BR': 'Príncipe Loki de 1602' },
+} satisfies Record<string, Loc>;
+const LOKI_BY = {
+  sylvie: { en: 'Sophia Di Martino', 'pt-BR': 'Sophia Di Martino' },
+  classic: { en: 'Richard E. Grant', 'pt-BR': 'Richard E. Grant' },
+  kid: { en: 'Jack Veal', 'pt-BR': 'Jack Veal' },
+  boastful: { en: 'DeObia Oparei', 'pt-BR': 'DeObia Oparei' },
+  alligator: { en: 'A digital character', 'pt-BR': 'Um personagem digital' },
+} satisfies Record<string, Loc>;
+
+export const LOKI: Explainer = {
+  id: 'every-loki',
+  more: ['multiverse-explained', 'every-spider-man'],
+  published: '2026-12-21',
+  minutes: 6,
+  title: { en: 'Every Loki in the MCU', 'pt-BR': 'Todos os Lokis do MCU' },
+  intro: {
+    en: 'This page covers eleven Lokis from the MCU. The original Loki is Thor’s brother in the films. The TVA Loki escapes from New York with the Tesseract and leads the series Loki. The other nine come from Loki and What If…?. Here is who each one is, what they can do, and how they ended up where they are.',
+    'pt-BR': 'Esta página reúne onze Lokis do MCU. O Loki original é o irmão de Thor nos filmes. O Loki da AVT foge de Nova York com o Tesseract e é o protagonista da série Loki. Os outros nove vêm de Loki e What If…?. Veja quem é cada um, o que cada um sabe fazer e como todos foram parar onde estão.',
+  },
+  introFirst: {
+    en: 'The MCU has more than one Loki. The original Loki is Thor’s brother in the films. The TVA Loki leads the series Loki. Others turn up in Loki and What If…?. Here is who they are, and where to meet them.',
+    'pt-BR': 'O MCU tem mais de um Loki. O Loki original é o irmão de Thor nos filmes. O Loki da AVT é o protagonista da série Loki. Outros aparecem em Loki e What If…?. Veja quem são eles e onde conhecê-los.',
+  },
+  introSpoils: ['infinity-war', 'endgame', 'loki-s1', 'what-if'],
+  dek: { en: 'Eleven Lokis, from Thor’s brother to an alligator.', 'pt-BR': 'Onze Lokis, do irmão de Thor a um jacaré.' },
+  dekFirst: { en: 'Who each Loki is, and where to meet them.', 'pt-BR': 'Quem é cada Loki, e onde conhecê-los.' },
+  dekSpoils: ['loki-s1'],
+  promo: {
+    en: 'Eleven Lokis, from Thor’s brother to an alligator, and how each one ended up where they are.',
+    'pt-BR': 'Onze Lokis, do irmão de Thor a um jacaré, e como cada um foi parar onde está.',
+  },
+  promoFirst: {
+    en: 'Who each Loki in the films and series is, and where to meet them.',
+    'pt-BR': 'Quem é cada Loki dos filmes e das séries, e onde conhecê-los.',
+  },
+  promoSpoils: ['loki-s1'],
+  art: ['loki-s1', 'avengers', 'endgame'],
+  pictures: {
+    cover: 'loki-kid-cover.jpg', coverFirst: 'loki-original.jpg',
+    card: ['loki-original.jpg', 'loki-classic.jpg', 'loki-ruler.jpg'],
+    cardFirst: ['loki-original.jpg', 'loki-tva.jpg', 'what-if'],
+    spoils: ['loki-s1', 'what-if'],
+  },
+  index: [
+    { earth: '616', poster: 'thor', titles: ['thor', 'avengers', 'thor-dark-world', 'thor-ragnarok', 'infinity-war', 'endgame', 'doomsday'] },
+    { earth: 'tva', poster: 'loki-s1', titles: ['loki-s1', 'loki-s2'] },
+    { earth: 'whatif', poster: 'what-if', titles: ['what-if', 'what-if-s2', 'what-if-s3'] },
+  ],
+  spineNotes: [],
+  sagas: [],
+  subject: { char: 'loki', name: { en: 'Loki', 'pt-BR': 'Loki' } },
+  who: {
+    title: { en: 'The eleven Lokis', 'pt-BR': 'Os onze Lokis' },
+    titleFirst: { en: 'The Lokis', 'pt-BR': 'Os Lokis' },
+    cards: [
+      { at: 'original', name: LOKI_NAMES.original, by: HIDDLESTON, earth: '616', card: 'loki-original.jpg' },
+      { at: 'tva', name: LOKI_NAMES.tva, by: HIDDLESTON, earth: 'tva', card: 'loki-tva.jpg' },
+      { at: 'sylvie', name: LOKI_NAMES.sylvie, by: LOKI_BY.sylvie, earth: 'tva', card: 'loki-sylvie.jpg', spoils: ['loki-s1'] },
+      { at: 'classic', name: LOKI_NAMES.classic, by: LOKI_BY.classic, earth: 'void', card: 'loki-classic.jpg', spoils: ['loki-s1'] },
+      { at: 'kid', name: LOKI_NAMES.kid, by: LOKI_BY.kid, earth: 'void', card: 'loki-kid.jpg', spoils: ['loki-s1'] },
+      { at: 'boastful', name: LOKI_NAMES.boastful, by: LOKI_BY.boastful, earth: 'void', card: 'loki-boastful.jpg', spoils: ['loki-s1'] },
+      { at: 'alligator', name: LOKI_NAMES.alligator, by: LOKI_BY.alligator, earth: 'void', card: 'loki-alligator.jpg', spoils: ['loki-s1'] },
+      { at: 'president', name: LOKI_NAMES.president, by: HIDDLESTON, earth: 'void', card: 'loki-president.jpg', spoils: ['loki-s1'] },
+      { at: 'ruler', name: LOKI_NAMES.ruler, by: HIDDLESTON_VOICE, earth: 'whatif', card: 'loki-ruler.jpg', spoils: ['what-if'] },
+      { at: 'frost', name: LOKI_NAMES.frost, by: HIDDLESTON_VOICE, earth: 'whatif', card: 'loki-frost.jpg', spoils: ['what-if'] },
+      { at: 'prince', name: LOKI_NAMES.prince, by: HIDDLESTON_VOICE, earth: 'whatif', card: 'loki-prince.jpg', spoils: ['what-if', 'what-if-s2'] },
+    ],
+    held: {
+      name: { en: 'Nine more', 'pt-BR': 'Mais nove' },
+      note: { en: 'Hidden in First watch', 'pt-BR': 'Ocultos no Primeira vez' },
+      body: {
+        en: 'Nine more Lokis appear in Loki and What If…?. They show up here once you’ve seen each series.',
+        'pt-BR': 'Mais nove Lokis aparecem em Loki e What If…?. Assista a cada série para vê-los aqui.',
+      },
+      left: {
+        names: {
+          1: { en: 'One more', 'pt-BR': 'Mais um' },
+          3: { en: 'Three more', 'pt-BR': 'Mais três' },
+          6: { en: 'Six more', 'pt-BR': 'Mais seis' },
+          7: { en: 'Seven more', 'pt-BR': 'Mais sete' },
+        },
+        bodies: [
+          { spoils: ['loki-s1'], body: {
+            en: 'More Lokis appear in Loki. They show up here once you’ve seen season 1.',
+            'pt-BR': 'Mais Lokis aparecem em Loki. Assista à primeira temporada para vê-los aqui.',
+          } },
+          { spoils: ['what-if-s2'], body: {
+            en: 'One more Loki appears in What If…?. He shows up here once you’ve seen season 2.',
+            'pt-BR': 'Mais um Loki aparece em What If…?. Assista à segunda temporada para vê-lo aqui.',
+          } },
+          { spoils: ['what-if', 'what-if-s2'], body: {
+            en: 'More Lokis appear in What If…?. They show up here once you’ve seen each season.',
+            'pt-BR': 'Mais Lokis aparecem em What If…?. Assista a cada temporada para vê-los aqui.',
+          } },
+          { spoils: ['loki-s1', 'what-if', 'what-if-s2'], body: {
+            en: 'More Lokis appear in Loki and What If…?. They show up here once you’ve seen each season.',
+            'pt-BR': 'Mais Lokis aparecem em Loki e What If…?. Assista a cada temporada para vê-los aqui.',
+          } },
+        ],
+      },
+    },
+  },
+  chapters: [
+    {
+      title: { en: 'Two Lokis from New York', 'pt-BR': 'Dois Lokis de Nova York' },
+      titleFirst: { en: 'One Loki in the films, one in the series', 'pt-BR': 'Um Loki nos filmes, outro na série' },
+      spoils: ['infinity-war', 'endgame', 'loki-s1'],
+      summaryFirst: {
+        en: 'They’re two different people, and Tom Hiddleston plays both. The original Loki is Thor’s brother in the Thor and Avengers films. The TVA Loki leads the series Loki, and Avengers: Endgame sets up his story.',
+        'pt-BR': 'São duas pessoas diferentes, e Tom Hiddleston interpreta as duas. O Loki original é o irmão de Thor nos filmes do Thor e dos Vingadores. O Loki da AVT é o protagonista da série Loki, e Vingadores: Ultimato prepara a história dele.',
+      },
+      blocks: [
+        { p: {
+          en: 'These are two different people who share a past until New York in 2012. Loki grows up in Asgard as Thor’s brother, and Thanos sends him to Earth for the Tesseract, the blue cube that holds the Space Stone. The Avengers stop him in New York.',
+          'pt-BR': 'São duas pessoas diferentes que têm o mesmo passado até Nova York, em 2012. Loki cresce em Asgard como irmão de Thor, e Thanos o manda à Terra atrás do Tesseract, o cubo azul que guarda a Joia do Espaço. Os Vingadores o detêm em Nova York.',
+        } },
+        { p: {
+          en: 'In The Avengers, Thor takes him home as a prisoner. That’s the original Loki. In Avengers: Endgame, the Avengers travel back to that same day and lose hold of the Tesseract, and Loki gets away with it. That’s the TVA Loki.',
+          'pt-BR': 'Em Os Vingadores, Thor o leva para casa como prisioneiro. Esse é o Loki original. Em Vingadores: Ultimato, os Vingadores voltam no tempo até aquele mesmo dia, deixam o Tesseract escapar, e Loki foge com ele. Esse é o Loki da AVT.',
+        } },
+        { clip: 'loki-escapes', needs: ['endgame'], caption: {
+          en: 'Avengers: Endgame. The Tesseract slides to Loki’s feet at Stark Tower, and he uses it to escape.',
+          'pt-BR': 'Vingadores: Ultimato. O Tesseract desliza até os pés de Loki na Torre Stark, e ele o usa para fugir.',
+        } },
+        { profiles: [
+          { id: 'original', picture: 'loki-original.jpg', earth: '616', name: LOKI_NAMES.original, by: HIDDLESTON,
+            spoils: ['infinity-war'],
+            text: {
+              en: 'Born to Laufey, king of the Frost Giants, and raised by Odin as Thor’s brother. After New York he goes home to Asgard as a prisoner. He takes the throne by posing as Odin, helps get Asgard’s people away from Hela, and is killed by Thanos at the start of Avengers: Infinity War.',
+              'pt-BR': 'Filho de Laufey, rei dos Gigantes de Gelo, foi criado por Odin como irmão de Thor. Depois de Nova York, volta a Asgard como prisioneiro. Toma o trono se passando por Odin, ajuda a tirar o povo de Asgard do alcance de Hela e é morto por Thanos no começo de Vingadores: Guerra Infinita.',
+            },
+            textFirst: {
+              en: 'Thor’s younger brother, raised in Asgard as Odin’s son. He’s jealous of Thor in Thor, invades New York in The Avengers, and is an uneasy ally in Thor: The Dark World and Thor: Ragnarok.',
+              'pt-BR': 'O irmão mais novo de Thor, criado em Asgard como filho de Odin. Tem inveja de Thor em Thor, invade Nova York em Os Vingadores e é um aliado pouco confiável em Thor: O Mundo Sombrio e Thor: Ragnarok.',
+            },
+            facts: [
+              { label: POWERS, value: { en: 'Illusions, shape-shifting and Asgardian strength. He fights with daggers.', 'pt-BR': 'Ilusões, mudança de forma e a força dos asgardianos. Luta com adagas.' } },
+              { label: APPEARS, value: {
+                en: 'Thor, The Avengers, Thor: The Dark World, Thor: Ragnarok and Avengers: Infinity War',
+                'pt-BR': 'Thor, Os Vingadores, Thor: O Mundo Sombrio, Thor: Ragnarok e Vingadores: Guerra Infinita',
+              } },
+            ] },
+          { id: 'tva', picture: 'loki-tva.jpg', earth: 'tva', name: LOKI_NAMES.tva, by: HIDDLESTON,
+            spoils: ['endgame', 'loki-s1'],
+            text: {
+              en: 'He takes the Tesseract, lands in the Gobi Desert and is arrested by the TVA within minutes. Agent Mobius shows him the life he would have had, including his own death. Then he asks for his help, because another Loki is attacking the agency.',
+              'pt-BR': 'Ele pega o Tesseract, vai parar no Deserto de Gobi e é preso pela AVT em poucos minutos. O agente Mobius mostra a vida que ele teria tido, inclusive a própria morte. Depois pede sua ajuda, porque outro Loki está atacando a agência.',
+            },
+            textFirst: {
+              en: 'The TVA (Time Variance Authority), an agency that polices time, arrests him and puts him on trial. Agent Mobius thinks he could help with a case.',
+              'pt-BR': 'A AVT (Autoridade de Variância Temporal), uma agência que vigia o tempo, o prende e o leva a julgamento. O agente Mobius acha que ele pode ajudar num caso.',
+            },
+            facts: [
+              { label: POWERS, value: { en: 'The same as the original Loki. His magic doesn’t work inside the TVA.', 'pt-BR': 'Os mesmos do Loki original. A magia dele não funciona dentro da AVT.' } },
+              { label: TO_VOID_HE, hold: true, value: { en: 'Judge Renslayer prunes him. That’s the TVA’s word for removing someone from time.', 'pt-BR': 'A juíza Renslayer o poda. É a palavra da AVT para tirar alguém do tempo.' } },
+              { label: APPEARS, value: { en: 'Avengers: Endgame and both seasons of Loki', 'pt-BR': 'Vingadores: Ultimato e as duas temporadas de Loki' },
+                first: { en: 'Both seasons of Loki. Watch Avengers: Endgame first.', 'pt-BR': 'As duas temporadas de Loki. Assista antes a Vingadores: Ultimato.' } },
+            ] },
+        ] },
+      ],
+    },
+    {
+      title: { en: 'Sylvie, the Loki on the run', 'pt-BR': 'Sylvie, a Loki em fuga' },
+      titleFirst: { en: 'The case in season 1', 'pt-BR': 'O caso da primeira temporada' },
+      spoils: ['loki-s1'],
+      summaryFirst: {
+        en: 'Loki’s first season opens with a case. Someone is attacking the TVA’s agents, and Mobius wants a Loki’s help to find them. The series tells you who the attacker is.',
+        'pt-BR': 'A primeira temporada de Loki começa com um caso. Alguém está atacando os agentes da AVT, e Mobius quer a ajuda de um Loki para encontrar quem é. A série revela a identidade.',
+      },
+      blocks: [
+        { p: {
+          en: 'The TVA (Time Variance Authority) protects one version of history, the Sacred Timeline. When someone does something that isn’t part of it, the TVA arrests them and erases the branch they started. It calls these people variants. Sylvie is a variant of Loki, and the one the TVA has never managed to catch for long.',
+          'pt-BR': 'A AVT (Autoridade de Variância Temporal) protege uma única versão da história, a Linha do Tempo Sagrada. Quando alguém faz algo que não está nela, a AVT prende essa pessoa e apaga a ramificação que ela criou. Essas pessoas são chamadas de variantes. Sylvie é uma variante de Loki, e a que a AVT nunca conseguiu segurar por muito tempo.',
+        } },
+        { clip: 'loki-and-sylvie', needs: ['loki-s1'], caption: {
+          en: 'Loki, season 1. Mobius says the variant they’re hunting is a Loki. Sylvie takes off her hood, and the two Lokis argue on Lamentis-1.',
+          'pt-BR': 'Loki, primeira temporada. Mobius diz que a variante que eles caçam é um Loki. Sylvie tira o capuz, e os dois Lokis discutem em Lamentis-1.',
+        } },
+        { profiles: [
+          { id: 'sylvie', picture: 'loki-sylvie.jpg', earth: 'tva', name: LOKI_NAMES.sylvie, by: LOKI_BY.sylvie,
+            needs: ['loki-s1'], spoils: [],
+            text: {
+              en: 'She was a child in Asgard when Ravonna Renslayer, then a TVA hunter, arrested her. She stole Renslayer’s TemPad, the device agents use to travel through time, and got away before her trial. She grew up hiding in places about to be destroyed, where nothing she did could change the timeline.',
+              'pt-BR': 'Era uma criança em Asgard quando Ravonna Renslayer, então caçadora da AVT, a prendeu. Roubou o TemPad de Renslayer, o aparelho que os agentes usam para viajar no tempo, e fugiu antes do julgamento. Cresceu escondida em lugares prestes a ser destruídos, onde nada do que fizesse mudaria a linha do tempo.',
+            },
+            facts: [
+              { label: POWERS, value: { en: 'Enchantment. She taught herself to take over people’s minds. She fights with a sword.', 'pt-BR': 'Encantamento. Aprendeu sozinha a controlar a mente das pessoas. Luta com uma espada.' } },
+              { label: TO_VOID_SHE, value: { en: 'By choice. She prunes herself to find out who is really behind the TVA.', 'pt-BR': 'Por escolha própria. Ela se poda para descobrir quem está mesmo por trás da AVT.' } },
+              { label: APPEARS, value: { en: 'Both seasons of Loki', 'pt-BR': 'As duas temporadas de Loki' } },
+            ] },
+        ] },
+        { aside: {
+          title: { en: 'What did she do?', 'pt-BR': 'O que ela fez?' },
+          body: {
+            en: 'The series never says. When Sylvie asks why she was taken, Renslayer answers that she doesn’t remember.',
+            'pt-BR': 'A série nunca diz. Quando Sylvie pergunta por que foi levada, Renslayer responde que não se lembra.',
+          },
+        }, spoils: ['loki-s1'], needs: ['loki-s1'] },
+        { held: { name: { en: 'One more Loki', 'pt-BR': 'Mais um Loki' }, note: AFTER_LOKI }, needs: ['loki-s1'] },
+      ],
+    },
+    {
+      title: { en: 'The Void, and the Lokis who live there', 'pt-BR': 'O Vazio, e os Lokis que vivem lá' },
+      titleFirst: { en: 'More Lokis in season 1', 'pt-BR': 'Mais Lokis na primeira temporada' },
+      spoils: ['loki-s1'],
+      summaryFirst: {
+        en: 'The season has more Lokis after that, most of them played by other actors.',
+        'pt-BR': 'Depois disso a temporada tem mais Lokis, a maioria com outros atores.',
+      },
+      blocks: [
+        { p: {
+          en: 'The Void is a place at the end of time. The TVA sends everything it prunes there, from people and buildings to whole branches of time. Alioth, a creature like a giant storm cloud, eats whatever lands there.',
+          'pt-BR': 'O Vazio é um lugar no fim dos tempos. É para lá que a AVT manda tudo o que poda, de pessoas e prédios a ramificações inteiras do tempo. Alioth, uma criatura que parece uma nuvem de tempestade gigante, devora o que chega.',
+        } },
+        { p: {
+          en: 'A few Lokis survive underground, in what’s left of a bowling alley. All five below appear in season 1, episode 5.',
+          'pt-BR': 'Alguns Lokis sobrevivem no subsolo, no que restou de uma pista de boliche. Os cinco abaixo aparecem no episódio 5 da primeira temporada.',
+        } },
+        { clip: 'lokis-of-the-void', needs: ['loki-s1'], caption: {
+          en: 'Loki, season 1, episode 5. President Loki’s army at the hatch, then the Lokis who live in the Void.',
+          'pt-BR': 'Loki, primeira temporada, episódio 5. O exército do Presidente Loki na escotilha, e depois os Lokis que vivem no Vazio.',
+        } },
+        { profiles: [
+          { id: 'classic', picture: 'loki-classic.jpg', earth: 'void', name: LOKI_NAMES.classic, by: LOKI_BY.classic,
+            needs: ['loki-s1'], spoils: [],
+            text: {
+              en: 'He says he fooled Thanos with an illusion of his own death, then lived alone on a faraway planet for years. He’s the oldest Loki in the hideout.',
+              'pt-BR': 'Ele diz que enganou Thanos com uma ilusão da própria morte e depois viveu anos sozinho num planeta distante. É o Loki mais velho do esconderijo.',
+            },
+            facts: [
+              { label: POWERS, value: { en: 'Huge illusions. He conjures all of Asgard to distract Alioth, and dies doing it.', 'pt-BR': 'Ilusões enormes. Ele conjura Asgard inteira para distrair Alioth, e morre fazendo isso.' } },
+              { label: TO_VOID_HE, value: { en: 'He left his planet because he missed his brother. The TVA arrested him on the way.', 'pt-BR': 'Saiu do planeta porque sentia falta do irmão. A AVT o prendeu no caminho.' } },
+            ] },
+          { id: 'kid', picture: 'loki-kid.jpg', earth: 'void', name: LOKI_NAMES.kid, by: LOKI_BY.kid,
+            needs: ['loki-s1'], spoils: [],
+            text: {
+              en: 'The youngest Loki in the hideout, and the one the others treat as their king. He gives the TVA Loki his sword before the fight with Alioth.',
+              'pt-BR': 'O Loki mais novo do esconderijo, e o que os outros tratam como rei. Ele entrega sua espada ao Loki da AVT antes da luta com Alioth.',
+            },
+            facts: [
+              { label: TO_VOID_HE, value: { en: 'He says he killed Thor.', 'pt-BR': 'Ele diz que matou Thor.' } },
+            ] },
+          { id: 'boastful', picture: 'loki-boastful.jpg', earth: 'void', name: LOKI_NAMES.boastful, by: LOKI_BY.boastful,
+            needs: ['loki-s1'], spoils: [],
+            text: {
+              en: 'He says he beat Captain America and Iron Man and collected all six Infinity Stones. Alligator Loki isn’t convinced. He tells President Loki where the hideout is, in exchange for the throne.',
+              'pt-BR': 'Ele diz que derrotou o Capitão América e o Homem de Ferro e reuniu as seis Joias do Infinito. O Loki Jacaré não acredita. Ele conta ao Presidente Loki onde fica o esconderijo, em troca do trono.',
+            },
+            facts: [
+              { label: POWERS, value: { en: 'Strength, and a hammer of his own.', 'pt-BR': 'Força, e um martelo só dele.' } },
+              { label: TO_VOID_HE, value: NEVER_SAYS },
+            ] },
+          { id: 'alligator', picture: 'loki-alligator.jpg', earth: 'void', name: LOKI_NAMES.alligator, by: LOKI_BY.alligator,
+            needs: ['loki-s1'], spoils: [],
+            text: {
+              en: 'An alligator with Loki’s horns. The other Lokis understand him and treat him as one of them. When President Loki attacks the hideout, he bites off the President’s hand.',
+              'pt-BR': 'Um jacaré com os chifres de Loki. Os outros Lokis o entendem e o tratam como um deles. Quando o Presidente Loki ataca o esconderijo, ele arranca a mão do Presidente com uma mordida.',
+            },
+            facts: [
+              { label: POWERS, value: { en: 'His bite.', 'pt-BR': 'A mordida.' } },
+              { label: TO_VOID_HE, value: { en: 'Boastful Loki says he ate the wrong neighbor’s cat.', 'pt-BR': 'O Loki Fanfarrão diz que ele comeu o gato do vizinho errado.' } },
+            ] },
+          { id: 'president', picture: 'loki-president.jpg', earth: 'void', name: LOKI_NAMES.president, by: HIDDLESTON,
+            needs: ['loki-s1'], spoils: [],
+            text: {
+              en: 'He arrives in a suit and a campaign button, with an army of Lokis, to take over the hideout. Then his own army turns on him.',
+              'pt-BR': 'Ele chega de terno e broche de campanha, com um exército de Lokis, para tomar o esconderijo. Então o próprio exército se volta contra ele.',
+            },
+            facts: [
+              { label: TO_VOID_HE, value: NEVER_SAYS },
+            ] },
+        ] },
+        { still: 'loki-crew.jpg', needs: ['loki-s1'], caption: {
+          en: 'Loki, season 1, episode 5. President Loki and his crew take over the hideout.',
+          'pt-BR': 'Loki, primeira temporada, episódio 5. O Presidente Loki e sua turma tomam o esconderijo.',
+        } },
+        { aside: {
+          title: { en: 'And the others', 'pt-BR': 'E os outros' },
+          body: {
+            en: 'President Loki brings more Lokis with him. Costume designer Christine Wada called four of them Glamshades, Poky, In Prison and Bicycle Loki. The TVA also keeps holograms of a few more. The series never tells their stories, so they aren’t part of the eleven.',
+            'pt-BR': 'O Presidente Loki traz mais Lokis com ele. A figurinista Christine Wada chamou quatro deles de Glamshades, Poky, In Prison e Bicycle Loki. A AVT também guarda hologramas de mais alguns. A série nunca conta a história deles, então eles não entram nos onze.',
+          },
+        }, spoils: ['loki-s1'], needs: ['loki-s1'] },
+        { held: { name: { en: 'Five more Lokis', 'pt-BR': 'Mais cinco Lokis' }, note: AFTER_LOKI_MANY }, needs: ['loki-s1'] },
+      ],
+    },
+    {
+      title: { en: 'Three Lokis from What If…?', 'pt-BR': 'Três Lokis de What If…?' },
+      titleFirst: { en: 'Lokis in What If…?', 'pt-BR': 'Lokis em What If…?' },
+      spoils: ['loki-s1', 'what-if', 'what-if-s2'],
+      summaryFirst: {
+        en: 'What If…? is an animated series. Each episode changes one moment in the MCU and follows what happens next. Some episodes imagine a different life for Loki, with Tom Hiddleston doing his voice.',
+        'pt-BR': 'What If…? é uma série animada. Cada episódio muda um momento do MCU e acompanha o que acontece depois. Alguns imaginam uma vida diferente para Loki, com a voz de Tom Hiddleston.',
+      },
+      blocks: [
+        { p: {
+          en: 'Take Odin out of one decision and Thor grows up an only child. That leaves a whole other life for Loki. What If…? tells the stories of three Lokis like that. None of them is ever pruned, so none of them ends up in the Void.',
+          'pt-BR': 'Mude uma única decisão de Odin, e Thor cresce como filho único. Sobra para Loki uma vida totalmente diferente. What If…? conta a história de três Lokis assim. Nenhum deles é podado, então nenhum vai parar no Vazio.',
+        } },
+        { profiles: [
+          { id: 'ruler', picture: 'loki-ruler.jpg', earth: 'whatif', name: LOKI_NAMES.ruler, by: HIDDLESTON_VOICE,
+            needs: ['what-if'], spoils: [],
+            text: {
+              en: 'He comes to Earth with Asgard’s army to avenge Thor. He helps Nick Fury catch the killer, Hank Pym, then stays and makes himself ruler of the planet. Black Widow arrives from another universe in episode 9 and helps defeat him.',
+              'pt-BR': 'Ele vem à Terra com o exército de Asgard para vingar Thor. Ajuda Nick Fury a pegar o assassino, Hank Pym, e depois fica e se torna o governante do planeta. A Viúva Negra chega de outro universo no episódio 9 e ajuda a derrotá-lo.',
+            },
+            facts: [
+              { label: CHANGED, value: { en: 'Hope van Dyne dies working for Nick Fury, and Hank Pym kills the Avengers one by one in revenge.', 'pt-BR': 'Hope van Dyne morre trabalhando para Nick Fury, e Hank Pym mata os Vingadores um a um por vingança.' } },
+              { label: POWERS, value: { en: 'The same as the original Loki, with Asgard’s army behind him.', 'pt-BR': 'Os mesmos do Loki original, com o exército de Asgard ao lado.' } },
+              { label: APPEARS, value: { en: 'What If…? season 1, episodes 3 and 9', 'pt-BR': 'What If…?, primeira temporada, episódios 3 e 9' } },
+            ] },
+          { id: 'frost', picture: 'loki-frost.jpg', earth: 'whatif', name: LOKI_NAMES.frost, by: HIDDLESTON_VOICE,
+            needs: ['what-if'], spoils: ['what-if-s3'],
+            text: {
+              en: 'He grows up among the Frost Giants as Laufey’s son. He and Thor meet as friends, and he comes to Thor’s party on Earth. In season 3 he wants to open a ski resort in Jotunheim.',
+              'pt-BR': 'Ele cresce entre os Gigantes de Gelo como filho de Laufey. Ele e Thor se conhecem como amigos, e ele vai à festa de Thor na Terra. Na terceira temporada, quer abrir uma estação de esqui em Jotunheim.',
+            },
+            textFirst: {
+              en: 'He grows up among the Frost Giants as Laufey’s son. He and Thor meet as friends, and he comes to Thor’s party on Earth.',
+              'pt-BR': 'Ele cresce entre os Gigantes de Gelo como filho de Laufey. Ele e Thor se conhecem como amigos, e ele vai à festa de Thor na Terra.',
+            },
+            facts: [
+              { label: CHANGED, value: { en: 'Odin gives him back to Laufey instead of adopting him.', 'pt-BR': 'Odin o devolve a Laufey em vez de adotá-lo.' } },
+              { label: POWERS, value: { en: 'A Frost Giant’s size and strength.', 'pt-BR': 'O tamanho e a força de um Gigante de Gelo.' } },
+              { label: APPEARS, value: { en: 'What If…? season 1, episode 7, and season 3, episode 4', 'pt-BR': 'What If…?, primeira temporada, episódio 7, e terceira temporada, episódio 4' } },
+            ] },
+          { id: 'prince', picture: 'loki-prince.jpg', earth: 'whatif', name: LOKI_NAMES.prince, by: HIDDLESTON_VOICE,
+            needs: ['what-if', 'what-if-s2'], spoils: [],
+            text: {
+              en: 'He’s on stage playing Hamlet when a tear opens in the sky. Captain Carter saves him from being pulled into it.',
+              'pt-BR': 'Ele está no palco, no papel de Hamlet, quando uma fenda se abre no céu. A Capitã Carter o salva de ser sugado por ela.',
+            },
+            facts: [
+              { label: CHANGED, value: { en: 'Heroes of the MCU live in England in 1602.', 'pt-BR': 'Heróis do MCU vivem na Inglaterra de 1602.' } },
+              { label: POWERS, value: { en: 'None shown. In this world he’s an actor.', 'pt-BR': 'Nenhum aparece. Neste mundo, ele é ator.' } },
+              { label: APPEARS, value: { en: 'What If…? season 2, episode 8', 'pt-BR': 'What If…?, segunda temporada, episódio 8' } },
+            ] },
+        ] },
+        { aside: {
+          title: { en: 'Two more, briefly', 'pt-BR': 'Mais dois, rapidamente' },
+          body: {
+            en: 'Season 2 shows two more Lokis without telling their stories. One attacks New York in Captain Carter’s 2012 (episode 5), and the other is a cowboy (episode 9).',
+            'pt-BR': 'A segunda temporada mostra mais dois Lokis sem contar a história deles. Um ataca Nova York no 2012 da Capitã Carter (episódio 5), e o outro é um caubói (episódio 9).',
+          },
+        }, spoils: ['what-if', 'what-if-s2'], needs: ['what-if', 'what-if-s2'] },
+        { held: { name: { en: 'Three more Lokis', 'pt-BR': 'Mais três Lokis' },
+          note: { en: 'Shown here once you’ve seen What If…?.', 'pt-BR': 'Aparecem aqui depois que você assistir a What If…?.' } }, needs: ['what-if'] },
+        { held: { name: { en: 'One more Loki', 'pt-BR': 'Mais um Loki' },
+          note: { en: 'Shown here once you’ve seen What If…? season 2.', 'pt-BR': 'Aparece aqui depois que você assistir à segunda temporada de What If…?.' } }, needs: ['what-if-s2'], after: ['what-if'] },
+      ],
+    },
+    {
+      title: { en: 'Where to start', 'pt-BR': 'Por onde começar' },
+      spoils: ['loki-s1'],
+      summaryFirst: {
+        en: 'Start with these three. The Loki guide has the full path, seven titles in order.',
+        'pt-BR': 'Comece por estes três. O guia do Loki tem o caminho completo, sete títulos em ordem.',
+      },
+      blocks: [
+        { p: {
+          en: 'Three titles take you from the original Loki to the Lokis of the Void. The Loki guide has the full path, seven titles in order.',
+          'pt-BR': 'Três títulos levam você do Loki original aos Lokis do Vazio. O guia do Loki tem o caminho completo, sete títulos em ordem.',
+        } },
+        { stops: [
+          { title: 'avengers', why: { en: 'Loki attacks New York and loses.', 'pt-BR': 'Loki ataca Nova York e perde.' },
+            whyFirst: { en: 'Loki attacks New York with an army.', 'pt-BR': 'Loki ataca Nova York com um exército.' }, spoils: ['infinity-war'] },
+          { title: 'endgame', why: { en: 'The same day again, and Loki escapes.', 'pt-BR': 'O mesmo dia de novo, e Loki foge.' },
+            whyFirst: { en: 'It sets up the Loki the series follows.', 'pt-BR': 'Prepara o Loki que a série acompanha.' }, spoils: ['endgame'] },
+          { title: 'loki-s1', why: { en: 'The TVA, Sylvie and the Void.', 'pt-BR': 'A AVT, Sylvie e o Vazio.' },
+            whyFirst: { en: 'Loki meets the TVA.', 'pt-BR': 'Loki conhece a AVT.' }, spoils: ['loki-s1'] },
+        ] },
+        { aside: {
+          title: { en: 'And Avengers: Doomsday?', 'pt-BR': 'E Vingadores: Doutor Destino?' },
+          body: {
+            en: 'Tom Hiddleston is in the cast. The film opened on December 18, 2026, so this page doesn’t say what he does in it. His part will be added in an update.',
+            'pt-BR': 'Tom Hiddleston está no elenco. O filme estreou em 17 de dezembro de 2026, então esta página não conta o que ele faz ali. A parte dele entra numa atualização.',
+          },
+        }, spoils: [] },
+      ],
+    },
+  ],
+};
+
+export const EXPLAINERS: Explainer[] = [LOKI, COMPLETE, SPIDER_MAN, MULTIVERSE];
 
 /** An explainer still being written, shown as "Coming soon" under More
  *  explainers when a page has room (the approved board: Every Earth). */
@@ -1039,12 +1514,18 @@ export const explainerById = (id: string) => EXPLAINERS.find((e) => e.id === id)
  *  mode…"; the notice is approved as the first piece to ship). */
 export const explainerSpoils = (ex: Explainer): string[] => {
   const all = [...ex.introSpoils, ...ex.dekSpoils, ...ex.promoSpoils];
-  for (const c of ex.chapters) {
-    all.push(...(c.spoils || []));
-    for (const b of c.blocks) if ('stops' in b) for (const st of b.stops) all.push(...st.spoils);
-  }
+  all.push(...chapterSpoils(ex));
   return [...new Set(all)];
 };
+
+/** What an explainer's chapters give away: the chapters themselves, their
+ *  stops, and every block that is held back or says its own. */
+export const chapterSpoils = (ex: Explainer): string[] => ex.chapters.flatMap((c) => [
+  ...(c.spoils || []),
+  ...c.blocks.flatMap((b) => ('stops' in b ? b.stops.flatMap((st) => st.spoils)
+    : 'profiles' in b ? b.profiles.flatMap((x) => [...(x.needs || []), ...x.spoils])
+    : 'needs' in b ? b.needs || [] : [])),
+]);
 
 /** The Explainer promo (B2) takes the Guides hero slot when this is on. Off
  *  until a few weeks after Avengers: Doomsday (Andre, 2026-12-14: "let's

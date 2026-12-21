@@ -763,3 +763,30 @@ outside the MCU" (Batch 23). Notion's "Marvel on screen: Works" (73) and
   Story order and "Where it fits" read only the catalog and don't change;
   link previews, sitemap and llms files are unchanged until the pages ticket
   (build 4). `qa/test-outside.js` checks the data holds together.
+
+## Loki in What If…? seasons 2 and 3 — 2026-12-20
+
+Notion "In depth: Loki's variants, who is who" (V7, Batch 4). The explainer
+counts 12 films and shows with Loki; the catalog had 10, because two casts
+left him out. He joins both, under his main identity, as in season 1:
+
+- `what-if-s2`: Prince Loki, episode 8 (1602), voiced by Tom Hiddleston
+  ([Wikipedia](https://en.wikipedia.org/wiki/What_If...%3F_season_2)).
+- `what-if-s3`: Frost Giant Loki, episode 4, voiced by Tom Hiddleston
+  ([Comic Book Club](https://comicbookclublive.com/2024/12/25/what-if-season-3-episode-4-voice-cast-whos-who/)).
+
+What moved: Loki goes from 10 titles to 12, level with Tony Stark at the top
+of the catalog. Season 2 goes from 27 connected titles to 32, season 3 from
+18 to 24, and linked pairs across the catalog from 534 to 545. Titles stay
+at 72 and characters are unchanged.
+
+Cross-checks:
+
+- Guides: no change. The Loki guide follows the 2012 Loki from the films into
+  his series, and already leaves out What If…? season 1. The animated series
+  guide has both seasons, and its text names no Lokis.
+- Story order, Where it fits, filters, runtimes and ratings: no change, since
+  no title, date or order moved.
+- Leads: no change. The Watcher and Captain Carter lead both seasons.
+- Link previews, the sitemap and structured data are built from the casts, so
+  the two seasons' and Loki's own follow on the next build.

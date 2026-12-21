@@ -6,7 +6,8 @@
 //
 // The clips are Andre's cuts (2026-12-14, after the YouTube embeds were
 // dropped): each taken from an official Marvel clip, one shot to the next so
-// the loop lands on a cut, 9 to 16 s, 960 × 540, H.264 with its sound (the
+// the loop lands on a cut, 9 to 16 s (Loki and Sylvie runs 16.8 s: Andre
+// approved that length, 2026-12-20), 960 × 540, H.264 with its sound (the
 // card plays it muted until the sound button is turned on). Letterboxed
 // footage is cropped to the picture and then to 16:9, so there are no black
 // bars. The still is a frame of the clip: the cover until it plays, and all
@@ -35,6 +36,14 @@ import accordsLoop from '../assets/snippets/sokovia-accords-loop.mp4';
 import snapLoop from '../assets/snippets/the-snap-loop.mp4';
 import returnLoop from '../assets/snippets/the-return-loop.mp4';
 import lokiLoop from '../assets/snippets/loki-escapes-loop.mp4';
+import sylvieVideo from '../assets/snippets/loki-and-sylvie.mp4';
+import sylvieStill from '../assets/snippets/loki-and-sylvie.jpg';
+import sylvieFull from '../assets/snippets/loki-and-sylvie-1080.mp4';
+import sylvieLoop from '../assets/snippets/loki-and-sylvie-loop.mp4';
+import voidVideo from '../assets/snippets/lokis-of-the-void.mp4';
+import voidStill from '../assets/snippets/lokis-of-the-void.jpg';
+import voidFull from '../assets/snippets/lokis-of-the-void-1080.mp4';
+import voidLoop from '../assets/snippets/lokis-of-the-void-loop.mp4';
 
 export type Snippet = {
   /** A name for the clip (data-snippet, the QA checks). */
@@ -84,3 +93,17 @@ export const TURN_SNIPPETS: Record<number, Snippet> = {
 export const NEXUS_SNIPPETS: Record<string, Snippet> = {
   endgame: { id: 'loki-escapes', video: lokiVideo, still: lokiStill, full: lokiFull, loop: lokiLoop },
 };
+
+/** The explainers' own clips (Every Loki, Round 4, approved 2026-12-20), both
+ *  from "Variants | Marvel Studios' Legends": Mobius's briefing, Sylvie's
+ *  hood and the two Lokis on Lamentis-1; and, 3:10–3:21, President Loki's
+ *  army at the hatch, then the Lokis of the Void. */
+const EXPLAINER_SNIPPETS: Snippet[] = [
+  { id: 'loki-and-sylvie', video: sylvieVideo, still: sylvieStill, full: sylvieFull, loop: sylvieLoop },
+  { id: 'lokis-of-the-void', video: voidVideo, still: voidStill, full: voidFull, loop: voidLoop },
+];
+
+/** Any clip by its id, for an explainer's clip block (explainers-data.ts
+ *  names clips by id, as it imports no files). */
+export const snippetById = (id: string): Snippet | null =>
+  [...Object.values(TURN_SNIPPETS), ...Object.values(NEXUS_SNIPPETS), ...EXPLAINER_SNIPPETS].find((x) => x.id === id) || null;

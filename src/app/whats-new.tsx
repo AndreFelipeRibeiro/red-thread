@@ -17,8 +17,8 @@ export type Release = { version: number; month: string; items: Localized[] };
 
 export const RELEASES: Release[] = [
   { version: 7, month: '2026-12', items: [
-    { en: 'Explainers, a new way to understand Marvel: in-depth reads on the big questions, from The Multiverse, explained to Every Spider-Man in the MCU, on a new Guides page with Collections',
-      'pt-BR': 'Explicativos, um novo jeito de entender a Marvel: leituras a fundo sobre as grandes perguntas, de O Multiverso, explicado a Todos os Homens-Aranha do MCU, numa nova página de Guias com Coleções' },
+    { en: 'Explainers, a new way to understand Marvel: in-depth reads on the big questions, from The Multiverse, explained to Every Spider-Man and Every Loki in the MCU, on a new Guides page with Collections',
+      'pt-BR': 'Explicativos, um novo jeito de entender a Marvel: leituras a fundo sobre as grandes perguntas, de O Multiverso, explicado a Todos os Homens-Aranha e Todos os Lokis do MCU, numa nova página de Guias com Coleções' },
     { en: "Marvel beyond the MCU: every film, series and character from Fox's X-Men to Sony's Spider-Man gets its own page showing where it meets the MCU, plus the complete guide to all of them",
       'pt-BR': 'A Marvel além do MCU: cada filme, série e personagem, dos X-Men da Fox ao Homem-Aranha da Sony, ganha uma página que mostra onde encontra o MCU, além do guia completo de todos eles' },
     { en: "Whole studio lines at a glance: open Fox's X-Men or the Spider-Verse as a stack of posters, and find any of it straight from search",

@@ -912,6 +912,12 @@
       }
     ]
   },
+  "lokiWhatIfSeasons": {
+    "checkedAt": "2026-12-20",
+    "rule": "Animated appearances list a character under its main identity, as the first season already does.",
+    "what-if-s2": "Loki, voiced by Tom Hiddleston, season 2 episode 8 (1602): https://en.wikipedia.org/wiki/What_If...%3F_season_2",
+    "what-if-s3": "Frost Giant Loki, voiced by Tom Hiddleston, season 3 episode 4: https://comicbookclublive.com/2024/12/25/what-if-season-3-episode-4-voice-cast-whos-who/"
+  },
   "sparseSeriesAudit": {
     "checkedAt": "2026-10-28",
     "rule": "Added only characters whose appearances are source-verified per production, and only where they create real links across existing titles. The credit-scene rule applies here too: an appearance that is mid- or post-credits only does not count.",

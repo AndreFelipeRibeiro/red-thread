@@ -23,6 +23,23 @@ Those entries are rebuilt from CHANGELOG.md, the git history of
 Notion tickets. To see one of those states in Figma, open the file's version
 history (File → Show version history) at the entry's date.
 
+## DS · 2026-12-21 · Every Loki explainer, dates on explainers
+
+**Not published yet: waits for Andre's publish.** Promotes Explorations "✅ Every Loki in the MCU · Round 4" (`1309:5996`), approved by Andre in chat ("Round 4 is approved. Let's go ahead and start the build. Let's publish it with a December 21st date.").
+
+- **What changed** (all on **Guides & Up next**, code in `src/app/explainer.tsx` unless named):
+  - **Explainer heading** (`1053:1493`, new; Size = Desktop, Phone; section `1054:1501`): Back, the kicker, the date published, the title and the intro. The date sits between the kicker and the title, on every explainer. After a major update it adds "· Updated February 3, 2027" (the explainer's `updated` field).
+  - **Explainer profile** (`1053:1561`, new; Size = Desktop, Phone; section `1054:1507`) and **Profile fact** (`1053:1502`, new; section `1054:1513`): one person, with up to four rows of facts. Code: `ProfileBlock`.
+  - **Explainer clip** (`1053:1592`, new; Size = Desktop, Phone; section `1054:1519`): a film clip or a still, and its caption. Code: `Clip`, `VideoSnippet` in `src/app/snippet.tsx`.
+  - **Explainer note** (`1053:1599`, new; Size = Desktop, Phone; section `1054:1525`): a short aside in a chapter.
+  - **Explainer tile** (`887:1010`): new Cover property, Poster (the old variants, so instances stay linked) and Four posters (`1055:1501` Rest, `1055:1515` Hover); the kicker carries the date, "8 min read · Dec 14, 2026". Code: `ExplainerTile`, `CoverArt`.
+  - **Explainer card** (`850:1040`): the date in its kicker. Code: `ExplainerCard`.
+  - **Spoiler card** (`930:1190`), all eight variants: the copy's line height goes from 140% to 160%, so the underlined titles have room. Code: `SpoilerCard` in `src/app/spoilers.tsx`.
+  - **Who card** (`952:1271`): Held has 4 px above and below its text; the description covers Every Loki. **Earth index group** (`905:1105`): description only.
+  - Nothing retired.
+  - **App Screens:** nothing changed yet, because its frames use only published components. After the publish: Every Loki, Light and Dark, on Desktop (`614:28098`) and Phone (`614:47045`), to the right of The complete guide; the heading with its date, and the taller Spoilers card, on the three other explainers; the dates, covers and the Loki tile on "Guides · with Explainers".
+- **Ticket:** Notion "In depth: Loki's variants, who is who" and "Explainers: show the date published, and the date of a major update" (V7 Batch 4).
+
 ## DS · 2026-12-20 · Where it leads title and eyebrow sizes, outside pick Details label
 
 Published (Guide destination, Phone guide destination and Outside pick row read Current, checked 2026-12-20). Notion "Where it leads: the title matches the guide rows' size, and a smaller eyebrow (desktop and phones)" (V7 Batch 3, Visual). Andre, in chat, 2026-12-20: the destination's title should match the rows' size, and the eyebrow can go down.
