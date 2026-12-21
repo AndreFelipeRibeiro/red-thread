@@ -747,6 +747,18 @@ const tagErrors = (html, label, url) => {
     const r = await run(q);
     expect(r && r.status === 308 && r.location === PUBLIC + to, `middleware ${q}: answered ${r && r.status} ${r && r.location}, not 308 to ${to}`);
   }
+  // Renamed pages: the old address goes to the new one, which has a page.
+  for (const [q, to] of [
+    ['/guides/complete-guide', '/guides/every-marvel-film-and-series'],
+    ['/guides/complete-guide/', '/guides/every-marvel-film-and-series'],
+    ['/guides/complete-guide?utm_source=x', '/guides/every-marvel-film-and-series?utm_source=x'],
+    ['/pt/guias/guia-completo', '/pt/guias/todos-os-filmes-e-series-da-marvel'],
+  ]) {
+    const r = await run(q);
+    expect(r && r.status === 308 && r.location === PUBLIC + to, `middleware ${q}: answered ${r && r.status} ${r && r.location}, not 308 to ${to}`);
+    const there = await run(to);
+    expect(there && there.status === 200, `middleware ${q}: redirects to ${to}, which answers ${there && there.status}`);
+  }
   for (const q of ['/', '/?sort=phase', '/?view=spatial', '/?title=not-a-title', '/?title=../index', '/?char=%3Cscript%3E', '/?guide=', '/about', '/og/title/iron-man.html']) {
     expect(await run(q) === null, `middleware ${q}: should pass through, but answered`);
   }

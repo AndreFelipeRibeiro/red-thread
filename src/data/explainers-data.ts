@@ -958,7 +958,8 @@ export const SPIDER_MAN: Explainer = {
 export const COMPLETE: Explainer = {
   // Renamed from complete-guide before anyone used it (Andre, 2026-12-17:
   // "I have a feeling we'll have other 'complete guides'"; "no one knows
-  // about this page yet", so no redirect). Permanent from here on.
+  // about this page yet"). Google had been sent the old addresses, so
+  // middleware.ts redirects them (2026-12-21). Permanent from here on.
   id: 'every-marvel-film-and-series',
   published: '2026-12-17',
   minutes: 5,
