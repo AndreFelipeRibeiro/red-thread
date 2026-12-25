@@ -99,8 +99,8 @@ const TITLES: Title[] = [
   { id: 'punisher-one-last-kill', title: 'The Punisher: One Last Kill', year: 2026, phase: 6, type: 'special', release: '2026-05-12', chronOrder: 63, reality: '616', story: '2027', accent: '#5a5a62', cast: ['frank'] },
   { id: 'brand-new-day', title: 'Spider-Man: Brand New Day', year: 2026, phase: 6, type: 'film', release: '2026-07-31', chronOrder: 64, reality: '616', story: '2028', accent: '#a02020', cast: ['peter', 'bruce', 'yelena', 'frank'] },
   { id: 'visionquest', title: 'VisionQuest', year: 2026, phase: 6, type: 'series', release: '2026-10-13', chronOrder: 65, reality: '616', story: 'c. 2028', accent: '#9b3030', cast: ['ultron', 'white-vision', 'tommy', 'paladin'] },
-  { id: 'friendly-spidey-s2', title: 'Your Friendly Neighborhood Spider-Man Season 2', year: 2027, phase: 6, type: 'series', release: '2027-01-13', chronOrder: 66, reality: '86445', accent: '#a02020', cast: ['peter'] },
-  { id: 'doomsday', title: 'Avengers: Doomsday', year: 2026, phase: 6, type: 'film', release: '2026-12-18', chronOrder: 67, reality: '616', accent: '#704040', cast: ['shangchi', 'mbaku', 'reed', 'sue', 'johnny', 'ben', 'doom', 'peggy', 'thor', 'loki', 'sam', 'scott', 'bucky', 'steve', 'yelena', 'alexei', 'shuri', 'walker', 'torres', 'namor', 'ghost', 'cassie', 'bob', 'xavier', 'magneto', 'beast', 'nightcrawler', 'mystique', 'cyclops', 'gambit'] },
+  { id: 'friendly-spidey-s2', title: 'Your Friendly Neighborhood Spider-Man Season 2', year: 2027, phase: 6, type: 'series', release: '2027-01-13', chronOrder: 67, reality: '86445', accent: '#a02020', cast: ['peter'] },
+  { id: 'doomsday', title: 'Avengers: Doomsday', year: 2026, phase: 6, type: 'film', release: '2026-12-18', chronOrder: 66, reality: '616', story: 'c. 2029', accent: '#704040', cast: ['shangchi', 'mbaku', 'reed', 'sue', 'johnny', 'ben', 'doom', 'peggy', 'thor', 'loki', 'sam', 'scott', 'bucky', 'steve', 'yelena', 'alexei', 'shuri', 'walker', 'torres', 'namor', 'ghost', 'cassie', 'bob', 'xavier', 'magneto', 'beast', 'nightcrawler', 'mystique', 'cyclops', 'gambit'] },
   { id: 'daredevil-born-again-s3', title: 'Daredevil: Born Again Season 3', year: 2027, phase: 6, type: 'series', release: '2027-03', chronOrder: 68, reality: '616', accent: '#a02020', cast: ['matt', 'fisk'] },
   { id: 'secret-wars', title: 'Avengers: Secret Wars', year: 2027, phase: 6, type: 'film', release: '2027-12-17', chronOrder: 69, reality: '616', accent: '#6a3a5a', cast: ['doom', 'steve', 'shangchi', 'shuri'] },
 
@@ -326,6 +326,7 @@ window.BUDGETS = BUDGETS;
 // Sources, scopes and evidence limits: docs/CATALOG-AUDIT.md / CATALOG-SOURCES.json.
 // The specials (Notion "Every official release"): IMDb read from search
 // snapshots, 2026-12-06; One Last Kill's is left out until it can be read.
+// Doomsday's too (2026-12-23): reports ran from 6.9 to 7.1 in its first week.
 const IMDB_RATINGS: Record<string, number> = {
   'i-am-groot': 6.7, 'i-am-groot-s2': 6.7, 'werewolf-by-night': 7.1, 'gotg-holiday': 6.9,
   'iron-man': 7.9, 'incredible-hulk': 6.6, 'iron-man-2': 6.9, 'thor': 7.0,
@@ -365,6 +366,7 @@ const RT_SCORES: Record<string, number> = {
   'friendly-spidey': 97, 'cap-brave': 46, 'daredevil-born-again': 87, 'thunderbolts': 88,
   'ironheart': 76, 'fantastic-four': 86, 'eyes-of-wakanda': 92, 'marvel-zombies': 66,
   'wonder-man': 91, 'daredevil-born-again-s2': 87, 'brand-new-day': 90, 'visionquest': 90,
+  'doomsday': 39, // 369 reviews, checked 2026-12-23
 };
 TITLES.forEach(t => { t.rt = RT_SCORES[t.id] != null ? RT_SCORES[t.id] : null; });
 window.RT_SCORES = RT_SCORES;
@@ -421,7 +423,7 @@ TITLES.forEach(t => { if (CROSSINGS[t.id]) t.crossings = CROSSINGS[t.id]; });
 // because data.ts also runs on its own in Node (the link previews and the QA
 // checks' catalog loader), with no imports. Unreleased titles have none and
 // stay out of every total.
-// BEGIN RUNTIMES (checked 2026-12-06)
+// BEGIN RUNTIMES (checked 2026-12-23)
 const RUNTIMES: Record<string, { min: number; eps?: number }> = {
  "iron-man": {
   "min": 126
@@ -641,6 +643,9 @@ const RUNTIMES: Record<string, { min: number; eps?: number }> = {
  "visionquest": {
   "min": 451,
   "eps": 8
+ },
+ "doomsday": {
+  "min": 152
  }
 };
 // END RUNTIMES

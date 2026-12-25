@@ -2,7 +2,7 @@
 // Refreshes watch-data.js: where each released title can be watched in each
 // supported country, from TMDB's watch providers (data from JustWatch).
 //
-//   TMDB_READ_TOKEN=... node tools/refresh-watch.js
+//   TMDB_READ_TOKEN=... node tools/refresh-watch.cjs
 //
 // Maintainer tool only: the app never loads anything from tools/ and makes no
 // TMDB API calls. The token is a TMDB "API Read Access Token" (v4) and lives
@@ -41,7 +41,8 @@ function load(file, name) {
   return sandbox.window[name];
 }
 
-const titles = load(path.join(ROOT, 'data.js'), 'TITLES');
+const { loadCatalog } = require(path.join(ROOT, 'qa', 'load-catalog'));
+const titles = loadCatalog().TITLES;
 const sources = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs', 'CATALOG-SOURCES.json'), 'utf8')).titles;
 const previous = fs.existsSync(OUT) ? (load(OUT, 'WATCH') || {}) : {};
 
@@ -79,7 +80,8 @@ const dedupe = (list) => list.filter((p, i) => list.findIndex((q) => q.id === p.
     if (!released(t)) continue;
     const imdb = ((sources[t.id] && sources[t.id].imdbUrl) || '').match(/tt\d+/);
     if (!imdb) { warnings.push(`${t.id}: no IMDb id in docs/CATALOG-SOURCES.json, skipped`); continue; }
-    const want = t.type === 'film' ? 'movie' : 'tv';
+    // TMDB lists the specials (Werewolf by Night and the like) as movies.
+    const want = t.type === 'series' ? 'tv' : 'movie';
 
     // 1. TMDB id from the IMDb id, checked against the title and year.
     if (!byImdb[imdb[0]]) {
@@ -119,7 +121,7 @@ const dedupe = (list) => list.filter((p, i) => list.findIndex((q) => q.id === p.
     ids,
     titles: out,
   };
-  const header = '// Where to watch: a dated snapshot written by tools/refresh-watch.js from\n'
+  const header = '// Where to watch: a dated snapshot written by tools/refresh-watch.cjs from\n'
     + '// TMDB watch providers (data from JustWatch). Do not edit by hand; run the\n'
     + '// script again. The app makes no TMDB API calls of its own.\n';
   fs.writeFileSync(OUT, header + 'window.WATCH = ' + JSON.stringify(watch, null, 1) + ';\n');

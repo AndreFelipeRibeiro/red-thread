@@ -376,8 +376,8 @@ export const MULTIVERSE: Explainer = {
   },
   dekSpoils: [],
   promo: {
-    en: 'Every way the story could have gone, and the six Earths the MCU visits, before Avengers: Doomsday.',
-    'pt-BR': 'Cada caminho que a história poderia ter seguido, e as seis Terras que o MCU visita, antes de Vingadores: Doutor Destino.',
+    en: 'Every way the story could have gone, and the six Earths the MCU visits.',
+    'pt-BR': 'Cada caminho que a história poderia ter seguido, e as seis Terras que o MCU visita.',
   },
   promoSpoils: [],
   art: ['loki-s1', 'multiverse-madness', 'deadpool-3'],
@@ -1044,8 +1044,8 @@ export const COMPLETE: Explainer = {
       // its premise.
       spoils: ['no-way-home', 'deadpool-3'],
       summaryFirst: {
-        en: 'A few of these lines cross into the MCU years later. Which ones, and where, is part of the story, so this chapter waits for Rewatching. The story keeps going: Avengers: Doomsday comes out on December 18, 2026, and Avengers: Secret Wars on December 17, 2027.',
-        'pt-BR': 'Algumas dessas linhas cruzam com o MCU anos depois. Quais, e onde, faz parte da história, então este capítulo espera pelo Revendo. A história continua: Vingadores: Doutor Destino estreia em 18 de dezembro de 2026, e Vingadores: Guerras Secretas em 17 de dezembro de 2027.',
+        en: 'A few of these lines cross into the MCU years later. Which ones, and where, is part of the story, so this chapter waits for Rewatching. The story keeps going: Avengers: Doomsday opened on December 18, 2026, and Avengers: Secret Wars comes out on December 17, 2027.',
+        'pt-BR': 'Algumas dessas linhas cruzam com o MCU anos depois. Quais, e onde, faz parte da história, então este capítulo espera pelo Revendo. A história continua: Vingadores: Doutor Destino estreou em 17 de dezembro de 2026, e Vingadores: Guerras Secretas estreia em 17 de dezembro de 2027.',
       },
       reveal: true,
       blocks: [
@@ -1062,8 +1062,8 @@ export const COMPLETE: Explainer = {
           'pt-BR': 'Os filmes deles continuam fora do MCU. Os títulos do MCU em que eles aparecem contam como qualquer outro.',
         } },
         { p: {
-          en: 'And more are on the way. Avengers: Doomsday, out December 18, 2026, brings back Fox’s X-Men: Professor X, Magneto, Beast, Nightcrawler, Mystique and Cyclops, alongside the Avengers and the Fantastic Four. Avengers: Secret Wars follows on December 17, 2027, and closes the Multiverse Saga.',
-          'pt-BR': 'E vem mais por aí. Vingadores: Doutor Destino, que estreia em 18 de dezembro de 2026, traz de volta os X-Men da Fox: Professor X, Magneto, Fera, Noturno, Mística e Ciclope, ao lado dos Vingadores e do Quarteto Fantástico. Vingadores: Guerras Secretas vem em seguida, em 17 de dezembro de 2027, e fecha a Saga do Multiverso.',
+          en: 'And there’s more. Avengers: Doomsday, out since December 18, 2026, brings back Fox’s X-Men: Professor X, Magneto, Beast, Nightcrawler, Mystique and Cyclops, alongside the Avengers and the Fantastic Four. Avengers: Secret Wars follows on December 17, 2027, and closes the Multiverse Saga.',
+          'pt-BR': 'E tem mais. Vingadores: Doutor Destino, que estreou em 17 de dezembro de 2026, traz de volta os X-Men da Fox: Professor X, Magneto, Fera, Noturno, Mística e Ciclope, ao lado dos Vingadores e do Quarteto Fantástico. Vingadores: Guerras Secretas vem em seguida, em 17 de dezembro de 2027, e fecha a Saga do Multiverso.',
         } },
         { p: {
           en: 'Forty years after Howard the Duck, more of Marvel’s characters share one story than ever before.',
