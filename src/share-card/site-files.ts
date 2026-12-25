@@ -88,7 +88,7 @@ export function sitemapXml(site: string, pages: Iterable<string>, lastmod: (url:
 const ABOUT = [
   'Red Thread is a free web app that maps how every Marvel Cinematic Universe (MCU) film and series connects through the characters they share.',
   'Each title is a card on a canvas (Connections), and the lines between cards are characters, so you can follow any character across the titles they appear in, in release or story order.',
-  'It has curated watch guides (what to watch before an upcoming release such as Avengers: Doomsday, and orders for sagas, characters and teams), tracks what you have seen and your watchlist (synced when you sign in), and works in English and Brazilian Portuguese.',
+  'It has curated watch guides (what to watch before an upcoming release such as Avengers: Secret Wars, and orders for sagas, characters and teams), tracks what you have seen and your watchlist (synced when you sign in), and works in English and Brazilian Portuguese.',
 ];
 
 interface MdHelpers { titleName: (t: Title) => string; charName: (id: string) => string; kind: (t: Title) => string; hm: (m: number) => string }

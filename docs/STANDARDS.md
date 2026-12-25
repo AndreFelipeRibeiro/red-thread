@@ -544,9 +544,13 @@ Moved verbatim from AGENTS.md ("Branches, deploys and approvals"). Each shipped 
   - `version/3.0` (tag `v3-final`), preview
     `https://red-thread-git-version-30-afr-bfcd.vercel.app/` (rebuilt
     2026-12-05; the pre-rename address answers 410).
-  - Keeping old versions up: Vercel deletes builds after 30 days (the most
-    the Hobby plan allows), except the latest ready build of a Git branch
-    that has a domain. So each frozen branch has one (Vercel → Domains,
+  - Keeping old versions up: Vercel deletes builds after one week (Andre set
+    it for every project on 2026-12-21, after the Hobby plan's 10 GB of
+    Deployment Storage filled up; it was 30 days). While the team is over
+    10 GB, older builds go at once and new deploys can be blocked. Vercel
+    always keeps the live production build, the last 3 deployments, the last
+    3 ready production ones, and the latest ready build of a Git branch that
+    has a domain. So each frozen branch has one (Vercel → Domains,
     added 2026-12-05): `red-thread-v3.vercel.app` → `version/3.0`,
     `red-thread-v4.vercel.app` → `version/4.0`, `red-thread-v5.vercel.app` →
     `version/5.0`; the early versions have them too: `red-thread-v2.vercel.app`
