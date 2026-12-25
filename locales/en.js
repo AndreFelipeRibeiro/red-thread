@@ -886,6 +886,12 @@ window.MCU_LOCALES.en = {
     'suggest.outsideMore': '{n} more',
     'suggest.outsideLine': 'Studio line · {count}',
     'suggest.outsideMoreAria': 'Show {n} more from outside the MCU',
+    // Typed questions, and nothing found (V7 Batch 6)
+    'suggest.questions': 'Questions',
+    'suggest.nothing': 'Nothing found for “{q}”.',
+    'suggest.tryQuestions': 'Questions you can ask',
+    // "Where can I watch…?": no subscription has it
+    'suggest.rentOrBuy': 'Rent or buy',
     // Earth-1127: seen only on a TVA screen in the Encore cut of Endgame
     // (shared with the Multiverse explainer; Andre to check the wording).
     'reality.1127': 'Earth-1127',
@@ -971,12 +977,6 @@ window.MCU_LOCALES.en = {
     'explainer.showChapter': 'Show this chapter',
     'explainer.comingSoon': 'Coming soon',
     'explainer.seeAll': 'See all',
-    'share.explainerText': 'An explainer: {name}',
-    // Outside the MCU Details panel (build 2; Explorations 🚧 36, approved).
-    'outside.badge': 'Outside the MCU',
-    'outside.notOnTimeline': 'Not on the MCU timeline',
-    'outside.animatedFilm': 'Animated film',
-    'outside.animatedSeries': 'Animated series',
     // Every Earth in Marvel's films and series (src/app/explainer-earths.tsx).
     'explainer.earths.index': 'The six the MCU follows',
     'explainer.earths.count': { one: '{n} Earth', other: '{n} Earths' },
@@ -1009,6 +1009,12 @@ window.MCU_LOCALES.en = {
     'explainer.earths.tabEarths': 'Earths',
     'explainer.earths.find': 'Search Earths or titles',
     'explainer.earths.findNone': 'No Earth on this page matches “{q}”.',
+    'share.explainerText': 'An explainer: {name}',
+    // Outside the MCU Details panel (build 2; Explorations 🚧 36, approved).
+    'outside.badge': 'Outside the MCU',
+    'outside.notOnTimeline': 'Not on the MCU timeline',
+    'outside.animatedFilm': 'Animated film',
+    'outside.animatedSeries': 'Animated series',
     'outside.seasons': { one: '{n} season', other: '{n} seasons' },
     'outside.onEarth': 'On {earth} ({source})',
     'outside.onEarthSaid': 'On {earth}, {source}',

@@ -835,6 +835,12 @@ window.MCU_LOCALES['pt-BR'] = {
     'suggest.outsideMore': 'Mais {n}',
     'suggest.outsideLine': 'Linha de estúdio · {count}',
     'suggest.outsideMoreAria': 'Mostrar mais {n} de fora do MCU',
+    // Typed questions, and nothing found (V7 Batch 6)
+    'suggest.questions': 'Perguntas',
+    'suggest.nothing': 'Nada encontrado para “{q}”.',
+    'suggest.tryQuestions': 'Perguntas que você pode fazer',
+    // "Onde assistir…?": nenhuma assinatura tem
+    'suggest.rentOrBuy': 'Alugar ou comprar',
     'reality.1127': 'Terra-1127',
     'earth.onScreen': 'Numa tela da AVT',
     'earth.about.1127': 'Uma nova cena da AVT na versão Encore de Vingadores: Ultimato mostra a Terra-1127 numa tela, ao lado da Terra-10005, com linhas vermelhas entre as duas Terras e o aviso “Mísseis detectados”.',
@@ -912,12 +918,6 @@ window.MCU_LOCALES['pt-BR'] = {
     'explainer.showChapter': 'Mostrar este capítulo',
     'explainer.comingSoon': 'Em breve',
     'explainer.seeAll': 'Ver tudo',
-    'share.explainerText': 'Um explicativo: {name}',
-    // Painel de detalhes Fora do MCU (build 2; Explorations 🚧 36, aprovado).
-    'outside.badge': 'Fora do MCU',
-    'outside.notOnTimeline': 'Fora da linha do tempo do MCU',
-    'outside.animatedFilm': 'Filme animado',
-    'outside.animatedSeries': 'Série animada',
     // Todas as Terras (src/app/explainer-earths.tsx).
     'explainer.earths.index': 'As seis que o MCU acompanha',
     'explainer.earths.count': { one: '{n} Terra', other: '{n} Terras' },
@@ -950,6 +950,12 @@ window.MCU_LOCALES['pt-BR'] = {
     'explainer.earths.tabEarths': 'Terras',
     'explainer.earths.find': 'Buscar Terra ou título',
     'explainer.earths.findNone': 'Nenhuma Terra desta página corresponde a “{q}”.',
+    'share.explainerText': 'Um explicativo: {name}',
+    // Painel de detalhes Fora do MCU (build 2; Explorations 🚧 36, aprovado).
+    'outside.badge': 'Fora do MCU',
+    'outside.notOnTimeline': 'Fora da linha do tempo do MCU',
+    'outside.animatedFilm': 'Filme animado',
+    'outside.animatedSeries': 'Série animada',
     'outside.seasons': { one: '{n} temporada', other: '{n} temporadas' },
     'outside.onEarth': 'Na {earth} ({source})',
     'outside.onEarthSaid': 'Na {earth}, {source}',

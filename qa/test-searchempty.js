@@ -89,7 +89,7 @@ const RECENT = 'mcu.searchRecent.v1';
   if (!under(out.multiverso, 'Explainers').some(x => x.includes('The Multiverse, explained'))) errors.push('"multiverso": the Portuguese title does not find it');
   out.k838 = await ask('838');
   if (heads(out.k838).join('|') !== 'Explainers|Earths') errors.push('"838": expected Explainers above Earths: ' + JSON.stringify(heads(out.k838)));
-  if ((under(out.k838, 'Explainers')[0] || '').indexOf('The Multiverse, explained | Explainer · matches Earth-838') === -1) errors.push('"838": no key-word row saying why: ' + JSON.stringify(out.k838));
+  if (!['A guide to Marvel’s Earths', 'The Multiverse, explained'].every(n => under(out.k838, 'Explainers').some(x => x.includes(n + ' | Explainer · matches Earth-838')))) errors.push('"838": no key-word row saying why: ' + JSON.stringify(out.k838));
   out.bold = await page.evaluate(() => (document.querySelector('.ss-item[data-kind="explainer"] .ss-sub b') || {}).textContent || '');
   if (out.bold !== '838') errors.push('"838": the typed part is not bold in the hint (' + out.bold + ')');
   out.earth = await ask('earth');
@@ -100,8 +100,10 @@ const RECENT = 'mcu.searchRecent.v1';
   // an Earth with no lane shows its one title's poster (Round 3 · B).
   if (heads(out.earth).join('|') !== 'Earths|Explainers|More Earths' || !(out.earth[1] || '').startsWith('  earth: Sacred Timeline |')) errors.push('"earth": not the Sacred Timeline, then Explainers, then More Earths: ' + JSON.stringify(out.earth.slice(0, 6)));
   const ex = under(out.earth, 'Explainers');
-  if (!/^ {2}explainer: The Multiverse, explained \| Explainer · covers \d+ Earths$/.test(ex[0] || '') || !/^ {2}explainer: Every Spider-Man in the MCU \| Explainer · covers \d+ Earths$/.test(ex[1] || '')) errors.push('"earth": the Explainers covering Earths are not listed, most first: ' + JSON.stringify(ex));
-  if (under(await ask('ear'), 'Explainers').length) errors.push('"ear" matched an Explainer as if it were the word');
+  // Every Earth has the word in its title, so it leads, with its read time;
+  // search lists two Explainers at most.
+  if (!/^ {2}explainer: A guide to Marvel’s Earths \|/.test(ex[0] || '') || !/^ {2}explainer: The Multiverse, explained \| Explainer · covers \d+ Earths$/.test(ex[1] || '') || ex.length !== 2) errors.push('"earth": the Explainers covering Earths are not listed, most first: ' + JSON.stringify(ex));
+  if (under(await ask('ear'), 'Explainers').some(x => !x.includes('A guide to Marvel’s Earths'))) errors.push('"ear" matched an Explainer as if it were the word');
   await ask('earth');
   out.posters = await page.evaluate(() => [...document.querySelectorAll('.ss-item[data-kind="earth"]')].filter(li => li.querySelector('.ss-dot') && li.querySelector('.poster')).map(li => li.querySelector('.ss-main').textContent));
   if (out.posters.join('|') !== 'Earth-838|Earth-96283|Earth-120703|The Void|An X-Men Earth|Earth-1127') errors.push('"earth": the posters are not on the no-lane Earths alone: ' + JSON.stringify(out.posters));
@@ -124,7 +126,7 @@ const RECENT = 'mcu.searchRecent.v1';
   await page.screenshot({ path: path.join(S, 'shots', 'searchempty-d1440-838.png'), clip: { x: 0, y: 0, width: 1440, height: 400 } });
 
   // Picking it opens its page, keeps the text, and lands in Recent.
-  await page.locator('.ss-item[data-kind="explainer"]').first().click(); await page.waitForTimeout(900);
+  await page.locator('.ss-item[data-kind="explainer"]', { hasText: 'The Multiverse, explained' }).click(); await page.waitForTimeout(900);
   out.pick = await page.evaluate(() => ({ path: location.pathname, value: document.querySelector('.search-wrap input').value }));
   if (out.pick.path !== '/guides/multiverse-explained') errors.push('picking the Explainer left the address at ' + out.pick.path);
   if (out.pick.value !== '838') errors.push('picking the Explainer changed the box to "' + out.pick.value + '"');
@@ -181,10 +183,10 @@ const RECENT = 'mcu.searchRecent.v1';
   out.ptTerra = out.ptTerraAll.filter(x => x.startsWith('  earth:'));
   if (out.ptTerra.length < 12 || !out.ptTerra.some(x => /\| 1 título$/.test(x))) errors.push('pt: "terra" does not list every Earth: ' + JSON.stringify(out.ptTerra));
   if (heads(out.ptTerraAll).join('|') !== 'Terras|Explicativos|Mais Terras') errors.push('pt: "terra" headings are ' + JSON.stringify(heads(out.ptTerraAll)));
-  if (!/O Multiverso, explicado \| Explicativo · fala de \d+ Terras$/.test(under(out.ptTerraAll, 'Explicativos')[0] || '')) errors.push('pt: "terra" does not list O Multiverso, explicado first: ' + JSON.stringify(under(out.ptTerraAll, 'Explicativos')));
+  if (!/Um guia das Terras da Marvel \|/.test(under(out.ptTerraAll, 'Explicativos')[0] || '') || !/O Multiverso, explicado \| Explicativo · fala de \d+ Terras$/.test(under(out.ptTerraAll, 'Explicativos')[1] || '')) errors.push('pt: "terra" does not list Todas as Terras, then O Multiverso, explicado: ' + JSON.stringify(under(out.ptTerraAll, 'Explicativos')));
   out.pt838 = await pask('terra-838');
   if (!under(out.pt838, 'Explicativos').some(x => x.includes('O Multiverso, explicado | Explicativo · fala de Terra-838'))) errors.push('pt: "terra-838" has no key-word row: ' + JSON.stringify(out.pt838));
-  await page.locator('.ss-item[data-kind="explainer"]').first().click(); await page.waitForTimeout(900);
+  await page.locator('.ss-item[data-kind="explainer"]', { hasText: 'O Multiverso, explicado' }).click(); await page.waitForTimeout(900);
   out.ptPick = await page.evaluate(() => location.pathname);
   if (out.ptPick !== '/pt/guias/multiverso-explicado') errors.push('pt: picking the Explainer left the address at ' + out.ptPick);
   out.ptRecent = (await pask('')).slice(0, 2);

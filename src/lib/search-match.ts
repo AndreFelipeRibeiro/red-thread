@@ -101,7 +101,7 @@ export function variants(query: string): string[] {
 }
 
 /** One wrong, missing, extra or swapped letter at most (optimal string alignment ≤ 1). */
-function withinOne(a: string, b: string): boolean {
+export function withinOne(a: string, b: string): boolean {
   if (a === b) return true;
   const la = a.length, lb = b.length;
   if (Math.abs(la - lb) > 1) return false;
