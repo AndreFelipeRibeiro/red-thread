@@ -82,6 +82,9 @@ notes and in `docs/CATALOG-AUDIT.md`), even when the answer is "no change":
 
 ## 3. Check
 
+- `node tools/release-check.cjs <title-id>` (the
+  [release-day](../release-day/SKILL.md) skill): typed counts, guide texts,
+  dates and tenses, missing data.
 - `npm run typecheck`.
 - `bash qa/quick.sh test-threads test-labels test-ringcenter test-pickperson
   test-promo test-monogram test-guides test-guidetime test-realities

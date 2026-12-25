@@ -43,7 +43,7 @@ a design choice conflicts with accessibility, performance or localisation.
 | Production | `main` → https://redthread.tv/ (V4), folder `red-thread-live` (merges and hotfixes only) |
 | V4 (history) | Branch `version/4.0`, tags `v4.0` and `v4-final`, preview https://red-thread-git-version-40-afr-bfcd.vercel.app/ |
 | Vercel | Project `red-thread` (team `afr-bfcd`), built by Git integration from the committed `vercel.json` |
-| Local dev | `npm run dev` / `npm run preview` on http://localhost:8126/ (strict port; Google sign-in only works there). One folder's server at a time: both folders use the port. TMDB token for `tools/refresh-watch.js` in the gitignored `.env`. |
+| Local dev | `npm run dev` / `npm run preview` on http://localhost:8126/ (strict port; Google sign-in only works there). One folder's server at a time: both folders use the port. TMDB token for `tools/refresh-watch.cjs` in the gitignored `.env`. |
 | Backlog | Notion **Red Thread - Backlog/Tasks (MASTER)** (https://app.notion.com/p/4189e188029f809c9a95e8b91ae22bdf), one board for every version; V5 tickets have Version = V5 |
 | Figma | Figma MCP, registered in `.mcp.json`; the V5 file is linked from the Notion **Red Thread** page once it exists |
 | Next major version | Notion **New Major Version Checklist** (https://app.notion.com/p/40a9e188029f811a85e4c6e333dd8c0b) |

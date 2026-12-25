@@ -44,6 +44,30 @@ import voidVideo from '../assets/snippets/lokis-of-the-void.mp4';
 import voidStill from '../assets/snippets/lokis-of-the-void.jpg';
 import voidFull from '../assets/snippets/lokis-of-the-void-1080.mp4';
 import voidLoop from '../assets/snippets/lokis-of-the-void-loop.mp4';
+import powerVideo from '../assets/snippets/earths-power.mp4';
+import powerStill from '../assets/snippets/earths-power.jpg';
+import powerFull from '../assets/snippets/earths-power-1080.mp4';
+import powerLoop from '../assets/snippets/earths-power-loop.mp4';
+import spellVideo from '../assets/snippets/earths-spell.mp4';
+import spellStill from '../assets/snippets/earths-spell.jpg';
+import spellFull from '../assets/snippets/earths-spell-1080.mp4';
+import spellLoop from '../assets/snippets/earths-spell-loop.mp4';
+import deviceVideo from '../assets/snippets/earths-device.mp4';
+import deviceStill from '../assets/snippets/earths-device.jpg';
+import deviceFull from '../assets/snippets/earths-device-1080.mp4';
+import deviceLoop from '../assets/snippets/earths-device-loop.mp4';
+import shipVideo from '../assets/snippets/earths-ship.mp4';
+import shipStill from '../assets/snippets/earths-ship.jpg';
+import shipFull from '../assets/snippets/earths-ship-1080.mp4';
+import shipLoop from '../assets/snippets/earths-ship-loop.mp4';
+import dreamVideo from '../assets/snippets/earths-dream.mp4';
+import dreamStill from '../assets/snippets/earths-dream.jpg';
+import dreamFull from '../assets/snippets/earths-dream-1080.mp4';
+import dreamLoop from '../assets/snippets/earths-dream-loop.mp4';
+import fallVideo from '../assets/snippets/earths-fall.mp4';
+import fallStill from '../assets/snippets/earths-fall.jpg';
+import fallFull from '../assets/snippets/earths-fall-1080.mp4';
+import fallLoop from '../assets/snippets/earths-fall-loop.mp4';
 
 export type Snippet = {
   /** A name for the clip (data-snippet, the QA checks). */
@@ -97,10 +121,26 @@ export const NEXUS_SNIPPETS: Record<string, Snippet> = {
 /** The explainers' own clips (Every Loki, Round 4, approved 2026-12-20), both
  *  from "Variants | Marvel Studios' Legends": Mobius's briefing, Sylvie's
  *  hood and the two Lokis on Lamentis-1; and, 3:10–3:21, President Loki's
- *  army at the hatch, then the Lokis of the Void. */
+ *  army at the hatch, then the Lokis of the Void.
+ *
+ *  Every Earth's seven, from the official videos Andre supplied (2026-12-23):
+ *  - power: "America Chavez Goes Multiverse Hopping", 0:00–0:09;
+ *  - fall: the same clip, 0:33–0:44, the comic, the cubes and the paint;
+ *  - spell: "SPIDER-MAN: NO WAY HOME - Official Teaser Trailer", 1:45–1:57;
+ *  - device: "The TVA | Marvel Studios' Legends", 0:39–0:52, the door open
+ *    behind the Minutemen;
+ *  - ship: "Silver Surfer Spaceship Chase Sequence", the Excelsior in four
+ *    shots (0:05–0:11, 0:13–0:14, 0:57–0:58, 1:11–1:12);
+ *  - dream: "Zombie Doctor Strange Fight", 0:24–0:38. */
 const EXPLAINER_SNIPPETS: Snippet[] = [
   { id: 'loki-and-sylvie', video: sylvieVideo, still: sylvieStill, full: sylvieFull, loop: sylvieLoop },
   { id: 'lokis-of-the-void', video: voidVideo, still: voidStill, full: voidFull, loop: voidLoop },
+  { id: 'earths-power', video: powerVideo, still: powerStill, full: powerFull, loop: powerLoop },
+  { id: 'earths-spell', video: spellVideo, still: spellStill, full: spellFull, loop: spellLoop },
+  { id: 'earths-device', video: deviceVideo, still: deviceStill, full: deviceFull, loop: deviceLoop },
+  { id: 'earths-ship', video: shipVideo, still: shipStill, full: shipFull, loop: shipLoop },
+  { id: 'earths-dream', video: dreamVideo, still: dreamStill, full: dreamFull, loop: dreamLoop },
+  { id: 'earths-fall', video: fallVideo, still: fallStill, full: fallFull, loop: fallLoop },
 ];
 
 /** Any clip by its id, for an explainer's clip block (explainers-data.ts

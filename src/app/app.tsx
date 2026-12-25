@@ -10,6 +10,7 @@ import { TOUR_TITLE, TOUR_CHANGE_MS } from './first-visit';
 import { CharCard, CharPanel } from './char-card';
 import { OutsideBody, isOutside, outsideLabel, outsideTouches } from './outside-panel';
 import { Grabber, UnfoldSheet } from './unfold-sheet';
+import { openDetail } from './title-details';
 import { MCU_KEYS, ShortcutsDialog, SORT_BY_KEY, SORT_KEY_ALIASES, SECTION_BY_KEY, STATUS_BY_KEY, keyIsTaken } from './shortcuts';
 import React from 'react';
 import * as B from './banners';
@@ -2312,8 +2313,14 @@ function App() {
   // exact match anywhere, a typed word of five or more letters finds names one
   // letter off ("avengrs"), as the search box's suggestions do
   // (src/lib/search-match.ts; Notion "Search: find near matches").
+  // A question still half typed in the box ("what", "when does") leaves the
+  // page as it was, neither narrowed nor emptied, whatever names hold those
+  // letters; the suggestions carry it (search-suggest; Notion "Search: suggest
+  // questions from the first word, including ones made from our data").
+  const searchHalf = useMemo(() => !!search.trim() && !!(window.MCU_searchHalf && window.MCU_searchHalf(search)), [search, lang]);
+  const pageSearch = searchHalf ? '' : search;
   const searchNear = useMemo(() => {
-    const q = search.trim();
+    const q = pageSearch.trim();
     if (!compact(q) || compact(q).length < NEAR_MIN) return false;
     // Anything else search matches exactly ("terra" names the Earths) keeps
     // the list to exact matches too.
@@ -2321,9 +2328,9 @@ function App() {
     const hit = n => !!matchText(n, q);
     return !window.TITLES.some(t => I18N.titleNames(t).some(hit)
       || t.cast.some(c => window.CHARACTERS[c] && (I18N.charNames(c).some(hit) || hit(window.MCU_credit(t, c)))));
-  }, [search]);
+  }, [pageSearch]);
   const searchCharMatches = useMemo(() => {
-    const q = search.trim();
+    const q = pageSearch.trim();
     if (!compact(q)) return null;
     const hit = n => !!matchText(n, q, searchNear);
     const m = {};
@@ -2341,7 +2348,7 @@ function App() {
       if (I18N.titleNames(t).some(hit) || chars.length) m[t.id] = chars;
     });
     return m;
-  }, [search, searchNear]);
+  }, [pageSearch, searchNear]);
 
   // NOTE: the collection filter (seen/watchlist/unseen) deliberately does NOT
   // belong in here. `filtered` feeds computeLayout -> basePositions -> resetView,
@@ -2391,8 +2398,8 @@ function App() {
   // "10005"): the canvas stays as it is, with no count, chip or empty state,
   // and the suggestions carry the results; Enter picks the top one
   // (search-suggest; Andre, 2026-12-13: "Yes, do that").
-  const searchElsewhere = useMemo(() => !!search.trim() && !!searchCharMatches && !Object.keys(searchCharMatches).length
-    && !!(window.MCU_searchSuggests && window.MCU_searchSuggests(search)), [search, searchCharMatches]);
+  const searchElsewhere = useMemo(() => !!pageSearch.trim() && !!searchCharMatches && !Object.keys(searchCharMatches).length
+    && !!(window.MCU_searchSuggests && window.MCU_searchSuggests(pageSearch)), [pageSearch, searchCharMatches]);
   window.MCU_searchElsewhere = searchElsewhere;
   const searchNarrows = !searchElsewhere && !guide && !highlightedChar && !(!isTouch && onCanvas && selectedId && !pair);
   // Null with no search, so selecting or pairing doesn't rebuild `filtered`
@@ -2436,7 +2443,7 @@ function App() {
   // Hidden entirely during a text search, and while a character is pinned:
   // both narrow `filtered`, and a pinned character's progress is the one thing
   // the ticket rules out.
-  const showProgress = (!search.trim() || searchElsewhere) && !highlightedChar;
+  const showProgress = (!pageSearch.trim() || searchElsewhere) && !highlightedChar;
   const groupProgress = useMemo(() => {
     if (!showProgress) return null;
     const eraOf = chronoEras(filtered);
@@ -2491,7 +2498,7 @@ function App() {
       const result = window.MCU_nextUp(guideStepTitles, statusOf, { ordered: true });
       return { result, lead: tr('guide.nextStop'), detail: window.MCU_GUIDE.short(guide), scoped: true, watchScope: false, guide: true };
     }
-    if ((search.trim() && !searchElsewhere) || collectionFilter === 'seen') return null;
+    if ((pageSearch.trim() && !searchElsewhere) || collectionFilter === 'seen') return null;
     // The guide in focus (Guides 2/4): with a followed guide in focus and
     // nothing narrowing the view (a filter, the Watchlist tab, a pinned
     // character), Up next is that guide's next stop, as on the Guides page's
@@ -2523,7 +2530,7 @@ function App() {
     if (budgetFilter !== 'all') parts.push(tr('budget.' + budgetFilter));
     const scoped = watchScope || !!pinnedTitleIds || phaseFilter !== 'all' || typeFilter !== 'all' || budgetFilter !== 'all';
     return { result, lead, detail: parts.join(' · '), scoped, watchScope };
-  }, [collectionReady, search, collectionFilter, phaseFilter, typeFilter, budgetFilter, pinnedTitleIds, pinnedActor, highlightedChar, sort, sortDir, collectionStates, lang, guide, guideStepTitles, followedV, skipsVersion]);
+  }, [collectionReady, pageSearch, collectionFilter, phaseFilter, typeFilter, budgetFilter, pinnedTitleIds, pinnedActor, highlightedChar, sort, sortDir, collectionStates, lang, guide, guideStepTitles, followedV, skipsVersion]);
 
   const sortLayout = useMemo(() => computeLayout(filtered, sort, sortDir, lanesOn, isTouch, isTouch ? laneGap : 0), [filtered, sort, sortDir, lanesOn, isTouch, isTouch ? laneGap : 0, sort === 'title' ? lang : '']);
   // The guide line (Notion "Guide line: an open guide lays its stops out in a
@@ -2928,7 +2935,7 @@ function App() {
   });
 
   // Reset overrides when sort/filter changes the layout
-  useEffect(() => { setOverrides({}); canvasUndoRef.current = { past: [], future: [] }; }, [sort, sortDir, phaseFilter, typeFilter, budgetFilter, releaseFilter, realityFilter, search]);
+  useEffect(() => { setOverrides({}); canvasUndoRef.current = { past: [], future: [] }; }, [sort, sortDir, phaseFilter, typeFilter, budgetFilter, releaseFilter, realityFilter, pageSearch]);
 
   const selectedTitle = selectedId ? window.TITLES.find(t => t.id === selectedId) : null;
   const drawerTitle = drawerId ? window.TITLES.find(t => t.id === drawerId) : null;
@@ -3054,7 +3061,7 @@ function App() {
     ? window.collectionEmptyCopy(collectionFilter)
     // A search that finds nothing anywhere names it: search finds more than
     // titles now (Earths, eras), so not "No titles match".
-    : !filtered.length && searchNarrows && search.trim() ? { title: tr('empty.query', { q: search.trim() }) }
+    : !filtered.length && searchNarrows && pageSearch.trim() ? { title: tr('empty.query', { q: pageSearch.trim() }) }
     : null;
   // With other filters on, the collection's copy names them ("Nothing on your
   // Watchlist here"), not an empty Watchlist, and Unseen with nothing out
@@ -3103,7 +3110,7 @@ function App() {
   // A title matched only by its own name has no entry and keeps its year.
   const charMarks = useMemo(() => {
     const credit = (t, c) => window.MCU_credit(t, c);
-    const q = search.trim();
+    const q = pageSearch.trim();
     if (q && searchCharMatches) {
       const hit = n => !!matchText(n, q, searchNear);
       const byName = c => I18N.charNames(c).some(hit);
@@ -3151,7 +3158,7 @@ function App() {
       out[t.id] = { groups: [{ chars, name: I18N.charName(prime), actor, actorMatched: false }] };
     });
     return out;
-  }, [search, searchCharMatches, searchNear, highlightedChar, pinnedActor, pinnedChars, lang]);
+  }, [pageSearch, searchCharMatches, searchNear, highlightedChar, pinnedActor, pinnedChars, lang]);
   // A selected title's ring names its connections on the cards, not on the
   // spokes (Notion "Connections: fewer labels", the ring's "names on the
   // cards", Andre 2026-11-28): each card of the first circle says who else it
@@ -3195,7 +3202,7 @@ function App() {
   const multiverseMarks = useMemo(() => {
     // A search keeps its own marks: a character match names them, a title
     // match shows its year (test-charmark).
-    if (!timeBarOn || highlightedChar || guide || pair || ringIds || (search.trim() && !searchElsewhere)) return null;
+    if (!timeBarOn || highlightedChar || guide || pair || ringIds || (pageSearch.trim() && !searchElsewhere)) return null;
     const out = {};
     window.TITLES.forEach(t => {
       const seen = new Map();
@@ -3211,7 +3218,7 @@ function App() {
       out[t.id] = { groups: chars.map(c => ({ chars: [c], name: I18N.charName(c), actor: null, actorMatched: false })) };
     });
     return out;
-  }, [timeBarOn, highlightedChar, guide, pair, ringIds, search, lang]);
+  }, [timeBarOn, highlightedChar, guide, pair, ringIds, pageSearch, lang]);
   // One portrayal reuses its own set; a performer needs the union, memoised so
   // the canvas is not handed a fresh Set on every render.
   const pinnedVisibleIds = useMemo(() => {
@@ -5252,7 +5259,7 @@ function App() {
   // character pinned, or a selected title's ring, a kept search leaves the
   // canvas alone, so the pill shows no chip for it (Andre, 2026-12-07: "11 of
   // 72 · loki" with Thor pinned). The text stays in the box.
-  const pillSearch = searchNarrows ? search : '';
+  const pillSearch = searchNarrows ? pageSearch : '';
   const narrowed = !!pillSearch.trim() || phaseFilter !== 'all' || typeFilter !== 'all' || budgetFilter !== 'all' || releaseFilter !== 'all' || realityFilter !== 'all';
   // The count pill's menu: every reality with its number of titles.
   const canvasRealities = useMemo(() => ({
@@ -5828,10 +5835,64 @@ function App() {
   }, [collectionReady]);
   window.MCU_openGuide = openGuide;
   // An Explainer picked in search (Notion "Search: find Explainers"): its
-  // page on Guides, as its tile there opens it.
-  window.MCU_openExplainer = (id) => {
+  // page on Guides, as its tile there opens it. A question picked in search
+  // says the chapter too (counted from 1; 0, the top of the page): once the
+  // page is drawn it goes there, its heading focused, so a screen reader reads
+  // on from it. An Earth searched for says its places instead (`places`,
+  // selectors): the first one on the page, else the top.
+  window.MCU_openExplainer = (id, chapter, places) => {
     if (section !== 'guides') goSection('guides');
-    openGuidesSub(id);
+    const lands = chapter !== undefined || !!places;
+    if (!lands || section !== 'guides' || guidesSub !== id) openGuidesSub(id);
+    if (!lands) return;
+    let tries = 0;
+    const land = () => {
+      const page = document.querySelector('[data-explainer="' + id + '"]');
+      const at = page && (places ? places.map(p => page.querySelector(p)).find(Boolean) || page : chapter ? page.querySelector('#ex-ch-' + chapter) : page);
+      if (!at) { if (tries++ < 40) setTimeout(land, 50); return; }
+      // Only the page scrolls (scrollIntoView moves the app's frame too, and
+      // the toolbar with it), to the chapter's own scroll margin.
+      page.scrollTop = at !== page ? page.scrollTop + at.getBoundingClientRect().top - page.getBoundingClientRect().top - (parseFloat(getComputedStyle(at).scrollMarginTop) || 0) : 0;
+      const head = at !== page ? at.querySelector('h2, h3, h4') || at : at.querySelector('h1');
+      if (!head) return;
+      // Focused for a screen reader, not a control: no ring around it.
+      if (!head.hasAttribute('tabindex')) { head.setAttribute('tabindex', '-1'); head.style.outline = 'none'; }
+      head.focus({ preventScroll: true });
+    };
+    setTimeout(land, 50);
+  };
+  // A question made from the catalog (search-suggest): a title's details at
+  // the line that says when it's set, or at Where to watch, opened; a
+  // character's panel, or its Every appearance list. The place it lands on is
+  // focused, so a screen reader reads the answer first.
+  window.MCU_openAnswer = (kind, id) => {
+    if (kind === 'when' || kind === 'where') {
+      pickTitleFromSearch(id);
+      if (kind === 'where') openDetail('watch');
+    } else {
+      pickPerson({ kind: 'character', id });
+      if (isTouch) setPhoneFold('char');
+    }
+    const at = { when: '.story-year.detail', where: '.td-acc-watch .td-acc-btn', which: '#c-panel-titles' }[kind];
+    if (!at) return;
+    // The drawer's own heading doesn't take focus after it, however late the
+    // drawer opens (from Guides, after the landing below).
+    keepFocusOnStep();
+    let tries = 0;
+    const land = () => {
+      const el = Array.from(document.querySelectorAll<HTMLElement>(at)).find((x) => x.getClientRects().length > 0);
+      if (!el) { if (tries++ < 40) setTimeout(land, 50); return; }
+      let box = el.parentElement;
+      while (box && !(box.scrollHeight > box.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement;
+      // The panel's top stays in view when the answer already is.
+      if (box) {
+        const from = el.getBoundingClientRect().top - box.getBoundingClientRect().top;
+        if (from > box.clientHeight * 0.6) box.scrollTop += from - 72;
+      }
+      if (el.tabIndex < 0) { el.setAttribute('tabindex', '-1'); el.style.outline = 'none'; }
+      el.focus({ preventScroll: true });
+    };
+    setTimeout(land, 120);
   };
   // Ready: the first render is on screen and the collection has loaded. Set
   // once per page load as data-ready="1" on <html>; the QA checks wait for it
@@ -7225,7 +7286,7 @@ function App() {
               // 2026-11-30); in the lanes the cards keep their reality's.
               selColor={selectedId === t.id && window.CHARACTERS[(LEADS[t.id] || [])[0]] ? window.CHARACTERS[(LEADS[t.id] || [])[0]].color : null}
               mark={(charMarks && charMarks[t.id]) || (ringMarks && ringMarks[t.id]) || (multiverseMarks && view.scale >= CARDS_ABOVE && multiverseMarks[t.id]) || null}
-              searchQuery={search}
+              searchQuery={pageSearch}
               scale={view.scale}
               touch={isTouch}
               // Not in the pair view: it opens near the overview's zoom, and
@@ -7351,7 +7412,7 @@ function App() {
         // Nothing matches: say so and offer the one action that brings titles
         // back, instead of an empty canvas. Events stop here so the button
         // never starts a pan or a background tap.
-        const searching = !!search.trim() && searchNarrows;
+        const searching = !!pageSearch.trim() && searchNarrows;
         const filtering = phaseFilter !== 'all' || typeFilter !== 'all' || budgetFilter !== 'all' || releaseFilter !== 'all' || realityFilter !== 'all';
         const label = searching && filtering ? tr('empty.clearBoth') : searching ? tr('search.clear') : tr('filters.clear');
         return <window.SpatialEmpty query={searching ? search.trim() : null} actionLabel={searching || filtering ? label : null} onAction={() => {
@@ -7365,7 +7426,7 @@ function App() {
         // words and keeps the status on: the button clears the other
         // filters and the search, or with none on, shows every title (Notion
         // "Filters and sorting: audit every combination", 2026-12-14).
-        const searching = !!search.trim() && searchNarrows;
+        const searching = !!pageSearch.trim() && searchNarrows;
         const filtering = phaseFilter !== 'all' || typeFilter !== 'all' || budgetFilter !== 'all' || releaseFilter !== 'all' || realityFilter !== 'all';
         const label = searching && filtering ? tr('empty.clearBoth') : searching ? tr('search.clear') : filtering ? tr('filters.clear')
           : collEmpty && collEmpty.action ? collEmpty.action.label : tr('empty.showAll');
@@ -7587,7 +7648,7 @@ function App() {
               onBack={() => closeGuide()} onPick={(id) => openGuide(id)} onConnections={() => goSection('explore')}/>
           )}
           {!guide && guidesPage && viewMode !== 'spatial' && <window.GuidesPage inMain onPick={(id) => openGuide(id)} {...guidesPageProps}/>}
-          {!guide && !guidesPage && viewMode === 'list' && <window.MobileList upNext={upNext} groupProgress={groupProgress} markWatch={collectionFilter !== 'watchlist'} header={narrowed ? contextSummary('line') : null} currentId={highlightedChar ? stepId : null} titles={visible} sort={sort} sortDir={sortDir} onSelect={onCardTap} charMarks={charMarks} search={search} empty={listEmpty} orderKey={flipKey} flipPaused={sheet === 'filters'}/>}
+          {!guide && !guidesPage && viewMode === 'list' && <window.MobileList upNext={upNext} groupProgress={groupProgress} markWatch={collectionFilter !== 'watchlist'} header={narrowed ? contextSummary('line') : null} currentId={highlightedChar ? stepId : null} titles={visible} sort={sort} sortDir={sortDir} onSelect={onCardTap} charMarks={charMarks} search={pageSearch} empty={listEmpty} orderKey={flipKey} flipPaused={sheet === 'filters'}/>}
           {viewMode === 'spatial' && (
             <div className={S.M_SPATIAL_WRAP}>
               {canvasEl}
@@ -7671,7 +7732,7 @@ function App() {
         {keysOpen && <ShortcutsDialog onClose={() => setKeysOpen(false)}/>}
         {drawerTitle && (
           <window.CastSheet
-            title={drawerTitle} search={search} back={detailBackProp}
+            title={drawerTitle} search={pageSearch} back={detailBackProp}
             inSpatial={viewMode === 'spatial'}
             onClose={() => {
               setDrawerId(null);
@@ -7756,7 +7817,7 @@ function App() {
             myList={{ collection: collectionFilter, setCollection: setCollectionFilter,
               filters: { phaseFilter, setPhaseFilter, typeFilter, setTypeFilter, budgetFilter, setBudgetFilter, releaseFilter, setReleaseFilter, realityFilter, setRealityFilter } }}
             groupProgress={groupProgress} sort={sort} sortDir={sortDir} setSort={changeSort} setSortDir={setSortDir}
-            search={search} charMarks={charMarks} openId={drawerId} activeChar={activeChar} activeChars={activeChars}
+            search={pageSearch} charMarks={charMarks} openId={drawerId} activeChar={activeChar} activeChars={activeChars}
             onOpen={toggleDetails}
             onFollow={(id, n, total) => {
               keepFocusOnStep();
@@ -7795,7 +7856,7 @@ function App() {
         onCharacterHover={setHoveredCharacter}
         activeChar={activeChar}
         activeChars={activeChars}
-        search={search}
+        search={pageSearch}
       />
       <window.StatusToast touch={false}/>
       {/* Dev and preview builds only (theme-lab.tsx). */}

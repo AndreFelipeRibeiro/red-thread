@@ -60,6 +60,7 @@
 @source "./app/poster.tsx";
 @source "./app/unfold-sheet.tsx";
 @source "./app/explainer.tsx";
+@source "./app/explainer-earths.tsx";
 @source "./app/snippet.tsx";
 @source "./app/nexus.tsx";
 @source "./app/spoilers.tsx";
@@ -183,6 +184,15 @@
     --text-promo--line-height: 1.05;
     --text-banner: var(--fs-banner);
     --text-banner--line-height: 1.05;
+    /* Every Earth (src/app/explainer-earths.tsx): the number over a wide
+       picture, over a card's (and a chapter's own number), and the name of an
+       Earth beside its picture. */
+    --text-earth: var(--fs-earth);
+    --text-earth--line-height: 0.85;
+    --text-earth-card: var(--fs-earth-card);
+    --text-earth-card--line-height: 0.88;
+    --text-place: var(--fs-place);
+    --text-place--line-height: 1;
     --text-dek: var(--fs-dek);
     --text-dek--line-height: var(--lh-dek);
     --text-read: var(--fs-read);
@@ -645,6 +655,9 @@
     --fs-tile: 1.875rem;    /* 30px: the Explainer tile's title */
     --fs-promo: 3.5rem;     /* 56px: the Explainer promo's title */
     --fs-banner: 3.25rem;   /* 52px: the complete guide banner's title */
+    --fs-earth: min(11.25rem, 17vw); /* 180px: an Earth's number over a wide picture */
+    --fs-earth-card: min(6rem, 8.5vw); /* 96px: over a card's picture, and a chapter's number */
+    --fs-place: min(4.5rem, 6vw); /* 72px: an Earth's name beside its picture */
     --fs-dek: 1.25rem;      /* 20px: the paragraph under an explainer's title */
     --fs-read: 1.0625rem;   /* 17px: an explainer's reading text */
     --lh-dek: 1.3;          /* their line heights, here so phones can set their own */
@@ -675,7 +688,7 @@
        were tight, and the reading text, left at the desktop 17px, set larger
        than the intro): 16px at 1.45 and 15px at 1.55, so both run on about
        the same 26px line at the default text size. */
-    :root { --fs-explainer: 3rem; --fs-chapter: 2.5rem; --fs-pullquote: 1.75rem; --fs-tile: 1.375rem; --fs-promo: 2.5rem; --fs-banner: 2.5rem; --fs-dek: 1rem; --fs-read: 0.9375rem; --lh-dek: 1.45; --lh-read: 1.55; }
+    :root { --fs-explainer: 3rem; --fs-chapter: 2.5rem; --fs-pullquote: 1.75rem; --fs-tile: 1.375rem; --fs-promo: 2.5rem; --fs-banner: 2.5rem; --fs-earth: min(7rem, 30vw); --fs-earth-card: min(6rem, 24vw); --fs-place: 3.25rem; --fs-dek: 1rem; --fs-read: 0.9375rem; --lh-dek: 1.45; --lh-read: 1.55; }
     html:not([data-text-size]), html[data-text-size="default"] { font-size: 112.5%; --fs-chrome-scale: calc(17 / 18); }
     html[data-text-size="small"] { font-size: 100%; --fs-chrome-scale: 1; }
     html[data-text-size="large"] { font-size: 125%; --fs-chrome-scale: 0.9; }

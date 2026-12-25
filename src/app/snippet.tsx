@@ -31,6 +31,13 @@ import type { Snippet } from '../data/snippets-data';
 // player, with the card's video swapped to the 1080p cut. The sound turns on
 // (Andre: "Sound on"); leaving full screen goes back to the card at the same
 // moment, with the sound the sound button had.
+//
+// On a page (an explainer), the sound is one choice for every clip (Andre,
+// 2026-12-23: "Once the person switch the sound to on, all the other videos
+// should play with audio"): turned on or off on one, it holds for the others
+// until the page is reloaded. Only the clip that came on screen last is heard.
+// A browser that won't start a clip with sound plays it muted, and its button
+// says so. The cards on Connections still start muted, one by one.
 
 const tr = (key: string, vars?: Record<string, unknown>) => window.MCU_I18N.tr(key, vars);
 
@@ -51,6 +58,13 @@ export function motionReduced(): boolean {
     || !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 }
 
+/** The sound on a page: the visitor's one choice, and the clips on screen, the
+ *  last to come being the one that's heard. */
+let pageSound = false;
+let onScreen: HTMLElement[] = [];
+const pageClips = new Set<() => void>();
+const tellClips = () => pageClips.forEach(redraw => redraw());
+
 /** A moment's clip, full bleed at the top of its card. `sound`: show the sound
  *  and full screen buttons (only where the card can take a click: the turning
  *  point's popover, the phone's turning point card and the Nexus tap card,
@@ -62,37 +76,76 @@ export function VideoSnippet({ snip, sound = false, inView = false, className }:
   window.useI18n();
   const boxRef = React.useRef<HTMLDivElement>(null);
   const videoRef = React.useRef<HTMLVideoElement>(null);
-  const [load, setLoad] = React.useState(false);
-  const [playing, setPlaying] = React.useState(false);
-  const [muted, setMuted] = React.useState(true);
+  /** The clip in the player: `snip`, once it has been there a moment. */
+  const [clip, setClip] = React.useState<Snippet | null>(null);
+  const [playingId, setPlayingId] = React.useState<string | null>(null);
+  const playing = playingId === snip.id;
+  /** A card's own sound. A page's clips share theirs. */
+  const [cardMuted, setCardMuted] = React.useState(true);
+  const [, redraw] = React.useReducer((n: number) => n + 1, 0);
+  /** The browser refused to start it with sound. */
+  const [refused, setRefused] = React.useState(false);
   /** iPhone only: its own player has the card's video, swapped to 1080p. */
   const [full, setFull] = React.useState(false);
   /** Where to pick up after a swap between the card's cut and the 1080p one. */
   const resumeAt = React.useRef<number | null>(null);
   /** The sound the card had before full screen. */
   const mutedBefore = React.useRef(true);
+  const heard = pageSound && !refused && !!boxRef.current && onScreen[onScreen.length - 1] === boxRef.current;
+  const muted = full ? false : inView ? !heard : cardMuted;
 
   React.useEffect(() => {
     if (motionReduced()) return;
     let wait = 0;
-    if (!inView || !boxRef.current) {
-      wait = window.setTimeout(() => setLoad(true), DWELL_MS);
+    const box = boxRef.current;
+    if (!inView || !box) {
+      wait = window.setTimeout(() => setClip(snip), DWELL_MS);
       return () => window.clearTimeout(wait);
     }
     const seen = new IntersectionObserver(([e]) => {
       window.clearTimeout(wait);
-      if (e.isIntersecting) wait = window.setTimeout(() => { setLoad(true); videoRef.current?.play().catch(() => {}); }, DWELL_MS);
-      else if (!snippetFull()) videoRef.current?.pause();
+      onScreen = onScreen.filter(x => x !== box);
+      if (e.isIntersecting) {
+        onScreen.push(box);
+        wait = window.setTimeout(() => { setClip(snip); videoRef.current?.play().catch(() => {}); }, DWELL_MS);
+      } else if (!snippetFull()) videoRef.current?.pause();
+      tellClips();
     }, { threshold: 0.25 });
-    seen.observe(boxRef.current);
+    seen.observe(box);
     return () => { window.clearTimeout(wait); seen.disconnect(); };
   }, [snip, inView]);
+  React.useEffect(() => {
+    if (!inView) return undefined;
+    const box = boxRef.current;
+    pageClips.add(redraw);
+    return () => {
+      pageClips.delete(redraw);
+      onScreen = onScreen.filter(x => x !== box);
+      tellClips();
+    };
+  }, [inView]);
+  // Starting with sound can be refused (Safari, mostly): then muted.
+  React.useEffect(() => {
+    const v = videoRef.current;
+    if (!inView || !v || muted || full) return;
+    v.play().catch((err: DOMException) => { if (err.name === 'NotAllowedError') setRefused(true); });
+  }, [clip, muted, full, inView]);
+  React.useEffect(() => {
+    if (refused) videoRef.current?.play().catch(() => {});
+  }, [refused]);
 
   const toggleSound = () => {
     const v = videoRef.current;
     if (!v) return;
     v.muted = !muted;
-    setMuted(!muted);
+    if (!inView) { setCardMuted(!muted); return; }
+    pageSound = muted;
+    if (muted && boxRef.current) {
+      const box = boxRef.current;
+      onScreen = [...onScreen.filter(x => x !== box), box];
+      setRefused(false);
+    }
+    tellClips();
   };
 
   const enterFull = () => {
@@ -106,7 +159,7 @@ export function VideoSnippet({ snip, sound = false, inView = false, className }:
     if (document.fullscreenEnabled && typeof v.requestFullscreen === 'function') {
       const fv = document.createElement('video');
       fv.className = 'video-snippet-fullscreen fixed inset-0 z-200 size-full bg-black object-contain';
-      fv.src = snip.full;
+      fv.src = (clip || snip).full;
       fv.controls = true;
       fv.loop = true;
       fv.playsInline = true;
@@ -143,7 +196,6 @@ export function VideoSnippet({ snip, sound = false, inView = false, className }:
     mutedBefore.current = v.muted;
     resumeAt.current = at;
     v.muted = false;
-    setMuted(false);
     v.webkitEnterFullscreen();
     setFull(true);
   };
@@ -153,7 +205,6 @@ export function VideoSnippet({ snip, sound = false, inView = false, className }:
     const v = videoRef.current;
     const leave = () => {
       if (v) { resumeAt.current = v.currentTime; v.muted = mutedBefore.current; }
-      setMuted(mutedBefore.current);
       setFull(false);
     };
     v?.addEventListener('webkitendfullscreen', leave);
@@ -183,16 +234,16 @@ export function VideoSnippet({ snip, sound = false, inView = false, className }:
         // the picture: on-image ink on its ground.
         '[.nexus-tap-card:has(&)_.nexus-tap-x]:bg-(--on-image-ground) [.nexus-tap-card:has(&)_.nexus-tap-x]:text-(--on-image)',
         className)}>
-      {load && (
-        <video ref={videoRef} src={full ? snip.full : snip.video} muted={muted} loop playsInline autoPlay preload="auto"
+      {clip && (
+        <video ref={videoRef} src={full ? clip.full : clip.video} muted={muted} loop playsInline autoPlay preload="auto"
           aria-hidden={full ? undefined : 'true'} tabIndex={full ? 0 : -1} controls={full} disablePictureInPicture disableRemotePlayback
-          onPlaying={() => setPlaying(true)} onLoadedMetadata={resume}
+          onPlaying={() => setPlayingId(clip.id)} onLoadedMetadata={resume}
           data-full={full ? '' : undefined}
           className="video-snippet-video pointer-events-none absolute inset-0 size-full object-cover data-full:pointer-events-auto data-full:bg-black data-full:object-contain"/>
       )}
       <img src={snip.still} alt="" draggable={false}
-        className={cn('video-snippet-cover absolute inset-0 z-1 size-full object-cover transition-opacity duration-(--motion-base) ease-standard', playing && 'opacity-0')}/>
-      {sound && playing && (
+        className={cn('video-snippet-cover absolute inset-0 z-1 size-full object-cover', playing && 'opacity-0 transition-opacity duration-(--motion-base) ease-standard')}/>
+      {sound && playingId && (
         <button type="button" onClick={toggleSound} aria-pressed={!muted}
           aria-label={tr(muted ? 'snippet.turnOn' : 'snippet.turnOff')}
           className="video-snippet-sound absolute bottom-2.5 left-2.5 z-2 inline-flex h-6 cursor-pointer items-center gap-1.5 rounded-full bg-(--on-image-ground) px-2.5 text-caption font-semibold text-(--on-image) outline-none animate-[m-fade-in_var(--motion-base)_var(--ease-standard)] focus-visible:ring-3 focus-visible:ring-ring/50">
@@ -200,7 +251,7 @@ export function VideoSnippet({ snip, sound = false, inView = false, className }:
           {tr(muted ? 'snippet.soundOff' : 'snippet.soundOn')}
         </button>
       )}
-      {sound && playing && (
+      {sound && playingId && (
         // 24px on the picture, a 44px target for a finger.
         <Tooltip>
           <TooltipTrigger delay={400} render={

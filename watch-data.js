@@ -1,8 +1,8 @@
-// Where to watch: a dated snapshot written by tools/refresh-watch.js from
+// Where to watch: a dated snapshot written by tools/refresh-watch.cjs from
 // TMDB watch providers (data from JustWatch). Do not edit by hand; run the
 // script again. The app makes no TMDB API calls of its own.
 window.WATCH = {
- "checkedAt": "2026-10-29",
+ "checkedAt": "2026-12-23",
  "source": "JustWatch via TMDB",
  "regions": [
   "US",
@@ -154,13 +154,25 @@ window.WATCH = {
    "type": "tv",
    "id": 92749
   },
+  "i-am-groot": {
+   "type": "tv",
+   "id": 232125
+  },
   "she-hulk": {
    "type": "tv",
    "id": 92783
   },
+  "werewolf-by-night": {
+   "type": "movie",
+   "id": 894205
+  },
   "wakanda-forever": {
    "type": "movie",
    "id": 505642
+  },
+  "gotg-holiday": {
+   "type": "movie",
+   "id": 774752
   },
   "quantumania": {
    "type": "movie",
@@ -173,6 +185,10 @@ window.WATCH = {
   "secret-invasion": {
    "type": "tv",
    "id": 114472
+  },
+  "i-am-groot-s2": {
+   "type": "tv",
+   "id": 232125
   },
   "loki-s2": {
    "type": "tv",
@@ -242,6 +258,10 @@ window.WATCH = {
    "type": "tv",
    "id": 202555
   },
+  "punisher-one-last-kill": {
+   "type": "movie",
+   "id": 1439930
+  },
   "brand-new-day": {
    "type": "movie",
    "id": 969681
@@ -250,25 +270,9 @@ window.WATCH = {
    "type": "tv",
    "id": 213375
   },
-  "werewolf-by-night": {
+  "doomsday": {
    "type": "movie",
-   "id": 894205
-  },
-  "gotg-holiday": {
-   "type": "movie",
-   "id": 774752
-  },
-  "punisher-one-last-kill": {
-   "type": "movie",
-   "id": 1439930
-  },
-  "i-am-groot": {
-   "type": "tv",
-   "id": 232125
-  },
-  "i-am-groot-s2": {
-   "type": "tv",
-   "id": 232125
+   "id": 1003596
   }
  },
  "titles": {
@@ -419,14 +423,8 @@ window.WATCH = {
     ]
    },
    "BR": {
-    "link": "https://www.themoviedb.org/movie/1724-the-incredible-hulk/watch?locale=BR",
-    "stream": [
-     {
-      "id": 484,
-      "name": "Claro tv+",
-      "logo": "/olzQMHt2SX7iNy8WDMR299hVFcL.png"
-     }
-    ],
+    "link": null,
+    "stream": [],
     "free": [],
     "rent": [],
     "buy": []
@@ -680,11 +678,6 @@ window.WATCH = {
       "id": 337,
       "name": "Disney Plus",
       "logo": "/5eZ872CghnHFLB1j8grszbrx0dx.png"
-     },
-     {
-      "id": 15,
-      "name": "Hulu",
-      "logo": "/44uAnmSqvA4yBOdbPWN8YgQHjWm.png"
      }
     ],
     "free": [],
@@ -1557,13 +1550,7 @@ window.WATCH = {
       "logo": "/a7ZF6Ng3d6KDMylLUMH1OjAeTqW.png"
      }
     ],
-    "free": [
-     {
-      "id": 73,
-      "name": "Tubi TV",
-      "logo": "/9dEuvA8wg5TSeFBZlPxSVxFdimJ.png"
-     }
-    ],
+    "free": [],
     "rent": [
      {
       "id": 10,
@@ -1828,6 +1815,16 @@ window.WATCH = {
       "id": 337,
       "name": "Disney Plus",
       "logo": "/5eZ872CghnHFLB1j8grszbrx0dx.png"
+     },
+     {
+      "id": 257,
+      "name": "fuboTV",
+      "logo": "/3wF8xISfVlcrc8X3jaa3uMUFGAr.png"
+     },
+     {
+      "id": 123,
+      "name": "FXNow",
+      "logo": "/a7ZF6Ng3d6KDMylLUMH1OjAeTqW.png"
      }
     ],
     "free": [],
@@ -2068,6 +2065,16 @@ window.WATCH = {
       "id": 337,
       "name": "Disney Plus",
       "logo": "/5eZ872CghnHFLB1j8grszbrx0dx.png"
+     },
+     {
+      "id": 257,
+      "name": "fuboTV",
+      "logo": "/3wF8xISfVlcrc8X3jaa3uMUFGAr.png"
+     },
+     {
+      "id": 123,
+      "name": "FXNow",
+      "logo": "/a7ZF6Ng3d6KDMylLUMH1OjAeTqW.png"
      }
     ],
     "free": [],
@@ -2160,13 +2167,7 @@ window.WATCH = {
       "logo": "/a7ZF6Ng3d6KDMylLUMH1OjAeTqW.png"
      }
     ],
-    "free": [
-     {
-      "id": 73,
-      "name": "Tubi TV",
-      "logo": "/9dEuvA8wg5TSeFBZlPxSVxFdimJ.png"
-     }
-    ],
+    "free": [],
     "rent": [
      {
       "id": 10,
@@ -2192,6 +2193,11 @@ window.WATCH = {
       "id": 7,
       "name": "Fandango At Home",
       "logo": "/wpOt6x0dRxTrIzuBosto4LGd7E9.png"
+     },
+     {
+      "id": 331,
+      "name": "FlixFling",
+      "logo": "/hkw2s2Su8EyifB9EbbQP64Fj1xA.png"
      },
      {
       "id": 538,
@@ -2238,7 +2244,12 @@ window.WATCH = {
      {
       "id": 350,
       "name": "Apple TV",
-      "logo": "/9icYBfYFcwgCbky5VdGUIKJ4C5i.png"
+      "logo": "/v9SnyvYt0U3KGgBH3Sbh3z4yODe.png"
+     },
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/5eZ872CghnHFLB1j8grszbrx0dx.png"
      },
      {
       "id": 167,
@@ -2258,7 +2269,7 @@ window.WATCH = {
      {
       "id": 2243,
       "name": "Apple TV Amazon Channel",
-      "logo": "/rerVCu9auZrgxTTiZu1criqrQzg.png"
+      "logo": "/giKLP7saeUA0WykEPRyZUcOVv92.png"
      },
      {
       "id": 1889,
@@ -2790,6 +2801,11 @@ window.WATCH = {
     "link": "https://www.themoviedb.org/movie/634649-spider-man-no-way-home/watch?locale=BR",
     "stream": [
      {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/5eZ872CghnHFLB1j8grszbrx0dx.png"
+     },
+     {
       "id": 1889,
       "name": "Universal+ Amazon Channel",
       "logo": "/j3Q750FwRyIejO5MrNu25Kia57.png"
@@ -3054,6 +3070,34 @@ window.WATCH = {
     "buy": []
    }
   },
+  "i-am-groot": {
+   "US": {
+    "link": "https://www.themoviedb.org/tv/232125-i-am-groot/watch?locale=US",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/5eZ872CghnHFLB1j8grszbrx0dx.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": []
+   },
+   "BR": {
+    "link": "https://www.themoviedb.org/tv/232125-i-am-groot/watch?locale=BR",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/5eZ872CghnHFLB1j8grszbrx0dx.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": []
+   }
+  },
   "she-hulk": {
    "US": {
     "link": "https://www.themoviedb.org/tv/92783-she-hulk-attorney-at-law/watch?locale=US",
@@ -3070,6 +3114,34 @@ window.WATCH = {
    },
    "BR": {
     "link": "https://www.themoviedb.org/tv/92783-she-hulk-attorney-at-law/watch?locale=BR",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/5eZ872CghnHFLB1j8grszbrx0dx.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": []
+   }
+  },
+  "werewolf-by-night": {
+   "US": {
+    "link": "https://www.themoviedb.org/movie/894205-werewolf-by-night/watch?locale=US",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/5eZ872CghnHFLB1j8grszbrx0dx.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": []
+   },
+   "BR": {
+    "link": "https://www.themoviedb.org/movie/894205-werewolf-by-night/watch?locale=BR",
     "stream": [
      {
       "id": 337,
@@ -3150,6 +3222,34 @@ window.WATCH = {
    },
    "BR": {
     "link": "https://www.themoviedb.org/movie/505642-black-panther-wakanda-forever/watch?locale=BR",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/5eZ872CghnHFLB1j8grszbrx0dx.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": []
+   }
+  },
+  "gotg-holiday": {
+   "US": {
+    "link": "https://www.themoviedb.org/movie/774752-the-guardians-of-the-galaxy-holiday-special/watch?locale=US",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/5eZ872CghnHFLB1j8grszbrx0dx.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": []
+   },
+   "BR": {
+    "link": "https://www.themoviedb.org/movie/774752-the-guardians-of-the-galaxy-holiday-special/watch?locale=BR",
     "stream": [
      {
       "id": 337,
@@ -3350,6 +3450,34 @@ window.WATCH = {
     "buy": []
    }
   },
+  "i-am-groot-s2": {
+   "US": {
+    "link": "https://www.themoviedb.org/tv/232125-i-am-groot/watch?locale=US",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/5eZ872CghnHFLB1j8grszbrx0dx.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": []
+   },
+   "BR": {
+    "link": "https://www.themoviedb.org/tv/232125-i-am-groot/watch?locale=BR",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/5eZ872CghnHFLB1j8grszbrx0dx.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": []
+   }
+  },
   "loki-s2": {
    "US": {
     "link": "https://www.themoviedb.org/tv/84958-loki/watch?locale=US",
@@ -3533,6 +3661,11 @@ window.WATCH = {
       "id": 337,
       "name": "Disney Plus",
       "logo": "/5eZ872CghnHFLB1j8grszbrx0dx.png"
+     },
+     {
+      "id": 257,
+      "name": "fuboTV",
+      "logo": "/3wF8xISfVlcrc8X3jaa3uMUFGAr.png"
      }
     ],
     "free": [],
@@ -4097,6 +4230,34 @@ window.WATCH = {
     "buy": []
    }
   },
+  "punisher-one-last-kill": {
+   "US": {
+    "link": "https://www.themoviedb.org/movie/1439930-the-punisher-one-last-kill/watch?locale=US",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/5eZ872CghnHFLB1j8grszbrx0dx.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": []
+   },
+   "BR": {
+    "link": "https://www.themoviedb.org/movie/1439930-the-punisher-one-last-kill/watch?locale=BR",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/5eZ872CghnHFLB1j8grszbrx0dx.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": []
+   }
+  },
   "brand-new-day": {
    "US": {
     "link": "https://www.themoviedb.org/movie/969681-spider-man-brand-new-day/watch?locale=US",
@@ -4114,19 +4275,19 @@ window.WATCH = {
       "logo": "/qdEGArH3lKfFnAtYXMkSYk5wxuG.png"
      },
      {
-      "id": 3,
-      "name": "Google Play Movies",
-      "logo": "/aZRENwYILujqs0RVOZutTh0BVGV.png"
-     },
-     {
-      "id": 192,
-      "name": "YouTube",
-      "logo": "/5Maob4o5w8oZnNeYpCDyVFD3M7X.png"
-     },
-     {
       "id": 7,
       "name": "Fandango At Home",
       "logo": "/wpOt6x0dRxTrIzuBosto4LGd7E9.png"
+     },
+     {
+      "id": 331,
+      "name": "FlixFling",
+      "logo": "/hkw2s2Su8EyifB9EbbQP64Fj1xA.png"
+     },
+     {
+      "id": 538,
+      "name": "Plex",
+      "logo": "/blAEhvx3XX8sV0fFVFk88FFjubs.png"
      }
     ],
     "buy": [
@@ -4161,24 +4322,23 @@ window.WATCH = {
     "link": "https://www.themoviedb.org/movie/969681-spider-man-brand-new-day/watch?locale=BR",
     "stream": [
      {
+      "id": 1899,
+      "name": "HBO Max",
+      "logo": "/skypuy7SXuugIQeYg0IglmzoKaS.png"
+     },
+     {
       "id": 484,
       "name": "Claro tv+",
       "logo": "/olzQMHt2SX7iNy8WDMR299hVFcL.png"
+     },
+     {
+      "id": 1825,
+      "name": "HBO Max Amazon Channel",
+      "logo": "/64fLWeSyZ1KQZhIdvTdy4QHeWty.png"
      }
     ],
     "free": [],
-    "rent": [
-     {
-      "id": 2,
-      "name": "Apple TV Store",
-      "logo": "/qdEGArH3lKfFnAtYXMkSYk5wxuG.png"
-     },
-     {
-      "id": 10,
-      "name": "Amazon Video",
-      "logo": "/jn6TLbtaTZntTRX9UYucHJvpQx1.png"
-     }
-    ],
+    "rent": [],
     "buy": [
      {
       "id": 2,
@@ -4221,141 +4381,17 @@ window.WATCH = {
     "buy": []
    }
   },
-  "werewolf-by-night": {
+  "doomsday": {
    "US": {
-    "link": "https://www.themoviedb.org/movie/894205-werewolf-by-night/watch?locale=US",
-    "stream": [
-     {
-      "id": 337,
-      "name": "Disney Plus",
-      "logo": "/5eZ872CghnHFLB1j8grszbrx0dx.png"
-     }
-    ],
+    "link": null,
+    "stream": [],
     "free": [],
     "rent": [],
     "buy": []
    },
    "BR": {
-    "link": "https://www.themoviedb.org/movie/894205-werewolf-by-night/watch?locale=BR",
-    "stream": [
-     {
-      "id": 337,
-      "name": "Disney Plus",
-      "logo": "/5eZ872CghnHFLB1j8grszbrx0dx.png"
-     }
-    ],
-    "free": [],
-    "rent": [],
-    "buy": []
-   }
-  },
-  "gotg-holiday": {
-   "US": {
-    "link": "https://www.themoviedb.org/movie/774752-the-guardians-of-the-galaxy-holiday-special/watch?locale=US",
-    "stream": [
-     {
-      "id": 337,
-      "name": "Disney Plus",
-      "logo": "/5eZ872CghnHFLB1j8grszbrx0dx.png"
-     }
-    ],
-    "free": [],
-    "rent": [],
-    "buy": []
-   },
-   "BR": {
-    "link": "https://www.themoviedb.org/movie/774752-the-guardians-of-the-galaxy-holiday-special/watch?locale=BR",
-    "stream": [
-     {
-      "id": 337,
-      "name": "Disney Plus",
-      "logo": "/5eZ872CghnHFLB1j8grszbrx0dx.png"
-     }
-    ],
-    "free": [],
-    "rent": [],
-    "buy": []
-   }
-  },
-  "punisher-one-last-kill": {
-   "US": {
-    "link": "https://www.themoviedb.org/movie/1439930-the-punisher-one-last-kill/watch?locale=US",
-    "stream": [
-     {
-      "id": 337,
-      "name": "Disney Plus",
-      "logo": "/5eZ872CghnHFLB1j8grszbrx0dx.png"
-     }
-    ],
-    "free": [],
-    "rent": [],
-    "buy": []
-   },
-   "BR": {
-    "link": "https://www.themoviedb.org/movie/1439930-the-punisher-one-last-kill/watch?locale=BR",
-    "stream": [
-     {
-      "id": 337,
-      "name": "Disney Plus",
-      "logo": "/5eZ872CghnHFLB1j8grszbrx0dx.png"
-     }
-    ],
-    "free": [],
-    "rent": [],
-    "buy": []
-   }
-  },
-  "i-am-groot": {
-   "US": {
-    "link": "https://www.themoviedb.org/tv/232125-i-am-groot/watch?locale=US",
-    "stream": [
-     {
-      "id": 337,
-      "name": "Disney Plus",
-      "logo": "/5eZ872CghnHFLB1j8grszbrx0dx.png"
-     }
-    ],
-    "free": [],
-    "rent": [],
-    "buy": []
-   },
-   "BR": {
-    "link": "https://www.themoviedb.org/tv/232125-i-am-groot/watch?locale=BR",
-    "stream": [
-     {
-      "id": 337,
-      "name": "Disney Plus",
-      "logo": "/5eZ872CghnHFLB1j8grszbrx0dx.png"
-     }
-    ],
-    "free": [],
-    "rent": [],
-    "buy": []
-   }
-  },
-  "i-am-groot-s2": {
-   "US": {
-    "link": "https://www.themoviedb.org/tv/232125-i-am-groot/watch?locale=US",
-    "stream": [
-     {
-      "id": 337,
-      "name": "Disney Plus",
-      "logo": "/5eZ872CghnHFLB1j8grszbrx0dx.png"
-     }
-    ],
-    "free": [],
-    "rent": [],
-    "buy": []
-   },
-   "BR": {
-    "link": "https://www.themoviedb.org/tv/232125-i-am-groot/watch?locale=BR",
-    "stream": [
-     {
-      "id": 337,
-      "name": "Disney Plus",
-      "logo": "/5eZ872CghnHFLB1j8grszbrx0dx.png"
-     }
-    ],
+    "link": null,
+    "stream": [],
     "free": [],
     "rent": [],
     "buy": []

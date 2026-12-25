@@ -42,6 +42,9 @@ rulebook is linked, and is followed just the same:
   - [catalog-change](.claude/skills/catalog-change/SKILL.md): adding or
     revising a title, and cross-checking everything that reads it (guides,
     Story order, counts, link previews), every time the library changes.
+  - [release-day](.claude/skills/release-day/SKILL.md): what went stale when
+    a title came out (`node tools/release-check.cjs`), on or right after
+    every release day.
 
 This checkout is **V7** (branch `version/7.0`, folder `red-thread-wip`)
 since the split on 2026-12-20. V7 is the content layer: the Explainers, the

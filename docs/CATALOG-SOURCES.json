@@ -467,15 +467,27 @@
       "castEvidence": "Hudson Thames returns as Peter Parker."
     },
     "doomsday": {
-      "imdbUrl": null,
+      "imdbUrl": "https://www.imdb.com/title/tt21357150/",
       "imdbScope": "movie",
       "rtUrl": "https://www.rottentomatoes.com/m/avengers_doomsday",
       "rtScope": "movie",
-      "ratingStatus": "unreleased; do not inherit an older season rating",
+      "ratingStatus": "Tomatometer reviewed; IMDb left out until it settles",
+      "rtEvidence": "39% from 369 reviews, read on the Rotten Tomatoes page 2026-12-23.",
+      "imdbEvidence": "Left out: IMDb blocks direct requests, and second-hand reports in the first week ran from 6.9 (Screen Rant, 2026-12-19) to 7.1 (Sacnilk, 2026-12-17). The IMDb id comes from TMDB's record.",
       "release": {
         "value": "2026-12-18",
         "url": "https://www.rottentomatoes.com/m/avengers_doomsday",
-        "note": "Reconfirmed; no rating yet."
+        "note": "Released. TMDB lists December 18 in the US and December 16 in Brazil; the app shows December 17 in Brazil."
+      },
+      "runtime": {
+        "value": 152,
+        "url": "https://www.themoviedb.org/movie/1003596",
+        "note": "TMDB, the source of every runtime here. Rotten Tomatoes and Wikipedia say 150 minutes."
+      },
+      "story": {
+        "value": "c. 2029",
+        "url": "https://screenrant.com/avengers-doomsday-movie-mcu-timeline-set-when/",
+        "note": "Inferred: a scene in Avengers: Endgame Encore is dated January 12, 2029 on screen, and Screen Rant puts the film's start right after it. No Marvel source gives a year. Wikipedia's timeline says 2028, citing a May 2025 article from before the film. Read 2026-12-23."
       },
       "castSources": [
         "https://www.nme.com/news/film/all-the-actors-confirmed-for-avengers-doomsday-3855950",

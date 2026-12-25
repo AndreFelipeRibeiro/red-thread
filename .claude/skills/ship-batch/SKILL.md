@@ -204,7 +204,10 @@ batch, in English and Portuguese. Look in the Explainers' text (for example
 "the 72 this explainer counts"), section kickers and eyebrows ("144 films and
 series"), per-line counts, guide and page text, `llms.txt`/`llms-full.txt`,
 link previews and structured data, What's new, and the Figma boards that
-show the copy. Prefer counts derived from the data over numbers typed into
+show the copy. `node tools/release-check.cjs` (the
+[release-day](../release-day/SKILL.md) skill) checks the typed counts, guide
+texts and dates against the data: run it, and fix or list what it finds.
+Prefer counts derived from the data over numbers typed into
 the copy; a typed count that stays says so in a code comment naming its
 source. The batch's recap says the counts were checked, or that the batch
 touched no titles.

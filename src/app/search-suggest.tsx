@@ -11,9 +11,14 @@ import { EARTHS, earthSpellings } from '../data/earths-data';
 import { TURN_YEARS, sagaOfPhase } from '../data/eras-data';
 import { NEXUS } from '../data/nexus-data';
 import { EXPLAINERS, STUDIO_LINES } from '../data/explainers-data';
+import { chapterPlaces } from '../data/every-earth-data';
 import { OUTSIDE_WORKS, OUTSIDE_CHARACTERS, OUTSIDE_EARTHS } from '../data/outside-data';
 import { inTheaters } from '@/lib/in-theaters';
 import { NEAR_MIN, compact, matchText, sameName } from '@/lib/search-match';
+import { askAnyStart, askBegins, askHolds, askName, askNameIn, askNames, askStart, askTemplate, askTopic, askUnfinished } from '@/lib/search-ask';
+import { DATA_QUESTIONS, QUESTIONS_TO_TRY, QUESTION_NEXT, QUESTION_ORDER, QUESTION_TOPICS, SEARCH_QUESTIONS } from '../data/search-questions';
+import { appearancesOf } from '../share-card/char-intro';
+import { useSpoilers } from './spoilers';
 import { ChevronDownIcon, XIcon } from 'lucide-react';
 
 // The suggestion list is on the design system since Notion "shadcn pass 5/5"
@@ -193,27 +198,54 @@ function ssEarthNames(id) {
   if (id === '616' || id === 'tva') names.push(...ssAll('lanes.sub.' + id));
   return names;
 }
+// The numbers of the Earths on a page about Earths (Every Earth), as the page
+// lists them. A number whose entry waits for a film, Earth-1438 above all, is
+// found only when it's typed in full, and the row says no more than was typed
+// (Andre, 2026-12-20: "would it be discoverable through search though?").
+function ssExplainerNumbers(ex) {
+  if (ex.layout !== 'earths') return [];
+  return ssExplainerPlaces(ex).filter(p => /^(Earth-)?\d/.test(p.n.en))
+    .map(p => ({ n: p.n.en.replace(/^Earth-/, ''), held: p.at === '1438' ? ['doomsday'] : p.needs || [], at: ssPlaceAt(p) }));
+}
+const ssExplainerPlaces = ex => ex.chapters.flatMap((c, i) => chapterPlaces(c.blocks).map(p => ({ ...p, chapter: i + 1 })));
+// Where an Explainer found by an Earth opens (Andre, 2026-12-25: "Searching for
+// a given earth within the article should anchor link to its section"): the
+// first of these on the page. An entry First watch holds back isn't there, so
+// its chapter is, where the line about what's waiting stands in for it.
+const ssPlaceAt = p => ['#ex-earth-' + p.at, '#ex-ch-' + p.chapter];
+function ssEarthAt(ex, id) {
+  if (ex.layout !== 'earths') return ['#ex-earth-' + id, '#ex-glimpse-' + id, `[data-group-earths~="${id}"]`];
+  const p = ssExplainerPlaces(ex).find(x => x.earth === id || x.at === id);
+  return p ? ssPlaceAt(p) : undefined;
+}
 const ssGeneric = q => ['earth', 'terra'].some(w => w.indexOf(q.replace(/[\s-]+$/, '')) === 0);
 function ssExplainers(q) {
   const tr = window.MCU_I18N.tr, lang = ssLang(), out = [];
   EXPLAINERS.forEach((ex, ord) => {
     const base = { kind: 'explainer', key: 'x:' + ex.id, id: ex.id, ex, label: ex.title[lang], n: 0, ord };
-    const s = ssBest(Object.values(ex.title), q);
+    const s = ssBest([...Object.values(ex.title), ...(ex.findAs || [])], q);
     if (s !== null) { out.push({ ...base, score: s }); return; }
     // The kind's own word ("earth", "terra") finds every explainer that
     // covers Earths, the one covering most first, its second line saying how
     // many (Andre, 2026-12-15: "shouldn't the Multiverse Explainer also appear
     // on the results?"). A start of it ("ear") still finds none.
     if (ssEarthWord(q)) {
-      const covers = ssExplainerEarths(ex).length;
+      const numbers = ssExplainerNumbers(ex).filter(x => x.n !== '1438');
+      const covers = Math.max(ssExplainerEarths(ex).length, numbers.length);
       if (covers) out.push({ ...base, score: 2 + 1 / (1 + covers), covers });
       return;
     }
     if (q === null || ssGeneric(q)) return;
     let best = null;
     ssExplainerEarths(ex).forEach(id => { const k = ssBest(ssEarthNames(id), q); if (k !== null && (!best || k < best.s)) best = { s: k, id }; });
+    let number = null;
+    ssExplainerNumbers(ex).forEach(x => {
+      const names = earthSpellings(x.n), k = x.held.length ? (names.some(n => ssFold(n) === q) ? 0 : null) : ssBest(names, q);
+      if (k !== null && (!number || k < number.s)) number = { s: k, n: x.n, at: x.at };
+    });
+    if (number && (!best || number.s < best.s)) { out.push({ ...base, score: 2 + number.s, match: `${tr('explainer.earths.earth')}-${number.n}`, at: number.at }); return; }
     // Title matches first, then key-word matches (Round 2 · A · v2).
-    if (best) out.push({ ...base, score: 2 + best.s, match: ssCap(tr('reality.' + best.id)) });
+    if (best) out.push({ ...base, score: 2 + best.s, match: ssCap(tr('reality.' + best.id)), at: ssEarthAt(ex, best.id) });
   });
   return out;
 }
@@ -452,13 +484,208 @@ function ssEmpty() {
   return recent.concat(ssPicks(all).filter(x => !recent.some(r => r.key === x.key)));
 }
 
-// `outsideAll`: the Outside the MCU group's "N more" was opened.
-function ssBuild(query, outsideAll = false) {
+// Typed questions (Notion "Search: read a typed question and show the
+// questions we answer", Explorations Round 1 · C). Asked only when search,
+// near matches included, finds nothing, so no search that works changes
+// (src/lib/search-ask.ts reads the question). A name inside it ("who plays
+// yelena") lists the rows search has for that name; otherwise the question's
+// topic lists the closest question Red Thread answers and a related one
+// (src/data/search-questions.ts), each opening its Explainer at the chapter
+// that answers it.
+const SS_QUESTIONS = 2;
+// A name inside a question lists its best few rows, not a whole search.
+const SS_ASKED = 5;
+// `spoilersOpen(ids)`: whether what these titles give away may show
+// (useSpoilers). Without it, held back, as First watch does.
+const ssHeld = ids => !ids || !ids.length;
+function ssQuestion(id, spoilersOpen, extra) {
+  const x = SEARCH_QUESTIONS.find(y => y.id === id);
+  const ex = x && EXPLAINERS.find(e => e.id === x.explainer);
+  if (!ex || !spoilersOpen(x.needs)) return null;
+  return { kind: 'question', key: 'q:' + id, id, question: x, ex, label: x.q[ssLang()], n: 0, ...extra };
+}
+// Every name a question can hold: titles, characters, performers, and the
+// works and people outside the MCU, in every language. Built once: the
+// catalog doesn't change while the app is open.
+let ssNameList = null;
+function ssNames() {
+  if (ssNameList) return ssNameList;
+  const I = window.MCU_I18N, all = new Set();
+  window.TITLES.forEach(t => {
+    I.titleNames(t).forEach(n => all.add(n));
+    t.cast.forEach(c => { if (window.CHARACTERS[c]) { I.charNames(c).forEach(n => all.add(n)); all.add(window.MCU_credit(t, c)); } });
+  });
+  OUTSIDE_WORKS.forEach(w => Object.values(w.name).forEach(n => all.add(n)));
+  OUTSIDE_CHARACTERS.forEach(c => [c.name, c.actor].concat(c.aka ? Object.values(c.aka) : []).forEach(n => all.add(n)));
+  return (ssNameList = [...all].filter(Boolean).map(askName));
+}
+function ssAsk(query, spoilersOpen) {
+  const topic = askTopic(query);
+  const run = askNameIn(query, ssNames(), topic);
+  if (run) {
+    // The rows whose own name has those words, never one that only holds
+    // their letters ("thor" isn't "author"). The question's word is folded
+    // ("spiderman"), which search reads as it reads "Spider-Man".
+    const I = window.MCU_I18N;
+    const names = o => (o.kind === 'title' ? I.titleNames(o.title)
+      : o.kind === 'character' ? I.charNames(o.id).concat(o.reality ? I.charNames(window.CHARACTERS[o.id].prime || o.id) : [])
+      : o.kind === 'actor' ? [o.label]
+      : o.kind === 'outside-work' ? Object.values(o.work.name)
+      : o.kind === 'outside-char' ? [o.char.name, o.char.actor].concat(o.char.aka ? Object.values(o.char.aka) : []) : []);
+    const rows = ssBuild(run.join(' '), true, spoilersOpen, false).filter(o => names(o).some(n => askHolds(n, run)));
+    const own = rows.filter(o => !o.outside), shown = own.length ? own : rows;
+    if (shown.length) return shown.slice(0, SS_ASKED).map(o => ({ ...o, asked: true }));
+  }
+  if (!topic) return [];
+  return QUESTION_TOPICS[topic].map(id => ssQuestion(id, spoilersOpen)).filter(Boolean).slice(0, SS_QUESTIONS);
+}
+
+// Questions from the first word (Notion "Search: suggest questions from the
+// first word, including ones made from our data"; Explorations, page 42, F and
+// H). Once the text opens with a question's first word ("what", "who",
+// "quando"), the list is the one title or character whose name begins with it,
+// then the questions that start that way, narrowed by each word: the ones we
+// answer, then ones made from the catalog, one per title or character, the
+// answer on the second line. A finished question reads as it did (ssAsk).
+const SS_BEGUN = 5;
+// Questions about a title or a person wrap on a phone, so fewer lead before a
+// name is typed: the list fits above the keyboard.
+const SS_BEGUN_DATA = 4;
+const ssFlatWords = s => ' ' + ssFold(s).replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+const ssPrime = id => (window.CHARACTERS[id] && window.CHARACTERS[id].prime) || id;
+const ssOut = t => !window.MCU_isReleased || window.MCU_isReleased(t);
+// Where a title can be watched, in the country chosen in Where to watch: its
+// first subscription (or free service), else that it's for rent or to buy.
+// Null with nothing to offer, or for a title not out yet, whose details have
+// no Where to watch.
+function ssWhere(t) {
+  const W = window.WATCH || {}, region = window.MCU_region ? window.MCU_region.get() : 'US';
+  const o = ssOut(t) && W.titles && W.titles[t.id] && W.titles[t.id][region];
+  if (!o) return null;
+  const first = (o.stream || [])[0] || (o.free || [])[0];
+  if (!first && !(o.rent || []).length && !(o.buy || []).length) return null;
+  return (first ? first.name : window.MCU_I18N.tr('suggest.rentOrBuy')) + ' · ' + window.MCU_countryName(region);
+}
+// Who leads "who" and "which" before a name is typed: characters a title is
+// named after ("Thor", "Loki"), those it opens with first, by release; then
+// the characters of titles that may be given away (Rewatching, or Seen in
+// First watch), most titles first. So First watch never meets someone here it
+// hasn't seen or read on a poster.
+function ssKnownChars(spoilersOpen) {
+  const I = window.MCU_I18N, n = {}, opens = [], holds = [], seen = [];
+  const out = window.TITLES.filter(ssOut).sort((a, b) => a.release.localeCompare(b.release));
+  out.forEach(t => t.cast.forEach(id => {
+    if (!window.CHARACTERS[id] || window.CHARACTERS[id].reality) return;
+    n[id] = (n[id] || 0) + 1;
+    const names = I.titleNames(t).map(ssFlatWords), own = I.charNames(id).map(ssFlatWords);
+    if (names.some(x => own.some(c => x.startsWith(c)))) opens.push(id);
+    else if (names.some(x => own.some(c => x.includes(c)))) holds.push(id);
+    if (spoilersOpen([t.id])) seen.push(id);
+  }));
+  return [...new Set([...opens, ...holds, ...seen.sort((a, b) => n[b] - n[a])])];
+}
+function ssDataQuestion(kind, id) {
+  const I = window.MCU_I18N, about = kind === 'when' || kind === 'where' ? 'title' : 'char';
+  const base = { kind: 'question', key: 'q:' + kind + ':' + id, id, data: kind, about, n: 0 };
+  // "Where can I watch What If…?" keeps one question mark.
+  const label = name => DATA_QUESTIONS[kind].q[ssLang()].replace(/\{\w+\}/, () => name).replace(/\?\?$/, '?');
+  if (about === 'title') {
+    const t = window.TITLES.find(x => x.id === id);
+    const sub = kind === 'where' ? ssWhere(t) : !t.story ? null : /\d/.test(t.story) ? I.tr('story.setIn', { story: I.storyLabel(t.story) }) : I.storyLabel(t.story);
+    return sub && { ...base, title: t, label: label(I.titleName(t)), sub };
+  }
+  // The name, the performer and the count as the character's panel says them
+  // (char-card.tsx), so a question gives away nothing the panel doesn't.
+  const c = window.CHARACTERS[id];
+  const sub = kind === 'who' ? c.actor : I.tr('header.count', { n: appearancesOf(window.TITLES, id, ssPrime).length });
+  return { ...base, label: label(I.charName(id)), sub };
+}
+// The questions of one kind: `parts`, what is typed after the words before the
+// name, one for each way of asking that fits.
+function ssDataRows(kind, parts, spoilersOpen) {
+  const I = window.MCU_I18N, make = id => ssDataQuestion(kind, id), title = kind === 'when' || kind === 'where';
+  const letters = Math.max(...parts.map(p => ssFlatWords(p.name).replace(/ /g, '').length));
+  if (!letters) {
+    const ids = title ? window.TITLES.filter(ssOut).sort((a, b) => b.release.localeCompare(a.release)).map(t => t.id) : ssKnownChars(spoilersOpen);
+    const rows = [];
+    for (const id of ids) { if (rows.length === SS_BEGUN_DATA) break; const r = make(id); if (r) rows.push(r); }
+    return { named: false, whole: false, rows };
+  }
+  // One letter doesn't name anyone yet, as in search itself.
+  const known = title ? null : letters < 2 ? ssKnownChars(spoilersOpen) : null;
+  const cast = {};
+  if (!title) window.TITLES.forEach(t => t.cast.forEach(id => { if (window.CHARACTERS[id] && !window.CHARACTERS[id].reality) cast[id] = (cast[id] || 0) + 1; }));
+  const all = title ? window.TITLES.slice().sort((a, b) => a.release.localeCompare(b.release)).map(t => ({ id: t.id, names: I.titleNames(t) }))
+    : Object.keys(cast).filter(id => !known || known.includes(id)).sort((a, b) => cast[b] - cast[a]).map(id => ({ id, names: I.charNames(id) }));
+  const hits = all.map(x => ({ ...x, hit: parts.reduce((best, p) => (best === 'whole' ? best : (p.name && askNames(p, x.names)) || best), null) })).filter(x => x.hit);
+  // The one whose whole name is typed leads; the rest keep their order.
+  const rows = hits.filter(x => x.hit === 'whole').concat(hits.filter(x => x.hit !== 'whole')).map(x => ({ hit: x.hit, row: make(x.id) })).filter(x => x.row);
+  return { named: true, whole: !!rows.length && rows[0].hit === 'whole', rows: rows.slice(0, SS_BEGUN).map(x => x.row) };
+}
+// `rows`: the questions the text is the start of, none when it starts none or
+// First watch holds them; `half`: one of them can still be completed (a held
+// one counts, so the page doesn't jump on the way to it). Null: read the text
+// as any other.
+function ssBegun(query, spoilersOpen, start = askStart(query)) {
+  if (!start) return null;
+  const parts = Object.keys(DATA_QUESTIONS).map(kind => {
+    const d = DATA_QUESTIONS[kind];
+    const fits = Object.values(d.q).concat(start.only ? [] : d.also || []).map(x => askTemplate(start, x)).filter(Boolean);
+    return { kind, fits };
+  }).filter(x => x.fits.length);
+  const topic = askTopic(query);
+  const named = parts.find(x => x.fits.some(p => p.name));
+  if (named) {
+    // "who plays yelena" is finished with the name: it finds the person.
+    if (named.kind === 'who' && (topic || askNameIn(query, ssNames(), topic))) return null;
+    const d = ssDataRows(named.kind, named.fits, spoilersOpen);
+    return d.rows.length ? { rows: d.rows, half: !d.whole } : null;
+  }
+  // Words that already say what the question is about ("which earths").
+  if (topic) return null;
+  const begun = QUESTION_ORDER.map(id => ({ id, hit: askBegins(start, SEARCH_QUESTIONS.find(x => x.id === id)) })).filter(x => x.hit);
+  if (!begun.length && !parts.length) return null;
+  const fixed = begun.map(x => ssQuestion(x.id, spoilersOpen)).filter(Boolean);
+  const data = parts.flatMap(x => ssDataRows(x.kind, x.fits, spoilersOpen).rows);
+  const rows = fixed.concat(data).slice(0, data.length ? SS_BEGUN_DATA : SS_BEGUN);
+  // One question left: a related one follows.
+  if (rows.length === 1 && fixed.length) {
+    const id = fixed[0].id, near = Object.values(QUESTION_TOPICS).find(ids => ids[0] === id) || [];
+    const next = [QUESTION_NEXT[id], ...near].filter(x => x && x !== id).map(x => ssQuestion(x, spoilersOpen)).find(Boolean);
+    if (next) rows.push(next);
+  }
+  return { rows, half: !begun.some(x => x.hit === 'whole') };
+}
+const ssEverything = () => true;
+// Whether the text is the start of a question that can still be completed:
+// the page behind the box stays as it was, "Nothing found" waits, and Enter
+// opens nothing (Andre's board, F and H; app.tsx reads it too).
+function ssHalf(query) {
+  if (ssFold(query.trim()).length < 2) return false;
+  const b = ssBegun(query, ssEverything);
+  if (b) return b.half;
+  if (!askStart(query) && !askAnyStart(query)) return false;
+  if (ssBuild(query).some(x => !x.begun)) return false;
+  const any = ssBegun(query, ssEverything, askAnyStart(query));
+  if (any) return any.half;
+  // A question we'd read once it's finished ("how many earths"), a word short.
+  return !!askStart(query) && !ssBuild(query).length && (/\s$/.test(query) || askUnfinished(query, ssNames(), 1));
+}
+// `outsideAll`: the Outside the MCU group's "N more" was opened. `ask`: read
+// the text as a question when nothing matches it.
+function ssBuild(query, outsideAll = false, spoilersOpen = ssHeld, ask = true) {
   const I = window.MCU_I18N;
   const q = ssFold(query.trim());
   if (!q) return ssEmpty();
   if (q.length < 2) return [];
   let out = ssIndex(q);
+  const begun = ask ? ssBegun(query, spoilersOpen) : null;
+  if (begun && begun.rows.length) {
+    // One name that begins with the text; names that only hold it wait.
+    const first = out.filter(o => (o.kind === 'title' || o.kind === 'character') && ssOpens(o, q))
+      .sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'title' ? -1 : 1) || (a.kind === 'title' ? a.year - b.year : b.n - a.n))[0];
+    return (first ? [first] : []).concat(begun.rows);
+  }
   // Last, after every MCU match, so Enter (the top row) never picks it over
   // one; with no MCU match it is all there is, and Enter opens its first row.
   let outside = ssOutsideGroup(q, outsideAll);
@@ -471,6 +698,12 @@ function ssBuild(query, outsideAll = false) {
       out = ssIndex(q).map(o => ({ ...o, near: true }));
       outside = ssOutsideGroup(q, outsideAll).map(o => ({ ...o, near: true }));
     } finally { ssNear = false; }
+  }
+  if (ask && !out.length && !outside.length) {
+    const asked = ssAsk(query, spoilersOpen);
+    if (asked.length) return asked;
+    const any = ssBegun(query, spoilersOpen, askAnyStart(query));
+    return any ? any.rows.map(o => ({ ...o, begun: true })) : [];
   }
   // People: best match, then most titles. Titles: best match, then release
   // order. Explainers, Earths, eras and moments: best match, then their own
@@ -511,7 +744,16 @@ function ssBuild(query, outsideAll = false) {
     const ex = people.filter(o => o.kind === 'explainer');
     if (earths.length && ex.length) return earths.slice(0, 1).concat(ex, earths.slice(1).map(o => ({ ...o, more: true })), people.filter(o => o.kind !== 'explainer'), titles, places.filter(o => o.kind !== 'earth'), outside);
   }
+  // Text that opens like a question and is a title's name ("what if"): the
+  // titles lead (page 42, F: "Titles move above Explainers when the title's
+  // name begins with what's typed").
+  if (titles.length && askStart(query) && ssOpens(titles[0], q)) return titles.concat(people, places, outside);
   return people.concat(titles, places, outside);
+}
+// Whether a title's or a character's name begins with the text.
+function ssOpens(o, q) {
+  const names = o.kind === 'title' ? window.MCU_I18N.titleNames(o.title) : window.MCU_I18N.charNames(o.id);
+  return names.some(n => { const m = matchText(n, q); return !!m && m.start === 0; });
 }
 
 // Bold the matched part, the letters it matched in the shown name ("xmen"
@@ -569,15 +811,26 @@ function SsThumb({ item }) {
     </span>
   );
   if (item.kind === 'earth') return <span className="ss-thumb flex size-8 flex-none items-center justify-center rounded-full bg-muted"><span className="size-3 rounded-full" style={{ background: window.realityColor(item.id) }}/></span>;
-  // An Explainer: two of its posters, one behind the other (Round 2's
-  // Explainer row).
-  if (item.kind === 'explainer') {
-    const [a, b] = item.ex.art.map(id => window.TITLES.find(t => t.id === id));
+  // A question about a title: its poster, in an Explainer's width so the text
+  // lines up. One about a character shows their photo (below).
+  if (item.kind === 'question' && item.about === 'title') return (
+    <span className="ss-thumb flex h-9 w-8 flex-none justify-center">
+      <span className="poster h-9 w-6 overflow-hidden rounded-xs bg-muted [&_img]:block [&_img]:size-full [&_img]:object-cover"><window.PosterArt title={item.title}/></span>
+    </span>
+  );
+  // An Explainer, or a question it answers: two of its posters, one behind
+  // the other (Round 2's Explainer row), from the catalog or outside the MCU
+  // (Every Earth's Logan).
+  if (item.kind === 'explainer' || (item.kind === 'question' && !item.about)) {
+    const [a, b] = item.ex.art.map(id => {
+      const t = window.TITLES.find(x => x.id === id), w = !t && ssOutsideWork.get(id);
+      return t ? <window.PosterArt title={t}/> : w && media ? <img src={media.poster_base + w.poster} alt="" loading="lazy" onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }}/> : null;
+    });
     const art = 'absolute overflow-hidden rounded-xs bg-muted [&_img]:block [&_img]:size-full [&_img]:object-cover';
     return (
       <span className="ss-thumb relative h-9 w-8 flex-none">
-        {b && <span className={art + ' top-0.5 right-0 h-8 w-[22px]'}><window.PosterArt title={b}/></span>}
-        {a && <span className={art + ' top-0 left-0 h-9 w-6 ring-1 ring-popover'}><window.PosterArt title={a}/></span>}
+        {b && <span className={art + ' top-0.5 right-0 h-8 w-[22px]'}>{b}</span>}
+        {a && <span className={art + ' top-0 left-0 h-9 w-6 ring-1 ring-popover'}>{a}</span>}
       </span>
     );
   }
@@ -605,6 +858,7 @@ function SsThumb({ item }) {
 // nothing to filter, it opens Titles with that search: Notion "Search: Enter
 // on the Guides page does nothing"). Anywhere else the text keeps filtering
 // as you type and Enter does nothing more.
+const SS_PAUSE = 600, SS_PAUSE_WORD = 1500;
 function SearchInput({ value, onChange, onPickTitle, onPickPerson, onSubmit, placeholder, ariaLabel, portalTo }) {
   const I = window.MCU_I18N;
   const { tr, lang } = window.useI18n();
@@ -620,9 +874,43 @@ function SearchInput({ value, onChange, onPickTitle, onPickPerson, onSubmit, pla
   // new text starts closed again.
   const [outsideFor, setOutsideFor] = React.useState(null);
   const outsideAll = outsideFor === value;
-  const items = React.useMemo(() => ssBuild(value, outsideAll), [value, lang, recentN, focused, outsideAll]);
-  const open = focused && !dismissed && items.length > 0;
+  // First watch holds back the questions whose chapter's heading it hides.
+  const spoilersOpen = useSpoilers().open;
+  // "Where can I watch…?" answers for the country chosen in Where to watch.
+  const region = React.useSyncExternalStore(window.MCU_region.subscribe, window.MCU_region.get);
+  const found = React.useMemo(() => ssBuild(value, outsideAll, spoilersOpen), [value, lang, recentN, focused, outsideAll, spoilersOpen, region]);
+  const half = React.useMemo(() => ssHalf(value), [value, lang, region]);
+  // Nothing found (Notion "Search: say when nothing is found, with questions
+  // to try"): a line that says so, then two questions to try. It waits for a
+  // pause in the typing, longer when the last word is the start of one that
+  // would find something ("who plays yel"), so it never flashes on the way to
+  // a match; once up, it stays while the text goes on finding nothing.
+  // `settled` is the text it last said it for, which a screen reader hears.
+  const nothing = !found.length && ssFold(value.trim()).length >= 2;
+  const unfinished = React.useMemo(() => nothing && (half || askUnfinished(value, ssNames())), [nothing, value, half]);
+  const [settled, setSettled] = React.useState(null);
+  React.useEffect(() => {
+    if (!nothing) { setSettled(null); return undefined; }
+    const t = setTimeout(() => setSettled(value), unfinished ? SS_PAUSE_WORD : SS_PAUSE);
+    return () => clearTimeout(t);
+  }, [value, nothing, unfinished]);
+  const saysNothing = nothing && settled !== null && (settled === value || !unfinished);
+  const items = React.useMemo(() => (saysNothing ? QUESTIONS_TO_TRY.map(id => ssQuestion(id, spoilersOpen, { toTry: true })).filter(Boolean) : found), [saysNothing, found, spoilersOpen, lang]);
+  const open = focused && !dismissed && (items.length > 0 || saysNothing);
   React.useEffect(() => { setActive(-1); }, [value]);
+  // Phones: the list ends above the keyboard, which covers the page without
+  // resizing it (iOS), and scrolls inside when it's longer.
+  const popRef = React.useRef(null);
+  const [room, setRoom] = React.useState(null);
+  React.useLayoutEffect(() => {
+    const vv = window.visualViewport;
+    if (!open || !portalTo || !vv) return undefined;
+    const fit = () => { if (popRef.current) setRoom(Math.max(160, Math.floor(vv.offsetTop + vv.height - popRef.current.getBoundingClientRect().top - 8))); };
+    fit();
+    vv.addEventListener('resize', fit);
+    vv.addEventListener('scroll', fit);
+    return () => { vv.removeEventListener('resize', fit); vv.removeEventListener('scroll', fit); };
+  }, [open, portalTo]);
 
   const pick = (item, viaKeyboard = false) => {
     // "N more" opens the rest of Outside the MCU in place; the highlight
@@ -637,15 +925,35 @@ function SearchInput({ value, onChange, onPickTitle, onPickPerson, onSubmit, pla
       window.MCU_openOutside?.(item.outside, item.id);
       return;
     }
-    ssRemember(item.key);
+    // Recent keeps what was opened: for a question, its Explainer, title or
+    // character.
+    const opened = item.kind !== 'question' ? item.key : item.about === 'title' ? 't:' + item.id
+      : item.about ? (ssIndex(null).find(x => x.kind === 'character' && x.id === item.id) || item).key : 'x:' + item.ex.id;
+    ssRemember(opened);
     setRecentN(n => n + 1);
-    // An Explainer opens its page on Guides (app.tsx); the box keeps the
-    // text, as for a guide.
+    // A question about a title or a character opens its details at the answer.
+    if (item.about && window.MCU_openAnswer) {
+      if (inputRef.current) inputRef.current.blur();
+      setDismissed(true);
+      setActive(-1);
+      window.MCU_openAnswer(item.data, item.id);
+      return;
+    }
+    // A question opens its Explainer at the chapter that answers it.
+    if (item.kind === 'question' && window.MCU_openExplainer) {
+      if (inputRef.current) inputRef.current.blur();
+      setDismissed(true);
+      setActive(-1);
+      window.MCU_openExplainer(item.ex.id, item.question.chapter || 0);
+      return;
+    }
+    // An Explainer opens its page on Guides (app.tsx), at the Earth it was
+    // found by; the box keeps the text, as for a guide.
     if (item.kind === 'explainer' && window.MCU_openExplainer) {
       if (inputRef.current) inputRef.current.blur();
       setDismissed(true);
       setActive(-1);
-      window.MCU_openExplainer(item.id);
+      window.MCU_openExplainer(item.id, undefined, item.at);
       return;
     }
     // Guides and characters keep the typed text too, like titles (Andre,
@@ -733,6 +1041,8 @@ function SearchInput({ value, onChange, onPickTitle, onPickPerson, onSubmit, pla
       return;
     }
     if (e.key === 'Enter' && open && active >= 0) { e.preventDefault(); pick(items[active], true); return; }
+    // A question still half typed: Enter opens nothing by surprise.
+    if (e.key === 'Enter' && half) { e.preventDefault(); return; }
     // No title matches the text but a suggestion does ("earth", "blip"): the
     // canvas is left alone (app.tsx, searchElsewhere), so Enter picks the top
     // suggestion (Andre, 2026-12-13: "Yes, do that").
@@ -760,6 +1070,8 @@ function SearchInput({ value, onChange, onPickTitle, onPickPerson, onSubmit, pla
     if (item.kind === 'outside-char') return item.first ? `${item.char.actor} · ${item.first.name[ssLang()]}` : item.char.actor;
     if (item.kind === 'outside-more') return null;
     if (item.kind === 'guide') return `${window.MCU_GUIDE.kind(item.guide)} · ${window.MCU_GUIDE.size(item.guide)}`;
+    // A question names the Explainer it opens, or gives the answer.
+    if (item.kind === 'question') return <span className="truncate">{item.about ? item.sub : item.ex.title[ssLang()]}</span>;
     // An Explainer found by a key word says why, the typed part in bold.
     if (item.kind === 'explainer') {
       if (item.covers) return tr('suggest.covers', { n: item.covers });
@@ -783,21 +1095,23 @@ function SearchInput({ value, onChange, onPickTitle, onPickPerson, onSubmit, pla
 
   let lastKind = null;
   const pop = open ? (
-    <ul className="ss-pop absolute top-[calc(100%+6px)] left-0 z-80 m-0 max-h-[min(60vh,520px)] w-full max-w-[520px] min-w-80 list-none overflow-y-auto rounded-md bg-popover p-1.5 text-popover-foreground shadow-md ring-1 ring-foreground/10 in-[.m-searchrow]:max-w-none in-[.m-searchrow]:min-w-0" id={listId} role="listbox" aria-label={tr('suggest.label')}>
+    <ul className="ss-pop absolute top-[calc(100%+6px)] left-0 z-80 m-0 max-h-[min(60vh,520px)] w-full max-w-[520px] min-w-80 list-none overflow-y-auto rounded-md bg-popover p-1.5 text-popover-foreground shadow-md ring-1 ring-foreground/10 in-[.m-searchrow]:max-w-none in-[.m-searchrow]:min-w-0" style={portalTo && room ? { maxHeight: `min(60vh, 520px, ${room}px)` } : undefined} ref={popRef} id={listId} role="listbox" aria-label={tr('suggest.label')}>
+      {saysNothing && <li className="ss-nothing px-2 pt-2 pb-2.5 text-body wrap-anywhere text-muted-foreground" role="presentation">{tr('suggest.nothing', { q: value.trim() })}</li>}
       {items.map((item, i) => {
-        const group = item.recent ? 'recent' : item.more ? 'moreEarth' : item.outside ? 'outside' : item.kind;
+        const group = item.recent ? 'recent' : item.more ? 'moreEarth' : item.outside ? 'outside' : item.toTry ? 'tryQuestion' : item.kind;
         const head = group !== lastKind ? tr('suggest.' + group + 's') : null;
         lastKind = group;
         return (
           <React.Fragment key={item.key}>
             {head && <li className="ss-head px-2 py-1.5 text-label font-medium text-muted-foreground" role="presentation">{head}</li>}
-            <li id={`${listId}-${i}`} role="option" aria-selected={i === active} data-kind={item.kind} data-recent={item.recent ? '' : undefined} data-near={item.near ? '' : undefined}
+            <li id={`${listId}-${i}`} role="option" aria-selected={i === active} data-kind={item.kind} data-recent={item.recent ? '' : undefined} data-near={item.near ? '' : undefined} data-asked={item.asked ? '' : undefined}
               aria-label={item.outside === 'more' ? tr('suggest.outsideMoreAria', { n: item.n }) : undefined}
               className={`ss-item group flex min-h-[max(44px,2.75rem)] cursor-pointer items-center gap-2.5 rounded-sm px-2 py-[5px]${i === active ? ' on bg-accent text-accent-foreground' : ''}`}
               onMouseDown={e => e.preventDefault()} onMouseEnter={() => setActive(i)} onClick={() => pick(item)}>
               <SsThumb item={item}/>
+              {/* A question reads whole: it wraps instead of being cut. */}
               <span className="ss-text flex min-w-0 flex-1 flex-col">
-                <span className="ss-main truncate text-body text-(--dim) [&_b]:font-bold [&_b]:text-foreground">{item.outside === 'more' ? tr('suggest.outsideMore', { n: item.n }) : <SsLabel text={item.label} query={value} near={item.near}/>}</span>
+                <span className={`ss-main ${item.kind === 'question' ? 'text-pretty' : 'truncate'} text-body text-(--dim) [&_b]:font-bold [&_b]:text-foreground`}>{item.outside === 'more' ? tr('suggest.outsideMore', { n: item.n }) : <SsLabel text={item.label} query={value} near={item.near}/>}</span>
                 <span className="ss-sub flex min-w-0 items-center gap-1.5 truncate text-caption text-muted-foreground [&_b]:font-bold [&_b]:text-foreground">{secondary(item)}</span>
               </span>
               {/* A recent pick's X: on hover or highlight on desktop, always on
@@ -806,7 +1120,7 @@ function SearchInput({ value, onChange, onPickTitle, onPickPerson, onSubmit, pla
               {item.recent && <span aria-hidden="true" title={tr('suggest.forget', { name: item.label })}
                 className="ss-x flex size-8 flex-none items-center justify-center rounded-sm text-muted-foreground opacity-0 group-hover:opacity-100 group-[.on]:opacity-100 hover:bg-muted hover:text-foreground [@media(hover:none)]:opacity-100 [&_svg]:size-4"
                 onMouseDown={e => e.preventDefault()} onClick={e => { e.stopPropagation(); forget(item); }}><XIcon/></span>}
-              {!item.recent && !item.outside && item.kind !== 'title' && item.kind !== 'guide' && item.kind !== 'moment' && item.kind !== 'explainer' && <span className="ss-count flex-none text-caption tabular-nums text-muted-foreground">{tr('header.count', { n: item.n })}</span>}
+              {!item.recent && !item.outside && item.kind !== 'title' && item.kind !== 'guide' && item.kind !== 'moment' && item.kind !== 'explainer' && item.kind !== 'question' && <span className="ss-count flex-none text-caption tabular-nums text-muted-foreground">{tr('header.count', { n: item.n })}</span>}
             </li>
           </React.Fragment>
         );
@@ -820,15 +1134,22 @@ function SearchInput({ value, onChange, onPickTitle, onPickPerson, onSubmit, pla
         aria-activedescendant={open && active >= 0 ? `${listId}-${active}` : undefined}
         onChange={e => { onChange(e.target.value); setDismissed(false); }}
         onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} onKeyDown={onKeyDown}/>
+      {/* Said by a screen reader once the typing pauses: the list itself is
+          only heard when it's stepped through. */}
+      <span className="ss-status sr-only" role="status">{open && saysNothing ? tr('suggest.nothing', { q: settled.trim() }) : ''}</span>
       {portalTo ? ReactDOM.createPortal(pop, portalTo) : pop}
     </>
   );
 }
 window.SearchInput = SearchInput;
 // Whether the text finds anything but titles (an Earth, an era, a guide, a
-// person): app.tsx leaves the canvas alone when no title matches but this
-// does.
-window.MCU_searchSuggests = (q) => ssBuild(q).some(x => x.kind !== 'title');
+// person, a question we answer): app.tsx leaves the canvas alone when no title
+// matches but this does. A title found by its name inside a question
+// ("wandavision how many episodes") counts: the text itself matches no title.
+window.MCU_searchSuggests = (q) => ssBuild(q).some(x => x.kind !== 'title' || x.asked);
+// Whether the text is a question still half typed (app.tsx: the page behind
+// stays as it was, neither narrowed nor emptied).
+window.MCU_searchHalf = ssHalf;
 // Whether anything in search matches the typed text exactly (titles, people,
 // Earths, eras, guides, Explainers, Outside the MCU). The Titles list tries
 // near matches only when nothing does, so "terra", which names the Earths,

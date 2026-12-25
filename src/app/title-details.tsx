@@ -319,6 +319,9 @@ export function Synopsis({ title, className = '' }: { title: Title; className?: 
 // doesn't open it inside one, where the banner already says it.
 const detailOpen: Record<string, boolean> = { cast: true, watch: false, guides: false, guidesInGuide: false, fits: false, outside: false, meets: true };
 const detailOpenListeners = new Set<() => void>();
+/** Opens a section from outside the details (a search question that opens a
+ *  title at Where to watch). */
+export const openDetail = (key: string): void => { detailOpen[key] = true; detailOpenListeners.forEach((fn) => fn()); };
 export function useDetailOpen(key: string): [boolean, (v: boolean) => void] {
   const [, bump] = React.useReducer((x: number) => x + 1, 0);
   React.useEffect(() => { detailOpenListeners.add(bump); return () => { detailOpenListeners.delete(bump); }; }, []);

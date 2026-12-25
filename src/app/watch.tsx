@@ -15,7 +15,7 @@ import React from 'react';
 
 // Where to watch: the details section that lists the services offering a title
 // in the visitor's country (stream, free, rent or buy). It reads the dated
-// snapshot in watch-data.js (window.WATCH, written by tools/refresh-watch.js
+// snapshot in watch-data.js (window.WATCH, written by tools/refresh-watch.cjs
 // from TMDB watch providers, data from JustWatch); the app makes no API calls.
 // It fills the "watch" slot of TitleDetailsBody (mobile.jsx), so the desktop
 // drawer and the phone sheet show it in the same place.

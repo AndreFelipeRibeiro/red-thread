@@ -4,13 +4,13 @@
 //
 //   TMDB_READ_TOKEN=... node tools/refresh-runtimes.cjs
 //
-// Maintainer tool only, like tools/refresh-watch.js: the app never loads
+// Maintainer tool only, like tools/refresh-watch.cjs: the app never loads
 // anything from tools/ and makes no TMDB API calls. The token is a TMDB "API
 // Read Access Token" (v4) and lives only in your environment.
 //
 // What it does:
 //   1. Takes each released title's TMDB id from watch-data.js (written by
-//      refresh-watch.js, which matched them through IMDb ids).
+//      refresh-watch.cjs, which matched them through IMDb ids).
 //   2. Films: the film's runtime. Series: the season this title is (the
 //      `-sN` in its id, else season 1), summing its episodes' runtimes, and
 //      the episode count. The season's air year is checked against the

@@ -705,8 +705,8 @@ Wars" until Marvel numbers it (Marvel hasn't used "Phase 7").
 - Ratings: Werewolf by Night RT 90 / IMDb 7.1, Holiday Special RT 95 / IMDb
   6.9, One Last Kill RT 73 (its IMDb rating couldn't be read). Runtimes from
   TMDB (tools/refresh-runtimes.cjs). Where to watch from TMDB's providers,
-  written the way tools/refresh-watch.js does (that tool still reads the old
-  `data.js` and doesn't run).
+  written the way tools/refresh-watch.cjs does (it didn't run at the time;
+  fixed 2026-12-23).
 - Decisions (Andre, 2026-12-06, through the V6 orchestrator): the band is
   "After Secret Wars" / "Depois de Guerras Secretas" (Filters button "After" /
   "Depois"), not "Phase 7"; The Winter Soldier is month-only, "October 2027";
@@ -790,3 +790,26 @@ Cross-checks:
 - Leads: no change. The Watcher and Captain Carter lead both seasons.
 - Link previews, the sitemap and structured data are built from the casts, so
   the two seasons' and Loki's own follow on the next build.
+
+## Avengers: Doomsday after its release — 2026-12-23
+
+Notion "Avengers: Doomsday is out". Sources per fact are in
+`docs/CATALOG-SOURCES.json`.
+
+- **Story year: c. 2029**, 66th in Story order, now ahead of the unreleased
+  titles. Inferred: a scene in Avengers: Endgame Encore is dated January 12,
+  2029 on screen, and Screen Rant puts this film's start right after it. No
+  Marvel source gives a year. Wikipedia's timeline says 2028, citing an
+  article from May 2025, before the film.
+- **Tomatometer: 39%** from 369 reviews.
+- **Runtime: 152 minutes** (TMDB; Rotten Tomatoes and Wikipedia say 150).
+- **Where to watch: nothing yet** in the US or Brazil. The snapshot was
+  refreshed for every released title the same day, the first time since
+  2026-10-29. `tools/refresh-watch.cjs` (was `.js`) runs again, and looks the
+  specials up as movies, as TMDB lists them.
+- **No IMDb rating yet**: reports in the first week ran from 6.9 to 7.1, and
+  IMDb blocks direct requests.
+- **Older gaps, still open**: I Am Groot Season 2's Rotten Tomatoes page shows
+  75% next to 3 critic reviews. Three reviews can't make 75%, so it is most
+  likely the audience score, and it stays out. The Punisher: One Last Kill's
+  IMDb rating still can't be read.

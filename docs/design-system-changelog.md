@@ -23,6 +23,66 @@ Those entries are rebuilt from CHANGELOG.md, the git history of
 Notion tickets. To see one of those states in Figma, open the file's version
 history (File → Show version history) at the entry's date.
 
+## DS · 2026-12-25 · Every Earth follow-up
+
+Published by Andre, checked 2026-12-25: every Every Earth component reads Current. Finishes the 2026-12-23 release below.
+
+- **What changed** (all on **Guides & Up next**):
+  - New component **Earth preview** (`1114:1681`, code in `src/app/earth-card.tsx`): the card that opens over an Earth's name. Andre picked the compact one ("A looks good, let's go with that one").
+  - **Earth place** (`1109:1746`): three more looks, Picture right, Clip right and Pair, Desktop and Phone, plus hidden slots for up to four facts, six posters and a "more" count. The looks already published don't change.
+  - **Chapter guide** (`1110:1919`): Figma skipped it in the 2026-12-23 publish because two variant names had a comma, which reads as a broken variant. They're now Phone sheet Chapters and Phone sheet Earths. The current chapter's mark is 2 px, like the others ("let's make the select dash here a bit thinner").
+  - Nothing retired.
+- **App Screens:** `Screens · 2026-12-25 · Every Earth explainer`. New: "A comprehensive guide to Marvel's Earths" (the Every Earth explainer; title picked by Andre in chat, 2026-12-25, after "A guide to Marvel's Earths" earlier that day), Rewatching, Desktop (`759:35192` Light, `763:37213` Dark) and Phone (`765:25400`, `765:65487`). Updated: Guides · with Explainers, Desktop (`572:24438`, `572:24771`) and Phone (`575:16841`, `575:17189`), with Every Earth first and Every Loki's new cover (the first Loki, in his horned helmet, for Kid Loki; Andre in chat, 2026-12-25).
+- **Ticket:** Notion "Every Earth" explainer (V7 Batch 6).
+
+## DS · 2026-12-23 · Every Earth explainer
+
+Published by Andre, checked 2026-12-25: seventeen of the eighteen components and the three type variables read Current. Chapter guide was left out and went with the follow-up above. Promotes Explorations page 41 "Every Earth", Round 2 (`1397:16145`), approved by Andre in chat ("Designs approved, let's please start building it", "Yes, update Figma"), as built: the pull quote, the ways across, the incursion's still and the phone panel's search follow Andre's notes on the build, not the board.
+
+- **What changed** (all on **Guides & Up next**, code in `src/app/explainer-earths.tsx` unless named):
+  - Eighteen new components: **Number source** (`1107:1514`), **Earth tile** (`1107:1537`), **Number source row** (`1107:1555`), **Pull quote** (`1107:1566`, `explainer.tsx` `PullQuote`, for every explainer), **Chapter opening** (`1107:1585`), **Place pill** (`1107:1592`), **Chapter contents row** (`1107:1665`), **Details row** (`1107:1680`), **Earth place** (`1109:1746`; Look = Wide, Beside, Card, Year), **Earth row** (`1109:1775`), **Folded Earth** (`1109:1858`), **Variant card** (`1109:1873`), **Ways across** (`1110:1718`), **Picture callout** (`1110:1735`), **Clip moment** (`1110:1780`), **Chapter guide** (`1110:1919`; marks, list, phone pill, phone sheet), **Character preview** (`1110:1926`) and **Start here stop** (`1110:1962`).
+  - **Type collection:** `fs-earth`, `fs-earth-card` and `fs-place`, Desktop and Phone, with the text styles `text-earth`, `text-earth-card` and `text-place` and their rows on **Typography** (`253:647`).
+  - Left out: the card that opens over an Earth's name (`src/app/earth-card.tsx`), which went with the follow-up above.
+  - Nothing retired.
+- **App Screens:** with the follow-up above.
+- **Ticket:** Notion "Every Earth" explainer (V7 Batch 6).
+
+## DS · 2026-12-23 · Questions from the first word
+
+Published by Andre, 2026-12-23 (all four assets read Current). Promotes Explorations page 42 "Search questions", approved board (`1391:16449`), Round 2 · F and H, approved by Andre in chat ("Yes to your picks, F and H").
+
+- **What changed** (all on **App bar & navigation**, code in `src/app/search-suggest.tsx`):
+  - **Search suggestion** (`41:759`): new Kind=Question (title), Default (`1090:1025`) and Active (`1090:1042`): a question made from the catalog, the title's poster, and the answer on the second line. New Kind=Question (character), Default (`1090:1033`) and Active (`1090:1050`): the same with the character's photo.
+  - **Search suggestions, best match and questions** (`1090:1059`, new): the one best match, then up to five questions ("what").
+  - **Search suggestions, questions about titles** (`1090:1133`, new): "when" and "where".
+  - **Search suggestions, questions about characters** (`1090:1180`, new): "who" and "which".
+  - Nothing retired.
+- **App Screens** (`Screens · 2026-12-23 · Questions from the first word`): ten new frames. Desktop, Connections section: Best match and questions `749:56822`, `749:57339`; Questions about titles `749:57854`, `749:58346`. Phone, Titles section: Best match and questions `749:58838`, `749:59013`; Questions about titles `749:59188`, `749:59340`; Questions about characters `749:59492`, `749:59647`. The list in each is the library component since the publish (swapped 2026-12-23).
+- **Ticket:** Notion "Search: suggest questions from the first word, including ones made from our data" (V7 Batch 6).
+
+## DS · 2026-12-23 · Typed questions in search
+
+Published (all three assets read Current, checked 2026-12-23). Promotes Explorations page 42 "Search questions", Round 1 · option C (`1348:10246`), and the nothing-found state every option shared (`1348:11114`), approved by Andre in chat ("Go with option C for search, file the build").
+
+- **What changed** (all on **App bar & navigation**, code in `src/app/search-suggest.tsx`):
+  - **Search suggestion** (`41:759`): new Kind=Question, Default (`1080:997`) and Active (`1080:1008`): the question, which wraps instead of being cut, and the Explainer it opens. No count, X or reality mark.
+  - **Search suggestions, questions** (`1080:1019`, new): the Questions heading and two rows.
+  - **Search suggestions, nothing found** (`1080:1079`, new): the line with what was typed (text property Line), "Questions you can ask" and two rows.
+  - Nothing retired.
+- **App Screens** (`Screens · 2026-12-23 · Typed questions in search`): eight new frames. Desktop, Connections section: Questions `746:55354`, `746:55780`; Nothing found `746:56206`, `746:56637`. Phone, Titles section: Questions `746:57749`, `746:58018`; Nothing found `746:58238`, `746:58673`. The list in each is the library component since the publish (swapped 2026-12-23).
+- **Ticket:** Notion "Search: read a typed question and show the questions we answer" and "Search: say when nothing is found, with questions to try" (V7 Batch 6).
+
+## DS · 2026-12-21 · Explainer text styles
+
+Published by Andre on 2026-12-22. Nothing looks different; typed sizes became styles.
+
+- **What changed:**
+  - **Type collection:** ten new variables, Desktop and Phone: `fs-explainer`, `fs-chapter`, `fs-pullquote`, `fs-tile`, `fs-promo`, `fs-banner`, `fs-dek`, `fs-read`, `lh-dek` and `lh-read`. `font-display`: description only.
+  - **Text styles:** eight new ones, `text-explainer`, `text-chapter`, `text-pullquote`, `text-tile`, `text-promo`, `text-banner`, `text-dek` and `text-read`, each with a row on **Typography** (`253:647`).
+  - **Guides & Up next:** the text in Explainer tile (`887:1010`), Explainer promo (`876:1111`), Marvel on screen banner (`949:1283`), Explainer heading (`1053:1493`) and Explainer profile (`1053:1561`) uses them. The phone parts read the Phone mode.
+  - No code change: the sizes have been in `src/index.css` since V6 Batch 16. No App Screens change.
+- **Ticket:** Notion "Design System: add the Explainers' text sizes as Figma text styles" (V7 Batch 6), found by the token check at Batch 5's Figma gate.
+
 ## DS · 2026-12-21 · Every Loki explainer, dates on explainers
 
 Published (all ten components read Current, checked 2026-12-21). Promotes Explorations "✅ Every Loki in the MCU · Round 4" (`1309:5996`), approved by Andre in chat ("Round 4 is approved. Let's go ahead and start the build. Let's publish it with a December 21st date.").

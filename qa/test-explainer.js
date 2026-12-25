@@ -313,7 +313,8 @@ const SPOILERS = () => {
       }
       c.blocks.forEach(b => (b.stops || []).forEach(st => { two(`${where} stop ${st.title}`, st.why, st.whyFirst, st.spoils, 'reason'); all.push(...(st.spoils || [])); }));
     });
-    notice[ex.id] = [...new Set(all)];
+    // Every Earth names its own (ex.notice); test-everyearth reads its blocks.
+    notice[ex.id] = [...new Set([...(ex.notice || []), ...all])];
     if (!notice[ex.id].length) errs.push(`${ex.id}: spoils nothing at all, so its notice would be empty`);
   });
   return { errs, untagged, notice };
@@ -658,7 +659,7 @@ const SPOILERS = () => {
       if (r.lines.length !== 12 || total !== 73 || r.lines[0] !== 'fox-x-men:13' || r.lines[11] !== 'marvel-animated:14') errors.push(`${label}: line rows ${r.lines.join()}`);
       if (r.groups.join(' / ') !== 'Live action · 10 lines, 57 films and series / Animated films · 2 lines, 16 films') errors.push(`${label}: groups ${r.groups.join(' / ')}`);
       if (r.guideBanner || !r.next) errors.push(`${label}: complete guide banner ${r.guideBanner}, Multiverse banner ${r.next}`);
-      if (r.cards.join() !== 'every-loki,every-spider-man') errors.push(`${label}: More explainers ${r.cards.join()}`);
+      if (r.cards.join() !== 'marvels-earths,every-loki') errors.push(`${label}: More explainers ${r.cards.join()}`);
       if (mode === 'first' ? !(r.reveal && r.ch3First) : (r.reveal || r.ch3First)) errors.push(`${label}: chapter 3 first ${r.ch3First}, Show this chapter ${r.reveal}`);
       if (r.hScroll || r.past) errors.push(`${label}: past an edge (scroll ${r.hScroll}, ${r.past} elements)`);
       const phoneSky = label.includes('phone');
