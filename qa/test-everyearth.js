@@ -97,7 +97,7 @@ const checks = {
     await Promise.all([[DESK, 'first'], [DESK, 'rewatch'], [PHONE, 'first']].map(async ([opts, mode]) => {
       const label = `tile ${opts === PHONE ? 'phone' : 'desktop'} ${mode}`;
       const { ctx, page, errors: e } = await open(browser, opts, { mode, url: 'guides' });
-      const tile = page.locator('.ex-tile', { hasText: 'A guide to Marvel’s Earths' });
+      const tile = page.locator('.ex-tile', { hasText: 'A comprehensive guide to Marvel’s Earths' });
       await tile.scrollIntoViewIfNeeded();
       await page.waitForTimeout(600);
       const pics = await tile.locator('img').evaluateAll(l => l.map(i => ({ src: i.currentSrc.split('/').pop(), w: i.naturalWidth })));
@@ -271,7 +271,7 @@ const checks = {
       await input.fill(q);
       await page.waitForTimeout(450);
       const rows = await page.locator('[role=option]').allInnerTexts();
-      const found = rows.some(r => r.includes('A guide to Marvel’s Earths'));
+      const found = rows.some(r => r.includes('A comprehensive guide to Marvel’s Earths'));
       if (found !== want) errors.push(`search "${q}": ${want ? 'misses' : 'shows'} the page (${rows.slice(0, 3).join(' / ')})`);
       if (!want && rows.some(r => r.includes('1438'))) errors.push(`search "${q}" names Earth-1438`);
     }

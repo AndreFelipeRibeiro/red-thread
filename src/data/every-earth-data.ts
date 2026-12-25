@@ -163,8 +163,8 @@ export const EVERY_EARTH: Explainer = {
   minutes: 19,
   // Was "Every Earth in Marvel's films and series" until Andre renamed it on
   // 2026-12-25; the code and the tickets still call it Every Earth.
-  title: t('A guide to Marvel’s Earths', 'Um guia das Terras da Marvel'),
-  findAs: ['Every Earth', 'All Earths', 'Todas as Terras'],
+  title: t('A comprehensive guide to Marvel’s Earths', 'Um guia completo das Terras da Marvel'),
+  findAs: ['Every Earth', 'All Earths', 'A guide to Marvel’s Earths', 'Todas as Terras', 'Um guia das Terras da Marvel'],
   intro: t(
     'The MCU follows six Earths, visits a few more, and hears about others along the way. Marvel films from other studios have Earths of their own too. This page covers more than 40 of them: what’s different there, who lives there, where to see it, and where its number comes from.',
     'O MCU acompanha seis Terras, visita mais algumas e ouve falar de outras pelo caminho. Os filmes da Marvel de outros estúdios também têm Terras próprias. Esta página reúne mais de 40 delas: o que há de diferente em cada uma, quem vive lá, onde ver e de onde vem o número.',
