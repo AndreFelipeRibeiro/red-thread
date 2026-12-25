@@ -146,8 +146,9 @@ them already gives (2026-11-26, Notion "Tokens: second consolidation pass").
 - The Type collection has two modes, **Desktop** and **Phone**: phones use
   14px body, 24px display and a 56px countdown; the guide countdown
   (`fs-ticker`) stays 30px on both (1.6875rem at the phone root). `font-sans` (Inter) and
-  `font-display` (the poster fallback's initials only) are string
-  variables. Every headline in the live app is Inter.
+  `font-display` (Instrument Serif: the Explainers' titles, chapter titles and
+  pull quotes, and the poster fallback's initials) are string variables.
+  Every other headline in the live app is Inter.
 - **Typeface** collection (Notion "Headline fonts: try stylish headline and
   body pairings"): `headline-family` and `headline-style` (text-display,
   text-title, other 20px+ titles, and every title's name: List and phone
@@ -188,9 +189,19 @@ them already gives (2026-11-26, Notion "Tokens: second consolidation pass").
   1.1), `text-promo` (the Explainer promo's title, 56 / 40, 1.05),
   `text-banner` (the complete guide banner's title after an explainer's
   studio lines, 52 / 40, 1.05; 2026-12-17),
-  `text-dek` (the standfirst under a title, in Inter, 20 / 15, 1.3) and
-  `text-read` (the article's running text, in Inter, 17px, 1.6). Not yet
-  Figma variables or text styles: the frames set these sizes directly.
+  `text-dek` (the standfirst under a title, in Inter, 20 / 16, 1.3 / 1.45) and
+  `text-read` (the article's running text, in Inter, 17 / 15, 1.6 / 1.55).
+  `text-earth` (an Earth's number over a wide picture, 180 / 112, 0.85),
+  `text-earth-card` (over a card's picture, and a chapter's number, 96 / 94,
+  0.88) and `text-place` (an Earth's name beside its picture, 72 / 52, 1) are
+  Every Earth's (2026-12-23), with `fs-earth`, `fs-earth-card` and `fs-place`
+  in Figma's Type collection.
+  In Figma since 2026-12-21: `fs-explainer`, `fs-chapter`, `fs-pullquote`,
+  `fs-tile`, `fs-promo`, `fs-banner`, `fs-dek` and `fs-read` in the Type
+  collection (Desktop and Phone), each with a text style of the role's name.
+  `lh-dek` and `lh-read` are there for reference only: Figma reads a bound
+  line height as pixels, so the two styles carry the desktop line height, and
+  the phone parts bind the size and set 145% and 155% by hand.
 
 ### Radius, spacing and sizes (one mode)
 

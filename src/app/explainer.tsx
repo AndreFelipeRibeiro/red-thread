@@ -40,6 +40,8 @@ import { snippetById } from '@/data/snippets-data';
 import { realityText } from './title-details';
 import { portraitURL } from './portraits';
 import { EARTHS } from '@/data/earths-data';
+import { EarthPeek } from './earth-card';
+import { ChapterMarks, ChapterPill, EarthTiles, EarthsArticle, useFold } from './explainer-earths';
 
 const tr = (key: string, vars?: Record<string, unknown>) => window.MCU_I18N.tr(key, vars);
 const loc = (l: Loc) => l[window.MCU_I18N.lang === 'pt-BR' ? 'pt-BR' : 'en'];
@@ -65,7 +67,7 @@ export type ExplainerHandlers = {
 
 // ---- Counting from the catalog -------------------------------------------
 
-const titleById = (id: string): Title | null => window.TITLES.find(t => t.id === id) || null;
+export const titleById = (id: string): Title | null => window.TITLES.find(t => t.id === id) || null;
 
 /** An Earth entry or glimpse in the visitor's mode: its First watch name,
  *  blurb and KEY CHARACTERS until the titles it gives away are Seen. */
@@ -76,13 +78,13 @@ function useFirstItem<T extends EarthEntry | EarthGlimpse>(item: T): T {
 }
 const earthOf = (t: Title) => t.reality || '616';
 /** "62 films and shows", "2 shows", "1 film". */
-function countLine(titles: Title[]) {
+export function countLine(titles: Title[]) {
   const films = titles.filter(t => t.type === 'film').length;
   const shows = titles.length - films;
   if (films && shows) return tr('explainer.filmsShows', { n: titles.length });
   return films ? tr('explainer.films', { n: films }) : tr('explainer.shows', { n: shows });
 }
-const earthTitles = (earth: string) => window.TITLES.filter(t => earthOf(t) === earth);
+export const earthTitles = (earth: string) => window.TITLES.filter(t => earthOf(t) === earth);
 /** An Earth's titles as this explainer counts them: every title on it, or,
  *  in an explainer about one character (Every Spider-Man), only theirs. */
 const exTitles = (ex: Explainer, earth: string) => {
@@ -97,7 +99,7 @@ const earthName = (earth: string) => tr('reality.' + earth);
 
 /** A headline whose hyphenated names stay whole: "Spider-Man" never breaks
  *  at its hyphen, which balanced lines would otherwise pick. */
-const keepHyphens = (s: string) => s.split(/(\S+-\S+)/).map((w, i) => (i % 2 ? <span key={i} className="whitespace-nowrap">{w}</span> : w));
+export const keepHyphens = (s: string) => s.split(/(\S+-\S+)/).map((w, i) => (i % 2 ? <span key={i} className="whitespace-nowrap">{w}</span> : w));
 
 /** The day an explainer came out: "December 21, 2026" in the hero, "Dec 21,
  *  2026" on its tile and cards; in Portuguese "21 de dezembro de 2026" and
@@ -199,9 +201,10 @@ function Face({ file, earth, className }: { file: string; earth?: string; classN
 // (Earth-838: Doctor Strange in the Multiverse of Madness). Earths outside
 // the MCU aren't in EARTHS and stay text (Notion "Explainers: make the Earths
 // clickable"; Andre, 2026-12-17: "I just want the existing earth labels to
-// be clickable").
+// be clickable"). Pressing one shows its card first (earth-card.tsx), and the
+// card's link is what goes there.
 
-type EarthDest = { go: (ev: React.MouseEvent<HTMLElement>) => void; aria: string };
+type EarthDest = { go: (from: HTMLElement | null) => void; label: string };
 
 /** The explainer and the section a link was pressed in, for the way back. */
 function leaving(el: HTMLElement): { ex: string; at: string | null } | null {
@@ -247,24 +250,23 @@ function backToast(from: { ex: string; at: string | null }) {
     // explained" in the head was cut at the toast's 460 px.
     head: tr('toast.leftExplainer'),
     sub: name,
-    icon: <span className="block size-8 overflow-hidden rounded-md"><RoundedPoster id={ex.art[0]} className="w-8"/></span>,
+    icon: <span className="block size-8 overflow-hidden rounded-md"><AnyPoster id={ex.art[0]} className="w-8"/></span>,
     action: { label: tr('toast.backToExplainer'), aria: tr('toast.backToExplainerAria', { name }), run: () => backTo(from.ex, from.at) },
   });
 }
-function earthDest(id: string, onTitle: (id: string) => void, shown?: string): EarthDest | null {
+function earthDest(id: string, onTitle: (id: string) => void): EarthDest | null {
   const e = EARTHS.find(x => x.id === id);
   if (!e) return null;
-  const earth = shown || earthName(id);
   if (e.lane) {
     const go = window.MCU_searchGo as unknown as ((item: { kind: 'earth'; earth: typeof e }) => boolean) | undefined;
     return go ? {
-      go: (ev) => { const from = leaving(ev.currentTarget); go({ kind: 'earth', earth: e }); if (from) backToast(from); },
-      aria: tr('explainer.earthAria.lane', { earth }),
+      go: (el) => { const from = el && leaving(el); go({ kind: 'earth', earth: e }); if (from) backToast(from); },
+      label: tr('explainer.earths.openIn', { place: tr('nav.explore') }),
     } : null;
   }
   const own = e.screen ? titleById(e.screen.title)
     : window.TITLES.slice().sort((a, b) => a.chronOrder - b.chronOrder).find(t => (t.crossings || []).some(c => c.reality === id)) || null;
-  return own ? { go: () => onTitle(own.id), aria: tr('explainer.earthAria.title', { earth, title: window.MCU_I18N.titleName(own) }) } : null;
+  return own ? { go: () => onTitle(own.id), label: tr('explainer.earths.openTitle', { title: window.MCU_I18N.titleName(own) }) } : null;
 }
 
 /** The tap area grows to 32 px tall without moving the text (phones). */
@@ -275,28 +277,27 @@ const EARTH_LINK = 'ex-earth-link inline-flex max-w-full min-w-0 flex-none curso
 /** An Earth's Reality tag, as before, now a link: the name underlines on
  *  hover, the focus ring is the app's. An Earth with nowhere to go stays a
  *  plain tag. */
-function EarthTag({ earth, onTitle, className = '' }: { earth: string; onTitle: (id: string) => void; className?: string }) {
+export function EarthTag({ earth, onTitle, className = '' }: { earth: string; onTitle: (id: string) => void; className?: string }) {
   const d = earthDest(earth, onTitle);
   const tag = <window.RealityTag reality={earth} always className={className}/>;
   if (!d) return tag;
   return (
-    <button type="button" onClick={d.go} aria-label={d.aria} data-earth-link={earth}
-      className={cn(EARTH_LINK, TAP, FOCUS)}>
+    <EarthPeek earth={earth} label={d.label} go={d.go} className={cn(EARTH_LINK, TAP, FOCUS)}>
       {tag}
-    </button>
+    </EarthPeek>
   );
 }
 
 /** Reading text with its Earths as links: the first mention of each MCU
  *  Earth by number ("Earth-838", "Terra-838") in the text; the words around
  *  it stay as they are. */
-function withEarths(text: string, onTitle: (id: string) => void): React.ReactNode {
+export function withEarths(text: string, onTitle: (id: string) => void): React.ReactNode {
   const prefix = earthName('838').replace(/\d+$/, '');
   const hits = EARTHS.filter(e => e.number).flatMap(e => {
     const name = prefix + e.number;
     let at = text.indexOf(name);
     while (at >= 0 && /\d/.test(text.charAt(at + name.length))) at = text.indexOf(name, at + 1);
-    const d = at >= 0 ? earthDest(e.id, onTitle, name) : null;
+    const d = at >= 0 ? earthDest(e.id, onTitle) : null;
     return d ? [{ id: e.id, at, name, d }] : [];
   }).sort((a, b) => a.at - b.at);
   if (!hits.length) return text;
@@ -305,15 +306,24 @@ function withEarths(text: string, onTitle: (id: string) => void): React.ReactNod
   for (const x of hits) {
     out.push(text.slice(i, x.at));
     out.push(
-      <button key={x.id} type="button" onClick={x.d.go} aria-label={x.d.aria} data-earth-link={x.id}
+      <EarthPeek key={x.id} earth={x.id} label={x.d.label} go={x.d.go}
         className={cn('ex-earth-word inline cursor-pointer rounded-sm p-0 text-left text-inherit underline decoration-current/40 decoration-1 underline-offset-[3px] hover:decoration-current', FOCUS)}>
         {x.name}
-      </button>,
+      </EarthPeek>,
     );
     i = x.at + x.name.length;
   }
   out.push(text.slice(i));
   return out;
+}
+
+/** The pull quote, the same on every explainer: italic, against a brand line. */
+export function PullQuote({ text, phone, className }: { text: string; phone: boolean; className?: string }) {
+  return (
+    <blockquote className={cn('ex-quote m-0 border-l-2 border-(--brand)', phone ? 'my-6 mr-6 py-1.5 pl-5' : 'my-10 max-w-[34rem] py-2 pl-7', className)}>
+      <p className="m-0 font-display text-pullquote text-foreground italic">{text}</p>
+    </blockquote>
+  );
 }
 
 const EYEBROW = 'm-0 text-caption font-semibold tracking-[.04em] text-muted-foreground uppercase';
@@ -596,10 +606,12 @@ function GlimpseGroups({ groups, phone, h }: { groups: GlimpseGroup[]; phone: bo
 // ---- Posters from either list ---------------------------------------------
 
 const OUT_BY_ID = new Map(OUTSIDE_MCU.map(f => [f.id, f]));
+/** A Marvel film or series outside the MCU, by id. */
+export const outsideWork = (id: string): OutsideFilm | null => OUT_BY_ID.get(id) || null;
 const posterBase = () => (window.MEDIA ? window.MEDIA.poster_base : '');
 
 /** A rounded poster for a catalog title or an outside work, by id. */
-function AnyPoster({ id, className = '' }: { id: string; className?: string }) {
+export function AnyPoster({ id, className = '' }: { id: string; className?: string }) {
   if (titleById(id)) return <RoundedPoster id={id} className={className}/>;
   const f = OUT_BY_ID.get(id);
   return (
@@ -688,7 +700,7 @@ const OPEN_LINE = 'ex-open-line';
 
 /** An outside work's own Details panel (Notion "Films outside the MCU",
  *  build 2; app.tsx's window.MCU_openOutside). */
-const openOutsideWork = (id: string) => { if (window.MCU_openOutside) window.MCU_openOutside('work', id); };
+export const openOutsideWork = (id: string) => { if (window.MCU_openOutside) window.MCU_openOutside('work', id); };
 function OutsideRows({ films, lines: lineWord, grouped, phone }: { films: OutsideFilm[]; lines?: 'studio' | 'sony'; grouped?: boolean; phone: boolean }) {
   const lines = STUDIO_LINES.map(l => ({ ...l, films: films.filter(f => f.line === l.id) })).filter(l => l.films.length);
   const [open, setOpen] = React.useState<string | null>(null);
@@ -1468,7 +1480,7 @@ function ProfileBlock({ p, rule, room, phone, h }: { p: Profile; rule: boolean; 
 }
 
 /** What First watch holds back, in a row of its own (library "Held row"). */
-function HeldPeople({ name, note }: { name: string; note: string }) {
+export function HeldPeople({ name, note }: { name: string; note: string }) {
   return (
     <div className="ex-held flex items-center gap-3 rounded-lg px-2 py-2.5" data-held="first-watch">
       <span className="flex h-12 w-8 flex-none items-center justify-center rounded-md bg-muted" aria-hidden="true"><EyeOffIcon className="size-4 text-muted-foreground"/></span>
@@ -1531,13 +1543,7 @@ function Block({ b, ex, phone, h }: { b: ExplainerBlock; ex: Explainer; phone: b
       </div>
     );
   }
-  if ('quote' in b) {
-    return (
-      <blockquote className={cn('ex-quote m-0 border-l-2 border-(--brand)', phone ? 'my-6 mr-6 py-1.5 pl-5' : 'my-10 max-w-[34rem] py-2 pl-7')}>
-        <p className="m-0 font-display text-pullquote text-foreground italic">{loc(sp.pick(b.quote, b.quoteFirst, b.spoils))}</p>
-      </blockquote>
-    );
-  }
+  if ('quote' in b) return <PullQuote text={loc(sp.pick(b.quote, b.quoteFirst, b.spoils))} phone={phone}/>;
   if ('aside' in b) {
     return (
       <aside className={cn('ex-aside flex flex-col gap-1.5 bg-muted', byPerson(ex) ? cn('rounded-[12px] py-5', phone ? 'px-4' : 'px-6') : cn('rounded-[14px]', phone ? 'mt-2 p-4' : 'mt-8 px-6 py-5'))}>
@@ -1562,6 +1568,7 @@ function Block({ b, ex, phone, h }: { b: ExplainerBlock; ex: Explainer; phone: b
   if ('lanes' in b) return <StudioLanes phone={phone} spoils={b.spoils}/>;
   if ('banner' in b) return <ExplainerBanner id={b.banner} posters={b.posters} phone={phone} onExplainer={h.onExplainer}/>;
   if ('stops' in b) return <Stops stops={b.stops} h={h}/>;
+  // Every Earth's own blocks are explainer-earths.tsx's.
   return null;
 }
 
@@ -1780,6 +1787,8 @@ export function ExplainerPage({ id, phone = false, inMain = false, onBack, ...h 
   const pageRef = React.useRef<HTMLDivElement>(null);
   // Chapters shown with "Show this chapter" (First watch), on this visit.
   const [revealed, setRevealed] = React.useState<number[]>([]);
+  // Every Earth: whether Earth-1438 is unfolded.
+  const [fold, showFold] = useFold();
   React.useLayoutEffect(() => { if (pageRef.current) pageRef.current.scrollTop = 0; setRevealed([]); }, [id]);
   if (!ex) return null;
   const title = loc(ex.title);
@@ -1792,16 +1801,21 @@ export function ExplainerPage({ id, phone = false, inMain = false, onBack, ...h 
   const banners = ex.chapters.flatMap(c => c.blocks.flatMap(b => ('banner' in b ? [b.banner] : [])));
   const others = ex.more ? ex.more.flatMap(id => explainerById(id) || []) : EXPLAINERS.filter(e => e.id !== ex.id && !banners.includes(e.id));
   const soon = COMING_SOON.slice(0, Math.max(0, 2 - others.length));
-  const spoils = pageSpoils(ex);
+  // Every Earth's card names the four titles that matter most while one of
+  // them is unseen, then the rest (the approved board).
+  const earths = ex.layout === 'earths';
+  const all = pageSpoils(ex);
+  const spoils = ex.notice && sp.unseen(ex.notice).length ? ex.notice : all;
   const people = byPerson(ex);
   const opens = ex.chapters.map((c, i) => sp.open(c.spoils) || revealed.includes(i));
   // The Spoilers card (Round 3): at the right on desktop, its top level with
   // the Back link (Every Loki, Round 4; it was on the headline's); under the
   // intro on phones.
-  const card = <SpoilerCard kind="explainer" spoils={spoils} onTitle={h.onTitle} big={phone} className={phone ? 'ex-spoilers' : 'ex-spoilers w-[21rem]'}/>;
+  const card = <SpoilerCard kind="explainer" spoils={spoils} folded={earths && !fold} onTitle={h.onTitle} big={phone} className={phone ? 'ex-spoilers' : 'ex-spoilers w-[21rem]'}/>;
   return (
     <div ref={pageRef} className="ex-page @container min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-(--grid-margin) pb-[72px] text-balance in-[.app.touch]:px-4 in-[.app.touch]:pb-6"
       role={inMain ? 'region' : 'main'} aria-labelledby="ex-title" data-explainer={ex.id}>
+      {earths && !phone && <ChapterMarks key={ex.id} ex={ex}/>}
       <div className="mx-auto flex max-w-(--content-max) flex-col">
         {/* The hero every explainer shares (Every Loki's board, Round 4,
             approved 2026-12-20): the day it came out under the kicker, the
@@ -1824,18 +1838,18 @@ export function ExplainerPage({ id, phone = false, inMain = false, onBack, ...h 
           </div>
           {phone && !ex.skyline && card}
           {ex.who && <WhoStrip ex={ex} phone={phone}/>}
-          {ex.skyline ? <Skyline phone={phone} h={h}/> : ex.subject ? <TitleIndex ex={ex} phone={phone} h={h}/> : <EarthIndex ex={ex} phone={phone}/>}
+          {ex.skyline ? <Skyline phone={phone} h={h}/> : ex.subject ? <TitleIndex ex={ex} phone={phone} h={h}/> : earths ? <EarthTiles phone={phone}/> : <EarthIndex ex={ex} phone={phone}/>}
           <div className="ex-actions flex flex-wrap gap-3">
             {ex.skyline
               ? <Button variant="outline" size="lg" className={cn('ex-skip px-5', phone && 'w-full')} onClick={() => go(ex.skyline!.skipTo)}>{tr('explainer.skipTo', { name: chapterTitle(ex.chapters[ex.skyline.skipTo], opens[ex.skyline.skipTo]) })}</Button>
               : ex.subject
               ? <Button variant="outline" size="lg" className={cn('ex-follow px-5', phone && 'w-full')} onClick={() => { h.onMap(); h.onChar(ex.subject!.char); }}>{tr('trail.pin', { name: loc(ex.subject.name) })}</Button>
-              : <Button variant="outline" size="lg" className={cn('ex-map gap-1.5 px-5', phone && 'w-full')} onClick={h.onMap}><MapIcon/>{tr('explainer.openMap')}</Button>}
-            {!phone && <window.ShareButton className="ex-share h-10 px-5" label={tr('share.guideLabel', { name: title })}
+              : <Button variant="outline" size="lg" className={cn('ex-map gap-1.5 px-5', phone && (earths ? 'px-3.5' : 'w-full'))} onClick={h.onMap}>{!(phone && earths) && <MapIcon/>}{tr('explainer.openMap')}</Button>}
+            {(!phone || earths) && <window.ShareButton className={cn('ex-share h-10 px-5', phone && 'px-3.5')} label={tr('share.guideLabel', { name: title })}
               payload={() => ({ params: { guide: ex.id }, text: tr('share.explainerText', { name: title }) })}/>}
           </div>
         </header>
-        <article className={cn('ex-article mx-auto flex w-full max-w-[42.5rem] flex-col', phone ? 'gap-5 pt-8 pb-10' : 'gap-5 pt-10 pb-10')}>
+        {earths ? <EarthsArticle ex={ex} phone={phone} h={h} fold={fold} onShow={showFold}/> : <article className={cn('ex-article mx-auto flex w-full max-w-[42.5rem] flex-col', phone ? 'gap-5 pt-8 pb-10' : 'gap-5 pt-10 pb-10')}>
           <nav className="ex-contents flex flex-col" aria-labelledby="ex-contents">
             <h2 id="ex-contents" className="m-0 pb-1 text-caption font-normal text-muted-foreground">{tr('explainer.contents')}</h2>
             <ol className="m-0 list-none p-0">
@@ -1869,7 +1883,7 @@ export function ExplainerPage({ id, phone = false, inMain = false, onBack, ...h 
               </>}
             </section>
           ))}
-        </article>
+        </article>}
         {others.length + soon.length > 0 && (
           <section className={cn('ex-more flex flex-col border-t', phone ? 'gap-3 pt-10 pb-8' : 'gap-5 py-20')} aria-labelledby="ex-more">
             <div className="flex items-center justify-between gap-3">
@@ -1883,6 +1897,7 @@ export function ExplainerPage({ id, phone = false, inMain = false, onBack, ...h 
           </section>
         )}
       </div>
+      {earths && phone && <ChapterPill key={ex.id} ex={ex} fold={fold}/>}
     </div>
   );
 }
@@ -1900,7 +1915,7 @@ export function ExplainerTile({ ex, onOpen }: { ex: Explainer; onOpen: (id: stri
           </span>
         : ex.pictures
         ? <CoverArt art={sp.pick(ex.pictures.cover, ex.pictures.coverFirst, ex.pictures.spoils)} className={cn('w-full', LIFT)}/>
-        : <RoundedPoster id={ex.art[0]} className={cn('w-full', LIFT)}/>}
+        : <AnyPoster id={ex.art[0]} className={cn('w-full', LIFT)}/>}
       <span className="h-1" aria-hidden="true"/>
       <div className="flex flex-col gap-1.5 pr-4 text-balance">
         <p className="m-0 text-caption font-semibold text-(--brand-text)">{readAndDay(ex)}</p>
@@ -1927,7 +1942,7 @@ export function ExplainerPromo({ ex, phone = false, onOpen }: { ex: Explainer; p
         <Button size="lg" className={cn('px-6', phone ? 'w-full' : 'self-start')} onClick={() => onOpen(ex.id)}>{tr('explainer.read')}</Button>
       </div>
       <div className={cn('flex flex-none gap-2.5', phone ? '' : 'gap-3')} aria-hidden="true">
-        {ex.art.map(id => <RoundedPoster key={id} id={id} className={phone ? 'w-[6.125rem]' : 'w-[10.75rem]'}/>)}
+        {ex.art.map(id => <AnyPoster key={id} id={id} className={phone ? 'w-[6.125rem]' : 'w-[10.75rem]'}/>)}
       </div>
     </section>
   );

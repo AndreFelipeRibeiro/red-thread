@@ -128,9 +128,9 @@ type State = 'ask' | 'first' | 'rewatch' | 'seen';
 
 const stateOf = (sp: Spoilers, unseen: string[]): State => (!unseen.length ? 'seen' : !sp.answered ? 'ask' : sp.rewatch ? 'rewatch' : 'first');
 
-function Copy({ kind, state, unseen, onTitle }: { kind: Kind; state: State; unseen: string[]; onTitle?: (id: string) => void }) {
+function Copy({ kind, state, unseen, folded = false, onTitle }: { kind: Kind; state: State; unseen: string[]; folded?: boolean; onTitle?: (id: string) => void }) {
   if (state === 'seen') return <>{tr(`spoilers.${kind}.seen`)}</>;
-  return <Sentence k={`spoilers.${kind}.${state}`} ids={unseen} onTitle={onTitle}/>;
+  return <Sentence k={`spoilers.${kind}.${state}${folded && state === 'rewatch' ? 'Fold' : ''}`} ids={unseen} onTitle={onTitle}/>;
 }
 
 /** The switch. Before the visitor answers, two outline buttons ask; after,
@@ -187,9 +187,11 @@ function Note({ kind, state }: { kind: Kind; state: State }) {
 /** The Spoilers card: right of the title on desktop (its top on the
  *  headline's), under the lede on an Explainer on phones. `spoils` is every
  *  title the page gives away; the card names the ones not marked Seen. Shows
- *  nothing when the page gives nothing away. */
-export function SpoilerCard({ kind, spoils, onTitle, big = false, className = '' }: {
-  kind: Kind; spoils: string[]; onTitle?: (id: string) => void; big?: boolean; className?: string;
+ *  nothing when the page gives nothing away. `folded`: something on the page
+ *  stays folded in Rewatching too (Every Earth's Earth-1438), and the card
+ *  says so. */
+export function SpoilerCard({ kind, spoils, folded = false, onTitle, big = false, className = '' }: {
+  kind: Kind; spoils: string[]; folded?: boolean; onTitle?: (id: string) => void; big?: boolean; className?: string;
 }) {
   const sp = useSpoilers();
   const id = React.useId();
@@ -202,7 +204,7 @@ export function SpoilerCard({ kind, spoils, onTitle, big = false, className = ''
       data-state={state} aria-labelledby={id}>
       <h2 id={id} className="m-0 text-label font-semibold text-foreground">{tr('spoilers.title')}</h2>
       <p className="sp-copy m-0 text-label leading-[1.6] text-foreground">
-        <Copy kind={kind} state={state} unseen={unseen} onTitle={onTitle}/>
+        <Copy kind={kind} state={state} unseen={unseen} folded={folded} onTitle={onTitle}/>
       </p>
       {state !== 'seen' && <ModeSwitch sp={sp} big={big}/>}
       <Note kind={kind} state={state}/>

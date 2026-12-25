@@ -76,7 +76,9 @@ const ROOT = path.join(S, '..');
 // The explainer pages are the ones EXPLAINERS lists, so only the source
 // above it counts: COMPLETE_GUIDE's id below it names a guide page that
 // isn't built yet (its banner opens the Guides page until then).
-const explainerPagesSrc = () => fs.readFileSync(path.join(ROOT, 'src/data/explainers-data.ts'), 'utf8').split(/^export const EXPLAINERS\b/m)[0];
+// Every Earth is written in a file of its own; its page id is that file's first.
+const explainerPagesSrc = () => fs.readFileSync(path.join(ROOT, 'src/data/explainers-data.ts'), 'utf8').split(/^export const EXPLAINERS\b/m)[0]
+  + '\n' + (/^ {2}id: '[a-z0-9-]+',$/m.exec(fs.readFileSync(path.join(ROOT, 'src/data/every-earth-data.ts'), 'utf8')) || [''])[0];
 const SITE = process.env.SITE ? path.join(S, process.env.SITE) : path.join(ROOT, 'dist');
 const PUBLIC = 'https://redthread.tv';
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };

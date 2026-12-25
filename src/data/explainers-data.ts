@@ -44,6 +44,7 @@
 // the First watch fields through useSpoilers() (src/app/spoilers.tsx).
 
 import { OUTSIDE_WORKS } from './outside-data';
+import { EVERY_EARTH, earthsBlockSpoils, type EarthsBlock } from './every-earth-data';
 
 export type Loc = { en: string; 'pt-BR': string };
 
@@ -270,7 +271,9 @@ export type ExplainerBlock =
   | { lanes: true; spoils: string[] }
   /** Another explainer's banner, at the end of a page: its id and the six
    *  posters it draws. */
-  | { banner: string; posters: string[] };
+  | { banner: string; posters: string[] }
+  /** Every Earth's own blocks (every-earth-data.ts). */
+  | EarthsBlock;
 
 /** A "Where to start" stop: `why` is the full (Rewatching) reason. */
 export type ExplainerStop = { title: string; why: Loc; whyFirst?: Loc; spoils: string[] };
@@ -288,12 +291,20 @@ export type ExplainerChapter = {
   /** First watch offers "Show this chapter" under the summary (the complete
    *  guide's chapter 3). */
   reveal?: true;
+  /** Every Earth: the chapter's name in the chapter guide. */
+  short?: Loc;
+  /** Every Earth: "7 places" beside it in the contents, not "7 Earths". */
+  count?: 'places';
+  /** Every Earth: tagged "Outside the MCU". */
+  outside?: true;
 };
 
 export type Explainer = {
   /** Permanent: used in addresses (/guides/<id>) and the Portuguese slug table. */
   id: string;
   title: Loc;
+  /** Other names search finds it by, in either language, never shown. */
+  findAs?: string[];
   /** The hero's paragraph under the title. */
   intro: Loc;
   introFirst?: Loc;
@@ -338,6 +349,12 @@ export type Explainer = {
    *  Updated after Published, and search engines read it. Small fixes don't
    *  set it (Andre, 2026-12-20). */
   updated?: string;
+  /** Every Earth's layout (explainer-earths.tsx): wide pictures, the index
+   *  inside the contents, the chapter guide. */
+  layout?: 'earths';
+  /** The titles its Spoilers card names while any of them is unseen, when the
+   *  page gives away more than a card can list. */
+  notice?: string[];
   /** The complete guide's hero: the poster skyline instead of an index, and a
    *  button that skips to this chapter (0-based) instead of the map. */
   skyline?: { skipTo: number };
@@ -1144,7 +1161,7 @@ export const LOKI: Explainer = {
   promoSpoils: ['loki-s1'],
   art: ['loki-s1', 'avengers', 'endgame'],
   pictures: {
-    cover: 'loki-kid-cover.jpg', coverFirst: 'loki-original.jpg',
+    cover: 'loki-original.jpg', coverFirst: 'loki-original.jpg',
     card: ['loki-original.jpg', 'loki-classic.jpg', 'loki-ruler.jpg'],
     cardFirst: ['loki-original.jpg', 'loki-tva.jpg', 'what-if'],
     spoils: ['loki-s1', 'what-if'],
@@ -1489,22 +1506,12 @@ export const LOKI: Explainer = {
   ],
 };
 
-export const EXPLAINERS: Explainer[] = [LOKI, COMPLETE, SPIDER_MAN, MULTIVERSE];
+export const EXPLAINERS: Explainer[] = [EVERY_EARTH, LOKI, COMPLETE, SPIDER_MAN, MULTIVERSE];
 
 /** An explainer still being written, shown as "Coming soon" under More
- *  explainers when a page has room (the approved board: Every Earth). */
+ *  explainers when a page has room. None is announced today (Every Earth was the last). */
 export type ComingSoon = { id: string; title: Loc; dek: Loc; art: string[] };
-export const COMING_SOON: ComingSoon[] = [
-  {
-    id: 'every-earth',
-    title: { en: 'Every Earth in Marvel’s films and series', 'pt-BR': 'Todas as Terras nos filmes e séries da Marvel' },
-    dek: {
-      en: 'Every numbered Earth on screen, inside the MCU and outside it, and where each number comes from.',
-      'pt-BR': 'Cada Terra numerada nas telas, dentro e fora do MCU, e de onde vem cada número.',
-    },
-    art: ['fantastic-four', 'into-the-spider-verse', 'logan'],
-  },
-];
+export const COMING_SOON: ComingSoon[] = [];
 
 // The Guides shelf's order (the approved board: the complete guide first).
 
@@ -1525,7 +1532,7 @@ export const chapterSpoils = (ex: Explainer): string[] => ex.chapters.flatMap((c
   ...(c.spoils || []),
   ...c.blocks.flatMap((b) => ('stops' in b ? b.stops.flatMap((st) => st.spoils)
     : 'profiles' in b ? b.profiles.flatMap((x) => [...(x.needs || []), ...x.spoils])
-    : 'needs' in b ? b.needs || [] : [])),
+    : [...('needs' in b ? b.needs || [] : []), ...earthsBlockSpoils(b as EarthsBlock)])),
 ]);
 
 /** The Explainer promo (B2) takes the Guides hero slot when this is on. Off

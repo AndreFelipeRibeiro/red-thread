@@ -148,6 +148,25 @@ surface uses them, so they have no Figma counterpart until one does.
 | Profile fact (Size: Desktop, Phone; Label, Value, Divider): one row of facts in an Explainer profile (2026-12-21; published 2026-12-21) | `1053:1502` | `explainer.tsx` `ProfileBlock` |
 | Explainer clip (Size: Desktop, Phone; Caption, Video controls): a 16:9 film clip in an explainer with its sound and full screen buttons and a caption; Video controls off for a still (2026-12-21, Every Loki; published 2026-12-21) | `1053:1592` | `explainer.tsx` `Clip`; `snippet.tsx` `VideoSnippet` |
 | Explainer note (Size: Desktop, Phone; Title, Body): a short aside in a chapter on the `muted` surface (2026-12-21; published 2026-12-21) | `1053:1599` | `explainer.tsx`, the chapter notes |
+| Number source (Source: On screen, Film’s makers, Comics and books, No number): where an Earth’s number comes from (2026-12-23, Every Earth) | `1107:1514` | `explainer-earths.tsx` `KindTag` |
+| Earth tile (Size: Desktop, Phone; Number, Name): one of the six Earths at the top of Every Earth (2026-12-23, Every Earth) | `1107:1537` | `explainer-earths.tsx` `EarthTiles` |
+| Number source row (Size; Text): one line of the key in chapter 1 (2026-12-23, Every Earth) | `1107:1555` | `explainer-earths.tsx` the number key |
+| Pull quote (Size; Quote): every explainer’s quote, italic Instrument Serif against a 2 px brand line (2026-12-23, Every Earth) | `1107:1566` | `explainer.tsx` `PullQuote` |
+| Chapter opening (Size; Number, Phone label, Title, Intro): the line, the number, the title and the first paragraph (2026-12-23, Every Earth) | `1107:1585` | `explainer-earths.tsx` `Chapter` |
+| Place pill (Number, Name, Show name): one Earth in the contents or the phone guide (2026-12-23, Every Earth) | `1107:1592` | `explainer-earths.tsx` `PlacePills` |
+| Chapter contents row (Size × State: Closed, Open; Number, Title, Count, Has Earths) (2026-12-23, Every Earth) | `1107:1665` | `explainer-earths.tsx` `Contents` |
+| Details row (State: Closed, Open): an Earth’s facts, closed on phones (2026-12-23, Every Earth) | `1107:1680` | `explainer-earths.tsx` `Details` |
+| Earth place (Look: Wide, Beside, Picture right, Clip right, Pair, Card, Year × Size; Name, Text, Number, Year, Whose): one Earth; hidden slots for up to four facts, six posters and a “more” count (2026-12-23, Every Earth; Picture right, Clip right, Pair and the slots 2026-12-25) | `1109:1746` | `explainer-earths.tsx` `WidePlace`, `SplitPlace`, `CardPlace`, `LinePlace` |
+| Earth row (Size; Name, Text, Film): a stand-alone Earth (2026-12-23, Every Earth) | `1109:1775` | `explainer-earths.tsx` `Row` |
+| Folded Earth (Mode: First watch, Rewatching × Size; Name, Text, From): an Earth held back until its film is Seen, with “Show it” (2026-12-23, Every Earth) | `1109:1858` | `explainer-earths.tsx` `Fold` |
+| Variant card (Size; Name, Text) (2026-12-23, Every Earth) | `1109:1873` | `explainer-earths.tsx` `Variant` |
+| Ways across (Size; Name, Text, Film): the clip and its words hold still while the page scrolls, the words fade, each dash fills (2026-12-23, Every Earth) | `1110:1718` | `explainer-earths.tsx` `Ways`; `snippet.tsx` `VideoSnippet` |
+| Picture callout (Size; Name, Text): a still and a word on the `muted` surface (Incursion) (2026-12-23, Every Earth) | `1110:1735` | `explainer-earths.tsx` the callout block |
+| Clip moment (Size; Name, Text, Caption): one scene beside its clip (2026-12-23, Every Earth) | `1110:1780` | `explainer-earths.tsx` the moment block |
+| Chapter guide (Part: Marks, List, Phone pill, Phone sheet Chapters, Phone sheet Earths): where you are in a long explainer; the Earths tab has a search (2026-12-23, Every Earth; published 2026-12-25) | `1110:1919` | `explainer-earths.tsx` `ChapterMarks`, `ChapterPill`, `EarthsTab` |
+| Character preview (Name, Actor, Line, Titles, Link): the card over a character’s name (2026-12-23, Every Earth) | `1110:1926` | `explainer-earths.tsx` `CharName` |
+| Earth preview (Name, Line, Count, Link, Show count): the card over an Earth’s name in every explainer, compact, picked by Andre 2026-12-25 (2026-12-25, Every Earth) | `1114:1681` | `earth-card.tsx` |
+| Start here stop (Size; Number, Name, Why) (2026-12-23, Every Earth) | `1110:1962` | `explainer-earths.tsx` the stops block |
 | Explainer tile (State: Rest, Hover × Cover: Poster, Four posters × Size: Desktop, Phone; Phone has Rest only): an explainer on the Guides page's Explainers shelf, its cover (one poster or picture, or two by two posters from different studios), the reading time and the day it was published, the title and the dek (date, Cover and Size added 2026-12-21; published 2026-12-21) | `887:1010` | `explainer.tsx` `ExplainerTile`, `CoverArt` |
 | Picker poster (Seen) | `23:13` | `src/app/picker.tsx` |
 | Picker dialog | `23:43` | `picker.tsx` |

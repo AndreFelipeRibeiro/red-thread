@@ -13,6 +13,7 @@ import { thingPath, indexPath, type AddressLang } from './addresses';
 import type { LinkInput, PosterArt } from './link-cards';
 import type { PreviewColors } from './tokens';
 import { STUDIO_LINES, type Explainer, type Loc, type ExplainerBlock } from '../data/explainers-data';
+import type { EarthPlace } from '../data/every-earth-data';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 /** "The Void" at the start of a line, from "the Void". */
@@ -56,6 +57,13 @@ export function guidesExtraPages(site: string, cat: Catalog, loc: LocaleTables, 
   const back = `<p><a href="${indexPath('guides', lang)}">${esc(tr('guide.menuTitle'))}</a></p>`;
   const footer = `<p>${esc(tr('site.descriptor'))}</p>`;
   const wrap = (body: string) => `<article id="mcu-page-text" style="${HIDDEN}">${back}${body}${footer}</article>`;
+  /** An Earth's entry: its name or number, whose it is, its text and facts. */
+  const place = (p: EarthPlace): string => {
+    const n = p.number ? tr('explainer.earths.earth') + '-' + p.number : '';
+    const head = [n, p.name ? L(p.name) : ''].filter(Boolean).join(': ');
+    return `<section><h3>${esc(head)}</h3>${p.whose ? `<p>${esc(L(p.whose))}</p>` : ''}<p>${esc(L(p.text))}</p><ul>${p.facts.map((f) =>
+      `<li>${esc(tr('explainer.earths.fact.' + f.k))}: ${esc(L(f.v))}</li>`).join('')}</ul></section>`;
+  };
   const L2 = (b: ExplainerBlock): string => {
     if ('p' in b) return `<p>${esc(L(b.p))}</p>`;
     // A clip or a still is its line; a profile, its name, who plays them, its
@@ -87,6 +95,18 @@ export function guidesExtraPages(site: string, cat: Catalog, loc: LocaleTables, 
           `<li><a href="${thingPath('title', f.id, lang)}">${esc(L(f.name))}</a> (${esc(f.studio)}, ${f.year})</li>`).join('')}</ul>`).join('');
     }
     if ('stops' in b) return `<ol>${b.stops.map((s) => `<li>${titleLink(s.title)}: ${esc(L(s.why))}</li>`).join('')}</ol>`;
+    // Every Earth's own blocks (every-earth-data.ts), in full, as every
+    // explainer's text here. That includes the Earth the app keeps folded, so
+    // a search for its number finds this page (Andre, 2026-12-20).
+    if ('read' in b) return b.read.map((x) => `<p>${esc(L(x.full))}</p>`).join('');
+    if ('numberKey' in b) return `<p>${esc(L(b.numberKey.lead))}</p><ul>${b.numberKey.rows.map((x) => `<li>${esc(tr('explainer.earths.kind.' + x.kind))}: ${esc(L(x.text))}</li>`).join('')}</ul>`;
+    if ('places' in b) return b.places.map(place).join('');
+    if ('fold' in b) return place(b.fold);
+    if ('ways' in b) return b.ways.map((w) => `<section><h3>${esc(L(w.title))}</h3><p>${esc(L(w.text))}</p><p>${titleLink(w.from.title)}</p></section>`).join('');
+    if ('callout' in b) return `<section><h3>${esc(L(b.callout.title))}</h3><p>${esc(L(b.callout.text))}</p></section>`;
+    if ('variants' in b) return b.variants.map((v) => `<section><h3>${esc(L(v.title))}</h3><p>${esc(L(v.text))}</p></section>`).join('');
+    if ('moment' in b) return `<section><h3>${esc(L(b.moment.title))}</h3>${b.moment.text.map((x) => `<p>${esc(L(x))}</p>`).join('')}</section>`;
+    if ('rows' in b) return b.rows.map((g) => `<section><h3>${esc(L(g.title))}</h3><ul>${g.items.map((x) => `<li>${esc(L(x.n))}: ${esc(L(x.film))}. ${esc(L(x.text))}</li>`).join('')}</ul></section>`).join('');
     return '';
   };
   const out: ExtraPage[] = explainers.map((ex) => {
@@ -142,6 +162,17 @@ type ExplainerPicture =
   | { layout: 'branches'; earths: string[]; alt: Loc }
   | { layout: 'wall'; columns: string[][]; alt: Loc };
 export const EXPLAINER_PICTURES: Record<string, ExplainerPicture> = {
+  'marvels-earths': {
+    layout: 'wall',
+    columns: [
+      ['into-the-spider-verse', 'iron-man', 'x-men-2000', 'fantastic-four-2005'],
+      ['avengers', 'spider-man-2002', 'loki-s1', 'venom-2018'],
+      ['what-if', 'no-way-home', 'deadpool-3', 'blade-1998'],
+      ['daredevil-2003', 'multiverse-madness', 'friendly-spidey', 'hulk-2003'],
+      ['ghost-rider-2007', 'logan', 'marvels', 'across-the-spider-verse'],
+    ],
+    alt: { en: 'A wall of posters from Marvel films and series set on different Earths', 'pt-BR': 'Uma parede de pôsteres de filmes e séries da Marvel que se passam em Terras diferentes' },
+  },
   'multiverse-explained': {
     layout: 'branches', earths: ['tva', '616', 'whatif', '828', '10005', '86445'],
     alt: { en: 'One red thread that branches into six Earths, each ending on a Marvel poster', 'pt-BR': 'Um fio vermelho que se ramifica em seis Terras, cada uma terminando em um pôster da Marvel' },
