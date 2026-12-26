@@ -72,6 +72,8 @@ const INDEX_VIEW: Record<string, string | null> = { guides: 'guides', titles: 'l
 const RENAMED: Record<string, string> = {
   '/guides/complete-guide': '/guides/every-marvel-film-and-series',
   '/pt/guias/guia-completo': '/pt/guias/todos-os-filmes-e-series-da-marvel',
+  // Its Brazilian title, as Disney+ gives it (Andre, 2026-12-26).
+  '/pt/titulos/foi-sempre-a-agatha': '/pt/titulos/agatha-desde-sempre',
 };
 
 const HTML_HEADERS = {

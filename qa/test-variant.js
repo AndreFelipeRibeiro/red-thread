@@ -104,7 +104,7 @@ const reload = async page => { await page.reload(); await settle(page); };
   const unpin = async () => { const x = await page.$('.cb-close'); if (x) { await x.click(); await page.waitForTimeout(900); } };
 
   // 1. A variant: one actor, one portrayal. Tobey Maguire's Peter is in one
-  // title, and pinning him must not open Tom Holland's thirteen.
+  // title, and pinning him must not open Tom Holland's own titles.
   R.raimiSuggest = await suggest('Raimi', 'Peter Parker (Raimi)');
   R.raimiBanner = await pick('Peter Parker (Raimi)');
   R.raimiAgrees = num(R.raimiSuggest.count) === num(R.raimiBanner.sub)

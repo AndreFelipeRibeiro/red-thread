@@ -232,7 +232,7 @@ const inspect = () => {
     await page.goto(URL + '?title=' + pick.noBudget.id); await settle(page);
     const pt = await page.evaluate(() => !document.querySelector('.td-fact') ? { dt: null, dd: null } : ({ dt: document.querySelector('.td-fact dt').textContent, dd: document.querySelector('.td-fact dd').textContent, want: [window.MCU_I18N.tr('details.budget'), window.MCU_I18N.tr('details.budgetUnknown')] }));
     out.pt = pt;
-    if (pt.dt !== 'Orçamento' || pt.dd !== 'Não divulgado') err(`Portuguese budget reads "${pt.dt} ${pt.dd}"`);
+    if (pt.dt !== 'Orçamento estimado' || pt.dd !== 'Não divulgado') err(`Portuguese budget reads "${pt.dt} ${pt.dd}"`);
   }
   errors.forEach(e => err(`pt console: ${e}`));
   await ctx.close();

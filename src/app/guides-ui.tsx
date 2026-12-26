@@ -17,6 +17,8 @@ import { OUTSIDE_WORKS } from '../data/outside-data';
 import { PosterSeal } from './nexus';
 import { inTheaters, leavesTheaters } from '@/lib/in-theaters';
 import { useSpoilers, SpoilerCard, SpoilerRow, type Spoilers } from './spoilers';
+import { posterTint } from '@/lib/poster-tint';
+import { posterColor } from './poster';
 
 // On the design system since Notion "shadcn pass 6" (this file is listed with
 // `@source` in src/index.css). Same content,
@@ -61,7 +63,7 @@ const MCU_GUIDE = {
   // useSpoilers(), the spoiler-free version until its titles are Seen.
   blurb: (g, sp?: Spoilers) => gloc(sp ? sp.pick(g.blurb, g.blurbFirst, g.blurbSpoils) : g.blurb),
   // A title as the promo names it ("Name: Subtitle" → "Subtitle", "… Season 2"
-  // → "… S2" when short); qa/test-ctafit.js fits every one in the Continue button.
+  // → "… S2" when short).
   coverName: (t, short) => promoCoverName(t, short),
   why: (s, sp?: Spoilers) => gloc(sp ? sp.pick(s.why, s.whyFirst, s.spoils) : s.why),
   /** Every title a guide gives away (its stops' and its blurb's), in order:
@@ -335,11 +337,15 @@ window.useGuideSkips = useGuideSkips;
 // soon"). Both are per device, like the display preferences.
 // mcu.guide.v1: the guide being followed, reopened on the home page.
 // mcu.promoted.v1: guides already promoted; each is promoted once, except
-// the guide for a release in the next 60 days, offered once a day
-// ("<id>@<YYYY-MM-DD>").
+// the guide for a release, promoted once per moment ("<id>@<moment>"; see
+// `promotion`). "day@<YYYY-MM-DD>" is the last day a release was promoted.
+// "again:<id>:<times>:<YYYY-MM-DD>" counts a followed guide's reminders and
+// keeps the day of the last one.
 const GUIDE_MEMORY_KEY = 'mcu.guide.v1';
 const PROMOTED_KEY = 'mcu.promoted.v1';
 const PROMO_LEAD_DAYS = 60;
+const PROMO_AGAIN_DAYS = 7;
+const PROMO_AGAIN_MAX = 3;
 const readIdList = (key) => {
   try { const v = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; }
 };
@@ -351,10 +357,15 @@ Object.assign(MCU_GUIDE, {
     try { if (!id || localStorage.getItem(GUIDE_MEMORY_KEY) === id) localStorage.removeItem(GUIDE_MEMORY_KEY); } catch (e) { /* nothing stored */ }
   },
   markPromoted(id) {
-    // A daily key replaces the same guide's key from an earlier day.
-    const day = id.indexOf('@') > 0 ? id.slice(0, id.indexOf('@') + 1) : null;
-    const list = readIdList(PROMOTED_KEY).filter(k => !day || k === id || k.indexOf(day) !== 0);
-    if (list.indexOf(id) === -1) { try { localStorage.setItem(PROMOTED_KEY, JSON.stringify(list.concat(id))); } catch (e) { /* this visit only */ } }
+    // A release's moment replaces the same guide's earlier one, and its day
+    // the last day; a followed guide's reminder replaces its earlier one; any
+    // other guide is remembered by its id alone.
+    const at = id.indexOf('@');
+    const add = at > 0 ? [id, 'day@' + window.todayISO()] : [id];
+    const drop = at > 0 ? [id.slice(0, at + 1), 'day@']
+      : id.startsWith('again:') ? [id.split(':').slice(0, 2).join(':') + ':'] : [];
+    const list = readIdList(PROMOTED_KEY).filter(k => add.indexOf(k) === -1 && !drop.some(d => k.indexOf(d) === 0));
+    try { localStorage.setItem(PROMOTED_KEY, JSON.stringify(list.concat(add))); } catch (e) { /* this visit only */ }
   },
   // The upcoming title a guide leads to: an event guide's target, or the title
   // it prepares for. Only a day-precision date counts.
@@ -424,45 +435,47 @@ Object.assign(MCU_GUIDE, {
       .filter(x => x.days >= 1)
       .sort((a, b) => a.days - b.days || MCU_GUIDE.menuOrder(a.guide) - MCU_GUIDE.menuOrder(b.guide));
   },
-  // What to promote today (Notion V4 Tasks, "Don't promote a guide that the
-  // user has already finished"), never a guide already promoted on this device
-  // or with nothing left to watch:
-  //   1. the guide leading to the soonest release in the next 60 days, once a
-  //      day until release day (Andre, 2026-11-22: keep pushing the Doomsday
-  //      guide until the film is out); while it is unfinished no other guide
-  //      is offered, so once it was offered today there is nothing more;
-  //   2. else, when the guide for a release in the next 60 days is finished,
-  //      the caught-up moment for that release: the guide shown complete,
-  //      its countdown, and Share (`ready`). Finishing that one guide earns
-  //      it; the others needn't be done;
-  //   3. else the evergreen guide;
-  //   4. else any other unfinished guide, the closest to finished first
-  //      (fewest essential stops left; ties in the Guides menu's order);
-  //   5. else, when every guide is finished, the caught-up moment for the
-  //      next dated release however far off (or with no countdown, if no
-  //      release ahead has a date).
-  // A caught-up moment comes once per release per device. `key` is what
-  // markPromoted() remembers.
-  promotion(statusOf, today) {
+  // What to promote today: never a guide with nothing left to watch (Andre,
+  // 2026-12-25: "We'd never show a modal for a guide you've already
+  // finished") or one already promoted on this device:
+  //   1. the guide whose film is in theaters, once;
+  //   2. the guide leading to the soonest release in the next 60 days, up to
+  //      three times: the first visit in those 60 days, one in the last week,
+  //      and one the day before. At most one release a day, and while 1 or 2
+  //      has an unfinished guide no other guide is offered;
+  //   3. else the followed guide in focus, the Guides page's hero (Andre,
+  //      2026-12-26: "Yes, fix it"): `started`, at most once a week and three
+  //      times in all. While it is unfinished no new guide is suggested;
+  //   4. else the evergreen guide;
+  //   5. else any other unfinished guide, the closest to finished first
+  //      (fewest essential stops left; ties in the Guides menu's order).
+  // `key` is what markPromoted() remembers. `tour`: the pick for the first
+  // visit's finish, a card the visitor asked for: the release ahead (or the
+  // evergreen guide) whatever was promoted before.
+  promotion(statusOf, today, { tour = false } = {}) {
     const shown = readIdList(PROMOTED_KEY);
-    const ok = (g) => shown.indexOf(g.id) === -1 && !MCU_GUIDE.finished(g, statusOf);
-    const ahead = MCU_GUIDE.comingUp(today);
-    const lead = ahead.find(x => x.days <= PROMO_LEAD_DAYS && !MCU_GUIDE.finished(x.guide, statusOf));
-    if (lead && shown.indexOf(lead.guide.id + '@' + today) === -1) return { ...lead, key: lead.guide.id + '@' + today };
-    const readyFor = ahead.find(x => x.days <= PROMO_LEAD_DAYS && MCU_GUIDE.finished(x.guide, statusOf)
-      && shown.indexOf('caught-up:' + x.title.id) === -1);
-    if (readyFor) return { ...readyFor, caughtUp: true, ready: true, key: 'caught-up:' + readyFor.title.id };
-    if (lead) return null;
-    const ever = MCU_GUIDE.all().find(g => g.evergreen && ok(g));
-    if (ever) return { guide: ever, title: null, days: null, key: ever.id };
-    const rest = MCU_GUIDE.all().filter(ok)
+    const unseen = (key) => shown.indexOf(key) === -1;
+    const open = (g) => !MCU_GUIDE.finished(g, statusOf);
+    const ahead = MCU_GUIDE.comingUp(today).find(x => x.days <= PROMO_LEAD_DAYS && open(x.guide));
+    const lead = ahead && { ...ahead, key: ahead.guide.id + '@' + (ahead.days === 1 ? 'eve' : ahead.days <= 7 ? 'week' : 'first') };
+    if (tour && lead) return lead;
+    const now = tour ? null : MCU_GUIDE.showing(today).find(open);
+    if (now || lead) {
+      if (!unseen('day@' + today)) return null;
+      if (now && unseen(now.id + '@theaters')) return { guide: now, title: MCU_GUIDE.title(now.target), days: 0, key: now.id + '@theaters' };
+      return lead && unseen(lead.key) ? lead : null;
+    }
+    const going = tour ? null : MCU_GUIDE.focus(statusOf, today);
+    if (going) {
+      const last = shown.find(k => typeof k === 'string' && k.startsWith('again:' + going.id + ':'));
+      const [times, day] = last ? last.split(':').slice(2) : [0, null];
+      if (+times >= PROMO_AGAIN_MAX || (day && MCU_GUIDE.daysBetween(day, today) < PROMO_AGAIN_DAYS)) return null;
+      return { guide: going, title: null, days: null, started: true, key: ['again', going.id, +times + 1, today].join(':') };
+    }
+    const rest = MCU_GUIDE.all().filter(g => unseen(g.id) && open(g))
       .sort((a, b) => MCU_GUIDE.remaining(a, statusOf) - MCU_GUIDE.remaining(b, statusOf) || MCU_GUIDE.menuOrder(a) - MCU_GUIDE.menuOrder(b));
-    if (rest.length) return { guide: rest[0], title: null, days: null, key: rest[0].id };
-    if (!MCU_GUIDE.all().every(g => MCU_GUIDE.finished(g, statusOf))) return null;
-    const next = ahead[0] || null;
-    const key = 'caught-up:' + (next ? next.title.id : 'all');
-    if (shown.indexOf(key) !== -1) return null;
-    return next ? { ...next, caughtUp: true, key } : { guide: null, title: null, days: null, caughtUp: true, key };
+    const pick = rest.find(g => g.evergreen) || rest[0];
+    return pick ? { guide: pick, title: null, days: null, key: pick.id } : null;
   },
 });
 
@@ -2488,18 +2501,17 @@ function GuidesButton({ currentId, onPick }) {
   );
 }
 
-// ---- The promotion (Option C, chosen 2026-10-30) ------------------------
-// A returning visitor is offered one guide: a countdown band tinted with the
-// guide's colour, its essential stops as numbered covers overlapping the
-// band's lower edge, ending at a dated tile for the upcoming title; then the
-// name, blurb, size and Start (or Continue, with the meter, once started).
-// The evergreen guide has a label instead of the countdown and no tile.
-// A dialog on desktop, a sheet on phones; app.jsx decides when it appears.
+// ---- The welcome-back pop-up (Explorations 43, A · v3, Andre, 2026-12-25) ---
+// A returning visitor is offered one guide (MCU_GUIDE.promotion picks it): the
+// release it leads to, by its poster, day and name, then the guide, its stops
+// and Start or Continue. A guide with no release ahead stands for itself, by
+// its first four posters. The same offer for First watch and Rewatching: only
+// posters, names, dates and the guide's spoiler-free line.
+// A dialog on desktop, a sheet on phones; app.tsx decides when it appears.
 
-// Covers on phones get one line, so they use a short name: a season becomes
-// "S2" ("Loki: Season 2" → "Loki S2", "Loki – Temporada 2" → "Loki T2"), and
-// otherwise the part after a colon is kept ("Captain America: Brave New World"
-// → "Brave New World"). The full title is always in the accessible name.
+// A title's shorter name: a season becomes "S2" ("Loki: Season 2" → "Loki S2",
+// "Loki – Temporada 2" → "Loki T2"), and otherwise the part after a colon is
+// kept ("Captain America: Brave New World" → "Brave New World").
 const promoCoverName = (t, short) => {
   const n = GI18N.titleName(t);
   if (!short) return n;
@@ -2508,229 +2520,138 @@ const promoCoverName = (t, short) => {
   const i = n.indexOf(': ');
   return i > 0 ? n.slice(i + 2) : n;
 };
-function promoDateParts(iso, longMonth) {
-  const d = new Date(iso + 'T00:00:00Z');
-  const lang = document.documentElement.lang || 'en-US';
+// "January 13", "13 de janeiro".
+function promoDate(iso) {
   try {
-    const full = new Intl.DateTimeFormat(lang, { month: longMonth ? 'long' : 'short', day: 'numeric', timeZone: 'UTC' }).format(d);
-    const mon = new Intl.DateTimeFormat(lang, { month: 'short', timeZone: 'UTC' }).format(d).replace('.', '');
-    return { full, mon, day: String(d.getUTCDate()) };
-  } catch (e) { return { full: iso, mon: iso.slice(5, 7), day: iso.slice(8, 10) }; }
+    return new Intl.DateTimeFormat(document.documentElement.lang || 'en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' }).format(new Date(iso + 'T00:00:00Z'));
+  } catch (e) { return iso; }
+}
+// A name whose hyphenated words stay whole when it wraps: "Spider-Man", never
+// "Spider-" over "Man".
+const promoName = (name) => name.split(/(\S*\S-\S+)/).map((part, i) => (i % 2 ? <span key={i} className="whitespace-nowrap">{part}</span> : part));
+// The line over the name: the day and how far off it is, "Tomorrow" first the
+// day before, "In theaters now" once it is out; without a release, "Pick up
+// where you left off" for a followed guide, else what the guide is.
+function promoKicker({ guide, title, days, started }) {
+  if (started) return gtr('guide.promoAgain');
+  if (!title) return gtr(guide.evergreen ? 'guide.promoEvergreen' : 'guide.promoPick');
+  if (days < 1) return gtr('guide.kicker.now.' + (title.type === 'series' ? 'series' : 'film'));
+  const date = promoDate(relDay(title));
+  return (days === 1 ? [gtr('guide.promoTomorrow'), date] : [date, gtr('guide.promoIn', { n: days })]).join(' · ');
 }
 
-// The promotion (Option C): a countdown band in the guide's colour, the stop
-// covers overlapping its lower edge, then the name, blurb and actions. The
-// covers' numbers and the dated tile keep their capitals: they are artwork.
-const promoCls = (touch) => ({
-  root: cn('gp text-foreground [--gc-top:color-mix(in_srgb,var(--gc)_82%,#000)] [--gc-mid:color-mix(in_srgb,var(--gc)_50%,#000)]', touch && 'touch'),
-  band: cn('gp-band relative bg-linear-[170deg] from-(--gc-top) via-(--gc-mid) via-55% to-card', touch ? 'px-[18px] pt-[22px] pb-16' : 'px-7 pt-[26px] pb-[92px]'),
-  strip: cn('gp-strip relative m-0 flex list-none items-start', touch ? '-mt-[50px] gap-1.5 px-[18px]' : '-mt-[74px] gap-3 px-7'),
-  st: (mods = '') => cn('gp-st flex min-w-0 flex-[1_1_0] flex-col', touch ? 'gap-1.5' : 'gap-[7px]', mods),
-  p: (kind = '') => cn('gp-p relative block aspect-[2/3] overflow-hidden bg-muted', touch ? 'rounded-md shadow-pop' : 'rounded-md shadow-pop',
-    kind === 'next' && 'shadow-[0_0_0_2px_var(--brand),var(--elevation-pop)]',
-    kind === 'skipped' && 'outline-1 outline-offset-[-1px] outline-input outline-dashed',
-    // Phones: the month and day alone; "in 32 days" didn't fit a cover's
-    // width at Large, and the band above already counts the days.
-    kind === 'dest' && cn('flex flex-col items-center justify-center border-[1.5px] border-dashed border-[color-mix(in_srgb,var(--gc)_45%,#fff)] bg-[color-mix(in_srgb,var(--gc)_18%,var(--card))] text-center shadow-none [&_b]:leading-[1.05] [&_b]:font-extrabold [&_b]:text-foreground [&_b]:tabular-nums [&_small]:mt-1 [&_small]:px-[3px] [&_small]:font-bold [&_small]:text-caption', touch ? '[&_b]:text-heading [&_small]:hidden' : '[&_b]:text-title [&_small]:tracking-[.6px]', '[&_small]:text-(--dim)'),
-    kind === 'more' && cn('flex items-center justify-center border border-input bg-card text-heading font-bold shadow-none', DIM)),
-  art: (mods = '') => cn('gp-art block size-full *:block *:size-full [&_img]:object-cover [&_svg]:size-full', mods),
-  n: (mods = '') => cn('gp-n absolute inline-flex items-center justify-center rounded-full border border-(--border-strong) bg-(--veil) font-bold tabular-nums text-foreground [&_svg]:size-[11px]', XS,
-    touch ? 'top-1 left-1 size-[18px]' : 'top-[5px] left-[5px] size-5', mods),
-  // Phones show the covers alone (Andre, 2026-11-16: a few letters each was
-  // all that fit); each stop's name stays for screen readers (story-sr).
-  t: (strong) => cn('gp-t leading-[1.3] [overflow-wrap:anywhere]', XS, touch ? 'hidden' : 'line-clamp-2', strong ? 'text-foreground' : DIM),
-  arr: cn('gp-arr flex-none text-muted-foreground', touch ? 'mt-[30px] text-heading' : 'mt-[46px] text-title'),
-  body: cn('gp-body', touch ? 'px-[18px] pt-4 pb-6' : 'px-7 pt-[18px] pb-[22px]'),
-  h: cn('gp-h leading-[1.25] font-bold text-foreground', touch ? 'text-title' : 'text-title'),
-  b: cn('gp-b mt-2', DIM, touch ? 'text-body leading-normal' : 'text-heading leading-[1.55]'),
-  foot: cn('gp-foot flex', touch ? 'mt-2.5 flex-col items-stretch gap-2' : 'mt-5 items-center gap-2.5 border-t pt-4'),
-  meta: cn('gp-meta text-label', DIM, touch ? 'mb-2 flex-none' : 'flex-1'),
-  later: cn('nudge-later gp-later h-auto px-4', touch ? 'min-h-[max(44px,2.75rem)] border-0 shadow-none dark:border-0' : 'min-h-[max(42px,2.625rem)]'),
-  // The label carries the next stop's name, so it wraps (balanced) instead of
-  // running past the button's edges: up to three lines, which fit every title
-  // on a 320px phone today, then an ellipsis. A long title can never overflow
-  // it (Notion "Guide promo: a long title must never overflow the Continue
-  // button", 2026-11-23; qa/test-ctafit.js).
-  go: cn('picker-go gp-go h-auto max-w-full min-w-0 shrink px-[18px] py-2 leading-tight whitespace-normal', touch ? 'min-h-[max(48px,3rem)] text-heading' : 'min-h-[max(42px,2.625rem)]'),
-  goLabel: 'gp-go-label line-clamp-3 min-w-0 text-center text-balance [overflow-wrap:anywhere]',
-});
-// The dialog and sheet frames: the band runs to the top edge, under the × (and
-// the phone's handle), which float on it.
-const PROMO_DIALOG = 'promo-dialog w-[min(640px,calc(100vw-48px))] overflow-x-hidden overflow-y-auto p-0 [&>.about-x]:top-3 [&>.about-x]:right-3 [&>.about-x]:z-3 [&>.about-x]:size-[max(40px,2.5rem)] [&>.about-x]:rounded-lg [&>.about-x]:bg-(--veil-light) [&>.about-x]:text-foreground [&>.about-x]:hover:bg-(--veil)';
-const PROMO_SHEET = "promo-sheet overflow-hidden [&_.m-grab]:absolute [&_.m-grab]:top-0 [&_.m-grab]:left-1/2 [&_.m-grab]:z-2 [&_.m-grab]:m-0 [&_.m-grab]:-ml-[23px] [&_.m-grab]:after:bg-white/40 [&_.m-sheet-x]:top-2.5 [&_.m-sheet-x]:right-2 [&_.m-sheet-x]:size-[max(44px,2.75rem)] [&_.m-sheet-x]:rounded-lg [&_.m-sheet-x]:bg-(--veil-light) [&_.m-sheet-x]:text-title [&_.m-sheet-x]:text-foreground [&_.m-sheet-body]:px-0 [&_.m-sheet-body]:pt-0 [&_.m-sheet-body]:pb-[env(safe-area-inset-bottom,0px)]";
+// Every essential stop, side by side on the thread, never overlapping: they
+// shrink to share one row, up to 12 on desktop and 8 on phones, and take two
+// rows above that.
+function PromoStops({ guide, stops, statusOf, touch }) {
+  const PosterArt = window.PosterArt;
+  const perRow = stops.length > (touch ? 8 : 12) ? Math.ceil(stops.length / 2) : stops.length;
+  const tight = perRow >= (touch ? 8 : 9);
+  return (
+    <ol className={cn('gp-strip m-0 grid w-full list-none gap-y-2.5 p-0', tight ? 'gap-x-1.5' : 'gap-x-2', touch ? 'justify-center' : 'justify-start')}
+      style={{ gridTemplateColumns: `repeat(${perRow}, minmax(0, ${touch ? 38 : 44}px))` }} aria-label={gtr('guide.promoStops')}>
+      {stops.map((s, i) => {
+        const seen = statusOf(s.id) === 'seen';
+        const skipped = !seen && MCU_GUIDE.skippedNow(guide, s.id, statusOf);
+        const threaded = i < stops.length - 1 && (i + 1) % perRow !== 0;
+        return (
+          <li key={s.id} className={cn('gp-st relative aspect-[2/3] min-w-0', seen && 'seen', skipped && 'skipped',
+            threaded && cn('after:absolute after:top-1/2 after:left-full after:h-0.5 after:-translate-y-1/2 after:bg-(--brand)', tight ? 'after:w-1.5' : 'after:w-2'))}>
+            <span className={cn('gp-p block size-full overflow-hidden rounded-sm bg-muted', skipped && 'outline-1 outline-offset-[-1px] outline-input outline-dashed')} aria-hidden="true">
+              <span className={cn('block size-full', seen ? 'opacity-45' : skipped && 'opacity-30')}><PosterArt title={s.title}/></span>
+              {seen && <span className="gp-n done absolute top-1/2 left-1/2 flex size-[18px] -translate-1/2 items-center justify-center rounded-full bg-(--seen) text-(--seen-foreground) [&_svg]:size-3"><window.CheckIcon/></span>}
+            </span>
+            <span className="story-sr">{gtr(seen ? 'guide.promoStopSeenAria' : 'guide.promoStopAria', { title: GI18N.titleName(s.title), i: s.n })}</span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+// The release's poster, or the guide's first four, two by two.
+function PromoPicture({ titles, className }) {
+  const PosterArt = window.PosterArt;
+  const one = titles.length < 4;
+  return (
+    <div className={cn('gp-pic overflow-hidden bg-muted', !one && 'grid grid-cols-2 grid-rows-2', className)} aria-hidden="true">
+      {(one ? titles.slice(0, 1) : titles).map(t => <span key={t.id} className="block size-full min-h-0 overflow-hidden"><PosterArt title={t} large/></span>)}
+    </div>
+  );
+}
+
+// The dialog: the poster fills its left side. The sheet: the poster rises out
+// of a short bar in a light tint of its own color (src/lib/poster-tint.ts),
+// both smaller on a short phone, so Start stays on screen.
+// Both take the library's lighter shadow (!, over the dialog's own shadow-lg),
+// and a thin border in Dark.
+const PROMO_DIALOG = 'promo-dialog w-[min(880px,calc(100vw-48px))] overflow-x-hidden p-0 shadow-float! ring-0 dark:border dark:border-border [&>.about-x]:top-3 [&>.about-x]:right-2 [&>.about-x]:size-9 [&>.about-x]:text-foreground';
+const PROMO_SHEET = 'promo-sheet overflow-hidden border-t-0 shadow-float! dark:border-x dark:border-t [&_.m-grab]:absolute [&_.m-grab]:top-0 [&_.m-grab]:left-1/2 [&_.m-grab]:z-2 [&_.m-grab]:m-0 [&_.m-grab]:-translate-x-1/2 [&_.m-grab]:after:hidden [&_.m-sheet-x]:top-3 [&_.m-sheet-x]:right-2 [&_.m-sheet-x]:text-foreground [&_.m-sheet-body]:p-0';
 
 function GuidePromo({ promo, touch, onStart, onClose }) {
-  if (promo.caughtUp) return <GuideCaughtUp promo={promo} touch={touch} onClose={onClose}/>;
-  return <GuidePromoOffer promo={promo} touch={touch} onStart={onStart} onClose={onClose}/>;
-}
-
-// The countdown band shared by the offer and the caught-up moment.
-function PromoCountdown({ target, days, touch, label }) {
-  const cd = cn('gp-cd flex items-end', touch ? 'gap-3 pr-12' : 'gap-3.5 pr-[52px]');
-  if (!target) return <div className={cd} id="gp-cd"><span className="gp-lab inline-flex items-center gap-2 pt-2 pb-6 text-label font-bold tracking-[1.2px] text-white uppercase [&_i]:block [&_i]:size-2 [&_i]:rounded-[2px] [&_i]:bg-white"><i aria-hidden="true"/>{label}</span></div>;
-  const date = promoDateParts(relDay(target), !touch);
-  const word = days === 1;
-  return (
-    <div className={cd} id="gp-cd">
-      <span className={cn('gp-big leading-[.9] font-extrabold text-white tabular-nums', word
-        ? cn('word tracking-[-.01em]', 'text-numeral-word')
-        : cn('tracking-[-.02em]', 'text-numeral'))}>{word ? gtr('guide.promoTomorrow') : days}</span>{' '}
-      <span className={cn('gp-cdt leading-normal font-bold tracking-[1.1px] text-[#f4ecec] uppercase [&_b]:block [&_b]:tracking-[.08em] [&_b]:text-white', XS, touch ? 'pb-[3px] [&_b]:text-heading' : 'pb-1 [&_b]:text-title')}>
-        {days !== 1 && <><b>{gtr('guide.promoDays', { n: days })}</b>{' '}</>}
-        {gtr('guide.promoUntil', { title: GI18N.titleName(target), date: date.full })}
-      </span>
-    </div>
-  );
-}
-
-// Every guide finished (Notion V4 Tasks, "Don't promote a guide that the user
-// has already finished"): the same dialog, as a celebration. Confetti (which
-// follows Settings' Celebrations and reduced motion), the guide for the next
-// dated release shown complete with its countdown, and Share: that guide's
-// card, or the progress card when no release ahead has a date.
-function GuideCaughtUp({ promo, touch, onClose }) {
-  const { statusOf, progress } = window.useCollection();
-  window.useI18n();
-  const PosterArt = window.PosterArt;
-  const g = promo.guide, target = promo.title, days = promo.days;
-  React.useEffect(() => { window.burstConfetti(); }, []);
-  const ess = g ? MCU_GUIDE.stops(g, false) : [];
-  const cap = target ? 5 : 6;
-  const shown = ess.length > cap ? ess.slice(0, cap - 1) : ess;
-  const more = ess.length - shown.length;
-  const date = target ? promoDateParts(relDay(target), !touch) : null;
-  const when = target ? (days === 1 ? gtr('guide.promoTomorrow') : gtr('guide.promoIn', { n: days })) : '';
-  const P = promoCls(touch);
-  const share = g
-    ? <window.ShareButton className={cn(window.MCU_SHARE.PRIMARY, P.go, 'gp-share')} text={gtr('share.button')} label={gtr(promo.ready ? 'guide.caughtUpShareReady' : 'guide.caughtUpShare')}
-        payload={() => guideSharePayload(g, statusOf)} onShare={() => { onClose(); openGuideCard(g, statusOf); }}/>
-    : <window.ShareButton className={cn(window.MCU_SHARE.PRIMARY, P.go, 'gp-share')} text={gtr('share.button')} label={gtr('guide.caughtUpShare')}
-        payload={() => ({ text: gtr('share.progressText', { n: progress.seenReleased, total: progress.releasedTotal }) })}
-        onShare={() => { onClose(); window.MCU_SHARE_IMAGE.progress(progress.seenReleased, progress.releasedTotal); }}/>;
-  const close = <Button type="button" variant="outline" className={P.later} onClick={onClose}>{gtr('guide.caughtUpClose')}</Button>;
-  const body = (
-    <div className={cn(P.root, 'caught')} style={{ '--gc': (g && g.color) || '#4a6da3' }}>
-      <div className={P.band}>
-        <PromoCountdown target={target} days={days} touch={touch} label={gtr(promo.ready ? 'guide.caughtUpLabelReady' : 'guide.caughtUpLabel')}/>
-      </div>
-      {g && (
-        <ol className={P.strip} aria-label={gtr('guide.promoStops')}>
-          {shown.map(s => (
-            <li key={s.id} className={P.st('seen')}>
-              <span className={P.p()} aria-hidden="true">
-                <span className={P.art('opacity-45')}><PosterArt title={s.title}/></span>
-                <span className={P.n('done border-(--seen) bg-(--seen) text-(--seen-foreground)')}><window.CheckIcon/></span>
-              </span>
-              <span className={P.t(false)} aria-hidden="true">{promoCoverName(s.title, touch)}</span>
-              <span className="story-sr">{gtr('guide.promoStopSeenAria', { title: GI18N.titleName(s.title), i: s.n })}</span>
-            </li>
-          ))}
-          {more > 0 && (
-            <li className={P.st('more')}>
-              <span className={P.p('more')} aria-hidden="true">+{more}</span>
-              <span className="story-sr">{gtr('guide.promoMore', { n: more })}</span>
-            </li>
-          )}
-          {target && <li className={P.arr} aria-hidden="true">→</li>}
-          {target && (
-            <li className={P.st('dest')}>
-              <span className={P.p('dest')} aria-hidden="true"><b>{GI18N.upper(date.mon)}</b><b>{date.day}</b><small>{GI18N.upper(when)}</small></span>
-              <span className={P.t(true)} aria-hidden="true">{promoCoverName(target, touch)}</span>
-              <span className="story-sr">{gtr('guide.promoDestAria', { title: GI18N.titleName(target), date: date.full, when })}</span>
-            </li>
-          )}
-        </ol>
-      )}
-      <div className={P.body}>
-        <h2 id="gp-title" className={P.h}>{gtr('guide.caughtUp')}</h2>
-        <p className={P.b}>{!target ? gtr('guide.caughtUpBodyNone')
-          : gtr(promo.ready ? 'guide.caughtUpBodyReady' : 'guide.caughtUpBody', { title: GI18N.titleName(target) })}</p>
-        <div className={P.foot}>
-          {g && <span className={P.meta}>{gtr('guide.complete')}</span>}
-          {!touch && close}
-          {share}
-          {touch && close}
-        </div>
-      </div>
-    </div>
-  );
-  if (touch) return <window.Sheet onClose={onClose} tall labelledBy="gp-title" describedBy="gp-cd" className={PROMO_SHEET}>{body}</window.Sheet>;
-  return <window.ModalDialog onClose={onClose} labelledBy="gp-title" describedBy="gp-cd" className={PROMO_DIALOG}>{body}</window.ModalDialog>;
-}
-
-function GuidePromoOffer({ promo, touch, onStart, onClose }) {
   const sp = useSpoilers();
   const { statusOf } = window.useCollection();
   useGuideSkips();
   window.useI18n();
-  const PosterArt = window.PosterArt;
-  const g = promo.guide, target = promo.title, days = promo.days;
+  const g = promo.guide, target = promo.title;
+  const stops = MCU_GUIDE.stops(g, false);
   const p = MCU_GUIDE.progress(g, statusOf);
-  const started = p.ess.seen > 0;
-  const next = started ? MCU_GUIDE.next(g, false, statusOf) : null;
-  const ess = MCU_GUIDE.stops(g, false);
-  // Covers share the width: five and the tile with a countdown, six without;
-  // a longer guide shows the first ones and a "+n" tile.
-  const cap = target ? 5 : 6;
-  const shown = ess.length > cap ? ess.slice(0, cap - 1) : ess;
-  const more = ess.length - shown.length;
-  const date = target ? promoDateParts(relDay(target), !touch) : null;
-  const when = days === 1 ? gtr('guide.promoTomorrow') : gtr('guide.promoIn', { n: days });
-  const P = promoCls(touch);
-  const later = <Button type="button" variant="outline" className={P.later} onClick={onClose}>{gtr('guide.promoLater')}</Button>;
-  const body = (
-    <div className={P.root} style={{ '--gc': g.color || '#4a6da3' }}>
-      <div className={P.band}>
-        <PromoCountdown target={target} days={days} touch={touch} label={gtr(g.evergreen ? 'guide.promoEvergreen' : 'guide.promoPick')}/>
-      </div>
-      <ol className={P.strip} aria-label={gtr('guide.promoStops')}>
-        {shown.map(s => {
-          const seen = statusOf(s.id) === 'seen';
-          const isNext = !!(next && next.id === s.id);
-          const skippedNow = MCU_GUIDE.skippedNow(g, s.id, statusOf);
-          return (
-            <li key={s.id} className={P.st(cn(seen && 'seen', isNext && 'next', skippedNow && 'skipped'))}>
-              <span className={P.p(isNext ? 'next' : skippedNow ? 'skipped' : '')} aria-hidden="true">
-                <span className={P.art(seen ? 'opacity-45' : skippedNow ? 'opacity-30' : '')}><PosterArt title={s.title}/></span>
-                <span className={P.n(seen ? 'done border-(--seen) bg-(--seen) text-(--seen-foreground)' : isNext ? 'cur border-primary bg-primary text-primary-foreground' : '')}>{seen ? <window.CheckIcon/> : s.n}</span>
-              </span>
-              <span className={cn(P.t(false), isNext && 'font-semibold text-foreground')} aria-hidden="true">{promoCoverName(s.title, touch)}</span>
-              <span className="story-sr">{gtr(seen ? 'guide.promoStopSeenAria' : 'guide.promoStopAria', { title: GI18N.titleName(s.title), i: s.n })}</span>
-            </li>
-          );
-        })}
-        {more > 0 && (
-          <li className={P.st('more')}>
-            <span className={P.p('more')} aria-hidden="true">+{more}</span>
-            <span className="story-sr">{gtr('guide.promoMore', { n: more })}</span>
-          </li>
-        )}
-        {target && <li className={P.arr} aria-hidden="true">→</li>}
-        {target && (
-          <li className={P.st('dest')}>
-            <span className={P.p('dest')} aria-hidden="true"><b>{GI18N.upper(date.mon)}</b><b>{date.day}</b><small>{GI18N.upper(when)}</small></span>
-            <span className={P.t(true)} aria-hidden="true">{promoCoverName(target, touch)}</span>
-            <span className="story-sr">{gtr('guide.promoDestAria', { title: GI18N.titleName(target), date: date.full, when })}</span>
-          </li>
-        )}
-      </ol>
-      <div className={P.body}>
-        {started && <GuideMeter guide={g} includeOptional={false} className="gp-meter mb-3.5"/>}
-        <h2 id="gp-title" className={P.h}>{MCU_GUIDE.name(g)}</h2>
-        <p className={P.b}>{MCU_GUIDE.blurb(g, sp)}</p>
-        <div className={P.foot}>
-          <span className={P.meta}>{MCU_GUIDE.size(g)}</span>
-          {!touch && later}
-          <Button type="button" className={P.go} onClick={onStart}>
-            <span className={P.goLabel}>{next ? gtr('guide.continue', { title: promoCoverName(next.title, true) }) : gtr('guide.promoStart')}</span>
-          </Button>
-          {touch && later}
-        </div>
-      </div>
+  const next = p.ess.seen > 0 || promo.started ? MCU_GUIDE.next(g, false, statusOf) : null;
+  const pictures = target ? [target] : stops.slice(0, 4).map(s => s.title);
+  const tint = posterTint(posterColor(pictures[0]));
+  const seenOf = gtr('guide.partSeen', { seen: p.ess.seen, n: stops.length });
+  const nextUp = next && promoName(gtr('guide.dockNext', { title: GI18N.titleName(next.title) }));
+
+  const release = (
+    <div className={cn('gp-release flex flex-col', touch ? 'items-center gap-1.5 text-center' : 'gap-2.5 pr-1')}>
+      <p id="gp-cd" className="gp-cd m-0 text-label font-semibold text-(--brand-text)">{promoKicker(promo)}</p>
+      <h2 id="gp-title" className="gp-h m-0 max-w-full text-display font-semibold tracking-tight text-balance text-foreground [overflow-wrap:anywhere]">{promoName(target ? GI18N.titleName(target) : MCU_GUIDE.name(g))}</h2>
     </div>
   );
-  if (touch) return <window.Sheet onClose={onClose} tall labelledBy="gp-title" describedBy="gp-cd" className={PROMO_SHEET}>{body}</window.Sheet>;
-  return <window.ModalDialog onClose={onClose} labelledBy="gp-title" describedBy="gp-cd" className={PROMO_DIALOG}>{body}</window.ModalDialog>;
+  // The guide's name when a release leads (its own name says it for an event
+  // guide), else its one line, as the name is the heading above.
+  const words = (
+    <div id="gp-guide" className={cn('gp-guide flex flex-col gap-1', touch && 'items-center px-1 text-center')}>
+      {target
+        ? <p className="gp-b m-0 text-heading font-semibold text-balance text-foreground">{g.target ? MCU_GUIDE.name(g) : gtr('guide.promoReady', { guide: MCU_GUIDE.name(g) })}</p>
+        : <p className="gp-b m-0 text-body text-balance text-foreground">{MCU_GUIDE.blurb(g, sp)}</p>}
+      <p className="gp-meta m-0 max-w-full text-label text-muted-foreground [overflow-wrap:anywhere]">
+        {!next ? MCU_GUIDE.size(g) : touch ? <>{seenOf}<br/>{nextUp}</> : <>{seenOf} · {nextUp}</>}
+      </p>
+    </div>
+  );
+  const strip = <PromoStops guide={g} stops={stops} statusOf={statusOf} touch={touch}/>;
+  const button = touch ? 'h-auto min-h-11 w-full' : 'h-auto min-h-10';
+  const actions = (
+    <div className={cn('gp-foot flex', touch ? 'flex-col gap-1' : 'gap-2')}>
+      <Button type="button" size="lg" className={cn('picker-go gp-go', button)} onClick={onStart}>{gtr(next ? 'guide.continue.title' : 'guide.promoStart')}</Button>
+      <Button type="button" size="lg" variant="ghost" className={cn('nudge-later gp-later', button)} onClick={onClose}>{gtr('guide.promoLater')}</Button>
+    </div>
+  );
+
+  if (touch) return (
+    <window.Sheet onClose={onClose} tall labelledBy="gp-title" describedBy="gp-cd gp-guide" className={PROMO_SHEET}>
+      <div className="gp touch relative flex flex-col items-center gap-5 px-5 pt-8 pb-[calc(24px+env(safe-area-inset-bottom,0px))] text-foreground">
+        <span className="gp-bar absolute inset-x-0 top-0 h-[144px] bg-(--bar-light) [@media(max-height:740px)]:h-[112px] dark:bg-(--bar-dark)" style={{ '--bar-light': tint.light, '--bar-dark': tint.dark }} aria-hidden="true"/>
+        <PromoPicture titles={pictures} className="relative h-[222px] w-[148px] flex-none rounded-md [@media(max-height:740px)]:h-[168px] [@media(max-height:740px)]:w-[112px] shadow-card-hover"/>
+        {release}
+        <div className="flex w-full flex-col gap-3">{strip}{words}</div>
+        <div className="w-full">{actions}</div>
+      </div>
+    </window.Sheet>
+  );
+  return (
+    <window.ModalDialog onClose={onClose} labelledBy="gp-title" describedBy="gp-cd gp-guide" className={PROMO_DIALOG}>
+      <div className="gp flex min-h-[480px] text-foreground">
+        <PromoPicture titles={pictures} className="w-[320px] flex-none self-stretch"/>
+        <div className="flex min-w-0 flex-1 flex-col justify-between gap-8 pt-11 pr-10 pb-8 pl-10">
+          {release}
+          <div className="flex flex-col gap-4">{words}{strip}</div>
+          {actions}
+        </div>
+      </div>
+    </window.ModalDialog>
+  );
 }
 
 Object.assign(window, { GuideMenu, GuidesPage, GuideModule, GuidePill, GuideView, GuidePanel, GuideMeter, GuideArt, GuidePartOf, GuideIcon, GuidesButton, GuidePromo, GuideOff, GuideOffHint, GuideSkipControl, GuideDetailsSkip });

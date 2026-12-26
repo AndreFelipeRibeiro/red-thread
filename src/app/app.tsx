@@ -6,7 +6,7 @@
 // is already typed in src/types/globals.d.ts, so the errors it reports are the
 // real ones.
 import { FirstHint, MCU_HINTS, useHintsVersion } from './hints'
-import { TOUR_TITLE, TOUR_CHANGE_MS } from './first-visit';
+import { TOUR_ON, TOUR_TITLE, TOUR_CHANGE_MS } from './first-visit';
 import { CharCard, CharPanel } from './char-card';
 import { OutsideBody, isOutside, outsideLabel, outsideTouches } from './outside-panel';
 import { Grabber, UnfoldSheet } from './unfold-sheet';
@@ -21,6 +21,8 @@ import { LEADS } from '@/data/leads';
 import { STORY_ERAS, STORY_TURNS, ERA_STARTS, storyYear, eraStartOrders as eraStartsFrom, eraAt, eraYearsWith } from '@/data/eras-data';
 import { Button } from '@/components/ui/button';
 import { NEAR_MIN, compact, matchText } from '@/lib/search-match';
+import { heroNames } from '@/data/hero-names';
+import { useSpoilers } from './spoilers';
 
 // Red Thread — the app shell and the floating (Spatial) canvas layout
 
@@ -1482,7 +1484,7 @@ const INTRO_KEY = 'mcu.multiverse.intro';
 // it, a returning visit and a reload too (Andre, 2026-12-13). `started` is
 // set once the posters it shows have loaded (a build waits for them under
 // the startup screen); `queue` holds what waits for that moment.
-const LANDING = { mode: null, t0: 0, started: false, queue: [], reveal: () => {} };
+const LANDING = { mode: null, t0: 0, started: false, queue: [], reveal: () => {}, done: () => {} };
 // When the bird's-eye has fully built, from the landing's start: the Nexus
 // badges, the last of its one-after-another fades, are in (index.css,
 // intro-build). The hold counts from here, so the whole view rests.
@@ -1763,8 +1765,8 @@ function App() {
   useEffect(() => { if (settingsOpen) setSettingsShown(true); }, [settingsOpen]);
   // First visit: the same About content as a one-time welcome (about.jsx).
   const [welcome, setWelcome] = useState(() => !!window.MCU_WELCOME);
-  // Its tour ("Show me around"): steps 1…5, then 'finish' (see the first
-  // visit's tour below).
+  // The tour, off since 2026-12-26 (TOUR_ON): steps 1…5, then 'finish' (see
+  // the first visit's tour below).
   const [tour, setTour] = useState(null);
   // Whether the last step change came from the visitor doing the step (a
   // drag, a tap on Iron Man) rather than Next, Back or a dash.
@@ -2317,6 +2319,7 @@ function App() {
   // page as it was, neither narrowed nor emptied, whatever names hold those
   // letters; the suggestions carry it (search-suggest; Notion "Search: suggest
   // questions from the first word, including ones made from our data").
+  const spoilersOpen = useSpoilers().open;
   const searchHalf = useMemo(() => !!search.trim() && !!(window.MCU_searchHalf && window.MCU_searchHalf(search)), [search, lang]);
   const pageSearch = searchHalf ? '' : search;
   const searchNear = useMemo(() => {
@@ -2324,21 +2327,34 @@ function App() {
     if (!compact(q) || compact(q).length < NEAR_MIN) return false;
     // Anything else search matches exactly ("terra" names the Earths) keeps
     // the list to exact matches too.
-    if (window.MCU_searchExact && window.MCU_searchExact(q)) return false;
+    if (window.MCU_searchExact && window.MCU_searchExact(q, spoilersOpen)) return false;
     const hit = n => !!matchText(n, q);
     return !window.TITLES.some(t => I18N.titleNames(t).some(hit)
       || t.cast.some(c => window.CHARACTERS[c] && (I18N.charNames(c).some(hit) || hit(window.MCU_credit(t, c)))));
-  }, [pageSearch]);
+  }, [pageSearch, spoilersOpen]);
+  // Characters by their hero name ("feiticeira escarlate" is Wanda Maximoff),
+  // only when no title, name or performer matches, so "iron man" keeps to its
+  // films. A string, not a list: marking a title Seen can open a name First
+  // watch held, and only a real change may lay the canvas out again.
+  const searchHeroes = useMemo(() => {
+    const q = pageSearch.trim();
+    if (compact(q).length < 2) return '';
+    const hit = n => !!matchText(n, q, searchNear);
+    if (window.TITLES.some(t => I18N.titleNames(t).some(hit)
+      || t.cast.some(c => window.CHARACTERS[c] && (I18N.charNames(c).some(hit) || hit(window.MCU_credit(t, c)))))) return '';
+    return Object.keys(window.CHARACTERS).filter(c => heroNames(c, spoilersOpen).some(hit)).join(' ');
+  }, [pageSearch, searchNear, spoilersOpen]);
   const searchCharMatches = useMemo(() => {
     const q = pageSearch.trim();
     if (!compact(q)) return null;
     const hit = n => !!matchText(n, q, searchNear);
+    const heroes = searchHeroes.split(' ');
     const m = {};
     window.TITLES.forEach(t => {
       // Names in every language match, whichever language is showing.
       // Character-name matches come before actor-name ones, so "Sam" shows Sam
       // Wilson ahead of Nick Fury (Samuel L. Jackson) in the match badge.
-      const byName = c => I18N.charNames(c).some(hit);
+      const byName = c => heroes.includes(c) || I18N.charNames(c).some(hit);
       // Matched on the credit for *this* title, not the character's default,
       // so "Edward Norton" finds The Incredible Hulk and nothing else.
       const chars = t.cast.filter(c => {
@@ -2348,7 +2364,7 @@ function App() {
       if (I18N.titleNames(t).some(hit) || chars.length) m[t.id] = chars;
     });
     return m;
-  }, [pageSearch, searchNear]);
+  }, [pageSearch, searchNear, searchHeroes]);
 
   // NOTE: the collection filter (seen/watchlist/unseen) deliberately does NOT
   // belong in here. `filtered` feeds computeLayout -> basePositions -> resetView,
@@ -2488,6 +2504,13 @@ function App() {
   // so a reload brings it back. It leaves Up next itself alone, so the list
   // still marks its row.
   const [cardHidden, setCardHidden] = useState(false);
+  // The welcome-back pop-up (below, "Coming back to a guide"). Up next, its
+  // ring and its row wait until it closes (Andre, 2026-12-25: "Up next should
+  // only appear once the modal is dismissed"), and so do the moments before it
+  // opens, so nothing shows and then hides. `promoDue` ends as soon as the
+  // visit turns out to have no pop-up. The camera still opens on Up next.
+  const [promo, setPromo] = useState(null);
+  const [promoDue, setPromoDue] = useState(() => !!window.MCU_RETURNING && !window.MCU_WELCOME && !navigator.webdriver);
   // Following and unfollowing re-pick the guide in focus.
   const [followedV, bumpFollowed] = useState(0);
   useEffect(() => (window.MCU_GUIDE && window.MCU_GUIDE.onFollowed ? window.MCU_GUIDE.onFollowed(() => bumpFollowed(v => v + 1)) : undefined), []);
@@ -3112,8 +3135,8 @@ function App() {
     const credit = (t, c) => window.MCU_credit(t, c);
     const q = pageSearch.trim();
     if (q && searchCharMatches) {
-      const hit = n => !!matchText(n, q, searchNear);
-      const byName = c => I18N.charNames(c).some(hit);
+      const hit = n => !!matchText(n, q, searchNear), heroes = searchHeroes.split(' ');
+      const byName = c => heroes.includes(c) || I18N.charNames(c).some(hit);
       const out = {};
       window.TITLES.forEach(t => {
         const chars = searchCharMatches[t.id];
@@ -3158,7 +3181,7 @@ function App() {
       out[t.id] = { groups: [{ chars, name: I18N.charName(prime), actor, actorMatched: false }] };
     });
     return out;
-  }, [pageSearch, searchCharMatches, searchNear, highlightedChar, pinnedActor, pinnedChars, lang]);
+  }, [pageSearch, searchCharMatches, searchNear, searchHeroes, highlightedChar, pinnedActor, pinnedChars, lang]);
   // A selected title's ring names its connections on the cards, not on the
   // spokes (Notion "Connections: fewer labels", the ring's "names on the
   // cards", Andre 2026-11-28): each card of the first circle says who else it
@@ -4849,6 +4872,7 @@ function App() {
     setDrawerId(id);
     if (isTouch ? viewMode === 'spatial' : desktopView === 'spatial') setSelectedId(id);
   };
+  const upNextHeld = promoDue || !!promo;
   const upNext = upNextData && {
     ...upNextData,
     onOpen: openUpNext,
@@ -4871,7 +4895,7 @@ function App() {
     const r = window.MCU_nextUp(row, statusOf, { ordered: true });
     return r.kind === 'next' ? r.title.id : null;
   }, [threadLine, guide, relatedIds, positions, collectionStates, collectionReady]);
-  const upNextCardId = threadLine && !guide ? threadUpId
+  const upNextCardId = upNextHeld ? null : threadLine && !guide ? threadUpId
     : upNextId && (guide || !cardHidden) ? upNextId : null;
   deskGuideRef.current = !isTouch && !!guide;
   upNextFrameRef.current = isTouch && !guide && upNextId
@@ -4889,7 +4913,7 @@ function App() {
   const upAnnouncer = <div className="story-sr" aria-live="polite">{upAnnounce}</div>;
   // Up next is a row in the compact card, which stands down while a title is
   // selected on Connections.
-  const upNextInMeter = !guide && !!upNext && upNext.result.kind === 'next';
+  const upNextInMeter = !upNextHeld && !guide && !!upNext && upNext.result.kind === 'next';
   // The compact card, the same card in the same place on Connections and in
   // Titles: top right on desktop, docked above the bottom bar on phones
   // (Notion "Titles 4/5"), in the compact layout an open guide's card shares
@@ -4964,7 +4988,7 @@ function App() {
     // Another character or performer than the one pinned: the toast offers
     // the way back (leaveCharForSearch); the new pin replaces the old.
     const pickedName = item.kind === 'actor' ? item.label : item.actor;
-    const pickedSame = pickedName
+    const pickedSame = pickedName && item.kind === 'actor'
       ? pinnedActor === pickedName || (!pinnedActor && performers[pickedName] && performers[pickedName].chars.length === 1 && performers[pickedName].chars[0] === highlightedChar)
       : !pinnedActor && highlightedChar === chars[0];
     if (!guide && highlightedChar && !pickedSame) leaveCharForSearch({ unpin: false });
@@ -4980,7 +5004,10 @@ function App() {
     // 2026-12-07: with Thor pinned and Age of Ultron open, picking Thor kept
     // Age of Ultron).
     const actorName = item.kind === 'actor' ? item.label : item.actor;
-    if (actorName) { if (pinnedActor !== actorName) pinActor(actorName); }
+    // A character row stays that character, whatever else its performer plays:
+    // Tony Stark isn't Robert Downey Jr.'s Victor von Doom too.
+    if (actorName && item.kind === 'character') pinActor(actorName, item.id);
+    else if (actorName) { if (pinnedActor !== actorName) pinActor(actorName); }
     else if (pinnedActor || highlightedChar !== chars[0]) pinCharacter(chars[0]);
     else if (!isTouch) { setDrawerId(null); setDrawerSubject({ kind: 'char', id: chars[0] }); }
     // On Guides, which shows nothing of a pinned character, the pick opens
@@ -5333,20 +5360,24 @@ function App() {
   // tells the portrayals apart now.
   // Someone who plays SEVERAL characters still pins as themselves: their roles
   // are genuinely different people, and no single character's run covers them.
-  const pinActor = (name) => {
+  // `as`: the one character meant, when a character's own row was picked.
+  const pinActor = (name, as?: string) => {
     const p = performers[name];
     if (!p || !p.chars.length) return;
-    if (p.chars.length === 1) {
-      const ch = p.chars[0];
+    if (as || p.chars.length === 1) {
+      const ch = as || p.chars[0];
       // Only a recast performer needs a starting title, because they cover
       // part of the run and the stepper should open where their part begins.
       // Someone who played the whole run has no particular place to start, so
       // the stepper stays idle on the count, as it always has.
+      // Neither has the main performer whose first title opens the run: a voice
+      // elsewhere (Hudson Thames's Peter) doesn't make Tom Holland a late start.
       const total = charTitleTotals[ch] || 0;
-      const first = total && p.titles.size < total
-        ? window.TITLES.find(t => t.cast.indexOf(ch) !== -1 && window.MCU_credit(t, ch) === name)
-        : null;
-      pinSubject([ch], null, first && first.id);
+      const run = window.TITLES.filter(t => t.cast.indexOf(ch) !== -1);
+      const own = run.filter(t => window.MCU_credit(t, ch) === name);
+      const first = own.length < total ? own[0] : null;
+      const whole = first === run[0] && window.CHARACTERS[ch].actor === name;
+      pinSubject([ch], null, first && !whole ? first.id : null);
       return;
     }
     if (pinnedActor === name) { unpinCharacter(); return; }
@@ -5493,6 +5524,20 @@ function App() {
   // it (stopGlide). Automated browsers skip it unless a check asks for it.
   // Set once a page opened at an address has passed on its intro (introDue).
   const linkIntroSkipRef = useRef(false);
+  // The first visit's bird's-eye stays behind the welcome until it's closed,
+  // then a second more, and only then zooms in (Andre, 2026-12-26: "The page
+  // should stay on the birdeye view until you dismiss this window, for about
+  // a second or so"). What zooms it in waits here meanwhile; null once it
+  // has, or when nothing waits (a returning visit, a phone, Reduce motion).
+  const introHoldRef = useRef(null);
+  const welcomeNowRef = useRef(welcome);
+  welcomeNowRef.current = welcome;
+  // From the welcome closing to the camera settling: no hint, and the tour's
+  // first step waits, since it counts a move of the map as looking around.
+  const [introResting, setIntroResting] = useState(false);
+  // How long the camera still rests once the welcome closes: the second, or
+  // the rest of the build when that is longer.
+  const introRest = () => Math.max(1000, LANDING.t0 + introBuilt() + 300 - performance.now());
   const introDue = () => {
     // A page opened at a title's, character's or guide's address has had its
     // intro this session: its subject lands a render or two after the
@@ -5544,19 +5589,27 @@ function App() {
       const k = 0.94, cx = rect.width / 2, cy = top + room / 2;
       setView({ scale: sc * k, x: cx - (cx - bird.x) * k, y: cy - (cy - bird.y) * k });
       lensFlightRef.current = -1; // reserved: nothing else frames meanwhile
+      const zoomIn = () => {
+        const waited = !!introHoldRef.current;
+        introHoldRef.current = null;
+        lensFlightRef.current = null;
+        if (waited) LANDING.done();
+        // (Something opened as the welcome closed: the camera is its own.)
+        if (!waited || !(drawerIdRef.current || selectedIdRef.current)) resetViewRef.current({ glide: true });
+        // The era dividers and stripes come in as the camera lands; the
+        // era names, turning points and Up next a beat later (Andre,
+        // 2026-12-13).
+        setTimeout(erasIn, ZOOM_GLIDE_MS);
+        setTimeout(() => { LANDING.reveal(); setIntroResting(false); }, ZOOM_GLIDE_MS + 1200);
+      };
+      if (welcomeNowRef.current) introHoldRef.current = zoomIn;
       onLanding(() => {
         if (lensFlightRef.current !== -1) return; // a press ended it first
         lensFlightRef.current = setTimeout(() => {
           glideTo(bird, 1000);
-          lensFlightRef.current = setTimeout(() => {
-            lensFlightRef.current = null;
-            resetViewRef.current({ glide: true });
-            // The era dividers and stripes come in as the camera lands; the
-            // era names, turning points and Up next a beat later (Andre,
-            // 2026-12-13).
-            setTimeout(erasIn, ZOOM_GLIDE_MS);
-            setTimeout(() => LANDING.reveal(), ZOOM_GLIDE_MS + 1200);
-          }, introBuilt() - 300 + window.MCU_MOTION.introHold);
+          // (The welcome is up: closing it zooms in, below.)
+          lensFlightRef.current = introHoldRef.current ? -1
+            : setTimeout(zoomIn, introBuilt() - 300 + window.MCU_MOTION.introHold);
         }, 300);
       });
       return true;
@@ -5642,6 +5695,13 @@ function App() {
     return () => mo.disconnect();
   }, [spatialShown]);
 
+  // The welcome closed: the bird's-eye rests a second, then zooms in.
+  useEffect(() => {
+    if (welcome || !introHoldRef.current) return;
+    clearTimeout(lensFlightRef.current);
+    setIntroResting(true);
+    lensFlightRef.current = setTimeout(introHoldRef.current, introRest());
+  }, [welcome]);
   // ---- The landing (Notion "Motion pass", Round 2 · A · v2) -------------
   // Runs once, as the app mounts (after the canvas has framed itself, so
   // playIntro has already said whether this is the intro), on every page
@@ -5765,8 +5825,9 @@ function App() {
             if (ring) ring.remove();
           }, M.ms.draw + 40);
         };
-        // (Should the camera's chain not run, they don't stay away.)
-        later(() => LANDING.reveal(), introBuilt() + M.introHold + ZOOM_GLIDE_MS + 1200 + 1500);
+        // (Should the camera's chain not run, they don't stay away. Behind
+        // the welcome they wait for it, however long: zoomIn or end.)
+        if (!introHoldRef.current) later(() => LANDING.reveal(), introBuilt() + M.introHold + ZOOM_GLIDE_MS + 1200 + 1500);
       }
       if (!ended && (mode === 'intro' || mode === 'build')) {
         root.classList.add('intro-build');
@@ -5806,7 +5867,10 @@ function App() {
     } else begin();
     // A press, tap, wheel or key ends it: everything where it lands, and the
     // camera stops where it is (as stopCamera does for a press on the canvas).
+    // Behind the welcome it plays on: a press there is the welcome's.
     const end = () => {
+      if (introHoldRef.current && welcomeNowRef.current) return;
+      introHoldRef.current = null; setIntroResting(false);
       ended = true;
       LANDING.reveal(); // what the intro held back fades in now
       root.classList.remove('landing-nav', 'intro-build');
@@ -5817,7 +5881,8 @@ function App() {
     const off = () => ['pointerdown', 'keydown', 'wheel'].forEach(t => window.removeEventListener(t, end, true));
     if (mode !== 'none') {
       ['pointerdown', 'keydown', 'wheel'].forEach(t => window.addEventListener(t, end, true));
-      onLanding(() => later(off, mode === 'intro' ? 3000 : 1400));
+      LANDING.done = off;
+      onLanding(() => { if (!introHoldRef.current) later(off, mode === 'intro' ? 3000 : 1400); });
     }
     return () => { off(); cancelAnimationFrame(raf); timers.forEach(clearTimeout); root.classList.remove('intro-quiet', 'eras-quiet', 'landing-hold'); };
   }, []);
@@ -5928,7 +5993,7 @@ function App() {
   // filter in the address) reopens the guide being followed, once the
   // collection has settled: a guide finished meanwhile is forgotten instead.
   // Otherwise a returning visitor may be offered one guide (GuidePromo; which
-  // one is MCU_GUIDE.promotion's rule), each only once per device. Never on a
+  // one, and how often, is MCU_GUIDE.promotion's rule). Never on a
   // first visit, after a link, with a guide open, or while anything else
   // (welcome, picker, sign-in reminder) is on screen.
   // It waits for `settled`, not `ready`: ready can arrive with this device's
@@ -5943,17 +6008,19 @@ function App() {
   const [explainersAtLoad] = useState(() => window.location.hash === '#explainers');
   const urlLinked = !!(urlAtLoad.title || urlAtLoad.char || urlAtLoad.guide || urlAtLoad.phase
     || urlAtLoad.type || urlAtLoad.budget || urlAtLoad.release || urlAtLoad.reality || explainersAtLoad);
-  const [promo, setPromo] = useState(null);
   const homeStartRef = useRef(false);
   const guideIdNowRef = useRef(guideId);
   guideIdNowRef.current = guideId;
   useEffect(() => {
     if (homeStartRef.current || !collectionSettled) return undefined;
     homeStartRef.current = true;
+    // Whatever this visit opens on, Up next stops waiting; a pop-up on its way
+    // (below) holds it again in the same update.
+    setPromoDue(false);
     if (urlLinked || guideId || !window.MCU_GUIDE) return undefined;
     // A visit that opens on the welcome belongs to it: the remembered guide
-    // doesn't reopen under the welcome and its tour, which end with a guide
-    // of their own (Notion "Welcome: the finish's Doomsday card opened The
+    // doesn't reopen under the welcome, whose buttons say where it goes next
+    // (Notion "Welcome: the finish's Doomsday card opened The
     // Animated Series guide").
     if (window.MCU_WELCOME) return undefined;
     const G = window.MCU_GUIDE;
@@ -5964,7 +6031,10 @@ function App() {
     // Automated browsers (crawlers, link previews, the QA checks) are never
     // offered one; qa/test-promo.js clears the flag to test it.
     if (!window.MCU_RETURNING || welcome || navigator.webdriver) return undefined;
+    if (!G.promotion(statusOf, window.todayISO())) return undefined;
+    setPromoDue(true);
     setTimeout(() => {
+      setPromoDue(false);
       if (guideIdNowRef.current) return;
       if (document.querySelector('.m-sheet, .about-dialog, [aria-modal="true"], .g-pop, .mcu-confetti')) return;
       const pick = G.promotion(statusOfRef.current, window.todayISO());
@@ -5977,7 +6047,7 @@ function App() {
   // Signing in (or a sync landing) while a guide is offered: if it turns out
   // finished, offer the next pick instead, or close it when there is none.
   useEffect(() => {
-    if (!promo || promo.caughtUp || !collectionSettled || !window.MCU_GUIDE) return;
+    if (!promo || !collectionSettled || !window.MCU_GUIDE) return;
     const G = window.MCU_GUIDE;
     if (!G.finished(promo.guide, statusOf)) return;
     const pick = G.promotion(statusOf, window.todayISO());
@@ -5991,7 +6061,7 @@ function App() {
   // visitor came for what it shows). Each is marked done by its action below.
   const hintsV = useHintsVersion();
   const landedOnLinkRef = useRef(['guide', 'title', 'char'].some(k => stateParams(window.location.pathname, window.location.search).has(k)));
-  const hintOverlay = welcome || !!tour || !!sheet || !!phoneFold || aboutOpen || settingsOpen || pickerOpen || !!promo || keysOpen;
+  const hintOverlay = welcome || introResting || !!tour || !!sheet || !!phoneFold || aboutOpen || settingsOpen || pickerOpen || !!promo || keysOpen;
   const hintId = useMemo(() => {
     if (!MCU_HINTS.enabled() || hintOverlay || !spatialShown) return null;
     const open = (id) => !MCU_HINTS.isDone(id);
@@ -6063,7 +6133,7 @@ function App() {
   }, [guide, guideLineIds]);
   // ---- The first visit's tour (Notion "First visit: a graphic welcome on
   // Connections", design B · v5, 2026-11-27) ------------------------------
-  // The welcome's "Show me around" starts it: five steps on one card
+  // Off since 2026-12-26 (TOUR_ON, first-visit.tsx). Five steps on one card
   // (first-visit.tsx), then the finish with three ways in. Steps 1–2 end when
   // the visitor does them (a drag of 80px or a zoom; a title's details), or
   // with Next; steps 3–5 put a spotlight on the real control. It replaces
@@ -6073,7 +6143,27 @@ function App() {
   const startTour = () => {
     setWelcome(false); setAboutOpen(false); setSheet(s => (s === 'about' ? null : s)); setTour(null);
     if (section !== 'explore') goSection('explore', { force: true });
-    setTour(1);
+    // From the bird's-eye behind the welcome: once the camera has zoomed in.
+    if (introHoldRef.current) setTimeout(() => setTour(1), introRest() + ZOOM_GLIDE_MS + 60);
+    else setTour(1);
+  };
+  // The welcome's two ways in (Andre, 2026-12-26: "have 2 CTA on the welcome
+  // modal — one for Explore connections, and another one for
+  // Guides/Explainers"). Connections closes it, over the map it opened on;
+  // asked for again from Settings on another page, it goes there too.
+  const welcomeExplore = () => { setWelcome(false); if (section !== 'explore') goSection('explore'); };
+  // Guides leaves the map before its bird's-eye has zoomed in, so nothing is
+  // left waiting to move the camera: Connections frames itself as usual when
+  // the visitor gets there.
+  const welcomeGuides = () => {
+    if (introHoldRef.current) {
+      introHoldRef.current = null;
+      stopGlide();
+      LANDING.done();
+      LANDING.reveal();
+    }
+    setWelcome(false);
+    goSection('guides');
   };
   // To the finish: the card and the dim fade out where they are, then the
   // finish rises (rather than the dim cutting out under it).
@@ -6279,16 +6369,14 @@ function App() {
   useEffect(() => { if (tour) setTourHoldsTabs(true); }, [tour]);
   useEffect(() => { if (!tour && drawerId) setTourHoldsTabs(false); }, [drawerId, tour]);
   // The finish's guide (Notion "Welcome: offer to start the Doomsday
-  // guide"): the promotion's pick while it is a guide to start (not a
-  // caught-up moment). Starting it counts as its promotion (no promo card on
-  // top), follows it and opens it; Mark what you've seen still nudges later,
+  // guide"): the promotion's pick for the tour. Starting it counts as its
+  // promotion (no promo card on top), follows it and opens it; Mark what you've seen still nudges later,
   // as for any guide start. Picked again when the titles change (a signed-in
   // collection landing while the finish is up), so the card never offers a
   // guide already finished and always names the guide it opens.
   const welcomeGuide = useMemo(() => {
     if (tour !== 'finish' || !window.MCU_GUIDE) return null;
-    const pick = window.MCU_GUIDE.promotion(statusOf, window.todayISO());
-    return pick && pick.guide && !pick.caughtUp ? pick : null;
+    return window.MCU_GUIDE.promotion(statusOf, window.todayISO(), { tour: true });
   }, [tour, collectionStates, collectionSettled]);
   const startWelcomeGuide = () => {
     if (!welcomeGuide) return;
@@ -7153,7 +7241,7 @@ function App() {
           const sagaN = b.phase ? (b.phase <= 3 ? 1 : b.phase <= 6 ? 2 : 3) : 0;
           const sagaFirst = sort === 'release' && !lensLayout && !!b.phase && !layout.bands.some(o => o.phase && o.phase < b.phase && (o.phase <= 3 ? 1 : o.phase <= 6 ? 2 : 3) === sagaN);
           const label = b.phase ? (sagaFirst ? `${tr('saga.' + sagaN)} · ${tr('phase.label', { n: b.phase })}` : tr('phase.label', { n: b.phase }))
-            : `${eraName(b.era)} · ${eraYears(b.era)}`;
+            : [eraName(b.era), eraYears(b.era)].filter(Boolean).join(' · ');
           // The lens's phase labels carry no count (Character lens, approved
           // 2026-12-07): the count is the phase's, not the lens's.
           const g = viewProgress && !lensLayout && (b.phase
@@ -7648,7 +7736,7 @@ function App() {
               onBack={() => closeGuide()} onPick={(id) => openGuide(id)} onConnections={() => goSection('explore')}/>
           )}
           {!guide && guidesPage && viewMode !== 'spatial' && <window.GuidesPage inMain onPick={(id) => openGuide(id)} {...guidesPageProps}/>}
-          {!guide && !guidesPage && viewMode === 'list' && <window.MobileList upNext={upNext} groupProgress={groupProgress} markWatch={collectionFilter !== 'watchlist'} header={narrowed ? contextSummary('line') : null} currentId={highlightedChar ? stepId : null} titles={visible} sort={sort} sortDir={sortDir} onSelect={onCardTap} charMarks={charMarks} search={pageSearch} empty={listEmpty} orderKey={flipKey} flipPaused={sheet === 'filters'}/>}
+          {!guide && !guidesPage && viewMode === 'list' && <window.MobileList upNext={upNextHeld ? null : upNext} groupProgress={groupProgress} markWatch={collectionFilter !== 'watchlist'} header={narrowed ? contextSummary('line') : null} currentId={highlightedChar ? stepId : null} titles={visible} sort={sort} sortDir={sortDir} onSelect={onCardTap} charMarks={charMarks} search={pageSearch} empty={listEmpty} orderKey={flipKey} flipPaused={sheet === 'filters'}/>}
           {viewMode === 'spatial' && (
             <div className={S.M_SPATIAL_WRAP}>
               {canvasEl}
@@ -7661,7 +7749,7 @@ function App() {
           {guide ? viewMode === 'spatial' && (
             <window.GuidePill guide={guide} stepIndex={stepIndex} stepCount={stepStops}
               current={stepIndex >= 0 ? stepList[stepIndex] : null}
-              next={upNext && upNext.result && upNext.result.kind === 'next' ? upNext.result.title : null}
+              next={!upNextHeld && upNext && upNext.result && upNext.result.kind === 'next' ? upNext.result.title : null}
               onOpenNext={(id) => upNext && upNext.onOpen(id)} onSeenNext={seenNextStop}
               onPrev={() => stepBy(-1)} onNext={() => stepBy(1)} onJump={(id) => stepTo(id)} onClose={closeGuide}
               grabber={<Grabber label={tr('guide.sheetOpen', { name: window.MCU_GUIDE.name(guide) })} onOpen={() => setPhoneFold('guide')}/>}/>
@@ -7706,7 +7794,7 @@ function App() {
             onAbout={() => setSheet('about')}
           />
         )}
-        {sheet === 'about' && <window.AboutSheet onTour={startTour} onClose={() => setSheet(null)}/>}
+        {sheet === 'about' && <window.AboutSheet onTour={TOUR_ON ? startTour : undefined} onClose={() => setSheet(null)}/>}
         {sheet === 'settings' && (
           <window.SettingsSheet onClose={() => setSheet(null)}
             onAbout={() => setSheet('about')} onShowWelcome={() => { setSheet(null); setTour(null); MCU_HINTS.reset(); setWelcome(true); }}/>
@@ -7723,7 +7811,7 @@ function App() {
         <window.ShareImageHost touch/>
         <window.SignInNudge touch/>
         <window.BulkConfirm touch/>
-        {welcome && welcomeReady && !sheet && !drawerTitle && !pickerOpen && <window.AboutSheet welcome onTour={startTour} onClose={() => setWelcome(false)}/>}
+        {welcome && welcomeReady && !sheet && !drawerTitle && !pickerOpen && <window.AboutSheet welcome onExplore={welcomeExplore} onGuides={welcomeGuides} onClose={() => setWelcome(false)}/>}
         {tourStep && <window.TourCard step={tourStep} touch paused={tourPaused} count={window.TITLES.length} onNext={nextTour} onBack={backTour} onGo={goTour} byAction={tourByAction} leaving={tourLeaving} onSkip={skipTour}/>}
         {tour === 'finish' && !pickerOpen && <window.TourFinish touch guide={welcomeGuide} onGuide={startWelcomeGuide} onPick={tourPick} onClose={() => setTour(null)}/>}
         {pickerOpen && <window.SeenPicker touch onClose={() => setPickerOpen(false)}/>}
@@ -7813,7 +7901,7 @@ function App() {
         : desktopView === 'list' && guidesPage
         ? <window.GuidesPage onPick={(id) => openGuide(id)} {...guidesPageProps}/>
         : desktopView === 'list'
-        ? <window.DesktopList upNext={upNext} titles={visible} floatingCard={charCard ? charCard(true) : compactCard && compactCard(true)}
+        ? <window.DesktopList upNext={upNextHeld ? null : upNext} titles={visible} floatingCard={charCard ? charCard(true) : compactCard && compactCard(true)}
             myList={{ collection: collectionFilter, setCollection: setCollectionFilter,
               filters: { phaseFilter, setPhaseFilter, typeFilter, setTypeFilter, budgetFilter, setBudgetFilter, releaseFilter, setReleaseFilter, realityFilter, setRealityFilter } }}
             groupProgress={groupProgress} sort={sort} sortDir={sortDir} setSort={changeSort} setSortDir={setSortDir}
@@ -7864,7 +7952,7 @@ function App() {
       <window.ShareImageHost touch={false}/>
       <window.SignInNudge touch={false}/>
       <window.BulkConfirm touch={false}/>
-      {(aboutOpen || (welcome && welcomeReady)) && !pickerOpen && <window.AboutDialog welcome={welcome && !aboutOpen} onTour={startTour}
+      {(aboutOpen || (welcome && welcomeReady)) && !pickerOpen && <window.AboutDialog welcome={welcome && !aboutOpen} onExplore={welcomeExplore} onGuides={welcomeGuides} onTour={TOUR_ON ? startTour : undefined}
         onClose={() => { setAboutOpen(false); setWelcome(false); }}/>}
       {tourStep && <window.TourCard step={tourStep} touch={false} paused={tourPaused} count={window.TITLES.length} onNext={nextTour} onBack={backTour} onGo={goTour} byAction={tourByAction} leaving={tourLeaving} onSkip={skipTour}/>}
       {tour === 'finish' && !pickerOpen && <window.TourFinish touch={false} guide={welcomeGuide} onGuide={startWelcomeGuide} onPick={tourPick} onClose={() => setTour(null)}/>}

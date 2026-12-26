@@ -93,6 +93,10 @@ Object.keys(exact).forEach(id => {
   topOf[id] = Object.keys(tally).sort((x, y) => tally[y] - tally[x] || x.localeCompare(y))[0];
   tallyOf[id] = tally;
 });
+// The main performer, when their title opens the run: picking them keeps the
+// character's whole run, idle on its count ("Chris Evans +1 · 10 titles"). A
+// voice in a later series doesn't make them a late start.
+const opensRun = (id, name) => { const t = TITLES.find(x => x.cast.indexOf(id) !== -1); return CHARACTERS[id].actor === name && data.MCU_credit(t, id) === name; };
 const performersOf = id => new Set(TITLES.filter(t => t.cast.indexOf(id) !== -1).map(t => data.MCU_credit(t, id))).size;
 
 // `starts` is the difference the recast rule makes. A pick that lands on a
@@ -113,9 +117,9 @@ const subjects = []
     actor: CHARACTERS[id].reality ? CHARACTERS[id].actor : null,
     // A part several people played names one of them and gives their share;
     // a part with one performer gives the titles lit, the whole identity.
-    count: performersOf(id) > 1 ? tallyOf[id][topOf[id]] : identOf(id).size,
+    count: performersOf(id) > 1 && !opensRun(id, topOf[id]) ? tallyOf[id][topOf[id]] : identOf(id).size,
     who: CHARACTERS[id].name, sub: [topOf[id]],
-    starts: performersOf(id) > 1,
+    starts: performersOf(id) > 1 && !opensRun(id, topOf[id]),
   })))
   .concat(Object.keys(byActor).map(a => {
     const s = actorTitles[a];
@@ -131,10 +135,10 @@ const subjects = []
       // The subtitle counts this performer's own titles; the stepper keeps the
       // whole chain, so a recast performer reads "1 title" beside "6 of 8".
       // Sole performer of a part: the part's whole identity, as above.
-      count: single && performersOf(only) === 1 ? identOf(only).size : s.size,
+      count: single && (performersOf(only) === 1 || opensRun(only, a)) ? identOf(only).size : s.size,
       who: single ? CHARACTERS[only].name : a,
       sub: single ? [a] : byActor[a].map(id => CHARACTERS[id].name),
-      starts: single && s.size < identOf(only).size,
+      starts: single && s.size < identOf(only).size && !opensRun(only, a),
     };
   }));
 
@@ -178,7 +182,8 @@ const subjects = []
       await page.waitForFunction(() => !!document.querySelector('.char-card'), null, { timeout: 4000 });
       got = await page.evaluate(() => {
         const b = document.querySelector('.char-card');
-        const num = t => { const m = /(\d+)/.exec(t || ''); return m ? Number(m[1]) : null; };
+        // ("+1" is the other performers, not the count.)
+        const num = t => { const m = /(\d+)/.exec((t || '').replace(/\+\d+/, '')); return m ? Number(m[1]) : null; };
         return {
           who: (b.querySelector('.cb-who b') || {}).textContent,
           sub: (b.querySelector('.cb-sub') || {}).textContent,

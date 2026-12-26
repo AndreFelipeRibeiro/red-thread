@@ -4,8 +4,8 @@
 // option C for search").
 //
 // Two lists, both in English and Portuguese:
-// - SEARCH_QUESTIONS: each question, the Explainer that answers it and the
-//   chapter it opens at;
+// - SEARCH_QUESTIONS: each question, and the Explainer (with the chapter it
+//   opens at) or the watch guide that answers it;
 // - QUESTION_TOPICS: what a typed question can be about, and the questions
 //   that fit it, closest first. Search shows the first two that may show.
 //
@@ -15,26 +15,60 @@
 //
 // Adding a question: its chapter must be the one that answers it, `needs` the
 // titles that must be Seen before First watch may show it (the same rule as
-// the chapter's own heading in explainers-data.ts), and at least one question
-// without `needs` in every topic, so First watch always has an answer.
+// the chapter's own heading in explainers-data.ts, or as the piece of the
+// chapter it opens at), and at least two questions without `needs` in every
+// topic, so First watch always has an answer and one more.
 // qa/test-searchask.js checks all three.
+//
+// Every Explainer and every watch guide has at least one question here, and a
+// new one brings its own, in both languages, approved by Andre (Notion
+// "Search: keep the questions current as content and features change").
+// tools/question-check.cjs fails without it, and rechecks every question
+// against the site's text when content changes.
 
-import type { Loc } from './explainers-data';
+import { EXPLAINERS, type Loc } from './explainers-data';
+import { chapterPlaces } from './every-earth-data';
 
-export type SearchQuestion = {
+/** Every numbered Earth on the Earths page, as its number is typed ("688"). */
+export const EARTH_NUMBERS: string[] = [...new Set(EXPLAINERS.filter((e) => e.layout === 'earths').flatMap((e) => e.chapters.flatMap((c) => chapterPlaces(c.blocks)))
+  .flatMap((p) => /^(?:Earth-)?(\d\w*)/.exec(p.n.en)?.[1].toLowerCase() || []))];
+
+/** What answers it, by permanent id: an Explainer, or a watch guide. */
+type Answer = { explainer: string; guide?: undefined } | { guide: string; explainer?: undefined };
+export type SearchQuestion = Answer & {
   id: string;
   q: Loc;
-  /** The Explainer that answers it (its permanent id). */
-  explainer: string;
   /** The chapter it opens at, counted from 1; left out, the top of the page. */
   chapter?: number;
+  /** The piece of that chapter it opens at (a selector), when the answer is
+   *  well below the heading. The callout's own wrapper, so the space above
+   *  it stays under the toolbar. */
+  at?: string;
   /** First watch leaves the question out until every one of these is Seen:
-   *  the page hides that chapter's heading until then too. */
+   *  the page hides that chapter's heading, or that piece, until then too. */
   needs?: string[];
   /** Other ways to ask it, read once the text is past its opening word ("what
    *  should i watch"); the row always shows `q`. */
   also?: Partial<Record<keyof Loc, string[]>>;
+  /** What a guide is about, in either language: with a word about watching
+   *  ("thor movies in order"), it leads to this question. */
+  about?: string[];
 };
+
+/** A watch guide's question. All of them start the same way, so typing "what
+ *  should i watch" goes on to narrow them down. It never says the guide's own
+ *  name, which can change by date (`phases` in guides.ts). `full`: the same
+ *  with the title's whole name. */
+const watchQuestion = (guide: string, rest: Loc, about: string[], full?: Loc): SearchQuestion => ({
+  id: 'watch-' + guide,
+  guide,
+  about,
+  q: { en: `What should I watch ${rest.en}?`, 'pt-BR': `O que assistir ${rest['pt-BR']}?` },
+  also: {
+    en: [`What to watch ${rest.en}?`, ...(full ? [`What should I watch ${full.en}?`, `What to watch ${full.en}?`] : [])],
+    'pt-BR': [`O que devo assistir ${rest['pt-BR']}?`, ...(full ? [`O que assistir ${full['pt-BR']}?`, `O que devo assistir ${full['pt-BR']}?`] : [])],
+  },
+});
 
 export const SEARCH_QUESTIONS: SearchQuestion[] = [
   // The Multiverse, explained
@@ -42,7 +76,16 @@ export const SEARCH_QUESTIONS: SearchQuestion[] = [
   { id: 'sacred-timeline', explainer: 'multiverse-explained', chapter: 1, q: { en: 'What is the Sacred Timeline?', 'pt-BR': 'O que é a Linha do Tempo Sagrada?' } },
   { id: 'multiverse-cause', explainer: 'multiverse-explained', chapter: 1, q: { en: 'What caused the Multiverse?', 'pt-BR': 'O que causou o Multiverso?' } },
   { id: 'tva', explainer: 'multiverse-explained', chapter: 1, q: { en: 'What is the TVA?', 'pt-BR': 'O que é a AVT?' } },
-  { id: 'which-earths', explainer: 'multiverse-explained', chapter: 2, q: { en: 'Which Earths does the MCU follow?', 'pt-BR': 'Quais Terras o MCU acompanha?' } },
+  // A comprehensive guide to Marvel's Earths (Notion "Search: add Every
+  // Earth's questions", V7 Batch 7)
+  { id: 'how-many-earths', explainer: 'marvels-earths', q: { en: 'How many Earths are there?', 'pt-BR': 'Quantas Terras existem?' },
+    also: { en: ['How many universes are there?'], 'pt-BR': ['Quantos universos existem?'] } },
+  { id: 'earth-616', explainer: 'marvels-earths', chapter: 1, q: { en: 'What does Earth-616 mean?', 'pt-BR': 'O que significa Terra-616?' },
+    also: { en: ['What is Earth-616?'], 'pt-BR': ['O que é a Terra-616?'] } },
+  { id: 'which-earths', explainer: 'marvels-earths', chapter: 2, q: { en: 'Which Earths does the MCU follow?', 'pt-BR': 'Quais Terras o MCU acompanha?' } },
+  { id: 'incursion', explainer: 'marvels-earths', chapter: 3, at: ':has(> .ex-callout)', needs: ['multiverse-madness'], q: { en: 'What is an incursion?', 'pt-BR': 'O que é uma incursão?' } },
+  { id: 'variants', explainer: 'marvels-earths', chapter: 4, q: { en: 'Does everyone have a variant?', 'pt-BR': 'Todo mundo tem uma variante?' },
+    also: { en: ['What is a variant?'], 'pt-BR': ['O que é uma variante?'] } },
   // Every Spider-Man in the MCU
   { id: 'spider-men', explainer: 'every-spider-man', q: { en: 'Who are all the Spider-Men?', 'pt-BR': 'Quem são todos os Homens-Aranha?' } },
   { id: 'peter-parkers', explainer: 'every-spider-man', chapter: 1, q: { en: 'How many Peter Parkers are there?', 'pt-BR': 'Quantos Peter Parkers existem?' } },
@@ -57,6 +100,33 @@ export const SEARCH_QUESTIONS: SearchQuestion[] = [
   // to confirm.
   { id: 'watch-order', explainer: 'every-marvel-film-and-series', chapter: 1, q: { en: 'What order should I watch in?', 'pt-BR': 'Em que ordem devo assistir?' },
     also: { en: ['What should I watch?'], 'pt-BR': ['O que devo assistir?'] } },
+  // The watch guides, in the order the list shows them
+  watchQuestion('before-doomsday', { en: 'before Doomsday', 'pt-BR': 'antes de Doutor Destino' }, ['doomsday', 'avengers doomsday', 'doutor destino', 'vingadores doutor destino'], { en: 'before Avengers: Doomsday', 'pt-BR': 'antes de Vingadores: Doutor Destino' }),
+  watchQuestion('before-secret-wars', { en: 'before Secret Wars', 'pt-BR': 'antes de Guerras Secretas' }, ['secret wars', 'avengers secret wars', 'guerras secretas', 'vingadores guerras secretas'], { en: 'before Avengers: Secret Wars', 'pt-BR': 'antes de Vingadores: Guerras Secretas' }),
+  watchQuestion('infinity-saga', { en: 'in the Infinity Saga', 'pt-BR': 'da Saga do Infinito' }, ['infinity saga', 'saga do infinito']),
+  watchQuestion('multiverse-saga', { en: 'in the Multiverse Saga', 'pt-BR': 'da Saga do Multiverso' }, ['multiverse saga', 'saga do multiverso']),
+  watchQuestion('avengers', { en: 'for the Avengers’ story', 'pt-BR': 'para conhecer a história dos Vingadores' }, ['avengers', 'vingadores']),
+  watchQuestion('spider-man', { en: 'for Spider-Man’s story', 'pt-BR': 'para conhecer a história do Homem-Aranha' }, ['spider-man', 'homem-aranha']),
+  watchQuestion('iron-man', { en: 'for Iron Man’s story', 'pt-BR': 'para conhecer a história do Homem de Ferro' }, ['iron man', 'tony stark', 'homem de ferro']),
+  watchQuestion('captain-america', { en: 'for Captain America’s story', 'pt-BR': 'para conhecer a história do Capitão América' }, ['captain america', 'steve rogers', 'capitão américa']),
+  watchQuestion('thor', { en: 'for Thor’s story', 'pt-BR': 'para conhecer a história do Thor' }, ['thor']),
+  watchQuestion('hulk', { en: 'for the Hulk’s story', 'pt-BR': 'para conhecer a história do Hulk' }, ['hulk', 'bruce banner']),
+  watchQuestion('black-widow', { en: 'for Black Widow’s story', 'pt-BR': 'para conhecer a história da Viúva Negra' }, ['black widow', 'natasha romanoff', 'viúva negra']),
+  watchQuestion('doctor-strange', { en: 'for Doctor Strange’s story', 'pt-BR': 'para conhecer a história do Doutor Estranho' }, ['doctor strange', 'dr strange', 'doutor estranho']),
+  watchQuestion('wanda', { en: 'for Wanda’s story', 'pt-BR': 'para conhecer a história da Wanda' }, ['wanda', 'wanda maximoff', 'scarlet witch', 'feiticeira escarlate']),
+  watchQuestion('loki', { en: 'for Loki’s story', 'pt-BR': 'para conhecer a história do Loki' }, ['loki']),
+  watchQuestion('ant-man', { en: 'for Ant-Man’s story', 'pt-BR': 'para conhecer a história do Homem-Formiga' }, ['ant-man', 'scott lang', 'homem-formiga']),
+  watchQuestion('black-panther', { en: 'for Black Panther’s story', 'pt-BR': 'para conhecer a história do Pantera Negra' }, ['black panther', 'pantera negra']),
+  watchQuestion('captain-marvel', { en: 'for Captain Marvel’s story', 'pt-BR': 'para conhecer a história da Capitã Marvel' }, ['captain marvel', 'carol danvers', 'capitã marvel']),
+  watchQuestion('guardians', { en: 'for the Guardians of the Galaxy’s story', 'pt-BR': 'para conhecer a história dos Guardiões da Galáxia' }, ['guardians', 'guardians of the galaxy', 'guardiões', 'guardiões da galáxia']),
+  watchQuestion('thunderbolts', { en: 'before Thunderbolts*', 'pt-BR': 'antes de *Os Novos Vingadores' }, ['thunderbolts', 'new avengers', 'novos vingadores']),
+  watchQuestion('next-generation', { en: 'to meet the next generation', 'pt-BR': 'para conhecer a nova geração' }, ['next generation', 'young avengers', 'nova geração', 'jovens vingadores']),
+  watchQuestion('infinity-stones', { en: 'to follow the Infinity Stones', 'pt-BR': 'para acompanhar as Joias do Infinito' }, ['infinity stones', 'joias do infinito']),
+  watchQuestion('thanos', { en: 'for Thanos’s story', 'pt-BR': 'para conhecer a história do Thanos' }, ['thanos']),
+  watchQuestion('cosmic', { en: 'for Marvel’s cosmic side', 'pt-BR': 'para conhecer o lado cósmico da Marvel' }, ['cosmic', 'space', 'cósmico', 'espaço']),
+  watchQuestion('street-level', { en: 'for the street-level heroes', 'pt-BR': 'para conhecer os heróis das ruas' }, ['street level', 'heróis das ruas', 'heróis de rua']),
+  watchQuestion('mystic', { en: 'for the mystic arts', 'pt-BR': 'para conhecer as artes místicas' }, ['mystic arts', 'magic', 'artes místicas', 'magia']),
+  watchQuestion('animated', { en: 'if I like animation', 'pt-BR': 'se eu gosto de animação' }, ['animation', 'animated', 'animated series', 'cartoons', 'animação', 'animações', 'séries animadas', 'desenhos']),
 ];
 
 /** What a typed question can be about, with the questions that fit it, closest
@@ -66,10 +136,14 @@ export const QUESTION_TOPICS = {
   cause: ['multiverse-cause', 'sacred-timeline', 'universes'],
   timeline: ['sacred-timeline', 'tva', 'multiverse-cause'],
   tva: ['tva', 'sacred-timeline'],
-  earths: ['which-earths', 'universes'],
-  // Two Earths colliding. No Explainer covers incursions yet (Every Earth
-  // will), so the closest is why there are many.
-  incursion: ['universes', 'which-earths'],
+  earths: ['which-earths', 'how-many-earths'],
+  earthCount: ['how-many-earths', 'which-earths'],
+  // Earth-616, and where the numbers come from.
+  earthNumber: ['earth-616', 'which-earths', 'how-many-earths'],
+  // Two Earths colliding. First watch holds the answer back, so until then the
+  // closest is why there are many.
+  incursion: ['incursion', 'universes', 'which-earths'],
+  variant: ['variants', 'lokis'],
   spider: ['spider-men', 'peter-parkers'],
   peter: ['peter-parkers', 'spider-men'],
   loki: ['lokis', 'sylvie', 'tva'],
@@ -99,11 +173,16 @@ export const OPENING_WORDS = ['what', 'who', 'how', 'why', 'when', 'where', 'whi
 /** Other spellings of an opening word, and what each is read as. */
 export const OPENING_SPELLINGS: Record<string, string> = { whats: 'what is', oq: 'o que', oque: 'o que', porque: 'por que', pq: 'por que', qual: 'quais', quantas: 'quantos' };
 
-/** Every question, in the order the list shows them. */
-export const QUESTION_ORDER = ['watch-order', 'tva', 'what-counts', 'sacred-timeline', 'multiverse-cause', 'void', 'universes', 'spider-men', 'which-earths', 'peter-parkers', 'lokis', 'sylvie'];
+/** Every question, in the order the list shows them. The guides' come last: a
+ *  first word lists the Explainers' ("what"), and the guides' appear once the
+ *  text is about watching ("what should i watch"). */
+export const QUESTION_ORDER = ['watch-order', 'tva', 'what-counts', 'sacred-timeline', 'multiverse-cause', 'void', 'universes', 'spider-men', 'which-earths', 'how-many-earths', 'earth-616', 'incursion', 'variants', 'peter-parkers', 'lokis', 'sylvie',
+  ...SEARCH_QUESTIONS.filter((x) => x.guide).map((x) => x.id)];
 
-/** The question that follows when only one is left; else its topic's second. */
+/** The question that follows when only one is left; else its topic's second,
+ *  or a guide's GUIDE_NEXT. */
 export const QUESTION_NEXT: Record<string, string> = { universes: 'multiverse-cause' };
+export const GUIDE_NEXT = 'watch-order';
 
 /** Questions made from the catalog, one per title or character. The answer is
  *  the row's second line (search-suggest.tsx). Andre approved the
@@ -124,8 +203,10 @@ export const QUESTION_WORDS = {
   timeline: 'timeline timelines temporal sacred sagrada branch branches branching branched ramificacao ramificacoes',
   tva: 'tva avt',
   prune: 'prune prunes pruned pruning poda podam podar podado podados apaga apagam apagar',
-  // The Earths' own numbers; a short one ("42", "65") means nothing alone.
-  earthNumber: '616 838 828 10005 1610 199999 1127 86445 96283 120703',
+  // The Earths' own numbers, from the page. A short one ("42", "65") means
+  // nothing alone, and Earth-1438 is found only typed in full: search-ask.ts
+  // reads both after "Earth".
+  earthNumber: ['199999', ...EARTH_NUMBERS.filter((n) => n.length > 2 && n !== '1438')].join(' '),
   number: 'number numbers numbered numero numeros',
   incursion: 'incursion incursions incursao incursoes collide collides colliding colidem colidir crashing',
   cause: 'cause caused causes start started begin began happen happened open opened create created broke causou comecou aconteceu abriu criou surgiu nasceu',

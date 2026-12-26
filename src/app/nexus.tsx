@@ -4,7 +4,7 @@ import type { Title } from '../types/catalog';
 import { NEXUS, LANE_NOTE_TITLES, nexusOf, type NexusEvent } from '../data/nexus-data';
 import { ChevronRightIcon } from 'lucide-react';
 import { NEXUS_SNIPPETS, TURN_SNIPPETS, type Snippet } from '../data/snippets-data';
-import { STORY_TURNS, TURN_YEARS } from '../data/eras-data';
+import { STORY_TURNS, TURN_YEARS, turnKindWith } from '../data/eras-data';
 import { VideoSnippet, motionReduced } from './snippet';
 
 // Nexus events (Notion "Nexus events: mark where the timeline branches, on
@@ -147,16 +147,16 @@ function momentsOf(title: Title): Moment[] {
   let merged = false;
   STORY_TURNS.forEach((ids, n) => {
     const y = TURN_YEARS[n];
-    if (!ids || !y || !ids.includes(title.id)) return;
-    const both = ev && ev.year === y ? ev : null;
+    if (!ids || !ids.includes(title.id)) return;
+    const both = ev && y && ev.year === y ? ev : null;
     if (both) merged = true;
     const after = (SE && byStory.find((t) => SE.eraOfTitle(t) >= n)) || title;
-    out.push({ key: 't' + n, turn: n, ev: both, year: y, name: tr('era.turn.' + n), meta: tr(both ? 'suggest.turnNexus' : 'suggest.turn', { year: y }), snip: TURN_SNIPPETS[n], go: after });
+    out.push({ key: 't' + n, turn: n, ev: both, year: y, name: tr('era.turn.' + n), meta: turnKindWith(tr, n, !!both), snip: TURN_SNIPPETS[n], go: after });
   });
   if (ev && !merged) {
     out.push({ key: 'n' + ev.id, turn: null, ev, year: ev.year, name: cap(tr(ev.label)), meta: tr('nexus.rowLeads', { year: ev.year, title: nameOf(ev.to) }), snip: NEXUS_SNIPPETS[ev.id], go: title });
   }
-  return out.sort((a, b) => a.year - b.year);
+  return out.sort((a, b) => (a.year || Infinity) - (b.year || Infinity));
 }
 
 /** Desktop only: a mouse to hover with (Tailwind's hover: is gated the same way). */

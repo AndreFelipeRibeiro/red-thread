@@ -26,7 +26,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { NEXUS, nexusByBridge, NexusGlyph, NexusSeal, NexusCard, LaneNoteCard, type NexusEvent } from './nexus';
 import { NEXUS_SNIPPETS } from '../data/snippets-data';
 import { VideoSnippet, snippetFull } from './snippet';
-import { TURN_YEARS } from '../data/eras-data';
+import { turnLabelWith, eraTitlesWith } from '../data/eras-data';
 
 const tr = (key: string, vars?: Record<string, unknown>) => window.MCU_I18N.tr(key, vars);
 
@@ -663,7 +663,7 @@ export function LaneLayer({ bands, positions, card, view, width, height, hot = n
       {tapped && !tapped.ev && tapped.turn && createPortal(
         <div ref={setTapEl} role="status" className="nexus-tap-card turn-tap-card fixed right-4 left-4 z-100 rounded-xl bg-popover px-3.5 py-3 pr-11 text-left text-popover-foreground shadow-md ring-1 ring-foreground/10"
           style={{ top: tapTop ?? tapped.top }}>
-          <window.TurnCard n={tapped.turn} year={TURN_YEARS[tapped.turn]}/>
+          <window.TurnCard n={tapped.turn}/>
           {closeX}
         </div>, document.body)}
       {/* The hovered bridge's card, at the pointer, outside the canvas's
@@ -842,10 +842,10 @@ export function EraLayer({ runs, view, vw, vh, part, cards = null, card = null }
         const k = runs.indexOf(r);
         if (k === 0) return null;
         const n = Math.max(r.e, runs[k - 1].e);
-        if (!TURN_YEARS[n]) return null;
+        if (n < 1) return null;
         const x = sx(r.x0);
         if (x < 0 || x > vw) return null;
-        const label = tr('era.turnLabel', { name: tr('era.turn.' + n), year: TURN_YEARS[n] });
+        const label = turnLabelWith(tr, n);
         const nx = n === 5 ? NEXUS['loki-s1'] : null;
         return (
           // At the foot of the era shading (era-back ends 132 above the
@@ -865,7 +865,7 @@ export function EraLayer({ runs, view, vw, vh, part, cards = null, card = null }
                 <InfoIcon aria-hidden="true" className="size-3.5 text-foreground/55"/>
               </PopoverTrigger>
               <PopoverContent side="top" align="start" sideOffset={12} className="turn-pop w-[340px] max-w-[calc(100vw-24px)] rounded-md p-3.5">
-                {nx ? <NexusCard ev={nx}/> : <window.TurnCard n={n} year={TURN_YEARS[n]}/>}
+                {nx ? <NexusCard ev={nx}/> : <window.TurnCard n={n}/>}
               </PopoverContent>
             </Popover>
           </span>
@@ -1270,7 +1270,7 @@ export function TimeBar({ titles, places = null, rows = null, counts = null, gli
       const r = runs[Number(hover.id)];
       if (r) {
         const own = titles.slice(Math.min(r.i, r.j), Math.max(r.i, r.j) + 1);
-        return <MinimapTip big x={hover.x} posters={own.slice(0, 4)} heading={E.name(r.e)} lines={[tr('era.titles', { years: E.years(r.e), n: own.length }), tr('timebar.go')]}/>;
+        return <MinimapTip big x={hover.x} posters={own.slice(0, 4)} heading={E.name(r.e)} lines={[eraTitlesWith(tr, r.e, own.length), tr('timebar.go')]}/>;
       }
     }
     if (hover.kind === 'doom' && doomI >= 0) {

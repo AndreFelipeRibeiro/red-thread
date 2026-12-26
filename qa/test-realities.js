@@ -81,7 +81,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   // starts, and room where the story jumps far) ---------------------------------
   const way = out.wayfinding = await page.evaluate(async () => {
     const box = (id) => { const c = document.querySelector(`.card[data-id="${id}"]`); return c ? c.getBoundingClientRect() : null; };
-    const step = box('incredible-hulk').left - box('iron-man').left;
+    const step = box('iron-man-2').left - box('iron-man').left;
     const jump = box('cap-first-avenger').left - box('eyes-of-wakanda').left;
     const notes = [...document.querySelectorAll('.lane-note')].map((n) => n.textContent);
     [...document.querySelectorAll('.time-dot')].find((b) => b.getAttribute('aria-label') === 'Shang-Chi and the Legend of the Ten Rings').click();

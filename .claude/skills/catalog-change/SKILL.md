@@ -73,6 +73,10 @@ notes and in `docs/CATALOG-AUDIT.md`), even when the answer is "no change":
   `{1:[],2:[],…}`, `[1, 2, 3, 4, 5, 6]`, `type === 'film' ? … : …` and
   `phase <= 6`, and open the canvas in every sort (By Phase crashed on
   phase 7 until its buckets were built from the titles, 2026-12-06).
+- **Search questions**: `node tools/question-check.cjs`
+  ([docs/STANDARDS.md](../../../docs/STANDARDS.md), "Search questions"). The
+  questions made from the catalog ("When does Thor take place?") follow the
+  data by themselves; the written ones don't. Propose any change to Andre.
 - **Posterless titles**: an announced title with no poster has a page but
   no card of its own; its structured data and link preview use the app-wide
   card (`scripts/og-previews.js`, `structured-data.ts`).

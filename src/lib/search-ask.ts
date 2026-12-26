@@ -13,7 +13,7 @@
 //
 // Pure: it knows nothing of React, the catalog or First watch.
 
-import { FILLER_WORDS, NOT_A_NAME, OPENING_SPELLINGS, OPENING_WORDS, PLAYS_WORDS, QUESTION_WORDS, type QuestionTopic, type QuestionWord, type SearchQuestion } from '../data/search-questions';
+import { EARTH_NUMBERS, FILLER_WORDS, NOT_A_NAME, OPENING_SPELLINGS, OPENING_WORDS, PLAYS_WORDS, QUESTION_WORDS, type QuestionTopic, type QuestionWord, type SearchQuestion } from '../data/search-questions';
 import { variants, withinOne } from './search-match';
 
 const set = (s: string): Set<string> => new Set(s.split(/\s+/).filter(Boolean));
@@ -25,6 +25,10 @@ const GROUP = new Map<string, QuestionWord>();
   if (!GROUP.has(w)) GROUP.set(w, g);
 }));
 const FIRST = set(QUESTION_WORDS.first);
+
+// Asking what to watch, or in what order.
+const WATCHING = set(QUESTION_WORDS.watch + ' ' + QUESTION_WORDS.order);
+const BEFORE = set('before antes');
 
 const NEAR_WORD_MIN = 6;
 // Names that are topics too: the topic answers. "who plays loki" still finds
@@ -63,6 +67,8 @@ export function askTopic(query: string): QuestionTopic | null {
     else if (!FILLER.has(w)) unknown++;
   });
   const said = (...list: string[]) => words.some(w => list.includes(w));
+  // "earth 65": a number too short to mean anything without the word.
+  if (words.some((w, i) => /^(earth|terra)$/.test(w) && EARTH_NUMBERS.includes(words[i + 1]))) has.add('earthNumber');
   // Everyday words ("order", "phase", "start") count only when the question
   // is about watching or Marvel, or says nothing else: "how do i track my
   // order" isn't about the MCU.
@@ -79,11 +85,13 @@ export function askTopic(query: string): QuestionTopic | null {
   if (has.has('multiverse')) add(has.has('cause') ? 'cause' : 'universes', 7.5);
   if (has.has('tva')) add('tva', 7.2);
   if (has.has('timeline')) add(has.has('cause') ? 'cause' : 'timeline', 7);
-  if (has.has('earthNumber')) add('earths', 7);
+  if (has.has('earthNumber')) add(said('616', '199999') ? 'earthNumber' : 'earths', 7);
   if (has.has('earth')) {
     if (has.has('cause') && ours) add('cause', 6.5);
     else if (said('many', 'tantos', 'tantas') && !(words[0] === 'how')) add('universes', 6.5);
-    else if (has.has('mcu') || has.has('number') || said('many', 'quantas', 'quantos', 'which', 'quais', 'different', 'diferente', 'diferentes', 'other', 'outra', 'outras', 'outros', 'parallel', 'paralela', 'paralelas', 'paralelo', 'paralelos', 'alternate')) add('earths', 6);
+    else if (said('many', 'quantas', 'quantos')) add('earthCount', 6);
+    else if (has.has('number')) add('earthNumber', 6);
+    else if (has.has('mcu') || said('which', 'quais', 'different', 'diferente', 'diferentes', 'other', 'outra', 'outras', 'outros', 'parallel', 'paralela', 'paralelas', 'paralelo', 'paralelos', 'alternate')) add('earths', 6);
   }
   if (has.has('loki')) add('loki', 6);
   if (has.has('order') && ours) add('order', 6);
@@ -93,11 +101,32 @@ export function askTopic(query: string): QuestionTopic | null {
   if (has.has('prune')) add('tva', 5.5);
   if (has.has('void')) add('void', 5);
   if (has.has('outside') && (has.has('film') || has.has('mcu') || has.has('rights'))) add('counts', 5);
-  if (has.has('variant')) add('loki', 2);
+  // Whose variants comes first: "all the loki variants" is about Loki.
+  if (has.has('variant')) add('variant', 4.5);
   // "what is the mcu", "how many marvel movies are there"
   if (unknown === 0 && !has.has('watch') && (said('mcu', 'ucm') || (has.has('mcu') && has.has('film')))) add('counts', 1);
   if (!found.length) return null;
   return found.sort((a, b) => b[1] - a[1])[0][0];
+}
+
+/**
+ * The watch guide a question is about, when it asks what to watch ("thor movies
+ * in order"), and the words that say so; the longest of its `about` that is in
+ * the text wins. "before" is enough for a guide that is about just that ("what
+ * do i need before doomsday"), and "where do i start" for any.
+ */
+export function askGuide(query: string, questions: SearchQuestion[]): { id: string; words: string[] } | null {
+  const words = askWords(query);
+  if (words.some(w => PLAYS.has(w))) return null;
+  const start = words.some(w => ['where', 'onde', 'should', 'devo'].includes(w)) && words.some(w => ['start', 'begin', 'comecar', 'comeco'].includes(w));
+  const watching = start || words.some(w => WATCHING.has(w)), before = words.some(w => BEFORE.has(w));
+  let best: { id: string; words: string[] } | null = null;
+  for (const x of questions) for (const about of x.about || []) {
+    if (!watching && !(before && askWords(x.q.en).includes('before'))) continue;
+    const run = askWords(about);
+    if (run.length > (best ? best.words.length : 0) && words.some((_, i) => run.every((w, k) => words[i + k] === w))) best = { id: x.id, words: run };
+  }
+  return best;
 }
 
 /** A name in the catalog, as whole words. `person`: one word of it, the first
@@ -128,6 +157,12 @@ const holds = (name: string[], run: string[]): boolean => {
 /** Whether `name` has the words found in the question. */
 export const askHolds = (name: string, run: string[]): boolean => holds(askWords(name), run);
 
+/** Whether the question asks who plays someone. */
+export function askPlays(query: string): boolean {
+  const words = askWords(query);
+  return words.some(w => PLAYS.has(w)) || /\bquem (faz|fez|e o ator)\b/.test(words.join(' '));
+}
+
 /**
  * The words of the question that name someone or something in `names`, or null.
  * A name of two words or more wins over a topic ("spider-man no way home"
@@ -135,7 +170,7 @@ export const askHolds = (name: string, run: string[]): boolean => holds(askWords
  */
 export function askNameIn(query: string, names: AskName[], topic: QuestionTopic | null): string[] | null {
   const words = askWords(query);
-  const plays = words.some(w => PLAYS.has(w)) || /\bquem (faz|fez|e o ator)\b/.test(words.join(' '));
+  const plays = askPlays(query);
   for (const run of runs(words, plays)) {
     const text = run.join(' ');
     if (TOPIC_NAMES.has(text) && !(plays && PLAYED_NAMES.has(text))) continue;
@@ -192,7 +227,9 @@ export function askAnyStart(query: string): AskStart | null {
 /** Whether the text starts this question, or asks the whole of it. */
 export function askBegins(start: AskStart, question: SearchQuestion): 'start' | 'whole' | null {
   const typed = flat(start.text);
-  const texts = Object.values(question.q).concat(start.only ? [] : Object.values(question.also || {}).flat());
+  // The question's opening word is read as the typed one is ("quantas" as
+  // "quantos"), or "Quantas Terras" would never match itself.
+  const texts = Object.values(question.q).concat(start.only ? [] : Object.values(question.also || {}).flat()).map((t) => askStart(t)?.text ?? t);
   const hits = texts.map(flat).filter((t) => t.startsWith(typed));
   return !hits.length ? null : hits.includes(typed) ? 'whole' : 'start';
 }

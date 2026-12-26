@@ -529,8 +529,8 @@
         "https://www.marvel.com/movies/avengers-secret-wars",
         "https://screenrant.com/avengers-secret-wars-cast-noah-jupe/"
       ],
-      "castCheckedAt": "2026-11-02",
-      "castEvidence": "Marvel's page lists Robert Downey Jr. (Doom); Chris Evans has said he is in it, and Screen Rant (Sep 1, 2026) reports Letitia Wright (Shuri) and Simu Liu (Shang-Chi). Sam, Vision, Peter and Alexei removed 2026-11-02 with Andre's approval: leaks and fan lists only. Peggy is reported only through a relay of THR and is left out until a primary source."
+      "castCheckedAt": "2026-12-26",
+      "castEvidence": "Kevin Feige named the Fantastic Four for both Avengers films in July 2024 (The Direct, Cosmic Book News); Samuel L. Jackson said it himself (A.V. Club, October 8, 2026), the standard used for Chris Evans. Marvel's page lists Robert Downey Jr. (Doom); Chris Evans has said he is in it, and Screen Rant (Sep 1, 2026) reports Letitia Wright (Shuri) and Simu Liu (Shang-Chi). Sam, Vision, Peter and Alexei removed 2026-11-02 with Andre's approval: leaks and fan lists only. Peggy is reported only through a relay of THR and is left out until a primary source."
     },
     "i-am-groot": {
       "imdbUrl": "https://www.imdb.com/title/tt13623148/",
@@ -676,6 +676,14 @@
     }
   },
   "heldBack": {
+    "zodiac": {
+      "release": {
+        "value": "2028",
+        "url": "https://www.goodmorningamerica.com/culture/story/marvel-tv-series-zodiac-sets-2028-disney-release-137144999",
+        "note": "A Marvel Television spy thriller for Disney+, announced at New York Comic Con in October 2026; filming in London in spring 2027. No day."
+      },
+      "castEvidence": "No cast announced as of 2026-12-26, so it isn't in the catalog."
+    },
     "note": "Titles researched and then held back from the catalog: Andre, 2026-12-07, held the three Marvel Zombies specials until posters and more details are released. Their sources stay here so they can return; the rows, accents and en/pt-BR text are in commit c63cfcc and docs/CATALOG-AUDIT.md.",
     "marvel-zombies-winter-soldier": {
       "release": {

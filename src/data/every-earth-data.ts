@@ -148,7 +148,7 @@ const NWH = 'no-way-home';
 const DPW = 'deadpool-3';
 
 const REFERENCE = t('From Marvel’s reference books', 'Dos livros de referência da Marvel');
-const NOT_SAID = t('Not said on screen. It comes from Marvel’s reference lists', 'Não é dito na tela. Vem das listas de referência da Marvel');
+const NOT_SAID = t('Not said on screen. It comes from fan-run lists of Marvel’s Earths', 'Não é dito na tela. Vem de listas de Terras da Marvel mantidas por fãs');
 const FROM_THERE = t('From the comics, where this world comes from', 'Dos quadrinhos, de onde vem esse mundo');
 const IN_BOTH = t('Into the Spider-Verse and Across the Spider-Verse', 'Homem-Aranha no Aranhaverso e Homem-Aranha: Através do Aranhaverso');
 const IN_ACROSS = t('Across the Spider-Verse', 'Homem-Aranha: Através do Aranhaverso');
@@ -171,8 +171,8 @@ export const EVERY_EARTH: Explainer = {
   ),
   introSpoils: [],
   dek: t(
-    'Every numbered Earth on screen, inside the MCU and outside it, and where each number comes from.',
-    'Cada Terra numerada nas telas, dentro e fora do MCU, e de onde vem cada número.',
+    'Marvel’s numbered Earths, inside the MCU and outside it, and where each number comes from.',
+    'As Terras numeradas da Marvel, dentro e fora do MCU, e de onde vem cada número.',
   ),
   dekSpoils: [],
   promo: t(
@@ -292,8 +292,8 @@ export const EVERY_EARTH: Explainer = {
             picture: 'tva.jpg', focus: '50% 50%',
             spoils: ['loki-s1'],
             text: t(
-              'This one isn’t an Earth. The Time Variance Authority works from outside the flow of time, where it watches the Sacred Timeline and prunes whatever strays from it. Then Loki’s first season ends with the timeline breaking open, and one line becomes many. Every other Earth in the MCU’s story comes into reach after that.',
-              'Esta não é uma Terra. A Autoridade de Variância Temporal trabalha fora do fluxo do tempo, de onde vigia a Linha do Tempo Sagrada e poda tudo o que se desvia dela. A primeira temporada de Loki termina com a linha do tempo se rompendo, e uma linha vira muitas. Depois disso, todas as outras Terras da história do MCU ficam ao alcance.',
+              'This one isn’t an Earth. The Time Variance Authority works from outside the flow of time, where it watched the Sacred Timeline and pruned whatever strayed from it. Then Loki’s first season ends with the timeline breaking open, and one line becomes many. Every other Earth in the MCU’s story comes into reach after that.',
+              'Esta não é uma Terra. A Autoridade de Variância Temporal trabalha fora do fluxo do tempo, de onde vigiava a Linha do Tempo Sagrada e podava tudo o que se desviava dela. A primeira temporada de Loki termina com a linha do tempo se rompendo, e uma linha vira muitas. Depois disso, todas as outras Terras da história do MCU ficam ao alcance.',
             ),
             textFirst: t(
               'This one isn’t an Earth. The Time Variance Authority works from outside the flow of time, where it watches the Sacred Timeline and prunes whatever strays from it.',
@@ -317,7 +317,7 @@ export const EVERY_EARTH: Explainer = {
             facts: [
               { k: 'lives', v: t('Captain Carter, Kahhori, the Peter Parker who fights zombies, and the Watcher, who sees them all', 'A Capitã Carter, Kahhori, o Peter Parker que enfrenta zumbis e o Vigia, que vê todos eles'),
                 chars: [{ id: 'captain-carter', name: t('Captain Carter', 'Capitã Carter') }, { id: 'watcher', name: t('the Watcher', 'o Vigia') }] },
-              { k: 'see', v: t('Three seasons of What If…?, and Marvel Zombies', 'Três temporadas de What If…?, e Marvel Zombies') },
+              { k: 'see', v: t('Three seasons of What If…?, and Marvel Zombies', 'Três temporadas de What If…?, e Marvel Zumbis') },
               { k: 'number', v: t('None. Each branch is its own Earth, and the show doesn’t number them', 'Nenhum. Cada ramificação é uma Terra, e a série não as numera') },
             ],
             posters: ['what-if', 'what-if-s2', 'what-if-s3', 'marvel-zombies'],
@@ -370,8 +370,8 @@ export const EVERY_EARTH: Explainer = {
         { aside: {
           title: t('One Earth or three?', 'Uma Terra ou três?'),
           body: t(
-            'Fox’s X-Men films don’t always agree with each other, so Marvel’s wiki splits them into three Earths: 41578 for the first trilogy, 10005 from Days of Future Past on, and 17315 for Logan. Deadpool & Wolverine calls Fox’s world Earth-10005, so this page keeps them together.',
-            'Os filmes dos X-Men da Fox nem sempre concordam entre si, então a wiki da Marvel os divide em três Terras: 41578 para a primeira trilogia, 10005 a partir de Dias de um Futuro Esquecido e 17315 para Logan. Deadpool & Wolverine chama o mundo da Fox de Terra-10005, então esta página os mantém juntos.',
+            'Fox’s X-Men films don’t always agree with each other, so the Marvel Database, a fan-run wiki, splits them into three Earths: 41578 for the first trilogy, 10005 from Days of Future Past on, and 17315 for Logan. Deadpool & Wolverine calls Fox’s world Earth-10005, so this page keeps them together.',
+            'Os filmes dos X-Men da Fox nem sempre concordam entre si, então o Marvel Database, uma wiki de fãs, os divide em três Terras: 41578 para a primeira trilogia, 10005 a partir de Dias de um Futuro Esquecido e 17315 para Logan. Deadpool & Wolverine chama o mundo da Fox de Terra-10005, então esta página os mantém juntos.',
           ),
         }, spoils: [DPW], needs: [DPW] },
         { heldRows: [
@@ -465,7 +465,7 @@ export const EVERY_EARTH: Explainer = {
           { id: 'none', title: t('The one who has none', 'A que não tem nenhuma'), picture: 'variants-none.jpg', spoils: [MOM], needs: [MOM],
             text: t('America Chavez says no other universe has a version of her. She has looked. She also never dreams, and Doctor Strange believes dreams show us the lives of our other selves.', 'America Chavez diz que nenhum outro universo tem uma versão dela. Ela já procurou. Ela também nunca sonha, e o Doutor Estranho acredita que os sonhos mostram a vida das nossas outras versões.') },
           { id: 'left', title: t('People who left their universe', 'Quem deixou seu universo'), picture: 'variants-left.jpg', spoils: ['loki-s1', 'loki-s2'], needs: ['loki-s1', 'loki-s2'],
-            text: t('The TVA’s workers believe they were created there. In fact they’re variants, with lives on the timeline they no longer remember. Mobius’s other self is Don, who sells Jet Skis in Cleveland and is raising his children alone. He Who Remains, who founded the TVA, began as a scientist in the 31st century. His own variants went to war with each other, and he built the TVA so it wouldn’t happen again.', 'Quem trabalha na AVT acredita que foi criado lá. Na verdade, são variantes, com vidas na linha do tempo de que não se lembram mais. A outra versão de Mobius é Don, que vende jet skis em Cleveland e cria os filhos sozinho. Aquele que Permanece, que fundou a AVT, começou como cientista no século 31. As próprias variantes dele entraram em guerra umas com as outras, e ele construiu a AVT para que isso não se repetisse.') },
+            text: t('The TVA’s workers believed they were created there. In fact they’re variants, with lives on the timeline they no longer remember. Mobius’s other self is Don, who sells Jet Skis in Cleveland and is raising his children alone. He Who Remains, who founded the TVA, began as a scientist in the 31st century. His own variants went to war with each other, and he built the TVA so it wouldn’t happen again.', 'Quem trabalha na AVT acreditava que tinha sido criado lá. Na verdade, são variantes, com vidas na linha do tempo de que não se lembram mais. A outra versão de Mobius é Don, que vende jet skis em Cleveland e cria os filhos sozinho. Aquele que Permanece, que fundou a AVT, começou como cientista no século 31. As próprias variantes dele entraram em guerra umas com as outras, e ele construiu a AVT para que isso não se repetisse.') },
           { id: 'watch', title: t('Those who watch', 'Os que observam'), picture: 'variants-watch.jpg', spoils: ['what-if-s3'],
             text: t('The Watcher of What If…? observes every branch without belonging to any of them. He isn’t the only Watcher. Season 3 introduces three more, and tells us his name is Uatu. We’ve never been shown another version of him, and nobody has said if there is one.', 'O Vigia de What If…? observa todas as ramificações sem pertencer a nenhuma. Ele não é o único Vigia. A terceira temporada apresenta mais três e conta que o nome dele é Uatu. Nunca vimos outra versão dele, e ninguém disse se existe uma.'),
             textFirst: t('The Watcher of What If…? observes every branch without belonging to any of them.', 'O Vigia de What If…? observa todas as ramificações sem pertencer a nenhuma.') },
@@ -484,8 +484,8 @@ export const EVERY_EARTH: Explainer = {
       spoils: [],
       blocks: [
         { read: [{ spoils: [], full: t(
-          'No film or show is set on these Earths. You see them for part of someone else’s story, or you only meet the people who come from them.',
-          'Nenhum filme ou série se passa nestas Terras. Você as vê durante parte da história de outra pessoa, ou só conhece quem vem delas.',
+          'No MCU film or show is set on these Earths. You see them for part of someone else’s story, or you only meet the people who come from them.',
+          'Nenhum filme ou série do MCU se passa nestas Terras. Você as vê durante parte da história de outra pessoa, ou só conhece quem vem delas.',
         ) }] },
         { places: [{
           id: '838', look: 'wide', number: '838', kind: 'screen', short: { n: same('838') },
@@ -511,7 +511,7 @@ export const EVERY_EARTH: Explainer = {
           title: t('The fall through the universes', 'A queda pelos universos'), clip: 'earths-fall',
           text: [
             t('On the way to Earth-838, America Chavez’s power drops her and Doctor Strange through about 20 universes in 40 seconds. In one they’re made of paint, in another they break into cubes, and in another they’re drawn like a comic. They pass giant bees, a New York where fish land on the cars, and a T. rex in the Savage Land. The film doesn’t number any of them.', 'A caminho da Terra-838, o poder de America Chavez faz ela e o Doutor Estranho caírem por cerca de 20 universos em 40 segundos. Em um eles são feitos de tinta, em outro se desfazem em cubos e em outro são desenhados como um quadrinho. Passam por abelhas gigantes, por uma Nova York onde peixes caem sobre os carros e por um tiranossauro na Terra Selvagem. O filme não numera nenhum deles.'),
-            t('The film also opens in the universe of another Strange, and later visits one an incursion has already ruined.', 'O filme também começa no universo de outro Strange, e depois visita um que uma incursão já arruinou.'),
+            t('The film also opens in the space between universes, with a Strange from another Earth, and later visits a universe an incursion has already ruined.', 'O filme também começa no espaço entre os universos, com um Strange de outra Terra, e depois visita um universo que uma incursão já arruinou.'),
           ],
           caption: t('Doctor Strange in the Multiverse of Madness.', 'Doutor Estranho no Multiverso da Loucura.'),
         }, needs: [MOM] },
@@ -579,7 +579,7 @@ export const EVERY_EARTH: Explainer = {
           id: '1127', look: 'split', right: true, name: N('1127'), kind: 'screen', short: { n: same('1127') },
           picture: '1127.jpg', focus: '50% 50%', caption: t('The TVA’s monitors, in Deadpool & Wolverine.', 'Os monitores da AVT, em Deadpool & Wolverine.'),
           spoils: [],
-          text: t('In the Encore cut of Avengers: Endgame, a new scene at the TVA shows this Earth on a screen beside Earth-10005. Red lines run between them, with the warning “Missiles detected”. That’s all the scene shows of it.', 'Na versão Encore de Vingadores: Ultimato, uma nova cena na AVT mostra esta Terra numa tela, ao lado da Terra-10005. Linhas vermelhas correm entre as duas, com o aviso “Mísseis detectados”. É tudo o que a cena mostra dela.'),
+          text: t('In the Encore cut of Avengers: Endgame, a new scene at the TVA shows this Earth on a screen beside Earth-10005. Red lines run between them, with the warning “Missiles detected”. Casey says the two universes are about to collide, and that they’re at war. The scene doesn’t say who lives there.', 'Na versão Encore de Vingadores: Ultimato, uma nova cena na AVT mostra esta Terra numa tela, ao lado da Terra-10005. Linhas vermelhas correm entre as duas, com o aviso “Mísseis detectados”. Casey diz que os dois universos estão prestes a colidir e que estão em guerra. A cena não diz quem vive lá.'),
           facts: [
             { k: 'see', v: t('The Encore cut of Avengers: Endgame', 'A versão Encore de Vingadores: Ultimato') },
             { k: 'number', v: t('On screen in that scene', 'Na tela, nessa cena') },
@@ -658,8 +658,8 @@ export const EVERY_EARTH: Explainer = {
       spoils: [],
       blocks: [
         { read: [{ spoils: [], full: t(
-          'Before Marvel Studios made its own films, and for years afterward, other studios made theirs. Each kept its own continuity, so each has an Earth of its own. The films almost never number them. Marvel’s books and fans did that later.',
-          'Antes de a Marvel Studios fazer os próprios filmes, e por anos depois disso, outros estúdios fizeram os deles. Cada um manteve sua própria continuidade, então cada um tem uma Terra própria. Os filmes quase nunca as numeram. Os livros da Marvel e os fãs fizeram isso depois.',
+          'Before Marvel Studios made its own films, and for years afterward, other studios made theirs. Their stories aren’t part of the MCU’s, so they have Earths of their own. The films almost never number them. Marvel’s books and fans did that later.',
+          'Antes de a Marvel Studios fazer os próprios filmes, e por anos depois disso, outros estúdios fizeram os deles. As histórias deles não fazem parte da do MCU, então têm Terras próprias. Os filmes quase nunca as numeram. Os livros da Marvel e os fãs fizeram isso depois.',
         ) }] },
         { places: [
           { id: '26320', look: 'line', year: 1998, name: N('26320'), whose: t('New Line’s Blade', 'O Blade da New Line'), kind: 'books', short: { n: same('26320'), name: t('New Line’s Blade', 'O Blade da New Line') },
@@ -721,21 +721,20 @@ export const EVERY_EARTH: Explainer = {
               { k: 'see', v: t('Fantastic Four (2015)', 'Quarteto Fantástico (2015)') },
               { k: 'number', v: NOT_SAID },
             ], posters: ['fantastic-four-2015'] },
-          { id: '688', look: 'line', year: 2018, name: N('688'), whose: t('Sony’s Spider-Man Universe', 'O Universo Homem-Aranha da Sony'), kind: 'books', short: { n: same('688'), name: t('Sony’s Spider-Man Universe', 'O Universo Homem-Aranha da Sony') },
+          { id: '688', look: 'line', year: 2018, name: N('688'), whose: t('Sony’s Spider-Man Universe', 'O Universo Homem-Aranha da Sony'), kind: 'makers', short: { n: same('688'), name: t('Sony’s Spider-Man Universe', 'O Universo Homem-Aranha da Sony') },
             picture: '688.jpg', focus: '50% 40%', spoils: [],
             text: t('This Earth has Spider-Man’s enemies and almost no Spider-Man. Eddie Brock shares his body with an alien called Venom. Michael Morbius cures his blood disease and wakes up needing blood. Kraven hunts criminals.', 'Esta Terra tem os inimigos do Homem-Aranha e quase nada de Homem-Aranha. Eddie Brock divide o corpo com um alienígena chamado Venom. Michael Morbius cura sua doença no sangue e acorda precisando de sangue. Kraven caça criminosos.'),
             facts: [
               { k: 'lives', v: t('Venom, Morbius, Madame Web, Kraven', 'Venom, Morbius, Madame Teia, Kraven') },
               { k: 'see', v: t('Three Venom films, Morbius, Madame Web and Kraven the Hunter', 'Três filmes do Venom, Morbius, Madame Teia e Kraven: O Caçador') },
               { k: 'meets', spoils: [NWH], v: t('A spell pulls Eddie to Earth-616 and sends him home in No Way Home. In Morbius, the Vulture from Spider-Man: Homecoming goes the other way', 'Um feitiço puxa Eddie para a Terra-616 e o manda de volta em Sem Volta para Casa. Em Morbius, o Abutre de Homem-Aranha: De Volta ao Lar faz o caminho inverso') },
-              { k: 'number', v: t('A comics number that fans use for these films', 'Um número dos quadrinhos que os fãs usam para estes filmes') },
+              { k: 'number', v: t('From the makers of Across the Spider-Verse, which visits this Earth', 'De quem fez Homem-Aranha: Através do Aranhaverso, que visita esta Terra') },
             ], posters: ['venom-2018', 'venom-let-there-be-carnage', 'morbius', 'madame-web', 'venom-the-last-dance', 'kraven-the-hunter'] },
           { id: '62533', look: 'line', year: 2026, name: N('62533'), whose: t('Spider-Noir’s New York', 'A Nova York de Spider-Noir'), kind: 'books', short: { n: same('62533'), name: t('Spider-Noir’s New York', 'A Nova York de Spider-Noir') },
             picture: '62533.jpg', focus: '50% 40%', spoils: [],
-            // "It's set in a different universe from Venom's" is waiting for
-            // Andre: sources disagree, and "it tells a separate story from
-            // Venom's" was offered on 2026-12-23.
-            text: t('It’s the 1930s, and Ben Reilly is an aging private eye who used to be the city’s only superhero, the Spider. Then a case pulls him back in. You can watch the series in black and white or in color. Sony made it, but it’s set in a different universe from Venom’s.', 'Estamos nos anos 1930, e Ben Reilly é um detetive particular já de certa idade que foi o único super-herói da cidade, o Aranha. Então um caso o puxa de volta. Dá para assistir à série em preto e branco ou em cores. É da Sony, mas se passa num universo diferente do de Venom.'),
+            // Sources disagree on whether it shares Venom's universe, so the
+            // text only says the story is separate (Andre, 2026-12-26).
+            text: t('It’s the 1930s, and Ben Reilly is an aging private eye who used to be the city’s only superhero, the Spider. Then a case pulls him back in. You can watch the series in black and white or in color. Sony made it, but it tells a separate story from Venom’s.', 'Estamos nos anos 1930, e Ben Reilly é um detetive particular já de certa idade que foi o único super-herói da cidade, o Aranha. Então um caso o puxa de volta. Dá para assistir à série em preto e branco ou em cores. É da Sony, mas conta uma história separada da de Venom.'),
             facts: [
               { k: 'lives', v: t('Nicolas Cage’s Ben Reilly', 'O Ben Reilly de Nicolas Cage') },
               { k: 'see', v: same('Spider-Noir (2026)') },
@@ -744,7 +743,7 @@ export const EVERY_EARTH: Explainer = {
         ] },
         { aside: {
           title: t('What about the Marvel TV shows?', 'E as séries da Marvel na TV?'),
-          body: t('Agents of S.H.I.E.L.D. and Agent Carter grew out of the MCU’s films, and Netflix’s Daredevil and The Punisher carry on in Daredevil: Born Again. None of Marvel Television’s shows gets a separate Earth on this page.', 'Agentes da S.H.I.E.L.D. e Agente Carter nasceram dos filmes do MCU, e Demolidor e O Justiceiro, da Netflix, continuam em Demolidor: Renascido. Nenhuma das séries da Marvel Television ganha uma Terra separada nesta página.'),
+          body: t('Agents of S.H.I.E.L.D. and Agent Carter grew out of the MCU’s films, and Netflix’s Daredevil and The Punisher carry on in Daredevil: Born Again. None of these shows gets a separate Earth on this page.', 'Agentes da S.H.I.E.L.D. e Agente Carter nasceram dos filmes do MCU, e Demolidor e O Justiceiro, da Netflix, continuam em Demolidor: Renascido. Nenhuma dessas séries ganha uma Terra separada nesta página.'),
         } },
       ],
     },
@@ -755,7 +754,7 @@ export const EVERY_EARTH: Explainer = {
       outside: true,
       spoils: [],
       blocks: [
-        { read: [{ spoils: [], full: t('These Earths appear in one or two films or a single series.', 'Estas Terras aparecem em um ou dois filmes, ou numa única série.') }] },
+        { read: [{ spoils: [], full: t('On this page, each of these Earths has one or two films, or a single series.', 'Nesta página, cada uma destas Terras tem um ou dois filmes, ou uma única série.') }] },
         { rows: [
           { title: t('Live action', 'Com atores'), items: [
             { n: same('58470'), kind: 'books', poster: 'howard-the-duck', film: t('Howard the Duck (1986)', 'Howard, o Super-Herói (1986)'), text: t('A sarcastic duck from a planet of ducks lands in Cleveland.', 'Um pato sarcástico de um planeta de patos vai parar em Cleveland.') },
@@ -775,7 +774,8 @@ export const EVERY_EARTH: Explainer = {
             { n: same('10022'), kind: 'books', poster: 'planet-hulk', film: t('Planet Hulk (2010)', 'Planeta Hulk (2010)'), text: t('Earth’s heroes send the Hulk into space, and he becomes a gladiator.', 'Os heróis da Terra mandam o Hulk para o espaço, e ele vira gladiador.') },
             { n: same('101001'), kind: 'books', poster: 'iron-man-rise-of-technovore', film: t('Iron Man: Rise of Technovore (2013) and Avengers Confidential (2014)', 'Homem de Ferro: A Batalha Contra Ezekiel Stane (2013) e Os Vingadores Confidencial (2014)'), text: t('Iron Man and Black Widow each end up working with the Punisher.', 'O Homem de Ferro e a Viúva Negra acabam, cada um, trabalhando com o Justiceiro.') },
             { n: t('No number', 'Sem número'), kind: 'none', poster: 'iron-man-hulk-heroes-united', film: t('The two Heroes United films (2013 and 2014)', 'Os dois filmes Super-Heróis Unidos (2013 e 2014)'), text: t('Iron Man teams up with the Hulk, then with Captain America.', 'O Homem de Ferro se une ao Hulk, depois ao Capitão América.') },
-            { n: same('12041'), kind: 'books', poster: 'hulk-where-monsters-dwell', film: t('Hulk: Where Monsters Dwell (2016)', 'Hulk: Onde os Monstros Habitam (2016)'), text: t('Doctor Strange sends the Hulk into a world of nightmares on Halloween.', 'O Doutor Estranho manda o Hulk para um mundo de pesadelos no Halloween.') },
+            { n: t('No number', 'Sem número'), kind: 'none', poster: 'frost-fight', film: t('Marvel Super Hero Adventures: Frost Fight! (2015)', 'Aventuras dos Super-Heróis da Marvel: A Luta no Gelo (2015)'), text: t('Loki and a frost giant try to steal Santa’s power, and the Avengers go after them.', 'Loki e um gigante de gelo tentam roubar o poder do Papai Noel, e os Vingadores vão atrás deles.') },
+            { n: same('12041'), kind: 'books', poster: 'hulk-where-monsters-dwell', film: t('Hulk: Where Monsters Dwell (2016)', 'O Incrível Hulk: Onde os Monstros Habitam (2016)'), text: t('Doctor Strange sends the Hulk into a world of nightmares on Halloween.', 'O Doutor Estranho manda o Hulk para um mundo de pesadelos no Halloween.') },
             { n: same('18878'), kind: 'books', poster: 'marvel-rising-secret-warriors', film: t('Marvel Rising: Secret Warriors (2018)', 'Marvel Rising: Guerreiros Secretos (2018)'), text: t('Ms. Marvel and Squirrel Girl are best friends learning to be heroes.', 'Ms. Marvel e a Garota-Esquilo são melhores amigas aprendendo a ser heroínas.') },
           ] },
         ] },

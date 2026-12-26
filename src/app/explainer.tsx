@@ -33,7 +33,7 @@ import {
   LANE_POSTERS, LINE_JOINS, COMING_SOON, type ComingSoon, type Profile, chapterSpoils,
 } from '@/data/explainers-data';
 import type { ExplainerStop, ExplainerChapter } from '@/data/explainers-data';
-import { TURN_YEARS } from '@/data/eras-data';
+import { TURN_YEARS, turnLabelWith } from '@/data/eras-data';
 import { useSpoilers, SpoilerCard } from './spoilers';
 import { VideoSnippet } from './snippet';
 import { snippetById } from '@/data/snippets-data';
@@ -214,6 +214,18 @@ function leaving(el: HTMLElement): { ex: string; at: string | null } | null {
   return { ex: ex.dataset.explainer, at: at ? at.id : null };
 }
 
+/** Scroll the page to a part of it, under the part's own scroll margin. Only
+ *  the page moves: scrollIntoView moves the app's frame too, and takes the
+ *  toolbar off the screen (Notion "Explainers: clicking a chapter in the
+ *  contents list pushes the toolbar off the screen"). */
+export function scrollToPart(el: HTMLElement, smooth = true) {
+  const page = el.closest<HTMLElement>('.ex-page');
+  if (!page) return;
+  const room = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
+  const still = !smooth || (!!window.MCU_MOTION && window.MCU_MOTION.reduced());
+  page.scrollTo({ top: page.scrollTop + el.getBoundingClientRect().top - page.getBoundingClientRect().top - room, behavior: still ? 'auto' : 'smooth' });
+}
+
 /** Back from the Multiverse to the explainer, at the section the link was in:
  *  its page on Guides, then the section once it's drawn. */
 function backTo(exId: string, at: string | null) {
@@ -225,7 +237,7 @@ function backTo(exId: string, at: string | null) {
   const find = () => {
     const el = document.getElementById(at);
     if (!el) { if (tries++ < 40) setTimeout(find, 50); return; }
-    el.scrollIntoView({ block: 'start' });
+    scrollToPart(el, false);
     const head = el.querySelector<HTMLElement>('h2, h3, h4') || el;
     if (!head.hasAttribute('tabindex')) head.setAttribute('tabindex', '-1');
     head.focus({ preventScroll: true });
@@ -364,7 +376,7 @@ function Branch({ earth, small }: { earth: string; small?: boolean }) {
 function EraSpine({ ex, phone }: { ex: Explainer; phone: boolean }) {
   const E = window.MCU_storyEras;
   const eras = E.eras.map((_, i) => ({ name: E.name(i), years: E.years(i) }));
-  const turns = TURN_YEARS.map((year, i) => (i ? tr('era.turnLabel', { name: tr('era.turn.' + i), year }) : ''));
+  const turns = TURN_YEARS.map((_, i) => (i ? turnLabelWith(tr, i) : ''));
   // First watch: a note that gives a title away reads its noteFirst.
   const sp = useSpoilers();
   const notes = ex.spineNotes.map(n => ({ ...n, note: sp.pick(n.note, n.noteFirst, n.spoils) }));
@@ -713,7 +725,7 @@ function OutsideRows({ films, lines: lineWord, grouped, phone }: { films: Outsid
       requestAnimationFrame(() => {
         const row = ref.current && ref.current.querySelector<HTMLElement>('[data-line="' + id + '"]');
         if (row) {
-          row.scrollIntoView({ behavior: window.MCU_MOTION && window.MCU_MOTION.reduced() ? 'auto' : 'smooth', block: 'start' });
+          scrollToPart(row);
           const b = row.querySelector<HTMLElement>('button');
           if (b) b.focus({ preventScroll: true });
         }
@@ -785,7 +797,7 @@ function EraRows({ phone, h }: { phone: boolean; h: ExplainerHandlers }) {
       <h3 id="ex-eras-title" className={cn(EYEBROW, 'pb-1')}>{tr('explainer.erasTitle', { n: byEra.length, works: tr('explainer.filmsSeries', { n: window.TITLES.length }) })}</h3>
       {byEra.map((titles, i) => {
         const seen = titles.filter(t => isSeen(t.id)).length;
-        const meta = [tr('explainer.titlesCount', { n: titles.length }), E.years(i), tr('explainer.seenOf', { seen, n: titles.length })].join(' · ');
+        const meta = [tr('explainer.titlesCount', { n: titles.length }), E.years(i), tr('explainer.seenOf', { seen, n: titles.length })].filter(Boolean).join(' · ');
         return (
           <AccordionRow key={i} id={String(i)} kind="era" name={E.name(i)} meta={meta} thumbs={titles.map(t => t.id)}
             open={open === i} onToggle={() => setOpen(open === i ? null : i)} phone={phone}>
@@ -1129,7 +1141,7 @@ function StudioLanes({ phone, spoils }: { phone: boolean; spoils: string[] }) {
   const open = (id: string) => window.dispatchEvent(new CustomEvent(OPEN_LINE, { detail: id }));
   const toEras = () => {
     const el = document.getElementById('ex-eras');
-    if (el) el.scrollIntoView({ behavior: window.MCU_MOTION && window.MCU_MOTION.reduced() ? 'auto' : 'smooth', block: 'start' });
+    if (el) scrollToPart(el);
   };
   // Desktop, mouse or keyboard: a bubble listing every title in the studio line under the
   // pointer (Andre, 2026-12-19: "a hover bubble that shows all the titles for each studio
@@ -1576,7 +1588,7 @@ function Block({ b, ex, phone, h }: { b: ExplainerBlock; ex: Explainer; phone: b
 
 const goEarth = (earth: string) => {
   const el = document.getElementById('ex-earth-' + earth);
-  if (el) el.scrollIntoView({ behavior: window.MCU_MOTION && window.MCU_MOTION.reduced() ? 'auto' : 'smooth', block: 'start' });
+  if (el) scrollToPart(el);
 };
 
 /** The hero's index in an explainer about one character (Every Spider-Man,
@@ -1644,7 +1656,7 @@ function earthPlace(ex: Explainer, earth: string): HTMLElement | null {
  *  First watch keeps the chapter to its summary, the chapter. */
 function goWho(ex: Explainer, c: WhoCard) {
   const el = c.at ? document.getElementById('ex-person-' + c.at) : earthPlace(ex, c.earth);
-  if (el) el.scrollIntoView({ behavior: window.MCU_MOTION && window.MCU_MOTION.reduced() ? 'auto' : 'smooth', block: 'start' });
+  if (el) scrollToPart(el);
 }
 
 /** A spine Earth's trip down the page (Andre, 2026-12-17: "Maybe these
@@ -1654,7 +1666,7 @@ function goWho(ex: Explainer, c: WhoCard) {
 function goEarthOnPage(ex: Explainer, earth: string) {
   const el = earthPlace(ex, earth);
   if (!el) return;
-  el.scrollIntoView({ behavior: window.MCU_MOTION && window.MCU_MOTION.reduced() ? 'auto' : 'smooth', block: 'start' });
+  scrollToPart(el);
   const head = el.querySelector<HTMLElement>('h2, h3, h4') || el;
   if (!head.hasAttribute('tabindex')) head.setAttribute('tabindex', '-1');
   head.focus({ preventScroll: true });
@@ -1794,7 +1806,7 @@ export function ExplainerPage({ id, phone = false, inMain = false, onBack, ...h 
   const title = loc(ex.title);
   const go = (i: number) => {
     const el = document.getElementById('ex-ch-' + (i + 1));
-    if (el) el.scrollIntoView({ behavior: window.MCU_MOTION && window.MCU_MOTION.reduced() ? 'auto' : 'smooth', block: 'start' });
+    if (el) scrollToPart(el);
   };
   // More explainers: the others, but the one this page's last banner names,
   // then what's coming soon, two in all (the approved board).
@@ -1808,9 +1820,8 @@ export function ExplainerPage({ id, phone = false, inMain = false, onBack, ...h 
   const spoils = ex.notice && sp.unseen(ex.notice).length ? ex.notice : all;
   const people = byPerson(ex);
   const opens = ex.chapters.map((c, i) => sp.open(c.spoils) || revealed.includes(i));
-  // The Spoilers card (Round 3): at the right on desktop, its top level with
-  // the Back link (Every Loki, Round 4; it was on the headline's); under the
-  // intro on phones.
+  // The Spoilers card (Round 3): at the right on desktop, level with the
+  // headline's capitals when it fits; under the intro on phones.
   const card = <SpoilerCard kind="explainer" spoils={spoils} folded={earths && !fold} onTitle={h.onTitle} big={phone} className={phone ? 'ex-spoilers' : 'ex-spoilers w-[21rem]'}/>;
   return (
     <div ref={pageRef} className="ex-page @container min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-(--grid-margin) pb-[72px] text-balance in-[.app.touch]:px-4 in-[.app.touch]:pb-6"
@@ -1821,8 +1832,11 @@ export function ExplainerPage({ id, phone = false, inMain = false, onBack, ...h 
             approved 2026-12-20): the day it came out under the kicker, the
             intro in full color, and the buttons under the films and shows. */}
         <header className={cn('ex-hero flex flex-col', phone ? 'gap-5 pt-5.5 pb-8.5' : 'gap-8 pt-10 pb-14')}>
-          {/* Desktop: the Spoilers card at the right, its top level with the
-              Back link; phones: under the intro. */}
+          {/* Desktop: the Spoilers card at the right. The empty box above it
+              takes the room left beside the intro, up to the headline, so a
+              tall card stays higher and never moves what's below (Andre,
+              2026-12-25, "Build option C"; it was level with the Back link).
+              Phones: under the intro. */}
           <div className={cn(!phone && !ex.skyline && spoils.length > 0 && 'flex flex-wrap items-start justify-between gap-x-12 gap-y-5')}>
             <div className={cn('flex flex-col gap-3.5', !phone && 'min-w-[min(100%,24rem)] flex-1')}>
               <BackLink label={tr('guide.menuTitle')} onBack={onBack}/>
@@ -1834,7 +1848,12 @@ export function ExplainerPage({ id, phone = false, inMain = false, onBack, ...h 
               <h1 id="ex-title" className={cn('m-0 font-display text-explainer font-normal text-balance text-foreground', phone && !people && PHONE_INSET)}>{keepHyphens(title)}</h1>
               <p className={cn('ex-intro m-0 max-w-[47.5rem] text-dek text-pretty text-foreground', phone && !people && PHONE_INSET)}>{loc(sp.pick(ex.intro, ex.introFirst, ex.introSpoils))}</p>
             </div>
-            {!phone && !ex.skyline && card}
+            {!phone && !ex.skyline && spoils.length > 0 && (
+              <div className="ex-spoilers-side flex flex-col self-stretch">
+                <div className="max-h-[6.4375rem] flex-1 basis-0" aria-hidden="true"/>
+                {card}
+              </div>
+            )}
           </div>
           {phone && !ex.skyline && card}
           {ex.who && <WhoStrip ex={ex} phone={phone}/>}

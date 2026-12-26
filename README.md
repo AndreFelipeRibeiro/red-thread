@@ -412,14 +412,16 @@ It is switched on in the Vercel project's Analytics tab.
   opens on the next stop,
   and `?guide=` shares it. The guide you are following reopens when you come
   back to the home page (until you close or finish it). Returning visitors
-  are offered one guide they haven't finished: the one leading to the soonest
-  release in the next 60 days (Avengers: Doomsday now), with a countdown,
-  once a day until release day and no other guide meanwhile; else The
-  Infinity Saga essentials, else the unfinished guide closest to done, each
-  once per device. Finishing the guide for a release in the next 60 days
-  earns a "caught up" moment for it (confetti, the countdown, Share) before
-  any other guide is offered; someone who has finished every guide gets it
-  too, for the next release. Once per release. The choice waits for a
+  are offered one guide they haven't finished, in a pop-up led by the poster
+  of the release it prepares for: the one whose film is in theaters, once;
+  else the one leading to the soonest release in the next 60 days, up to three
+  times (the first visit in those 60 days, one in the last week, one the day
+  before; at most one release a day and no other guide meanwhile); else the
+  guide you follow that leads the Guides page ("Pick up where you left off"),
+  at most once a week and three times in all, with no new guide suggested
+  while it is unfinished; else The Infinity Saga essentials, else the
+  unfinished guide closest to done, each once per device. A finished guide is never offered. Up next and its ring
+  wait until the pop-up closes. The choice waits for a
   signed-in account's titles to load.
   Search suggests guides by name, a character
   with a guide offers "See the curated path", and a title's details list the
@@ -668,12 +670,14 @@ It is switched on in the Vercel project's Analytics tab.
   text search or with a character pinned.
 - About Red Thread (account menu footer on desktop, account sheet on phones,
   and Settings, for guests too): what the app is, beside the welcome's
-  drawing; three rows, each with its own drawing: Take the tour again (closes
-  About and starts the first-visit tour), What's new (opened in place) and
-  Share Red Thread; then credits (the sources, the TMDB notice and the
-  fan-project line). First-time visitors get the first-visit welcome instead
+  picture; two rows, each with its own picture: What's new (opened in place)
+  and Share Red Thread; then credits (the sources, the TMDB notice and the
+  fan-project line). First-time visitors get the first-visit welcome instead,
+  with the logo in white on a picture that plays as a silent 8-second loop
+  (a still with Reduce motion or the browser's data saver on) and two
+  buttons, Explore connections and Browse Guides and Explainers
   (a browser with no saved preferences, language, collection or sign-in); to
-  see it again, use Settings › Show the welcome tour again, a private window,
+  see it again, use Settings › Show the welcome again, a private window,
   or add `?welcome` to the URL.
 - Search suggestions: from two letters, a list under the search box previews
   matching actors, characters and titles (names in every language). Picking a

@@ -94,10 +94,12 @@ const READ_EX = (id) => {
   const ex = window.MCU_EXPLAINERS.find(e => e.id === id);
   const lang = window.MCU_I18N.lang === 'pt-BR' ? 'pt-BR' : 'en';
   const card = document.querySelector('.ex-spoilers');
-  // The card is level with the Back link (Every Loki, Round 4, approved
-  // 2026-12-20); it was on the headline's top.
-  const h1 = document.querySelector('.ex-hero button');
-  const cr = card && card.getBoundingClientRect(), hr = h1 && h1.getBoundingClientRect();
+  // The card is level with the headline's capitals when it fits; a taller one
+  // ends with the intro, and never starts above the Back link (Andre,
+  // 2026-12-25, option C; it was always level with the Back link).
+  const back = document.querySelector('.ex-hero button');
+  const cr = card && card.getBoundingClientRect(), hr = back && back.getBoundingClientRect();
+  const tr = document.getElementById('ex-title').getBoundingClientRect(), ir = document.querySelector('.ex-intro').getBoundingClientRect();
   const chapters = ex.chapters.map((c, i) => {
     const sec = document.getElementById('ex-ch-' + (i + 1));
     const ps = sec ? [...sec.querySelectorAll(':scope > p.text-read, :scope > p')].map(p => p.textContent.trim()) : [];
@@ -117,6 +119,8 @@ const READ_EX = (id) => {
     state: card ? card.dataset.state : null,
     copy: card ? card.querySelector('.sp-copy').textContent : null,
     cardTop: cr ? Math.round(cr.top) : null, backTop: hr ? Math.round(hr.top) : null,
+    cardBottom: cr ? Math.round(cr.bottom) : null, titleTop: Math.round(tr.top), introBottom: Math.round(ir.bottom),
+    nextTop: Math.round(document.querySelector('.ex-hero').children[1].getBoundingClientRect().top),
     phoneUnderLede: cr ? cr.top > document.querySelector('.ex-intro').getBoundingClientRect().bottom - 1 : null,
     chapters,
   };
@@ -124,6 +128,14 @@ const READ_EX = (id) => {
 
 (async () => {
   const errors = [];
+  // Where the card sits on a desktop explainer: which of the three it is.
+  const place = (name, r) => {
+    const level = Math.abs(r.cardTop - (r.titleTop + 8)) <= 3, ends = Math.abs(r.cardBottom - r.introBottom) <= 1, top = Math.abs(r.cardTop - r.backTop) <= 1;
+    const where = level && r.cardBottom <= r.introBottom + 1 ? 'title' : ends && r.cardTop < r.titleTop + 8 && r.cardTop >= r.backTop - 1 ? 'intro' : top && r.cardBottom > r.introBottom ? 'back' : null;
+    if (!where) errors.push(`${name}: the Spoilers card is at ${r.cardTop}-${r.cardBottom}; headline ${r.titleTop}, intro ends ${r.introBottom}, Back link ${r.backTop}`);
+    if (where && where !== 'back' && r.nextTop - r.introBottom > 40) errors.push(`${name}: the card moves what's below it (${r.nextTop - r.introBottom}px after the intro)`);
+    return where;
+  };
   const out = {};
   await new Promise(r => server.listen(QA_PORT, r));
   const browser = await chromium.launch();
@@ -191,7 +203,7 @@ const READ_EX = (id) => {
       let r = await page.evaluate(READ_EX, SPIDER);
       out.explainer = { state: r.state, tops: [r.cardTop, r.backTop], chapters: r.chapters.map(c => c.first) };
       if (r.state !== 'ask') errors.push(`explainer: card ${r.state}`);
-      if (Math.abs(r.cardTop - r.backTop) > 8) errors.push(`explainer: the card's top ${r.cardTop} isn't the Back link's ${r.backTop}`);
+      place('explainer', r);
       const ex = await page.evaluate((id) => window.MCU_EXPLAINERS.find(x => x.id === id).chapters.map(c => !!(c.spoils && c.spoils.length)), SPIDER);
       r.chapters.forEach((c, i) => {
         if (!ex[i]) return;
@@ -210,6 +222,28 @@ const READ_EX = (id) => {
         if (ex[i] && !c.fullP) errors.push(`explainer Rewatching, chapter ${i + 1}: no full paragraphs`);
       });
       errors.push(...e.map(x => 'explainer desktop console: ' + x));
+      await ctx.close();
+    }
+    // Where the card sits: every explainer that has one, with nothing Seen,
+    // and with everything Seen (its small card is always level with the title).
+    for (const all of [false, true]) {
+      const { ctx, page, errors: e } = await open(browser, DESK, { url: '?guide=' + SPIDER, mode: 'first' });
+      if (all) {
+        await page.evaluate(() => localStorage.setItem('mcu.collection.v1', JSON.stringify({ version: 1, states: Object.fromEntries((window.TITLES || window.MCU_TITLES).map(t => [t.id, 'seen'])) })));
+      }
+      const ids = await page.evaluate(() => window.MCU_EXPLAINERS.map(x => x.id));
+      const key = all ? 'cardPlaceSeen' : 'cardPlace';
+      out[key] = {};
+      for (const id of ids) {
+        await page.goto(BASE + '?guide=' + id);
+        await page.waitForSelector('#ex-title'); await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(400);
+        const r = await page.evaluate(READ_EX, id);
+        if (r.cardTop === null) { out[key][id] = 'none'; continue; }
+        out[key][id] = place(id + (all ? ', all Seen' : ', none Seen'), r);
+        if (all && (r.state !== 'seen' || out[key][id] !== 'title')) errors.push(`${id}, all Seen: card ${r.state}, at the ${out[key][id]}`);
+      }
+      if (Object.values(out[key]).filter(x => x !== 'none').length < 4) errors.push(`${key}: fewer than four explainers have the card ${JSON.stringify(out[key])}`);
+      errors.push(...e.map(x => 'explainer card place console: ' + x));
       await ctx.close();
     }
     // Explainer, phone in Portuguese: the card under the lede, nothing past an edge.

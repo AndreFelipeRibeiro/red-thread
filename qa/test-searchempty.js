@@ -108,6 +108,10 @@ const RECENT = 'mcu.searchRecent.v1';
   out.posters = await page.evaluate(() => [...document.querySelectorAll('.ss-item[data-kind="earth"]')].filter(li => li.querySelector('.ss-dot') && li.querySelector('.poster')).map(li => li.querySelector('.ss-main').textContent));
   if (out.posters.join('|') !== 'Earth-838|Earth-96283|Earth-120703|The Void|An X-Men Earth|Earth-1127') errors.push('"earth": the posters are not on the no-lane Earths alone: ' + JSON.stringify(out.posters));
   const earths = under(out.earth, 'Earths').concat(under(out.earth, 'More Earths'));
+  // The Earths outside the MCU are found by their names and numbers only
+  // (Notion "Search: find Earths outside the MCU"): never under the word.
+  const OUTSIDE = /(Earth|Terra)-(1610|65|928|688)\\b/;
+  if (out.earth.some(x => OUTSIDE.test(x))) errors.push('"earth" lists an Earth outside the MCU: ' + JSON.stringify(out.earth));
   out.earthCount = earths.length;
   ['Sacred Timeline', 'What If…?', 'Earth-10005', 'Earth-838', 'Earth-96283', 'Earth-120703', 'The Void', 'An X-Men Earth', 'Earth-1127'].forEach(n => { if (!earths.some(x => x.startsWith('  earth: ' + n + ' |'))) errors.push('"earth": ' + n + ' is not listed: ' + JSON.stringify(earths)); });
   if (!/\| 1 title$/.test(earths.find(x => x.includes('Earth-838')) || '')) errors.push('"earth": Earth-838 does not say 1 title');
@@ -182,6 +186,7 @@ const RECENT = 'mcu.searchRecent.v1';
   out.ptTerraAll = await pask('terra');
   out.ptTerra = out.ptTerraAll.filter(x => x.startsWith('  earth:'));
   if (out.ptTerra.length < 12 || !out.ptTerra.some(x => /\| 1 título$/.test(x))) errors.push('pt: "terra" does not list every Earth: ' + JSON.stringify(out.ptTerra));
+  if (out.ptTerraAll.concat(out.ptFirst).some(x => /Terra-(1610|65|928|688)\\b/.test(x))) errors.push('pt: "terra" or the empty box lists an Earth outside the MCU');
   if (heads(out.ptTerraAll).join('|') !== 'Terras|Explicativos|Mais Terras') errors.push('pt: "terra" headings are ' + JSON.stringify(heads(out.ptTerraAll)));
   if (!/Um guia completo das Terras da Marvel \|/.test(under(out.ptTerraAll, 'Explicativos')[0] || '') || !/O Multiverso, explicado \| Explicativo · fala de \d+ Terras$/.test(under(out.ptTerraAll, 'Explicativos')[1] || '')) errors.push('pt: "terra" does not list Todas as Terras, then O Multiverso, explicado: ' + JSON.stringify(under(out.ptTerraAll, 'Explicativos')));
   out.pt838 = await pask('terra-838');

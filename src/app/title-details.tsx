@@ -21,9 +21,11 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import type { Title } from '../types/catalog';
 import { LEADS } from '@/data/leads';
+import { useSpoilers } from './spoilers';
 import { thingPath, type AddressLang } from '../share-card/addresses';
 import { whereItFits } from '../share-card/where-it-fits';
 import { MomentsList } from './nexus';
+import { editionStreams, editionKey } from './editions';
 
 const I18N = () => window.MCU_I18N;
 const tr = (key: string, vars?: Record<string, unknown>) => window.MCU_I18N.tr(key, vars);
@@ -250,6 +252,8 @@ export function RuntimeLine({ title, className = '' }: { title: Title | null | u
  *  (2026) · about 4 minutes of new scenes", then where and since when it
  *  streams. Not a title of its own (Notion "Avengers: Endgame Encore"). */
 export function EditionLines({ title, className = '' }: { title: Title | null | undefined; className?: string }) {
+  // The where-to-watch country, changed further down the same details.
+  const region = React.useSyncExternalStore(window.MCU_region.subscribe, window.MCU_region.get);
   if (!title || !title.editions || !title.editions.length) return null;
   const lang = I18N().lang || 'en';
   const fmt = (d: string) => new Intl.DateTimeFormat(lang, { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(d + 'T00:00:00Z'));
@@ -259,7 +263,7 @@ export function EditionLines({ title, className = '' }: { title: Title | null | 
       {title.editions.map(ed => (
         <span key={ed.id} className={cn('td-edition flex flex-col text-label', DIM, className)}>
           <span><span className="font-medium text-foreground">{tr('edition.also', { name: pick(ed.name), year: ed.theatrical.slice(0, 4) })}</span> · {tr('edition.extra', { n: ed.extraMinutes })}</span>
-          <span>{tr('edition.streaming', { service: ed.service, date: fmt(ed.streaming) })}</span>
+          {editionStreams(ed, region) && <span>{tr(editionKey('edition.streaming', ed), { service: ed.service, date: fmt(ed.streaming) })}</span>}
         </span>
       ))}
     </>
@@ -605,20 +609,24 @@ export function CastConnections({ title, surface, activeChar, activeChars, searc
 }) {
   const Highlight = window.Highlight as unknown as React.FC<{ text: string; query?: string }>;
   const drawer = surface === 'drawer';
+  // Its surprises join the list once the title is Seen, or in Rewatching.
+  const sp = useSpoilers();
+  const told = sp.open([title.id]);
+  const people = React.useMemo(() => (told && title.castSpoils ? [...title.cast, ...title.castSpoils] : title.cast), [title.id, told]);
   const others = React.useMemo(() => {
     const m: Record<string, Title[]> = {};
-    title.cast.forEach((ch) => { m[ch] = titlesWith(ch, title.id); });
+    people.forEach((ch) => { m[ch] = titlesWith(ch, title.id); });
     return m;
-  }, [title.id]);
+  }, [title.id, people]);
   const connected = React.useMemo(() => new Set(Object.values(others).flat().map((t) => t.id)).size, [others]);
   // The title's main characters first, in their order, then the rest as the
   // data lists them (Notion "Details: cast list in main-character order",
   // Andre 2026-11-28): data.ts isn't billing order, so Thor read Jane Foster,
   // Sif, Odin, Heimdall, and only then Thor.
   const cast = React.useMemo(() => {
-    const leads = (LEADS[title.id] || []).filter((ch) => title.cast.includes(ch));
-    return [...leads, ...title.cast.filter((ch) => !leads.includes(ch))];
-  }, [title.id]);
+    const leads = (LEADS[title.id] || []).filter((ch) => people.includes(ch));
+    return [...leads, ...people.filter((ch) => !leads.includes(ch))];
+  }, [title.id, people]);
   // Desktop: while another card on the canvas is hovered (a card of the
   // selected title's ring), the people this title shares with it are lit and
   // the rest fade, as the canvas dims the cards off the line (Andre,
@@ -634,7 +642,7 @@ export function CastConnections({ title, surface, activeChar, activeChars, searc
   React.useEffect(() => { setOpenSet(new Set()); }, [title.id]);
   const toggle = (ch: string) => setOpenSet((s) => { const n = new Set(s); if (n.has(ch)) n.delete(ch); else n.add(ch); return n; });
   return (
-    <DetailSection id="cast" label={tr('details.castConnections', { n: title.cast.length })}
+    <DetailSection id="cast" label={tr('details.castConnections', { n: people.length })}
       labelClass={drawer ? 'drawer-section-label px-6 pt-3 pb-2 text-label text-muted-foreground' : 'm-flab mb-0 min-h-11 p-0 text-label text-muted-foreground'}
       bodyClass={drawer ? 'cast-list px-3 pb-6' : 'm-castlist flex flex-col'}
       note={connected ? <span className="td-connected">{tr('details.connectedTitles', { n: connected })}</span> : null}>

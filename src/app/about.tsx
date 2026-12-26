@@ -5,8 +5,10 @@ import { WhatsNew, RELEASES, releaseMonth } from './whats-new';
 import { Button } from '@/components/ui/button';
 import type { Guide, Title } from '@/types/catalog';
 import { stateParams } from '@/share-card/addresses';
+import welcomeLoop from '@/assets/first-visit/welcome-scene.mp4?url';
+import welcomeLoopAv1 from '@/assets/first-visit/welcome-scene.av1.mp4?url';
 
-// About Red Thread: what the app is, the tour again, what's new, sharing,
+// About Red Thread: what the app is, what's new, sharing,
 // and credits (TMDB requires its notice in an About or Credits section).
 // Desktop shows it as a centered dialog; phones reuse the bottom Sheet.
 // Opened from the account menu/sheet footer and Settings. First-time visitors see the
@@ -74,10 +76,9 @@ export type WelcomeGuide = { guide: Guide; title: Title | null; days: number | n
 
 // About (Notion "About: the new style, after the first-visit tour", design
 // B · v3, 2026-11-27; library: About dialog, Kind = About). The logo; the
-// welcome's drawing beside what Red Thread is; one list of three equal rows,
-// each led by its own drawing (the tour again, What's new, Share); credits as
+// welcome's drawing beside what Red Thread is; one list of equal rows,
+// each led by its own drawing (What's new, Share); credits as
 // a source list, then the TMDB notice and the fan-project line.
-const ABOUT_ROWS = { desk: [96, 72, 100], phone: [72, 63, 84] };
 const SOURCES = ['posters', 'watch', 'ratings', 'synopses'];
 
 function AboutContent({ titleId, phone, onNews, newsRef, onTour }: {
@@ -86,14 +87,12 @@ function AboutContent({ titleId, phone, onNews, newsRef, onTour }: {
   // Subscribed, so it redraws when Settings switches the language.
   const { tr, lang } = window.useI18n();
   const Drawing = window.Drawing;
-  const widths = phone ? ABOUT_ROWS.phone : ABOUT_ROWS.desk;
   const rows: { key: string; drawing: string; title: string; text: string; go?: () => void; ref?: React.Ref<HTMLButtonElement> }[] = [];
   if (onTour) rows.push({ key: 'tour', drawing: 'take-the-tour', title: tr('about.tourTitle'), text: tr('about.tourText', { n: 5 }), go: onTour });
   if (onNews) rows.push({ key: 'news', drawing: 'whats-new', title: tr('news.title'), go: onNews, ref: newsRef,
     text: tr('news.version', { n: RELEASES[0].version }) + ' · ' + releaseMonth(RELEASES[0].month, lang) });
   rows.push({ key: 'share', drawing: 'share', title: tr('share.appLabel'), text: tr('about.shareText'),
     go: () => { window.MCU_SHARE.share({ text: tr('share.appText') }); } });
-  const art = { tour: widths[0], news: widths[1], share: widths[2] } as Record<string, number>;
   return (
     <div className="about text-body text-foreground">
       <div className={cn('about-head flex items-center gap-2', phone ? 'pt-1' : 'pt-[19px] pr-14 pl-8')}>
@@ -103,21 +102,21 @@ function AboutContent({ titleId, phone, onNews, newsRef, onTour }: {
       </div>
       <div className={cn('about-body flex flex-col', phone ? 'gap-5 pt-3 pb-1.5' : 'gap-6 px-8 pt-[22px] pb-7')}>
         <div className={cn('about-intro flex items-center', phone ? 'gap-3.5' : 'gap-6')}>
-          <Drawing name="welcome" width={phone ? 120 : 210}/>
+          <span className={cn('block flex-none overflow-hidden', phone ? 'h-[62px] w-[120px] rounded-sm' : 'h-[109px] w-[210px] rounded-md')}><Drawing name="about"/></span>
           <div className={cn('flex min-w-0 flex-1 flex-col', phone ? 'gap-1' : 'gap-2')}>
             <h2 id={titleId} className={cn('about-title font-semibold tracking-tight text-pretty text-foreground', phone ? 'text-heading' : 'text-title')}>{tr('about.descriptor')}</h2>
             <p className={cn('about-line text-pretty text-muted-foreground', phone ? 'text-label' : 'text-body')}>{tr('about.line')}</p>
           </div>
         </div>
-        {/* One list, three equal rows; each whole row is the button. */}
+        {/* One list of equal rows; each whole row is the button. */}
         <ul className="about-rows flex flex-col">
           {rows.map((r, i) => (
             <li key={r.key} className={cn('border-t', i === rows.length - 1 && 'border-b')}>
               <button type="button" ref={r.ref} onClick={r.go} data-row={r.key}
                 className={cn('about-' + r.key, 'about-row group flex w-full cursor-pointer items-center text-left outline-none transition-colors duration-150 hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset motion-reduce:transition-none',
                   phone ? 'gap-3 py-2.5' : 'gap-4 py-3')}>
-                <span className={cn('flex flex-none items-center justify-center', phone ? 'h-[52px] w-[72px]' : 'h-[60px] w-[88px]')}>
-                  <Drawing name={r.drawing} width={art[r.key]}/>
+                <span className={cn('block flex-none overflow-hidden rounded-sm', phone ? 'h-[52px] w-[72px]' : 'h-[60px] w-[88px]')}>
+                  <Drawing name={r.drawing}/>
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="text-body font-medium text-foreground">{r.title}</span>
@@ -148,33 +147,74 @@ function AboutContent({ titleId, phone, onNews, newsRef, onTour }: {
 }
 
 // The first visit's welcome (Notion "First visit", design B · v5; library:
-// First visit welcome, Device: Desktop dialog, Phone sheet): the logo, a
-// drawing of the idea, the descriptor as the headline, then the tour or the
-// map. Shown once per browser (decideWelcome above), never over a shared
-// link; Settings' "Show the welcome tour again" brings it back. Skip, ×, Escape
+// First visit welcome, Device: Desktop dialog, Phone sheet): the logo in white
+// on a picture of the idea, the descriptor as the headline, then its two
+// ways in: Connections, or the Guides page. Shown once per browser (decideWelcome above), never over a shared
+// link; Settings' "Show the welcome again" brings it back. The buttons, ×, Escape
 // or the scrim close it, and the canvas hint follows as before.
-function WelcomeContent({ titleId, phone, onTour, onClose }: {
-  titleId?: string; phone?: boolean; onTour: () => void; onClose: () => void;
+
+// The picture, and over it the same scene as an 8-second silent loop (Notion
+// "New illustrations", 2026-12-26: the papers drift, the trees sway, the glow
+// pulses). The still shows until the loop plays, and stays with Reduce motion
+// or the browser's data saver on, or if the loop can't play. Its top left
+// corner is plain sky, so the white logo needs no tint.
+function WelcomePicture() {
+  const Drawing = window.Drawing;
+  const video = React.useRef<HTMLVideoElement>(null);
+  const [playing, setPlaying] = React.useState(false);
+  const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+  const moves = !window.MCU_MOTION.reduced() && !saveData;
+  // React sets `muted` as a property only, after the browser may have decided
+  // against autoplay: start it by hand too.
+  React.useEffect(() => { video.current?.play().catch(() => {}); }, [moves]);
+  return (
+    <>
+      <Drawing name="welcome"/>
+      {moves && (
+        <video ref={video} muted loop playsInline autoPlay preload="auto" aria-hidden="true" tabIndex={-1} disablePictureInPicture disableRemotePlayback
+          onPlaying={() => setPlaying(true)}
+          className={cn('welcome-loop pointer-events-none absolute inset-0 size-full object-cover opacity-0 transition-opacity duration-(--motion-base) ease-standard', playing && 'opacity-100')}>
+          <source src={welcomeLoopAv1} type={'video/mp4; codecs="av01.0.05M.08"'}/>
+          <source src={welcomeLoop} type="video/mp4"/>
+        </video>
+      )}
+    </>
+  );
+}
+
+function WelcomeContent({ titleId, phone, onExplore, onGuides }: {
+  titleId?: string; phone?: boolean; onExplore: () => void; onGuides: () => void;
 }) {
   const { tr } = window.useI18n();
-  const Drawing = window.Drawing;
+  // Phones: the sheet's × stays put while its content scrolls (short screens,
+  // large text), so it is white only while the picture is under it.
+  const hero = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    const sheet = hero.current?.closest<HTMLElement>('.m-sheet');
+    const x = sheet?.querySelector<HTMLElement>('.m-sheet-x');
+    if (!sheet || !x || !hero.current) return undefined;
+    // Past it once the picture's bottom edge reaches the middle of the ×.
+    const middle = Math.round(x.offsetTop + x.offsetHeight / 2);
+    const io = new IntersectionObserver(([e]) => { sheet.toggleAttribute('data-past-picture', !e.isIntersecting); }, { root: sheet, rootMargin: `-${middle}px 0px 0px 0px` });
+    io.observe(hero.current);
+    return () => io.disconnect();
+  }, []);
   return (
-    <div className="welcome text-body text-foreground">
-      <div className={cn('welcome-head flex items-center', phone ? 'gap-2.5 pt-1.5 pb-2' : 'gap-[9px] pt-6 pr-14 pb-2.5 pl-7')}>
-        <span className={cn('logo-mark flex-none', phone ? 'h-[30px] w-4' : 'h-8 w-[17px]')} aria-hidden="true"/>
-        <span className={cn('logo-word flex-none', phone ? 'h-[26px] w-[139px]' : 'h-7 w-[150px]')} aria-hidden="true"/>
+    <div className="welcome relative text-body text-foreground">
+      <div ref={hero} className={cn('welcome-hero relative overflow-hidden', phone ? '-mx-[18px] h-[300px] [@media(max-height:700px)]:h-[232px]' : 'h-[381px]')}>
+        <WelcomePicture/>
+      </div>
+      <div className={cn('welcome-head absolute top-0 left-0 flex items-center', phone ? 'gap-2.5 pt-[27px]' : 'gap-[9px] pt-6 pl-7')}>
+        <span className={cn('logo-mark flex-none bg-white', phone ? 'h-[30px] w-4' : 'h-8 w-[17px]')} aria-hidden="true"/>
+        <span className={cn('logo-word flex-none bg-white', phone ? 'h-[26px] w-[139px]' : 'h-7 w-[150px]')} aria-hidden="true"/>
         <span className="sr-only">{tr('app.name')}</span>
       </div>
-      <div className={cn('welcome-hero flex items-center justify-center overflow-hidden', phone ? 'pt-3.5 pb-5' : 'h-[315px] pt-6 pb-8')}>
-        <Drawing name="welcome" width={phone ? 340 : 520}/>
-      </div>
-      <div className={cn('welcome-body flex flex-col', phone ? 'gap-4' : 'gap-3.5 px-12 pt-2 pb-9')}>
+      <div className={cn('welcome-body flex flex-col', phone ? 'gap-4 pt-4' : 'gap-3.5 px-12 pt-7 pb-9')}>
         <h2 id={titleId} className={cn('about-title welcome-title font-semibold tracking-tight text-pretty text-foreground', phone ? 'text-title' : 'text-display-sm')}>{tr('welcome.headline')}</h2>
         <p className="welcome-lead text-body text-pretty text-muted-foreground">{tr('welcome.lead')}</p>
-        <div className={cn('welcome-actions flex flex-col items-stretch', phone ? 'gap-1.5 pt-2' : 'gap-2 pt-[18px]')}>
-          <Button size="lg" className="welcome-tour h-auto min-h-10" onClick={onTour}>{tr('welcome.tour')}</Button>
-          <Button variant="ghost" className="welcome-start h-auto min-h-9" onClick={onClose}>{tr('welcome.skip')}</Button>
-          <p className="welcome-steps text-center text-caption text-muted-foreground">{tr('welcome.steps', { n: 5 })}</p>
+        <div className={cn('welcome-actions flex flex-col items-stretch', phone ? 'gap-2 pt-2' : 'gap-2 pt-[18px]')}>
+          <Button size="lg" className="welcome-start h-auto min-h-10" onClick={onExplore}>{tr('welcome.explore')}</Button>
+          <Button size="lg" variant="outline" className="welcome-guides h-auto min-h-10" onClick={onGuides}>{tr('welcome.guides')}</Button>
         </div>
       </div>
     </div>
@@ -266,7 +306,7 @@ function useNewsView(onClose: () => void) {
 
 // The welcome's entrance (app.tsx shows it once the map is drawn and a beat
 // has passed): the map blurs and dims in while the welcome rises; leaving, both fade out before the welcome
-// unmounts (so the tour card or the map follows without a jump).
+// unmounts (so the map or Guides follows without a jump).
 export const WELCOME_IN = {
   scrim: 'bg-(--welcome-scrim) animate-[welcome-scrim-in_500ms_ease-out_both]',
   dialog: 'animate-[welcome-rise_var(--motion-draw)_var(--ease-standard)_150ms_both]',
@@ -282,13 +322,24 @@ export function useLeaving() {
   return { leaving, leave };
 }
 
-function AboutDialog({ onClose, welcome, onTour }: { onClose: () => void; welcome?: boolean; onTour?: () => void }) {
+// The × over the welcome's picture is white like the logo, with a light hover.
+const WELCOME_DIALOG = 'welcome-dialog w-[min(600px,calc(100vw-48px))] bg-(--surface-raised) p-0 [&>.about-x]:text-white [&>.about-x:hover]:bg-white/15';
+// Phones: the picture runs to the sheet's top edge, under the handle and the ×.
+const WELCOME_SHEET = 'welcome-sheet overflow-hidden border-t-0 bg-(--surface-raised) [&_.m-grab]:absolute [&_.m-grab]:top-0 [&_.m-grab]:left-1/2 [&_.m-grab]:z-2 [&_.m-grab]:m-0 [&_.m-grab]:-translate-x-1/2 [&_.m-grab]:after:top-2.5 [&_.m-sheet-body]:pt-0 [&_.m-sheet-x]:top-[22px] [&_.m-sheet-x]:right-3.5'
+  + ' [&:not([data-past-picture])_.m-grab]:after:bg-white/45 [&:not([data-past-picture])_.m-sheet-x]:text-white [&:not([data-past-picture])_.m-sheet-x:active]:bg-white/15';
+
+// `welcome` with its two ways in: `onExplore` (Connections) and `onGuides`
+// (the Guides page); × and Escape only close it. `onTour` adds About's row
+// that starts the tour again (off: first-visit.tsx TOUR_ON).
+type AboutProps = { onClose: () => void; welcome?: boolean; onExplore?: () => void; onGuides?: () => void; onTour?: () => void };
+
+function AboutDialog({ onClose, welcome, onExplore, onGuides, onTour }: AboutProps) {
   const v = useNewsView(onClose);
   const w = useLeaving();
-  if (welcome && onTour) return (
+  if (welcome && onExplore && onGuides) return (
     <ModalDialog onClose={w.leave(onClose)} labelledBy="about-title" scrimClassName={WELCOME_IN.scrim} leaving={w.leaving}
-      className={cn('welcome-dialog w-[min(600px,calc(100vw-48px))] bg-(--surface-raised) p-0', WELCOME_IN.dialog)}>
-      <WelcomeContent titleId="about-title" onTour={w.leave(onTour)} onClose={w.leave(onClose)}/>
+      className={cn(WELCOME_DIALOG, WELCOME_IN.dialog)}>
+      <WelcomeContent titleId="about-title" onExplore={w.leave(onExplore)} onGuides={w.leave(onGuides)}/>
     </ModalDialog>
   );
   return (
@@ -304,15 +355,15 @@ function AboutDialog({ onClose, welcome, onTour }: { onClose: () => void; welcom
 // sheet's × beside it.
 const ABOUT_SHEET = 'about-sheet bg-(--surface-raised) [&_.m-grab]:mb-0 [&_.m-grab]:h-3 [&_.m-grab]:after:top-0 [&_.m-sheet-x]:top-[22px]';
 
-function AboutSheet({ onClose, welcome, onTour }: { onClose: () => void; welcome?: boolean; onTour?: () => void }) {
+function AboutSheet({ onClose, welcome, onExplore, onGuides, onTour }: AboutProps) {
   const Sheet = window.Sheet;
   const v = useNewsView(onClose);
   const w = useLeaving();
-  if (welcome && onTour) return (
+  if (welcome && onExplore && onGuides) return (
     <Sheet onClose={w.leave(onClose)} label={window.MCU_I18N.tr('about.welcomeTitle')}
-      className={cn('welcome-sheet bg-(--surface-raised)', WELCOME_IN.sheet, w.leaving && 'pointer-events-none animate-[welcome-sheet-sink_200ms_ease_both]')}
+      className={cn(WELCOME_SHEET, WELCOME_IN.sheet, w.leaving && 'pointer-events-none animate-[welcome-sheet-sink_200ms_ease_both]')}
       scrimClassName={cn(WELCOME_IN.scrim, w.leaving && 'pointer-events-none animate-[welcome-out_200ms_ease_both]')}>
-      <WelcomeContent titleId="about-sheet-title" phone onTour={w.leave(onTour)} onClose={w.leave(onClose)}/>
+      <WelcomeContent titleId="about-sheet-title" phone onExplore={w.leave(onExplore)} onGuides={w.leave(onGuides)}/>
     </Sheet>
   );
   return (

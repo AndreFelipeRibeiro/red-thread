@@ -2,7 +2,8 @@
 // Notion export of "Marvel on screen: Works" and "Characters") hold together:
 // ids are unique and never a catalog id, every cast, work, Earth, studio line
 // and MCU link points at something that exists, and the counts match what the
-// pages say (73 works in 12 lines, 412 characters). Data only: no browser.
+// pages say: every total typed into the explainers is compared with the data,
+// so adding a work without updating the text fails here. No browser.
 const fs = require('fs');
 const path = require('path');
 const ts = require('typescript');
@@ -35,8 +36,19 @@ const earths = new Map(E.map((e) => [e.id, e]));
 
 if (works.size !== W.length) err('duplicate work ids');
 if (chars.size !== C.length) err('duplicate character ids');
-if (W.length !== 73) err(`${W.length} works, the pages say 73`);
-if (C.length !== 412) err(`${C.length} characters, expected 412`);
+const EX_SRC = fs.readFileSync(path.join(SRC, 'explainers-data.ts'), 'utf8');
+const HEAD = fs.readFileSync(path.join(SRC, 'outside-data.ts'), 'utf8').slice(0, 400);
+const typed = [
+  ['explainers', EX_SRC, /then (\d+) more from/g, W.length], ['explainers, Portuguese', EX_SRC, /depois mais (\d+) de/g, W.length],
+  ['explainers', EX_SRC, /have made (\d+) films and series/g, W.length], ['explainers, Portuguese', EX_SRC, /fizeram (\d+) filmes e séries/g, W.length],
+  ['explainers', EX_SRC, /MCU’s (\d+) titles first/g, cat.TITLES.length], ['explainers, Portuguese', EX_SRC, /os (\d+) títulos do MCU/g, cat.TITLES.length],
+  ['outside-data.ts header', HEAD, /the (\d+) works/g, W.length], ['outside-data.ts header', HEAD, /(\d+) characters/g, C.length],
+];
+for (const [where, text, re, n] of typed) {
+  const found = [...text.matchAll(re)];
+  if (!found.length) err(`${where}: no total found for ${re}`);
+  for (const m of found) if (Number(m[1]) !== n) err(`${where} says "${m[0]}", the data has ${n}`);
+}
 if (new Set(W.map((w) => w.line)).size !== 12) err('works are not in 12 studio lines');
 
 for (const w of W) {

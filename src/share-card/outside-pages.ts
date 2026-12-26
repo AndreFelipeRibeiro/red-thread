@@ -25,7 +25,7 @@ import type { CardInfo, PosterArt, Satellite } from './link-cards';
 import type { PreviewColors } from './tokens';
 import { makeTr, type Catalog, type LocaleTables, type PreviewEntry } from './previews';
 import { homePath, indexPath, thingPath, type AddressLang } from './addresses';
-import { OUTSIDE_WORKS, OUTSIDE_CHARACTERS, OUTSIDE_EARTHS, type OutsideWork, type OutsideCharacter, type OutsideMeet } from '../data/outside-data';
+import { OUTSIDE_WORKS, OUTSIDE_CHARACTERS, OUTSIDE_EARTHS, MADE_FOR_MCU, type OutsideWork, type OutsideCharacter, type OutsideMeet } from '../data/outside-data';
 import { STUDIO_LINES, type Loc } from '../data/explainers-data';
 
 type Json = Record<string, unknown>;
@@ -119,7 +119,7 @@ function words(cat: Catalog, loc: LocaleTables, lang: AddressLang) {
   /** The MCU titles a character crosses into, from their works' meetings. */
   const charMeets = (c: OutsideCharacter) => {
     const ids: string[] = [];
-    c.works.forEach((id) => work(id).meets.forEach((m) => { if ((m.chars || []).includes(c.id) && !ids.includes(m.title)) ids.push(m.title); }));
+    c.works.forEach((id) => work(id).meets.forEach((m) => { if (m.how !== 'variant' && (m.chars || []).includes(c.id) && !ids.includes(m.title)) ids.push(m.title); }));
     return ids.map(mcuTitle);
   };
   const earthName = (id: string) => {
@@ -134,7 +134,7 @@ function words(cat: Catalog, loc: LocaleTables, lang: AddressLang) {
 }
 
 /** What a work is: outside the MCU, or outside it and since taken in. */
-const aboutKey = (w: OutsideWork) => (w.status === 'brought-in' ? 'outsidePage.aboutIn.' : 'outsidePage.about.') + w.kind;
+const aboutKey = (w: OutsideWork) => MADE_FOR_MCU.has(w.id) ? 'outsidePage.aboutTv' : (w.status === 'brought-in' ? 'outsidePage.aboutIn.' : 'outsidePage.about.') + w.kind;
 
 /** A character's works, in release order. */
 function charWorks(c: OutsideCharacter): OutsideWork[] {

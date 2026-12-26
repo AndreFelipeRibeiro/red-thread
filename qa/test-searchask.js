@@ -5,8 +5,13 @@
 // - the list (src/data/search-questions.ts): every question has both
 //   languages, an Explainer and a real chapter; a question is held back
 //   exactly when First watch hides its chapter's heading and the heading
-//   names it (Loki's Sylvie and Void); every topic keeps a question First
-//   watch may show, and so do the two to try;
+//   names it (Loki's Sylvie and Void), or the piece it opens at (Incursion);
+//   every topic keeps two questions First watch may show, and so do the two
+//   to try;
+// - tools/question-check.cjs --links: every Explainer and watch guide has a
+//   question, and every question opens something that's there;
+// - a guide's question ("what should i watch before doomsday") shows the
+//   guide's badge and name, and opens the guide;
 // - typed questions, English and Portuguese: a sample of the 120 the reading
 //   was tested on, the question that leads and a related one; a name inside a
 //   question finds that person or title; what isn't ours finds nothing;
@@ -60,19 +65,24 @@ const pref = (lang, mode, seen = []) => "localStorage.setItem('mcu.lang.v1', '" 
   SEARCH_QUESTIONS.forEach(x => {
     const ex = EXPLAINERS.find(e => e.id === x.explainer);
     if (!x.q.en || !x.q['pt-BR']) errors.push('list: ' + x.id + ' is missing a language');
+    if (x.guide) return; // question-check, below
     if (!ex) { errors.push('list: ' + x.id + ' opens an Explainer that does not exist: ' + x.explainer); return; }
     if (x.chapter && !ex.chapters[x.chapter - 1]) errors.push('list: ' + x.id + ' opens chapter ' + x.chapter + ', which ' + ex.id + ' does not have');
   });
+  const links = require('child_process').spawnSync(process.execPath, [path.join(SITE, 'tools/question-check.cjs'), '--links'], { encoding: 'utf8' });
+  if (links.status) errors.push('question-check: ' + (links.stdout + links.stderr).trim());
   // The chapters by name, so a chapter added or moved is caught.
-  const CHAPTER = { universes: 'One timeline, then many', 'which-earths': 'Earths with films and shows of their own', 'peter-parkers': 'One name, five Peter Parkers', sylvie: 'Sylvie, the Loki on the run', void: 'The Void, and the Lokis who live there', 'what-counts': 'The MCU, in seven eras', 'watch-order': 'The MCU, in seven eras' };
+  const CHAPTER = { universes: 'One timeline, then many', 'which-earths': 'The six Earths the MCU follows', 'earth-616': 'What makes an Earth different', incursion: 'How people get from one Earth to another', variants: 'Does everyone have a variant?', 'peter-parkers': 'One name, five Peter Parkers', sylvie: 'Sylvie, the Loki on the run', void: 'The Void, and the Lokis who live there', 'what-counts': 'The MCU, in seven eras', 'watch-order': 'The MCU, in seven eras' };
   Object.keys(CHAPTER).forEach(id => {
     const x = byId.get(id), c = x && EXPLAINERS.find(e => e.id === x.explainer).chapters[x.chapter - 1];
     if (!c || c.title.en !== CHAPTER[id]) errors.push('list: ' + id + ' opens "' + (c && c.title.en) + '", not "' + CHAPTER[id] + '"');
   });
   const held = SEARCH_QUESTIONS.filter(x => x.needs && x.needs.length).map(x => x.id).sort();
-  if (held.join() !== 'sylvie,void') errors.push('list: held back in First watch: ' + held.join());
+  if (held.join() !== 'incursion,sylvie,void') errors.push('list: held back in First watch: ' + held.join());
   held.forEach(id => {
     const x = byId.get(id), c = EXPLAINERS.find(e => e.id === x.explainer).chapters[x.chapter - 1];
+    // Opened at a piece of its chapter: that piece waits for the same titles.
+    if (x.at) { const b = c.blocks.find(b => x.at === ':has(> .ex-callout)' && b.callout); if (!b || JSON.stringify(b.needs) !== JSON.stringify(x.needs)) errors.push('list: ' + id + ' waits for ' + x.needs + ', the piece it opens at for ' + (b && b.needs)); return; }
     if (!c.titleFirst || JSON.stringify(c.spoils) !== JSON.stringify(x.needs)) errors.push('list: ' + id + ' waits for ' + x.needs + ', its chapter for ' + c.spoils);
   });
   Object.entries(QUESTION_TOPICS).forEach(([t, ids]) => {
@@ -93,35 +103,16 @@ const pref = (lang, mode, seen = []) => "localStorage.setItem('mcu.lang.v1', '" 
   };
 
   // Typed questions: what leads and what follows, by id; a name, by its row.
-  const ASK = {
-    en: [
-      ['why so many universes', 'universes', 'sacred-timeline'],
-      ['what is the sacred timeline', 'sacred-timeline'], ['so is the sacred timline gone now or not', 'sacred-timeline'],
-      ['how did the multiverse start in the mcu', 'multiverse-cause'], ['tva job explained', 'tva'],
-      ['those guys in the beige office who prune people', 'tva'], ['which universes does the mcu actually follow', 'which-earths'],
-      ['how many earths are there', 'which-earths'], ['what is earth 616', 'which-earths'],
-      ['how many spidermans are there in the mcu', 'spider-men'], ['the 3 spider men names', 'spider-men'],
-      ['whos peter 2 and peter 3', 'peter-parkers'], ['all the loki variants', 'lokis'],
-      ['is sylvie a loki or a different person', 'sylvie', 'lokis'], ['what is the void', 'void', 'lokis'],
-      ['what order should i watch marvel movies', 'watch-order'], ['never seen any of these where do i even start', 'watch-order'],
-      ['do the fox xmen movies count', 'what-counts'], ['what is the mcu', 'what-counts'],
-    ],
-    'pt-BR': [
-      ['por que tantos universos', 'universes', 'sacred-timeline'], ['o que é a linha do tempo sagrada', 'sacred-timeline'],
-      ['como surgiu o multiverso na marvel', 'multiverse-cause'], ['o que a avt faz', 'tva'], ['o que significa terra 616', 'which-earths'],
-      ['quantos homem aranha existem no mcu', 'spider-men'], ['qual a diferença dos tres peter parker', 'peter-parkers'],
-      ['todas as variantes do loki', 'lokis'], ['silvie e o loki sao a mesma pessoa?', 'sylvie'],
-      ['por onde começo a maratona da marvel', 'watch-order'], ['deadpool faz parte do mcu ou nao', 'what-counts'],
-    ],
-  };
+  // (qa/search-questions.json, which tools/question-check.cjs reads too.)
+  const ASK = require('./search-questions.json').typed;
   const NAMES = {
-    en: [['who plays yelena', 'character: Yelena Belova'], ['who plays loki', 'character: Loki'], ['florence pugh movies', 'actor: Florence Pugh'], ['wandavision how many episodes', 'title: WandaVision'], ['when does avengers doomsday come out', 'title: Avengers: Doomsday']],
+    en: [['who plays yelena', 'character: Yelena Belova'], ['who plays loki', 'character: Loki'], ['florence pugh movies', 'actor: Florence Pugh'], ['wandavision how many episodes', 'title: WandaVision'], ['when does avengers doomsday come out', 'title: Avengers: Doomsday'], ['when did thanos first appear', 'character: Thanos'], ['what to watch before captain america civil war', 'title: Captain America: Civil War']],
     'pt-BR': [['filmes com o pedro pascal', 'actor: Pedro Pascal'], ['quando estreia vingadores guerras secretas', 'title: Vingadores: Guerras Secretas']],
   };
   const NOTHING = { en: ['best pizza near me', 'how do i track my order', 'phases of the moon tonight', 'is batman in marvel', 'is john wick in marvel'], 'pt-BR': ['receita de bolo de cenoura', 'ordem alfabetica no excel'] };
   // Searches that find something: rows as before, never a question.
   const WORKS = { en: ['loki', 'multiverse', 'earth', '838', 'spider-man', 'spiderman', 'avengrs', 'nwh', 'peter', 'x-men', 'saga', 'blip', 'void'], 'pt-BR': ['terra', 'multiverso', 'homem aranha', 'vingadres', 'vazio'] };
-  for (const lang of ['en', 'pt-BR']) {
+  await Promise.all(['en', 'pt-BR'].map(async lang => {
     const o = await open(pref(lang, 'rewatch'));
     const headWord = await o.page.evaluate(() => window.MCU_I18N.tr('suggest.questions'));
     if (headWord !== (lang === 'en' ? 'Questions' : 'Perguntas')) errors.push(lang + ': the group is called ' + headWord);
@@ -143,34 +134,67 @@ const pref = (lang, mode, seen = []) => "localStorage.setItem('mcu.lang.v1', '" 
     }
     errors.push(...o.errors.map(e => lang + ': ' + e));
     await o.ctx.close();
-  }
+  }));
 
   // First watch: Loki's two wait for season 1.
-  for (const seen of [[], ['loki-s1']]) {
+  await Promise.all([[], ['loki-s1']].map(async seen => {
     const o = await open(pref('en', 'first', seen)), tag = seen.length ? 'First watch, Loki seen' : 'First watch';
     for (const [q, id] of [['is sylvie a loki', 'sylvie'], ['what is the void', 'void'], ['all the loki variants', 'sylvie']]) {
       const got = await o.ask(q), has = got.includes('question: ' + qText(id, 'en'));
       if (!seen.length && (has || held.some(h => got.includes('question: ' + qText(h, 'en'))) || got[1] !== 'question: ' + qText('lokis', 'en'))) errors.push(tag + ' "' + q + '": ' + JSON.stringify(got));
       if (seen.length && !has) errors.push(tag + ' "' + q + '" still holds ' + id + ': ' + JSON.stringify(got));
     }
+    // An incursion waits for Multiverse of Madness; the rest of the Earths' are open.
+    for (const [q, ids] of [['what is an incursion', ['universes', 'which-earths']], ['incursion', ['universes', 'which-earths']], ['how many earths are there', ['how-many-earths', 'which-earths']], ['what is earth 616', ['earth-616', 'which-earths']], ['does everyone have a variant', ['variants', 'lokis']]]) {
+      const got = await o.ask(q);
+      if (got.slice(1).join('|') !== ids.map(x => 'question: ' + qText(x, 'en')).join('|')) errors.push(tag + ' "' + q + '": ' + JSON.stringify(got));
+    }
+    const an = await o.ask('what is an i');
+    if (an.some(x => /incursion/i.test(x))) errors.push(tag + ' "what is an i" names incursions: ' + JSON.stringify(an));
     errors.push(...o.errors.map(e => tag + ': ' + e));
     await o.ctx.close();
+  }));
+
+  for (const lang of ['en', 'pt-BR']) {
+    const o = await open(pref(lang, 'first', ['multiverse-madness'])), q = lang === 'en' ? 'what is an incursion' : 'o que é uma incursão';
+    const got = await o.ask(q);
+    if (got[1] !== 'question: ' + qText('incursion', lang)) errors.push('First watch, Multiverse of Madness seen, "' + q + '": ' + JSON.stringify(got));
+    errors.push(...o.errors); await o.ctx.close();
   }
 
   // Opening one: the chapter near the top, the app's toolbar still there.
-  for (const [opts, tag] of [[DESKTOP, 'desktop'], [MOBILE, 'phone']]) for (const [q, ex, ch] of [['how many earths are there', 'multiverse-explained', 2], ['what is the void', 'every-loki', 3], ['how many spidermans are there', 'every-spider-man', 0]]) {
-    const o = await open(pref('en', 'rewatch'), opts);
+  const opens = async (opts, tag, [q, ex, ch, head, lang = 'en', mode = 'rewatch']) => {
+    const o = await open(pref(lang, mode), opts);
     await o.ask(q); await o.box.press('Enter');
     await o.page.waitForFunction(id => { const p = document.querySelector('[data-explainer="' + id + '"]'); return p && p.contains(document.activeElement); }, ex, { timeout: 5000 }).catch(() => errors.push(tag + ' "' + q + '": did not open ' + ex));
-    const at = await o.page.evaluate(() => { const p = document.querySelector('[data-explainer]'), a = document.activeElement, s = a.closest('section[id]'); return { ex: p && p.dataset.explainer, sec: s && s.id, from: Math.round(a.getBoundingClientRect().top - p.getBoundingClientRect().top), page: Math.round(p.getBoundingClientRect().top), recent: localStorage.getItem('mcu.searchRecent.v1') }; });
+    const at = await o.page.evaluate(() => { const p = document.querySelector('[data-explainer]'), a = document.activeElement, s = a.closest('section[id]'); return { ex: p && p.dataset.explainer, sec: s && s.id, head: a.textContent, from: Math.round(a.getBoundingClientRect().top - p.getBoundingClientRect().top), page: Math.round(p.getBoundingClientRect().top), recent: localStorage.getItem('mcu.searchRecent.v1') }; });
     out[tag + ' ' + q] = at;
     if (at.ex !== ex || (ch ? at.sec !== 'ex-ch-' + ch : at.sec)) errors.push(tag + ' "' + q + '": landed on ' + JSON.stringify(at));
-    if (at.from < 0 || at.from > 260) errors.push(tag + ' "' + q + '": the heading is ' + at.from + 'px down the page');
+    if (head && at.head !== head) errors.push(tag + ' "' + q + '": the focus is on "' + at.head + '", not "' + head + '"');
+    if (at.from < 0 || at.from > (head === 'Incursion' || head === 'Incursão' ? 420 : 260)) errors.push(tag + ' "' + q + '": the heading is ' + at.from + 'px down the page');
     if (at.page < 40) errors.push(tag + ' "' + q + '": the toolbar scrolled away (page at ' + at.page + ')');
     if (at.recent !== JSON.stringify(['x:' + ex])) errors.push(tag + ' "' + q + '": Recent keeps ' + at.recent);
     errors.push(...o.errors.map(e => tag + ': ' + e));
     await o.ctx.close();
-  }
+  };
+  const G = 'marvels-earths';
+  const OPENS = [['how many earths are there', G, 0], ['what is earth 616', G, 1, 'What makes an Earth different'], ['which earths does the mcu follow', G, 2, 'The six Earths the MCU follows'], ['what is an incursion', G, 3, 'Incursion'], ['does everyone have a variant', G, 4, 'Does everyone have a variant?'],
+    ['what is the void', 'every-loki', 3], ['how many spidermans are there', 'every-spider-man', 0], ['o que é uma incursão', G, 3, 'Incursão', 'pt-BR'], ['todo mundo tem uma variante', G, 4, 'Todo mundo tem uma variante?', 'pt-BR', 'first'], ['o que significa terra 616', G, 1, 'O que torna uma Terra diferente', 'pt-BR', 'first']];
+  await Promise.all([[DESKTOP, 'desktop'], [MOBILE, 'phone']].flatMap(([opts, tag]) => [0, 1].map(async half => { for (const c of OPENS.filter((_, i) => i % 2 === half)) await opens(opts, tag, c); })));
+
+  // One a guide answers: the guide's round badge, and the guide opened.
+  await Promise.all([[DESKTOP, 'desktop', 'en', 'what should i watch before doomsday', 'before-doomsday'], [MOBILE, 'phone', 'pt-BR', 'qual a ordem dos filmes do thor', 'thor']].map(async ([opts, tag, lang, q, guide]) => {
+    const o = await open(pref(lang, 'first'), opts);
+    const got = await o.ask(q);
+    if (got[1] !== 'question: ' + qText('watch-' + guide, lang)) errors.push(tag + ' "' + q + '": ' + JSON.stringify(got));
+    const row = await o.page.evaluate(id => { const li = document.querySelector('.ss-pop .ss-item'), g = window.GUIDES.find(x => x.id === id); return { badge: !!li.querySelector('.ss-thumb.guide'), name: li.querySelector('.ss-sub').textContent === window.MCU_GUIDE.name(g) }; }, guide);
+    if (!row.badge || !row.name) errors.push(tag + ' "' + q + '": the row is ' + JSON.stringify(row));
+    await o.box.press('Enter');
+    await o.page.waitForFunction(id => new URL(location.href).searchParams.get('guide') === id || location.pathname.includes(id), guide, { timeout: 5000 }).catch(async () => errors.push(tag + ' "' + q + '": did not open the guide, but ' + o.page.url()));
+    const recent = await o.page.evaluate(() => localStorage.getItem('mcu.searchRecent.v1'));
+    if (recent !== JSON.stringify(['g:' + guide])) errors.push(tag + ' "' + q + '": Recent keeps ' + recent);
+    errors.push(...o.errors.map(e => tag + ': ' + e)); await o.ctx.close();
+  }));
 
   // Nothing found.
   {
@@ -239,16 +263,19 @@ const pref = (lang, mode, seen = []) => "localStorage.setItem('mcu.lang.v1', '" 
   });
   const same = (tag, got, want) => { if (JSON.stringify(got) !== JSON.stringify(want)) errors.push(tag + ': ' + JSON.stringify(got) + ', not ' + JSON.stringify(want)); };
   const exTitle = (id, lang) => EXPLAINERS.find(e => e.id === byId.get(id).explainer).title[lang];
-  const asRow = (id, lang) => qText(id, lang) + ' | ' + exTitle(id, lang);
+  let guideNames = {}; // by language, from the page: they change by date
+  const asRow = (id, lang) => qText(id, lang) + ' | ' + (byId.get(id).guide ? guideNames[lang][byId.get(id).guide] : exTitle(id, lang));
   const WHAT = ['watch-order', 'tva', 'what-counts', 'sacred-timeline', 'multiverse-cause'];
+  const WATCH = ['watch-order', 'watch-before-doomsday', 'watch-before-secret-wars', 'watch-infinity-saga', 'watch-multiverse-saga'];
   const typing = async (lang, mode) => {
     const o = await open(pref(lang, mode) + region(lang === 'en' ? 'US' : 'BR')), tag = 'typing, ' + lang + ' ' + mode, pt = lang !== 'en';
     const list = async q => { await o.ask(q); return texts(o); };
     const A = await answers(o), start = await pageNow(o);
+    guideNames[lang] = await o.page.evaluate(() => Object.fromEntries(window.GUIDES.map(g => [g.id, window.MCU_GUIDE.name(g)])));
     if (!start.cards) errors.push(tag + ': no cards to compare the page with');
     // By the first word, then narrowed. [text, the questions, by id]
-    const fixed = pt ? [['o que', ['tva', 'what-counts', 'sacred-timeline', 'multiverse-cause']], ['oq', ['tva', 'what-counts', 'sacred-timeline', 'multiverse-cause']], ['O que é a L', ['sacred-timeline', 'tva']], ['por que', ['universes', 'multiverse-cause']], ['quantos', ['peter-parkers', 'lokis']], ['em que ordem d', ['watch-order', 'what-counts']], ['o que devo assistir', ['watch-order', 'what-counts']]]
-      : [['what is the', mode === 'first' ? ['tva', 'sacred-timeline'] : ['tva', 'sacred-timeline', 'void']], ['what is the t', ['tva', 'sacred-timeline']], ['why', ['universes', 'multiverse-cause']], ['how', ['peter-parkers', 'lokis']], ['who are', ['spider-men', 'peter-parkers']], ['what should i watch', ['watch-order', 'what-counts']], ['whats', ['tva', 'sacred-timeline'].concat(mode === 'first' ? [] : ['void'])]];
+    const fixed = pt ? [['o que', ['tva', 'what-counts', 'sacred-timeline', 'multiverse-cause', 'earth-616']], ['oq', ['tva', 'what-counts', 'sacred-timeline', 'multiverse-cause', 'earth-616']], ['O que é a L', ['sacred-timeline', 'tva']], ['por que', ['universes', 'multiverse-cause']], ['quantos', ['how-many-earths', 'peter-parkers', 'lokis']], ['quantas', ['how-many-earths', 'peter-parkers', 'lokis']], ['quantas t', ['how-many-earths', 'which-earths']], ['todo mundo t', ['variants', 'lokis']], ['em que ordem d', ['watch-order', 'what-counts']], ['o que devo assistir', WATCH], ['o que assistir antes', ['watch-before-doomsday', 'watch-before-secret-wars', 'watch-thunderbolts']], ['o que assistir antes de dou', ['watch-before-doomsday', 'watch-order']], ['o que assistir antes de vingadores: g', ['watch-before-secret-wars', 'watch-order']]]
+      : [['what is the', mode === 'first' ? ['tva', 'sacred-timeline'] : ['tva', 'sacred-timeline', 'void']], ['what is the t', ['tva', 'sacred-timeline']], ['why', ['universes', 'multiverse-cause']], ['how', ['how-many-earths', 'peter-parkers', 'lokis']], ['how many e', ['how-many-earths', 'which-earths']], ['what d', ['earth-616', 'which-earths']], ['does everyone', ['variants', 'lokis']], ['who are', ['spider-men', 'peter-parkers']], ['what should i watch', WATCH], ['what should i watch before', ['watch-before-doomsday', 'watch-before-secret-wars', 'watch-thunderbolts']], ['what should i watch for th', ['watch-avengers', 'watch-thor', 'watch-hulk', 'watch-guardians', 'watch-thanos']], ['what should i watch for thor', ['watch-thor', 'watch-order']], ['what to watch before avengers: d', ['watch-before-doomsday', 'watch-order']], ['whats', ['tva', 'sacred-timeline'].concat(mode === 'first' ? [] : ['void', 'incursion'])]];
     for (const [q, ids] of fixed) same(tag + ' "' + q + '"', await list(q), ids.map(id => asRow(id, lang)));
     if (!pt) {
       const got = await o.ask('what');

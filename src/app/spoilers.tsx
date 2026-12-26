@@ -185,7 +185,8 @@ function Note({ kind, state }: { kind: Kind; state: State }) {
 }
 
 /** The Spoilers card: right of the title on desktop (its top on the
- *  headline's), under the lede on an Explainer on phones. `spoils` is every
+ *  headline's; on an Explainer, when it fits), under the lede on an Explainer
+ *  on phones. `spoils` is every
  *  title the page gives away; the card names the ones not marked Seen. Shows
  *  nothing when the page gives nothing away. `folded`: something on the page
  *  stays folded in Rewatching too (Every Earth's Earth-1438), and the card

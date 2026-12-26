@@ -279,7 +279,7 @@ const tagErrors = (html, label, url) => {
         // Story eras (Notion "Story eras in the page text"): the Saga leads
         // the facts line, and the era and its years follow it.
         if (!/<\/h1><p>(The Infinity Saga|The Multiverse Saga|After Secret Wars) · Phase \d · /.test(text || '')) errors.push(`title ${id}: the facts line does not start with its Saga and Phase`);
-        if (!/<p>Era: [^<]+ · [^<]+<\/p>/.test(text || '')) errors.push(`title ${id}: the page text has no "Era: <name> · <years>" line`);
+        if (!/<p>Era: (After Secret Wars|[^<]+ · [^<]+)<\/p>/.test(text || '')) errors.push(`title ${id}: the page text has no "Era: <name> · <years>" line`);
       }
       {
         const g = jsonLd(html);
@@ -430,13 +430,14 @@ const tagErrors = (html, label, url) => {
     const linked = new Set([...text.matchAll(new RegExp(`<a href="/${seg}/([a-z0-9-]+)">`, 'g'))].map(m => m[1]));
     const pages = allOf(kind).map(([id]) => id).filter(id => fs.existsSync(path.join(SITE, 'og', kind, id + '.html')));
     // The Guides index also links Collections and the explainers, which have
-    // pages under /guides too but aren't guides (its ItemList stays the guides).
+    // pages under /guides too but aren't guides, and lists the explainers in its
+    // structured data.
     const alsoLinked = seg === 'guides' ? ['collections', ...[...explainerPagesSrc().matchAll(/^\s*id: '([a-z0-9-]+)',/gm)].map(m => m[1])] : [];
     const want = pages.concat(alsoLinked);
     expect(pages.length && want.every(id => linked.has(id)) && linked.size === want.length, `index ${seg}: links ${linked.size} of ${want.length} pages`);
     expect(stripMeta(html) === base, `index ${seg}: the page differs from index.html beyond its preview tags, title and text`);
     const ld = jsonLd(html);
-    expect(ldTypes(ld) === 'ItemList,BreadcrumbList' && ld[0].numberOfItems === pages.length, `index ${seg}: structured data [${ldTypes(ld)}] with ${ld && ld[0].numberOfItems} items`);
+    expect(ldTypes(ld) === 'ItemList,BreadcrumbList' && ld[0].numberOfItems === pages.length + Math.max(0, alsoLinked.length - 1), `index ${seg}: structured data [${ldTypes(ld)}] with ${ld && ld[0].numberOfItems} items`);
     const noImage = filmsWithoutImage(ld);
     expect(!noImage.length, `index ${seg}: structured data lists ${noImage.length} title(s) with no image`);
     for (const other of Object.keys(INDEX_PAGES)) expect(text.includes(`<a href="/${other}">`), `index ${seg}: no link to /${other}`);
@@ -638,6 +639,8 @@ const tagErrors = (html, label, url) => {
     const llms = fs.existsSync(path.join(SITE, 'llms.txt')) ? fs.readFileSync(path.join(SITE, 'llms.txt'), 'utf8') : '';
     const full = fs.existsSync(path.join(SITE, 'llms-full.txt')) ? fs.readFileSync(path.join(SITE, 'llms-full.txt'), 'utf8') : '';
     expect(/^# Red Thread\n\n> \S/.test(llms), 'llms.txt does not open with "# Red Thread" and a > summary');
+    // One description of the site names each kind of page it has.
+    for (const kind of ['guides', 'Explainers', 'character', 'outside the MCU']) expect(llms.split('## ')[0].includes(kind), `llms.txt’s introduction never mentions ${kind}`);
     const llmsLinks = [...llms.matchAll(/\]\((https:[^)]+)\)/g)].map(m => m[1]);
     const pageLinks = want.filter(u => u !== PUBLIC + '/');
     expect(pageLinks.every(u => llmsLinks.includes(u)), `llms.txt leaves out ${pageLinks.filter(u => !llmsLinks.includes(u)).length} page addresses`);

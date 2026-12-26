@@ -51,13 +51,18 @@
 //   outside work below it, the Skip button goes to Beyond the MCU;
 // - seven era rows counting the catalog; the lanes, one per studio line with
 //   the MCU on top, the crossings in Rewatching only; a line's name opens its
-//   row in "All 73, line by line" (live action, then animated: 12 lines, 73
+//   row in "All 74, line by line" (live action, then animated: 12 lines, 74
 //   works); no complete guide banner on its own page, The Multiverse,
 //   explained's banner at its end; More explainers: Every Spider-Man and
 //   Every Earth, coming soon;
 // - in First watch, chapter 3 is its summary with "Show this chapter", which
 //   opens it; phones: the skyline scrolls sideways, opening on the newest
 //   years, and nothing else is past an edge.
+// Links down the page, in every explainer (Notion "Explainers: clicking a
+// chapter in the contents list pushes the toolbar off the screen"): the
+// contents list, the Earth index, the spine's Earths, the who's who, Skip and
+// the skyline's lanes scroll the page alone. The app's frame, and the toolbar
+// with it, stays where it was, and a chapter lands at the top of the page.
 // Every failed expectation lands in `errors`, which is what regress.sh gates on.
 const QA_PORT = +process.env.PORT || 8247; // regress/quick give each check its own port
 const { chromium } = require('playwright');
@@ -394,11 +399,11 @@ const SPOILERS = () => {
       // steps back one page, and "‹ Guides" always lands on Guides (Notion
       // "Explainers: ‹ Guides goes back to the previous Explainer", Batch 22).
       await page.locator('.ex-tile-open', { hasText: 'The Multiverse, explained' }).click(); await page.waitForTimeout(600);
-      await page.locator('.ex-more .ex-card-open', { hasText: 'Every Spider-Man' }).click(); await page.waitForTimeout(600);
+      await page.locator('.ex-more .ex-card-open', { hasText: 'Every Loki' }).click(); await page.waitForTimeout(600);
       await page.locator('.ex-more .ex-card-open', { hasText: 'The Multiverse, explained' }).click(); await page.waitForTimeout(600);
       await page.goBack(); await page.waitForTimeout(600);
       at = await page.evaluate(() => ({ path: location.pathname }));
-      if (at.path !== '/guides/' + SPIDER) errors.push(`desktop Back after two explainers: ${JSON.stringify(at)}`);
+      if (at.path !== '/guides/' + LOKI) errors.push(`desktop Back after two explainers: ${JSON.stringify(at)}`);
       await page.locator('.ex-hero button', { hasText: 'Guides' }).click(); await page.waitForTimeout(700);
       at = await page.evaluate(() => ({ path: location.pathname, ex: !!document.querySelector('.ex-page'), hero: !!document.querySelector('.g-hero') }));
       out.guidesFromSecond = at;
@@ -649,15 +654,15 @@ const SPOILERS = () => {
       const r = await page.evaluate(READ_GUIDE);
       out[label] = { ...r, lines: r.lines.length };
       if (r.h1 !== 'The complete guide to every Marvel film and series' || r.path !== '/guides/' + GUIDE) errors.push(`${label}: "${r.h1}" at ${r.path}`);
-      if (r.sky !== r.titles + 73 || r.skyMcu !== r.titles) errors.push(`${label}: skyline ${r.sky} posters (${r.skyMcu} MCU), expected ${r.titles} + 73`);
+      if (r.sky !== r.titles + 74 || r.skyMcu !== r.titles) errors.push(`${label}: skyline ${r.sky} posters (${r.skyMcu} MCU), expected ${r.titles} + 74`);
       if (r.skip !== 'Skip to Beyond the MCU' || r.spoilerCard) errors.push(`${label}: hero button "${r.skip}", Spoilers card ${r.spoilerCard}`);
       if (r.eras !== 7 || r.eraTotal !== r.titles) errors.push(`${label}: ${r.eras} era rows holding ${r.eraTotal} titles`);
       if (r.lanes !== 13) errors.push(`${label}: ${r.lanes} lane names, expected the MCU and 12 lines`);
       const crossings = mode === 'rewatch' ? 3 : 0;
       if (r.joins !== crossings || r.legend !== crossings) errors.push(`${label}: ${r.joins} joins and ${r.legend} legend lines in ${mode}, expected ${crossings}`);
       const total = r.lines.reduce((a, l) => a + Number(l.split(':')[1]), 0);
-      if (r.lines.length !== 12 || total !== 73 || r.lines[0] !== 'fox-x-men:13' || r.lines[11] !== 'marvel-animated:14') errors.push(`${label}: line rows ${r.lines.join()}`);
-      if (r.groups.join(' / ') !== 'Live action · 10 lines, 57 films and series / Animated films · 2 lines, 16 films') errors.push(`${label}: groups ${r.groups.join(' / ')}`);
+      if (r.lines.length !== 12 || total !== 74 || r.lines[0] !== 'fox-x-men:13' || r.lines[11] !== 'marvel-animated:15') errors.push(`${label}: line rows ${r.lines.join()}`);
+      if (r.groups.join(' / ') !== 'Live action · 10 lines, 57 films and series / Animated films · 2 lines, 17 films') errors.push(`${label}: groups ${r.groups.join(' / ')}`);
       if (r.guideBanner || !r.next) errors.push(`${label}: complete guide banner ${r.guideBanner}, Multiverse banner ${r.next}`);
       if (r.cards.join() !== 'marvels-earths,every-loki') errors.push(`${label}: More explainers ${r.cards.join()}`);
       if (mode === 'first' ? !(r.reveal && r.ch3First) : (r.reveal || r.ch3First)) errors.push(`${label}: chapter 3 first ${r.ch3First}, Show this chapter ${r.reveal}`);
@@ -682,6 +687,47 @@ const SPOILERS = () => {
       errors.push(...e.map(x => label + ' console: ' + x));
       await ctx.close();
     }
+    // 4. Links down the page never move the app's frame. Reduced motion, so a
+    // scroll is over at once; the pages run side by side.
+    const LINKS = ['.ex-contents-row', 'button.ex-index-item', '.ex-spine [data-earth-link]', '.ex-who-card button', '.ex-skip', '.ex-lane-link'];
+    const FRAME = () => {
+      const pg = document.querySelector('.ex-page');
+      let moved = 0;
+      for (let n = pg.parentElement; n; n = n.parentElement) moved += n.scrollTop;
+      return { top: Math.round(pg.getBoundingClientRect().top), moved: Math.round(moved), scroll: Math.round(pg.scrollTop) };
+    };
+    const pressed = {};
+    await Promise.all(['multiverse-explained', SPIDER, GUIDE, LOKI, 'marvels-earths'].flatMap(id => [['desktop', DESK], ['phone', PHONE]].map(async ([size, opts]) => {
+      const label = `links ${id} ${size}`;
+      const { ctx, page, errors: e } = await open(browser, { ...opts, reducedMotion: 'reduce' }, { mode: 'rewatch', url: '?guide=' + id });
+      const top = (await page.evaluate(FRAME)).top;
+      let n = 0;
+      for (const sel of LINKS) {
+        const count = await page.locator(sel).count();
+        if (sel === '.ex-contents-row' && !count) errors.push(`${label}: no contents list`);
+        for (const i of [...new Set([0, count - 1])].filter(k => k >= 0 && k < count)) {
+          await page.evaluate(() => { document.querySelector('.ex-page').scrollTop = 0; });
+          await page.locator(sel).nth(i).evaluate(b => b.click());
+          await page.waitForFunction(() => document.querySelector('.ex-page').scrollTop > 0, null, { timeout: 3000 }).catch(() => {});
+          await page.waitForTimeout(150);
+          const f = await page.evaluate(FRAME);
+          n++;
+          if (f.top !== top || f.moved) errors.push(`${label}: ${sel} ${i + 1} moved the app's frame ${f.moved}px (the page's top ${top} to ${f.top})`);
+          if (!f.scroll) errors.push(`${label}: ${sel} ${i + 1} went nowhere`);
+          if (sel === '.ex-contents-row') {
+            const at = await page.evaluate(k => {
+              const pg = document.querySelector('.ex-page'), ch = document.getElementById('ex-ch-' + k);
+              return { off: Math.round(ch.getBoundingClientRect().top - pg.getBoundingClientRect().top - (parseFloat(getComputedStyle(ch).scrollMarginTop) || 0)), end: pg.scrollTop + pg.clientHeight > pg.scrollHeight - 4 };
+            }, i + 1);
+            if (Math.abs(at.off) > 4 && !at.end) errors.push(`${label}: chapter ${i + 1} landed ${at.off}px from the top of the page`);
+          }
+        }
+      }
+      pressed[`${id} ${size}`] = n;
+      errors.push(...e.map(x => label + ' console: ' + x));
+      await ctx.close();
+    })));
+    out.links = pressed;
   } catch (e) {
     errors.push('crash: ' + e.message);
   }

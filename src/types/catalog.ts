@@ -42,6 +42,11 @@ export interface Title {
   accent: string;
   /** Character ids, in billing order. */
   cast: string[];
+  /** People whose place in this title is itself a surprise (Jean Grey in Brand
+   *  New Day). Its own cast list shows them once the title is Seen, or in
+   *  Rewatching; nothing else reads them, so search, connections and the
+   *  pages search engines read never give them away. */
+  castSpoils?: string[];
   /** Character id to the performer credited for *this* title, where it differs. */
   credits?: Record<string, string>;
   // The three below are attached after the literals, from BUDGETS, RT_SCORES
@@ -94,6 +99,8 @@ export interface Edition {
   streaming: string;
   /** The streaming service it is on. */
   service: string;
+  /** The countries it streams in; left out, everywhere. */
+  streamsIn?: string[];
   /** About how many minutes it adds. */
   extraMinutes: number;
   note: Localized;

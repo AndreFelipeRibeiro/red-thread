@@ -4,26 +4,32 @@ import { ChevronRightIcon, CheckIcon, ArrowRightIcon, XIcon } from 'lucide-react
 import { cn } from '@/lib/utils';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { useLeaving, type WelcomeGuide } from './about';
-import welcomeArt from '@/assets/first-visit/welcome.svg?url';
-import lookAroundArt from '@/assets/first-visit/look-around.svg?url';
-import pickArt from '@/assets/first-visit/pick.svg?url';
-import followArt from '@/assets/first-visit/follow.svg?url';
-import sortArt from '@/assets/first-visit/sort.svg?url';
-import trackArt from '@/assets/first-visit/track.svg?url';
-import guideArt from '@/assets/first-visit/guide.svg?url';
-import markSeenArt from '@/assets/first-visit/mark-seen.svg?url';
-import exploreArt from '@/assets/first-visit/explore.svg?url';
-import takeTheTourArt from '@/assets/first-visit/take-the-tour.svg?url';
-import whatsNewArt from '@/assets/first-visit/whats-new.svg?url';
-import shareArt from '@/assets/first-visit/share.svg?url';
-import takeTheTourDarkArt from '@/assets/first-visit/take-the-tour-dark.svg?url';
+import welcomeArt from '@/assets/first-visit/welcome.webp?url';
+import lookAroundArt from '@/assets/first-visit/look-around.webp?url';
+import pickArt from '@/assets/first-visit/pick.webp?url';
+import followArt from '@/assets/first-visit/follow.webp?url';
+import sortArt from '@/assets/first-visit/sort.webp?url';
+import trackArt from '@/assets/first-visit/track.webp?url';
+import guideArt from '@/assets/first-visit/guide.webp?url';
+import markSeenArt from '@/assets/first-visit/mark-seen.webp?url';
+import exploreArt from '@/assets/first-visit/explore.webp?url';
+import takeTheTourArt from '@/assets/first-visit/take-the-tour.webp?url';
+import whatsNewArt from '@/assets/first-visit/whats-new.webp?url';
+import shareArt from '@/assets/first-visit/share.webp?url';
+import aboutArt from '@/assets/first-visit/about.webp?url';
+
+/** Whether anything starts the tour and its finish. Off since 2026-12-26
+ *  (Andre: "Let's suppress the "Show me around" welcome tour, I am phasing
+ *  that one out"): the welcome has two ways in instead, and About has no
+ *  "Take the tour again". Everything below but Drawing waits to be removed. */
+export const TOUR_ON: boolean = false;
 
 // The first visit's tour (Notion "First visit: a graphic welcome on
 // Connections, and coach marks that build on today's hints", design B · v5,
 // approved 2026-11-27; library: Tour card, First visit finish, Spotlight and
 // Illustration in the Design System, Dialogs & sheets › First visit).
 //
-// - The welcome (about.tsx) offers "Show me around"; app.tsx then walks the
+// - With TOUR_ON, About's "Take the tour again" starts it; app.tsx walks the
 //   five steps and owns what each step does to the app (the map's nudge,
 //   Iron Man's details, the Sort menu). This file draws them.
 // - One card, five steps. 1 Look around and 2 Pick a title are things to try:
@@ -31,42 +37,33 @@ import takeTheTourDarkArt from '@/assets/first-visit/take-the-tour-dark.svg?url'
 //   4 Watch your way and 5 Keep track put a Spotlight on the real control.
 // - The map stays live under the card: nothing here takes pointer events but
 //   the card itself, and the Spotlight only dims.
-// - The drawings are SVG files with literal colors (black ink, the red
-//   thread, white paper), so they keep their white paper in Dark, as the
-//   library's Illustration does by being pinned to Light.
+// - The pictures are images (Notion "New illustrations", 2026-12-26: red
+//   night skies, white papers, the thread), the same in Light and Dark. Each
+//   fills its slot and is cropped to it, at about twice the slot's size.
 
 const ART: Record<string, string> = {
   welcome: welcomeArt, 'look-around': lookAroundArt, pick: pickArt, follow: followArt, sort: sortArt,
   track: trackArt, guide: guideArt, 'mark-seen': markSeenArt, explore: exploreArt,
-  // About's rows (Notion "About: the new style…", 2026-11-27).
+  // About: its top picture (the welcome's, with the whole sky) and its rows.
+  about: aboutArt,
   'take-the-tour': takeTheTourArt, 'whats-new': whatsNewArt, share: shareArt,
 };
-// Dark copies, for drawings with ink off the paper: Take the tour's dashed
-// route is white in Dark (the design's Dark rows rebind its "dash" layers to
-// background), or it would vanish on the dark surface.
-const ART_DARK: Record<string, string> = { 'take-the-tour': takeTheTourDarkArt };
-
-/** One of the first visit's drawings, at its width in the place it sits
- *  (every drawing in one place shares one scale from its source, so the
- *  linework matches: the design's widths, in px like the canvas's art). */
-export function Drawing({ name, width, className }: { name: string; width: number; className?: string }) {
-  const img = (src: string, extra?: string) => <img src={src} alt="" aria-hidden="true" draggable={false} width={width} style={{ width }}
-    className={cn('fv-drawing block h-auto max-w-none flex-none select-none', className, extra)}/>;
-  if (!ART_DARK[name]) return img(ART[name]);
-  return <>{img(ART[name], 'dark:hidden')}{img(ART_DARK[name], 'hidden dark:block')}</>;
+/** One of the first visit's pictures. It fills the slot it sits in, which
+ *  sets the size and the corners; decorative, so it has no text. */
+export function Drawing({ name, className }: { name: string; className?: string }) {
+  return <img src={ART[name]} alt="" aria-hidden="true" draggable={false} className={cn('fv-drawing block size-full object-cover select-none', className)}/>;
 }
 
 export type TourStep = 1 | 2 | 3 | 4 | 5;
 // `touch` names the strings that say it differently on phones (tap, swipe).
-type StepDef = { key: string; drawing: string; widths: [number, number]; tryIt?: boolean; cardWidth: number; touch?: ('title' | 'text')[] };
-// Widths from the design: the drawing on the desktop card and on the phone's
-// full-width panel, and the desktop card's width per step.
+type StepDef = { key: string; drawing: string; tryIt?: boolean; cardWidth: number; touch?: ('title' | 'text')[] };
+// The desktop card's width per step, from the design.
 export const TOUR_STEPS: StepDef[] = [
-  { key: 'look', drawing: 'look-around', widths: [137, 177], tryIt: true, cardWidth: 520, touch: ['text'] },
-  { key: 'pick', drawing: 'pick', widths: [122, 158], tryIt: true, cardWidth: 460, touch: ['title', 'text'] },
-  { key: 'follow', drawing: 'follow', widths: [168, 217], cardWidth: 460, touch: ['text'] },
-  { key: 'sort', drawing: 'sort', widths: [118, 153], cardWidth: 440 },
-  { key: 'track', drawing: 'track', widths: [143, 185], cardWidth: 440 },
+  { key: 'look', drawing: 'look-around', tryIt: true, cardWidth: 520, touch: ['text'] },
+  { key: 'pick', drawing: 'pick', tryIt: true, cardWidth: 460, touch: ['title', 'text'] },
+  { key: 'follow', drawing: 'follow', cardWidth: 460, touch: ['text'] },
+  { key: 'sort', drawing: 'sort', cardWidth: 440 },
+  { key: 'track', drawing: 'track', cardWidth: 440 },
 ];
 /** Step 2's title: where it all starts. */
 export const TOUR_TITLE = 'iron-man';
@@ -344,8 +341,8 @@ export function TourCard({ step, touch, count, paused = false, byAction = false,
           !place && 'invisible')}>
         {/* Phones: words only, so the card leaves the map room (Andre,
             2026-11-27: the thumbnail drawings were too small). */}
-        {!touch && <div className="tour-art flex h-32 w-46 flex-none items-center justify-center overflow-hidden rounded-xs border bg-(--surface-raised)">
-          <Drawing name={def.drawing} width={def.widths[0]}/>
+        {!touch && <div className="tour-art h-32 w-46 flex-none overflow-hidden rounded-xs border bg-(--surface-raised)">
+          <Drawing name={def.drawing}/>
         </div>}
         <div className={cn('tour-text relative flex min-w-0 flex-1 flex-col', touch ? 'gap-0.5' : 'gap-1')}>
           {/* The × sits on the text column's kicker line, its icon's edge on
@@ -394,20 +391,20 @@ export function TourFinish({ touch, guide, onGuide, onPick, onClose }: {
   // It rises in from where the card was, and fades out before a choice acts.
   const w = useLeaving();
   onGuide = w.leave(onGuide); onPick = w.leave(onPick); onClose = w.leave(onClose);
-  const choices: { key: string; drawing: string; widths: [number, number]; kicker?: string; title: string; text: string; cta: string; lead?: boolean; icon?: boolean; go: () => void }[] = [];
+  const choices: { key: string; drawing: string; kicker?: string; title: string; text: string; cta: string; lead?: boolean; icon?: boolean; go: () => void }[] = [];
   if (guide) {
     const n = G.stops(guide.guide, false).length;
     const time = G.duration(G.minutes(guide.guide, null).total, true, false);
     const date = guide.days != null && guide.days > 0 ? G.targetDate(guide.guide) : '';
     const kicker = guide.days != null && guide.days > 0
       ? [tr('guide.group.coming'), touch ? '' : date, tr('guide.hero.daysLeft', { n: guide.days })].filter(Boolean).join(' · ') : undefined;
-    choices.push({ key: 'guide', drawing: 'guide', widths: [180, 96], kicker, lead: true, go: onGuide,
+    choices.push({ key: 'guide', drawing: 'guide', kicker, lead: true, go: onGuide,
       title: guide.title ? tr('welcome.guideGo', { title: window.MCU_I18N.titleName(guide.title) }) : G.name(guide.guide),
       text: tr(touch ? 'tour.finish.guideTextTouch' : 'tour.finish.guideText', { n, time }), cta: tr('guide.promoStart') });
   }
-  choices.push({ key: 'seen', drawing: 'mark-seen', widths: [180, 96], go: onPick, icon: true,
+  choices.push({ key: 'seen', drawing: 'mark-seen', go: onPick, icon: true,
     title: tr('tour.finish.seenTitle'), text: tr(touch ? 'tour.finish.seenTextTouch' : 'tour.finish.seenText'), cta: tr('picker.welcomeCta') });
-  choices.push({ key: 'explore', drawing: 'explore', widths: [212, 113], go: onClose,
+  choices.push({ key: 'explore', drawing: 'explore', go: onClose,
     title: tr('tour.finish.exploreTitle'), text: tr(touch ? 'tour.finish.exploreTextTouch' : 'tour.finish.exploreText'), cta: tr('about.start') });
   const heading = (
     <div className="tour-finish-head flex flex-col gap-1 pr-10 in-[.m-sheet]:gap-0.5 in-[.m-sheet]:pr-0">
@@ -425,7 +422,7 @@ export function TourFinish({ touch, guide, onGuide, onPick, onClose }: {
           <button key={c.key} type="button" onClick={c.go} data-choice={c.key}
             style={{ animationDelay: i * 60 + 'ms' }}
             className="tour-choice flex w-full cursor-pointer items-center gap-3 rounded-lg border bg-(--surface-raised) py-2 pr-2.5 pl-2 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50 animate-[un-in_300ms_ease_both] motion-reduce:animate-none">
-            <span className="flex h-24 w-28 flex-none items-center justify-center overflow-hidden rounded-lg border bg-(--surface-raised)"><Drawing name={c.drawing} width={c.widths[1]}/></span>
+            <span className="block h-24 w-28 flex-none overflow-hidden rounded-lg border bg-(--surface-raised)"><Drawing name={c.drawing}/></span>
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
               {c.kicker && <span className="text-caption font-semibold text-(--brand-text)">{c.kicker}</span>}
               <span className="text-body font-semibold text-foreground">{c.title}</span>
@@ -450,7 +447,7 @@ export function TourFinish({ touch, guide, onGuide, onPick, onClose }: {
             <button key={c.key} type="button" onClick={c.go} data-choice={c.key}
               style={{ animationDelay: i * 60 + 'ms' }}
               className="tour-choice flex cursor-pointer flex-col overflow-hidden rounded-lg border bg-(--surface-raised) text-left outline-none transition-[translate,box-shadow] duration-200 ease-out hover:-translate-y-1 hover:shadow-card-hover focus-visible:-translate-y-1 focus-visible:shadow-card-hover focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none motion-reduce:hover:translate-y-0 animate-[un-in_300ms_ease_both] motion-reduce:animate-none">
-              <span className="flex h-39 w-full flex-none items-center justify-center overflow-hidden bg-(--surface-raised)"><Drawing name={c.drawing} width={c.widths[0]}/></span>
+              <span className="block h-39 w-full flex-none overflow-hidden bg-(--surface-raised)"><Drawing name={c.drawing}/></span>
               <span className="flex flex-1 flex-col gap-1 px-4 pt-3.5 pb-4">
                 {c.kicker && <span className="text-caption font-semibold text-(--brand-text)">{c.kicker}</span>}
                 <span className="text-heading font-semibold text-foreground">{c.title}</span>
