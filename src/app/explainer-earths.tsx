@@ -35,7 +35,7 @@ import {
 import { snippetById } from '@/data/snippets-data';
 import { matchText } from '@/lib/search-match';
 import { thingPath } from '../share-card/addresses';
-import { AnyPoster, EarthTag, HeldPeople, PullQuote, earthTitles, keepHyphens, openOutsideWork, outsideWork, titleById, withEarths, type ExplainerHandlers } from './explainer';
+import { AnyPoster, EarthTag, HeldPeople, PullQuote, earthTitles, keepHyphens, openOutsideWork, outsideWork, scrollToPart, titleById, withEarths, type ExplainerHandlers } from './explainer';
 import { VideoSnippet } from './snippet';
 import { useSpoilers } from './spoilers';
 import { realityBg } from './title-details';
@@ -60,10 +60,8 @@ const still = () => !!window.MCU_MOTION && window.MCU_MOTION.reduced();
  *  focus on its heading, so a screen reader reads on from there. */
 function goTo(id: string) {
   const el = document.getElementById(id);
-  const page = el && el.closest<HTMLElement>('.ex-page');
-  if (!el || !page) return;
-  const room = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
-  page.scrollTo({ top: page.scrollTop + el.getBoundingClientRect().top - page.getBoundingClientRect().top - room, behavior: still() ? 'auto' : 'smooth' });
+  if (!el) return;
+  scrollToPart(el);
   const head = el.querySelector<HTMLElement>('h2, h3, h4') || el;
   if (!head.hasAttribute('tabindex')) { head.setAttribute('tabindex', '-1'); head.style.outline = 'none'; }
   head.focus({ preventScroll: true });

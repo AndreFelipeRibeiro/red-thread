@@ -446,14 +446,22 @@ export const MULTIVERSE: Explainer = {
         } },
         { spine: true },
         { quote: {
-          en: 'Every Earth is a whole universe. The MCU follows six of them, and meets a few more along the way.',
-          'pt-BR': 'Cada Terra é um universo inteiro. O MCU acompanha seis delas, e encontra mais algumas pelo caminho.',
+          en: 'Every Earth is a universe of its own, with its own galaxies, planets and people. The MCU follows six of them, and meets a few more along the way.',
+          'pt-BR': 'Cada Terra é um universo à parte, com galáxias, planetas e habitantes próprios. O MCU acompanha seis delas, e encontra mais algumas pelo caminho.',
         }, spoils: [] },
         { aside: {
           title: { en: 'A note on numbers', 'pt-BR': 'Uma nota sobre os números' },
           body: {
-            en: 'Marvel’s reference books long called the movie universe Earth-199999. Doctor Strange in the Multiverse of Madness names it Earth-616 on screen, so this explainer does too. Earths that are never numbered on screen keep the number Marvel’s reference material gives them.',
-            'pt-BR': 'Os livros de referência da Marvel chamaram por muito tempo o universo dos filmes de Terra-199999. Doutor Estranho no Multiverso da Loucura o chama de Terra-616 na tela, e este explicativo também. As Terras que nunca recebem um número na tela ficam com o número que o material de referência da Marvel lhes dá.',
+            en: 'The number names the whole universe, not only the planet. Marvel’s reference books long called the movie universe Earth-199999. Doctor Strange in the Multiverse of Madness names it Earth-616 on screen, so this explainer does too. Earths that are never numbered on screen keep the number Marvel’s reference material gives them.',
+            'pt-BR': 'O número dá nome ao universo inteiro, não só ao planeta. Os livros de referência da Marvel chamaram por muito tempo o universo dos filmes de Terra-199999. Doutor Estranho no Multiverso da Loucura o chama de Terra-616 na tela, e este explicativo também. As Terras que nunca recebem um número na tela ficam com o número que o material de referência da Marvel lhes dá.',
+          },
+        }, spoils: [] },
+        // Follows from how Loki explains branches; no source states it, so it says "can".
+        { aside: {
+          title: { en: 'Why some Earths look so alike', 'pt-BR': 'Por que algumas Terras são tão parecidas' },
+          body: {
+            en: 'When a timeline branches, both sides keep the same past. The later they split, the more they can still have in common, down to the same people living nearly the same lives. An older split has had more time to become different. The films don’t say that every Earth began as a branch, so some may never have shared a past.',
+            'pt-BR': 'Quando uma linha do tempo se ramifica, os dois lados guardam o mesmo passado. Quanto mais tarde eles se separam, mais ainda podem ter em comum, até as mesmas pessoas levando quase a mesma vida. Uma separação mais antiga teve mais tempo para criar diferenças. Os filmes não dizem que toda Terra começou como uma ramificação, então algumas talvez nunca tenham tido um passado em comum.',
           },
         }, spoils: [] },
       ],
