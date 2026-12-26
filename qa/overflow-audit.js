@@ -24,7 +24,8 @@ eval(head + `
 
   // Measures the page as it is now. Ignores the canvas threads' labels (they
   // are drawn on the canvas and may sit anywhere), hidden and sr-only text.
-  const measure = () => {
+  // all: the whole page, not only the first screen (the long articles).
+  const measure = (all) => {
     const out = [];
     const W = document.documentElement.clientWidth;
     const boxy = (el) => {
@@ -56,7 +57,7 @@ eval(head + `
       if (el.getBoundingClientRect().width <= 2) continue;
       const r = document.createRange(); r.selectNodeContents(n);
       const rect = r.getBoundingClientRect();
-      if (!rect.width || !rect.height || rect.bottom < 0 || rect.top > innerHeight || rect.right < 0 || rect.left > W) continue;
+      if (!rect.width || !rect.height || (!all && (rect.bottom < 0 || rect.top > innerHeight)) || rect.right < 0 || rect.left > W) continue;
       seen.add(el);
       // cut / ellipsis: the element (or its nearest clipping block) is narrower than its text.
       let clip = el;
@@ -70,6 +71,8 @@ eval(head + `
       }
       // runs past: the text's rectangle leaves its box.
       const box = boxy(el);
+      // A row you swipe sideways goes past its edge on purpose.
+      if (/auto|scroll/.test(getComputedStyle(box).overflowX) && box.scrollWidth > box.clientWidth + 1) continue;
       const b = box === document.documentElement ? { left: 0, right: W } : box.getBoundingClientRect();
       const past = Math.max(rect.right - b.right, b.left - rect.left);
       if (past > 1.5) out.push({ kind: 'runs past', text: text.slice(0, 60), el: label(el), box: label(box), by: Math.round(past) });
@@ -93,6 +96,14 @@ eval(head + `
     { id: 'settings', go: '/titles', click: '.settings-btn' },
     { id: 'filters', go: '/titles', click: '.filters-btn, .m-filter-btn, button[aria-label*="ilt"]' },
     { id: 'search', go: '/titles', type: 'homem' },
+    // The Explainers and Marvel beyond the MCU (site audit, 2026-12-26: text
+    // kept getting cut there, and nothing looked).
+    { id: 'explainer-multiverse', go: '/guides/multiverse-explained', all: true },
+    { id: 'explainer-spider-man', go: '/guides/every-spider-man', all: true },
+    { id: 'explainer-loki', go: '/guides/every-loki', all: true },
+    { id: 'explainer-earths', go: '/guides/marvels-earths', all: true },
+    { id: 'explainer-complete', go: '/guides/every-marvel-film-and-series', all: true },
+    { id: 'outside-title', go: '/titles/x2', all: true },
   ];
   const langs = (process.env.LANGS || 'en,pt-BR').split(',');
   const only = (process.env.WIDTHS || '').split(',').filter(Boolean).map(Number);
@@ -110,7 +121,7 @@ eval(head + `
           const found = [];
           const steps = s.steps || 1;
           for (let k = 0; k < steps; k++) {
-            (await page.evaluate(measure)).forEach(f => { if (!found.some(x => x.kind === f.kind && x.text === f.text && x.el === f.el)) found.push(f); });
+            (await page.evaluate(measure, !!s.all)).forEach(f => { if (!found.some(x => x.kind === f.kind && x.text === f.text && x.el === f.el)) found.push(f); });
             if (k < steps - 1) {
               const n = page.locator('.char-card .cb-step button').last();
               if (!(await n.count()) || !(await n.isVisible())) break;

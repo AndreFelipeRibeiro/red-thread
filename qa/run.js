@@ -146,7 +146,14 @@ function report(r) {
   found.forEach(f => { counts[text(f)] = (counts[text(f)] || 0) + 1; });
   Object.entries(counts).sort().forEach(([f, n]) => lines.push(`${String(n).padStart(4)} ${f}`));
   let bad = false;
-  if (r.code !== 0) { lines.push(`  !! exited ${r.code}`); bad = true; }
+  // Why it stopped, so qa/history.log says more than "exited 1": the time
+  // limit, or the last error line the check printed.
+  if (r.code !== 0) {
+    const why = r.code === 137 ? 'stopped at the time limit'
+      : (r.out.split('\n').map(l => l.trim()).filter(l => /^(?:[A-Za-z]*Error\b|Error:|locator\.|page\.)/.test(l)).pop() || '').slice(0, 200);
+    lines.push(`  !! exited ${r.code}` + (why ? ': ' + why : ''));
+    bad = true;
+  }
   if (!found.length) { lines.push('  !! no errors field in output'); bad = true; }
   // test-camera's one known console warning is allowed by name, but only when
   // it is the only thing in the field.
@@ -227,12 +234,46 @@ function buildKey() {
   }
 }
 
+// One run at a time on this machine, whichever folder it starts from. Two at
+// once slow each other down until healthy checks run out of time: overlapping
+// runs failed 32.7% of their checks, runs alone 5.9% (site audit, 2026-12-26).
+// The note says who is running; one left by a run that died is ignored.
+// QA_OVERLAP=1 runs anyway.
+const LOCK = path.join(process.platform === 'win32' ? os.tmpdir() : '/tmp', 'red-thread-qa-run.json');
+function takeTurn(what) {
+  if (process.env.QA_OVERLAP) return null;
+  const mine = JSON.stringify({ pid: process.pid, folder: ROOT, what, since: new Date().toISOString() });
+  for (let tries = 0; tries < 2; tries++) {
+    try {
+      fs.writeFileSync(LOCK, mine, { flag: 'wx' });
+      process.on('exit', () => { try { if (JSON.parse(fs.readFileSync(LOCK, 'utf8')).pid === process.pid) fs.unlinkSync(LOCK); } catch (e) { /* already gone */ } });
+      ['SIGINT', 'SIGTERM', 'SIGHUP'].forEach(sig => process.on(sig, () => process.exit(1)));
+      return null;
+    } catch (e) {
+      if (e.code !== 'EEXIST') return null; // nowhere to write it: run as before
+      let other = null;
+      try { other = JSON.parse(fs.readFileSync(LOCK, 'utf8')); } catch (x) { /* half written, or gone */ }
+      let alive = false;
+      if (other && other.pid) { try { process.kill(other.pid, 0); alive = true; } catch (x) { alive = x.code === 'EPERM'; } }
+      if (alive) return other;
+      try { fs.unlinkSync(LOCK); } catch (x) { /* someone else cleared it */ }
+    }
+  }
+  return null;
+}
+
 (async () => {
   const args = process.argv.slice(2);
   if (args.includes('--build-key')) { console.log(buildKey() || ''); return; }
   const list = pick(args);
   if (list.changedFiles) console.log('changed: ' + (list.changedFiles.join(', ') || '(nothing)'));
   if (!list.length) { console.log('=== no checks to run'); return; }
+  const other = takeTurn(args.join(' '));
+  if (other) {
+    console.log(`=== NOT STARTED: another run is going (${other.what || 'checks'}, from ${path.basename(other.folder || '')}, process ${other.pid}, since ${other.since}). Wait for it to finish, then start this one.`);
+    process.exitCode = 1;
+    return;
+  }
   // The app is a bundle, so the checks need a built site to point at
   // (qa/serve-site.js). SITE set by hand means "this tree is already built",
   // so leave it alone; otherwise build dist/ now, once, for the whole run,
@@ -276,6 +317,9 @@ function buildKey() {
     while (next < parallel.length) {
       const c = parallel[next++];
       results.set(c, await runOne(c, PORT_BASE + slot));
+      // A line per finished check, so a long run can be followed. The report
+      // itself still comes at the end, in the list's order.
+      process.stderr.write(`  ${results.size}/${list.length} ${c.check} ${results.get(c).secs}s\n`);
     }
   };
   await Promise.all(Array.from({ length: Math.min(JOBS, parallel.length) }, (_, i) => worker(i)));
