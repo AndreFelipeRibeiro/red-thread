@@ -139,14 +139,33 @@ function readGuestStates() {
   return out;
 }
 
+// Whether the last write reached storage. While it didn't (quota, storage
+// disabled), this tab's own copy holds marks that storage doesn't.
+let guestSaved = true;
 function writeGuestStates(states) {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: STORAGE_VERSION, states }));
+    guestSaved = true;
   } catch (e) {
+    guestSaved = false;
     // Quota or disabled storage. Tracking still works for this session in
     // memory; losing it on reload beats breaking the toggle.
     console.warn('[mcu] could not persist collection to localStorage', e);
   }
+}
+
+// Another tab may have saved since this one last read, so a write starts from
+// what is stored now and applies only what changed here. Writing this tab's
+// whole copy erased the other tab's marks (site audit, 2026-12-26).
+function writeGuestChanges(changes, states) {
+  let stored = null;
+  try { stored = window.localStorage.getItem(STORAGE_KEY); } catch (e) { /* storage disabled: this tab's copy is all there is */ }
+  const out = stored && guestSaved ? readGuestStates() : { ...states };
+  Object.keys(changes).forEach((id) => {
+    if (changes[id] === 'none') delete out[id]; else out[id] = changes[id];
+  });
+  writeGuestStates(out);
+  return out;
 }
 
 function clearGuestStates() {
@@ -384,16 +403,15 @@ function CollectionProvider({ children }) {
     if (loadingRef.current || !['none', 'seen', 'watchlist'].includes(next)) return;
     const prev = statesRef.current;
     if ((prev[titleId] || 'none') === next) return;
-    const out = { ...prev };
-    if (next === 'none') delete out[titleId]; else out[titleId] = next;
-    commit(out);
-
     if (modeRef.current === 'guest') {
       // Written here rather than in an effect on `states`, so account data can
       // never reach the guest key by way of a mode change (§5.4).
-      writeGuestStates(out);
+      commit(writeGuestChanges({ [titleId]: next }, prev));
       return;
     }
+    const out = { ...prev };
+    if (next === 'none') delete out[titleId]; else out[titleId] = next;
+    commit(out);
     const w = writersRef.current[titleId] || (writersRef.current[titleId] = {
       desired: confirmedRef.current[titleId] || 'none',
       confirmed: confirmedRef.current[titleId] || 'none',
@@ -444,8 +462,11 @@ function CollectionProvider({ children }) {
     });
     const ids = Object.keys(before);
     if (!ids.length) return null;
+    if (modeRef.current === 'guest') {
+      commit(writeGuestChanges(Object.fromEntries(ids.map((id) => [id, changes[id]])), prev));
+      return before;
+    }
     commit(out);
-    if (modeRef.current === 'guest') { writeGuestStates(out); return before; }
     ids.forEach((id) => {
       const w = writersRef.current[id] || (writersRef.current[id] = {
         desired: confirmedRef.current[id] || 'none',
@@ -594,6 +615,18 @@ function CollectionProvider({ children }) {
 
     return () => { cancelled = true; };
   }, [client, mode, userId, scope, retryCount, commit, continueAsGuest]);
+
+  // A guest's marks from another tab show here as they are made. Signed in, the
+  // account is the source of truth and this key is not read.
+  React.useEffect(() => {
+    if (mode !== 'guest') return undefined;
+    const onStorage = (e) => {
+      if ((e.key !== STORAGE_KEY && e.key !== null) || loadingRef.current) return;
+      commit(readGuestStates());
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [mode, commit]);
 
   const retrySync = React.useCallback(() => setRetryCount((n) => n + 1), []);
 

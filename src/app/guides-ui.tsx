@@ -301,6 +301,8 @@ Object.assign(MCU_GUIDE, {
   // Skipped and not seen: what every count and the path leave out.
   skippedNow: (g, id, statusOf) => MCU_GUIDE.isSkipped(g, id) && statusOf(id) !== 'seen',
   setSkipped(g, id, on) {
+    // Read again first: another tab may have skipped a stop since.
+    skipsMap = null;
     const map = { ...skipsNow() };
     const list = (map[g.id] || []).filter(x => x !== id);
     if (on) list.push(id);
@@ -324,6 +326,11 @@ Object.assign(MCU_GUIDE, {
     });
   },
   onSkips(fn) { skipListeners.add(fn); return () => skipListeners.delete(fn); },
+});
+window.addEventListener('storage', (e) => {
+  if (e.key !== SKIPS_KEY && e.key !== null) return;
+  skipsMap = null;
+  skipListeners.forEach(fn => fn());
 });
 // Re-renders a component when any skip changes; returns a version number.
 function useGuideSkips() {
@@ -1172,7 +1179,8 @@ function GuidesPage({ onPick, inMain = false, sub = null, onSub = () => {}, onTi
   const ex = sub && sub !== 'collections' && window.ExplainerPage ? (window.MCU_EXPLAINERS || []).find(e => e.id === sub) : null;
   if (ex) {
     return <window.ExplainerPage id={ex.id} phone={inMain} inMain={inMain} onBack={() => onSub(null)}
-      onTitle={onTitle} onChar={onChar} onMap={onMap} onExplainer={(id) => onSub(id)}/>;
+      onTitle={onTitle} onChar={onChar} onMap={onMap} onExplainer={(id) => onSub(id)}
+      onGuide={(id) => onPick(id)}/>;
   }
   if (sub === 'collections') return <CollectionsPage onPick={onPick} inMain={inMain} onBack={() => onSub(null)}/>;
   return <GuidesIndex onPick={onPick} inMain={inMain} onSub={onSub}/>;

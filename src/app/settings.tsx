@@ -375,6 +375,23 @@ function withTimeout<T>(p: PromiseLike<T>): Promise<T> {
 // stay on the device for this visit, quietly, rather than retrying forever.
 const missingTable = (e: SupabaseError | null) => !!e && (e.code === '42P01' || e.code === 'PGRST205');
 
+const WAITING_KEY = 'mcu.prefsWaiting.v1';
+type PrefName = keyof Preferences;
+function readWaiting(user: string): Set<PrefName> {
+  try {
+    const v = JSON.parse(localStorage.getItem(WAITING_KEY) || 'null') as { user?: string; names?: PrefName[] } | null;
+    return new Set(v && v.user === user && Array.isArray(v.names) ? v.names : []);
+  } catch (e) { return new Set(); }
+}
+function writeWaiting(user: string, names: Set<PrefName>) {
+  try {
+    if (names.size) localStorage.setItem(WAITING_KEY, JSON.stringify({ user, names: [...names] }));
+    else localStorage.removeItem(WAITING_KEY);
+  } catch (e) { /* this visit only */ }
+}
+const changedKeys = (a: Preferences, b: Preferences) =>
+  (Object.keys(b) as PrefName[]).filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
+
 interface AuthValue { status?: string; user?: { id: string } | null }
 const NoAuth = React.createContext<AuthValue | null>(null);
 
@@ -387,50 +404,72 @@ function PreferencesSync() {
     if (!client || !userId) return undefined;
     let live = true;
     let ready = false;
+    let loading = false;
     let applying = false;
-    let dirty = false;
     let sending = false;
+    let gaveUp = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    // What changed here and hasn't reached the account yet, by name. It is
+    // kept on the device too, so leaving before the upload loses nothing: the
+    // next visit sends it instead of taking the account's older value.
+    const waiting = readWaiting(userId);
+    let last = snapshot();
 
+    const noteChanges = () => {
+      const now = snapshot();
+      changedKeys(last, now).forEach((k) => waiting.add(k));
+      last = now;
+      writeWaiting(userId, waiting);
+    };
     const upload = async () => {
       if (!live || !ready || sending) return;
-      sending = true; dirty = false;
+      clearTimeout(timer);
+      sending = true;
+      const sent = snapshot();
+      let ok = false;
       try {
         const { error } = await withTimeout(client.from(TABLE)
-          .upsert({ user_id: userId, prefs: snapshot() }, { onConflict: 'user_id' }));
+          .upsert({ user_id: userId, prefs: sent }, { onConflict: 'user_id' }));
         if (error) throw error;
+        ok = true;
       } catch (e) {
-        if (missingTable(e as SupabaseError)) { ready = false; return; }
-        dirty = true;
+        if (missingTable(e as SupabaseError)) { ready = false; gaveUp = true; return; }
         console.warn('[mcu] could not sync preferences; will retry', e);
       } finally {
         sending = false;
       }
+      if (!ok || !live) return;
+      // Changed again while it was on its way: that one still waits.
+      const again = changedKeys(sent, snapshot());
+      waiting.clear();
+      again.forEach((k) => waiting.add(k));
+      writeWaiting(userId, waiting);
+      if (waiting.size) schedule();
     };
     const schedule = () => {
-      if (applying || !ready) return;
+      if (!ready) return;
       clearTimeout(timer);
       timer = setTimeout(upload, 600);
     };
-    const retry = () => { if (dirty) upload(); };
-    const off = subscribeAll(schedule);
-    window.addEventListener('online', retry);
-    const onShow = () => { if (document.visibilityState === 'visible') retry(); };
-    document.addEventListener('visibilitychange', onShow);
+    const onChange = () => { if (applying) return; noteChanges(); schedule(); };
 
-    (async () => {
+    const load = async () => {
+      if (!live || ready || loading) return;
+      loading = true;
       try {
         const { data, error } = await withTimeout(client.from(TABLE).select('prefs').eq('user_id', userId).maybeSingle());
         if (!live) return;
         if (error) {
-          if (missingTable(error)) { console.info('[mcu] preferences stay on this device: the user_preferences table is not set up yet (schema.sql)'); return; }
+          if (missingTable(error)) { gaveUp = true; console.info('[mcu] preferences stay on this device: the user_preferences table is not set up yet (schema.sql)'); return; }
           throw error;
         }
         ready = true;
-        const remote = data && data.prefs && typeof data.prefs === 'object' ? data.prefs as Partial<Preferences> : null;
+        const remote = data && data.prefs && typeof data.prefs === 'object' ? { ...data.prefs } as Partial<Preferences> : null;
         if (remote) {
+          waiting.forEach((k) => { delete remote[k]; });
           applying = true;
-          try { applyPreferences(remote); } finally { applying = false; }
+          try { applyPreferences(remote); } finally { applying = false; last = snapshot(); }
+          if (waiting.size) await upload();
         } else {
           await upload();
         }
@@ -439,8 +478,20 @@ function PreferencesSync() {
         // Couldn't reach the account: keep this device's choices and try the
         // whole sign-in step again when the connection or the tab comes back.
         console.warn('[mcu] could not load preferences from the account', e);
+      } finally {
+        loading = false;
       }
-    })();
+    };
+    const retry = () => {
+      if (gaveUp) return;
+      if (!ready) load();
+      else if (waiting.size) upload();
+    };
+    const off = subscribeAll(onChange);
+    window.addEventListener('online', retry);
+    const onShow = () => { if (document.visibilityState === 'visible') retry(); };
+    document.addEventListener('visibilitychange', onShow);
+    load();
 
     return () => {
       live = false;
