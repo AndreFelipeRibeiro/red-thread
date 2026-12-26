@@ -13,10 +13,11 @@ import { NEXUS } from '../data/nexus-data';
 import { EXPLAINERS, STUDIO_LINES } from '../data/explainers-data';
 import { chapterPlaces } from '../data/every-earth-data';
 import { OUTSIDE_WORKS, OUTSIDE_CHARACTERS, OUTSIDE_EARTHS } from '../data/outside-data';
+import { heroNames } from '../data/hero-names';
 import { inTheaters } from '@/lib/in-theaters';
 import { NEAR_MIN, compact, matchText, sameName } from '@/lib/search-match';
-import { askAnyStart, askBegins, askHolds, askName, askNameIn, askNames, askStart, askTemplate, askTopic, askUnfinished } from '@/lib/search-ask';
-import { DATA_QUESTIONS, QUESTIONS_TO_TRY, QUESTION_NEXT, QUESTION_ORDER, QUESTION_TOPICS, SEARCH_QUESTIONS } from '../data/search-questions';
+import { askAnyStart, askBegins, askGuide, askHolds, askName, askNameIn, askNames, askPlays, askStart, askTemplate, askTopic, askUnfinished } from '@/lib/search-ask';
+import { DATA_QUESTIONS, GUIDE_NEXT, QUESTIONS_TO_TRY, QUESTION_NEXT, QUESTION_ORDER, QUESTION_TOPICS, SEARCH_QUESTIONS } from '../data/search-questions';
 import { appearancesOf } from '../share-card/char-intro';
 import { useSpoilers } from './spoilers';
 import { ChevronDownIcon, XIcon } from 'lucide-react';
@@ -327,10 +328,25 @@ function ssOutsideGroup(q, expanded) {
   return all.slice(0, SS_OUTSIDE_ROWS).concat({ kind: 'outside-more', outside: 'more', key: 'o:more', label: '', n: all.length - SS_OUTSIDE_ROWS });
 }
 
+// A character by a hero name ("feiticeira escarlate" finds Wanda Maximoff,
+// src/data/hero-names.ts), less the ones First watch holds back. `opens`: the
+// name begins with the text, its article aside ("wasp", "the wasp").
+function ssHero(id, q, spoilersOpen) {
+  if (q === null) return null;
+  let best = null;
+  heroNames(id, spoilersOpen).forEach(n => {
+    const m = matchText(n, q, ssNear);
+    if (!m) return;
+    const opens = m.start === 0 || n.slice(0, m.start) === 'The ';
+    if (!best || (opens && !best.opens) || (opens === best.opens && m.score < best.score)) best = { score: m.score, opens };
+  });
+  return best;
+}
+
 // Every suggestion that matches the folded query q, unsorted. q === null
 // lists everything: the empty box picks from it, and finds recent picks in it
 // by their key.
-function ssIndex(q) {
+function ssIndex(q, spoilersOpen = ssHeld) {
   const I = window.MCU_I18N;
   const titlesOf = {};
   window.TITLES.forEach(t => t.cast.forEach(c => { (titlesOf[c] = titlesOf[c] || new Set()).add(t.id); }));
@@ -377,22 +393,26 @@ function ssIndex(q) {
   const hasVariants = (id) => Object.values(window.CHARACTERS).some(c => c.prime === id && c.reality);
   Object.keys(window.CHARACTERS).forEach(id => {
     if (!titlesOf[id]) return;
-    const s = ssBest(I.charNames(id), q);
-    if (s === null) return;
+    let s = ssBest(I.charNames(id), q), hero;
+    if (s === null) {
+      hero = ssHero(id, q, spoilersOpen);
+      if (!hero) return;
+      s = hero.score;
+    }
     const c = window.CHARACTERS[id];
     if (c.reality) {
-      out.push({ kind: 'character', key: 'c:' + id, id, label: I.charName(c.prime), actor: c.actor, reality: c.reality, score: s, n: titlesOf[id].size });
+      out.push({ kind: 'character', key: 'c:' + id, id, label: I.charName(c.prime), actor: c.actor, reality: c.reality, score: s, hero, n: titlesOf[id].size });
       return;
     }
     const reality = hasVariants(id) ? '616' : null;
     const roster = window.MCU_creditRoster()[id] || [];
     if (roster.length < 2) {
-      out.push({ kind: 'character', key: 'c:' + id, id, label: I.charName(id), reality, score: s, n: identityTitles[primeOf(id)].size });
+      out.push({ kind: 'character', key: 'c:' + id, id, label: I.charName(id), reality, score: s, hero, n: identityTitles[primeOf(id)].size });
       return;
     }
     roster.forEach(r => out.push({
       kind: 'character', key: 'c:' + id + '|' + r.name, id, label: I.charName(id),
-      actor: r.name, reality, score: s, n: r.n,
+      actor: r.name, reality, score: s, hero, n: r.n,
     }));
   });
   window.TITLES.forEach(t => {
@@ -401,7 +421,10 @@ function ssIndex(q) {
   });
   out.push(...ssPlaces(q));
   out.push(...ssExplainers(q));
-  return out;
+  // A word from the middle of a hero name ("escarlate") finds its character
+  // only when it names no title and no one else, so "thor" isn't also Jane.
+  const named = out.some(o => (o.kind === 'title' || o.kind === 'character') && !(o.hero && !o.hero.opens));
+  return named ? out.filter(o => !(o.hero && !o.hero.opens)) : out;
 }
 
 // Recent searches (Notion "Search: what the empty box shows", Round 2 · D):
@@ -501,8 +524,10 @@ const ssHeld = ids => !ids || !ids.length;
 function ssQuestion(id, spoilersOpen, extra) {
   const x = SEARCH_QUESTIONS.find(y => y.id === id);
   const ex = x && EXPLAINERS.find(e => e.id === x.explainer);
-  if (!ex || !spoilersOpen(x.needs)) return null;
-  return { kind: 'question', key: 'q:' + id, id, question: x, ex, label: x.q[ssLang()], n: 0, ...extra };
+  // Or a watch guide; a draft one isn't in GUIDES, so its question waits too.
+  const guide = x && x.guide && (window.GUIDES || []).find(g => g.id === x.guide);
+  if (!(ex || guide) || !spoilersOpen(x.needs)) return null;
+  return { kind: 'question', key: 'q:' + id, id, question: x, ex, guide, label: x.q[ssLang()], n: 0, ...extra };
 }
 // Every name a question can hold: titles, characters, performers, and the
 // works and people outside the MCU, in every language. Built once: the
@@ -513,27 +538,35 @@ function ssNames() {
   const I = window.MCU_I18N, all = new Set();
   window.TITLES.forEach(t => {
     I.titleNames(t).forEach(n => all.add(n));
-    t.cast.forEach(c => { if (window.CHARACTERS[c]) { I.charNames(c).forEach(n => all.add(n)); all.add(window.MCU_credit(t, c)); } });
+    t.cast.forEach(c => { if (window.CHARACTERS[c]) { I.charNames(c).concat(heroNames(c, ssEverything)).forEach(n => all.add(n)); all.add(window.MCU_credit(t, c)); } });
   });
   OUTSIDE_WORKS.forEach(w => Object.values(w.name).forEach(n => all.add(n)));
   OUTSIDE_CHARACTERS.forEach(c => [c.name, c.actor].concat(c.aka ? Object.values(c.aka) : []).forEach(n => all.add(n)));
   return (ssNameList = [...all].filter(Boolean).map(askName));
 }
 function ssAsk(query, spoilersOpen) {
-  const topic = askTopic(query);
-  const run = askNameIn(query, ssNames(), topic);
+  const topic = askTopic(query), guide = askGuide(query, SEARCH_QUESTIONS);
+  const run = askNameIn(query, ssNames(), topic || (guide && 'order'));
+  // What to watch for a guide's subject; a longer name is a title of its own
+  // ("captain america civil war").
+  if (guide && !(run && run.length > guide.words.length)) {
+    const rows = [guide.id, ...(topic ? QUESTION_TOPICS[topic] : []), GUIDE_NEXT].filter((x, i, a) => a.indexOf(x) === i).map(id => ssQuestion(id, spoilersOpen)).filter(Boolean);
+    if (rows.length && rows[0].guide) return rows.slice(0, SS_QUESTIONS);
+  }
   if (run) {
     // The rows whose own name has those words, never one that only holds
     // their letters ("thor" isn't "author"). The question's word is folded
     // ("spiderman"), which search reads as it reads "Spider-Man".
     const I = window.MCU_I18N;
     const names = o => (o.kind === 'title' ? I.titleNames(o.title)
-      : o.kind === 'character' ? I.charNames(o.id).concat(o.reality ? I.charNames(window.CHARACTERS[o.id].prime || o.id) : [])
+      : o.kind === 'character' ? I.charNames(o.id).concat(heroNames(o.id, spoilersOpen), o.reality ? I.charNames(window.CHARACTERS[o.id].prime || o.id) : [])
       : o.kind === 'actor' ? [o.label]
       : o.kind === 'outside-work' ? Object.values(o.work.name)
       : o.kind === 'outside-char' ? [o.char.name, o.char.actor].concat(o.char.aka ? Object.values(o.char.aka) : []) : []);
     const rows = ssBuild(run.join(' '), true, spoilersOpen, false).filter(o => names(o).some(n => askHolds(n, run)));
     const own = rows.filter(o => !o.outside), shown = own.length ? own : rows;
+    // "Who plays Iron Man?" is about the person, ahead of the films.
+    if (askPlays(query)) shown.sort((a, b) => (a.kind === 'title') - (b.kind === 'title'));
     if (shown.length) return shown.slice(0, SS_ASKED).map(o => ({ ...o, asked: true }));
   }
   if (!topic) return [];
@@ -616,7 +649,7 @@ function ssDataRows(kind, parts, spoilersOpen) {
   const cast = {};
   if (!title) window.TITLES.forEach(t => t.cast.forEach(id => { if (window.CHARACTERS[id] && !window.CHARACTERS[id].reality) cast[id] = (cast[id] || 0) + 1; }));
   const all = title ? window.TITLES.slice().sort((a, b) => a.release.localeCompare(b.release)).map(t => ({ id: t.id, names: I.titleNames(t) }))
-    : Object.keys(cast).filter(id => !known || known.includes(id)).sort((a, b) => cast[b] - cast[a]).map(id => ({ id, names: I.charNames(id) }));
+    : Object.keys(cast).filter(id => !known || known.includes(id)).sort((a, b) => cast[b] - cast[a]).map(id => ({ id, names: I.charNames(id).concat(heroNames(id, spoilersOpen)) }));
   const hits = all.map(x => ({ ...x, hit: parts.reduce((best, p) => (best === 'whole' ? best : (p.name && askNames(p, x.names)) || best), null) })).filter(x => x.hit);
   // The one whose whole name is typed leads; the rest keep their order.
   const rows = hits.filter(x => x.hit === 'whole').concat(hits.filter(x => x.hit !== 'whole')).map(x => ({ hit: x.hit, row: make(x.id) })).filter(x => x.row);
@@ -641,16 +674,17 @@ function ssBegun(query, spoilersOpen, start = askStart(query)) {
     const d = ssDataRows(named.kind, named.fits, spoilersOpen);
     return d.rows.length ? { rows: d.rows, half: !d.whole } : null;
   }
-  // Words that already say what the question is about ("which earths").
-  if (topic) return null;
   const begun = QUESTION_ORDER.map(id => ({ id, hit: askBegins(start, SEARCH_QUESTIONS.find(x => x.id === id)) })).filter(x => x.hit);
+  // Words that already say what the question is about ("which earths"), unless
+  // they start a guide's ("what should i watch before").
+  if (topic && !begun.some(x => SEARCH_QUESTIONS.find(y => y.id === x.id).guide)) return null;
   if (!begun.length && !parts.length) return null;
   const fixed = begun.map(x => ssQuestion(x.id, spoilersOpen)).filter(Boolean);
   const data = parts.flatMap(x => ssDataRows(x.kind, x.fits, spoilersOpen).rows);
   const rows = fixed.concat(data).slice(0, data.length ? SS_BEGUN_DATA : SS_BEGUN);
   // One question left: a related one follows.
   if (rows.length === 1 && fixed.length) {
-    const id = fixed[0].id, near = Object.values(QUESTION_TOPICS).find(ids => ids[0] === id) || [];
+    const id = fixed[0].id, near = fixed[0].guide ? [GUIDE_NEXT] : Object.values(QUESTION_TOPICS).find(ids => ids[0] === id) || [];
     const next = [QUESTION_NEXT[id], ...near].filter(x => x && x !== id).map(x => ssQuestion(x, spoilersOpen)).find(Boolean);
     if (next) rows.push(next);
   }
@@ -678,7 +712,7 @@ function ssBuild(query, outsideAll = false, spoilersOpen = ssHeld, ask = true) {
   const q = ssFold(query.trim());
   if (!q) return ssEmpty();
   if (q.length < 2) return [];
-  let out = ssIndex(q);
+  let out = ssIndex(q, spoilersOpen);
   const begun = ask ? ssBegun(query, spoilersOpen) : null;
   if (begun && begun.rows.length) {
     // One name that begins with the text; names that only hold it wait.
@@ -695,7 +729,7 @@ function ssBuild(query, outsideAll = false, spoilersOpen = ssHeld, ask = true) {
   if (!out.length && !outside.length && compact(q).length >= NEAR_MIN) {
     ssNear = true;
     try {
-      out = ssIndex(q).map(o => ({ ...o, near: true }));
+      out = ssIndex(q, spoilersOpen).map(o => ({ ...o, near: true }));
       outside = ssOutsideGroup(q, outsideAll).map(o => ({ ...o, near: true }));
     } finally { ssNear = false; }
   }
@@ -708,11 +742,15 @@ function ssBuild(query, outsideAll = false, spoilersOpen = ssHeld, ask = true) {
   // People: best match, then most titles. Titles: best match, then release
   // order. Explainers, Earths, eras and moments: best match, then their own
   // order.
-  const rank = (a, b) => a.score - b.score || (a.kind === 'title' ? a.year - b.year : a.ord != null ? a.ord - b.ord : b.n - a.n) || I.compare(a.label, b.label);
-  const people = ['guide', 'explainer', 'actor', 'character'].flatMap(kind => out.filter(o => o.kind === kind).sort(rank).slice(0, SS_LIMIT[kind]));
+  const rank = (a, b) => !!a.hero - !!b.hero || a.score - b.score || (a.kind === 'title' ? a.year - b.year : a.ord != null ? a.ord - b.ord : b.n - a.n) || I.compare(a.label, b.label);
+  // Characters found by a hero name come after anyone found by their own, and
+  // after the titles that hold it: "iron man" still opens the film.
+  const named = out.some(o => o.kind === 'character' && !o.hero);
+  const late = !named && out.some(o => o.kind === 'title') ? out.filter(o => o.hero).sort(rank).slice(0, SS_LIMIT.character) : [];
+  const people = ['guide', 'explainer', 'actor', 'character'].flatMap(kind => out.filter(o => o.kind === kind && !(o.hero && late.length)).sort(rank).slice(0, SS_LIMIT[kind]));
   // The Explainers the characters found are in: below them, so Enter still
   // picks the character, or with the Explainers already found by name.
-  const chars = people.filter(o => o.kind === 'character');
+  const chars = people.filter(o => o.kind === 'character' && !(named && o.hero));
   const found = people.filter(o => o.kind === 'explainer');
   if (chars.length && found.length < SS_LIMIT.explainer) {
     const prime = id => (window.CHARACTERS[id] && window.CHARACTERS[id].prime) || id;
@@ -733,7 +771,7 @@ function ssBuild(query, outsideAll = false, spoilersOpen = ssHeld, ask = true) {
   }
   const places = SS_PLACES.flatMap(kind => out.filter(o => o.kind === kind).sort(rank).slice(0, kind === 'earth' && ssEarthWord(q) ? Infinity : SS_LIMIT[kind]));
   // Titles get the room the others don't use, up to eight rows in all.
-  const titles = out.filter(o => o.kind === 'title').sort(rank).slice(0, Math.max(SS_LIMIT.title, 8 - people.length - places.length));
+  const titles = out.filter(o => o.kind === 'title').sort(rank).slice(0, Math.max(SS_LIMIT.title, 8 - people.length - places.length)).concat(late);
   // The kind's own word goes to an Earth (Andre, 2026-12-15: "Open an
   // Earth"): the first Earth (the Sacred Timeline) leads, so it's the top
   // suggestion and what Enter opens; the Explainers that cover Earths come
@@ -821,7 +859,7 @@ function SsThumb({ item }) {
   // An Explainer, or a question it answers: two of its posters, one behind
   // the other (Round 2's Explainer row), from the catalog or outside the MCU
   // (Every Earth's Logan).
-  if (item.kind === 'explainer' || (item.kind === 'question' && !item.about)) {
+  if (item.kind === 'explainer' || (item.kind === 'question' && item.ex)) {
     const [a, b] = item.ex.art.map(id => {
       const t = window.TITLES.find(x => x.id === id), w = !t && ssOutsideWork.get(id);
       return t ? <window.PosterArt title={t}/> : w && media ? <img src={media.poster_base + w.poster} alt="" loading="lazy" onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }}/> : null;
@@ -835,7 +873,8 @@ function SsThumb({ item }) {
     );
   }
   if (item.kind === 'title' || item.kind === 'era' || item.kind === 'moment') return <span className="ss-thumb inline-flex flex-none items-center justify-center overflow-hidden text-caption font-bold text-(--on-color) [&_img]:block [&_img]:size-full [&_img]:object-cover poster h-9 w-6 rounded-xs bg-muted"><window.PosterArt title={item.title}/></span>;
-  if (item.kind === 'guide') return <span className="ss-thumb inline-flex flex-none items-center justify-center overflow-hidden text-caption font-bold text-(--on-color) [&_img]:block [&_img]:size-full [&_img]:object-cover guide size-8 rounded-full"><window.GuideArt guide={item.guide} size={32} round/></span>;
+  // A guide, or the question it answers: its round badge.
+  if (item.kind === 'guide' || item.guide) return <span className="ss-thumb inline-flex flex-none items-center justify-center overflow-hidden text-caption font-bold text-(--on-color) [&_img]:block [&_img]:size-full [&_img]:object-cover guide size-8 rounded-full"><window.GuideArt guide={item.guide} size={32} round/></span>;
   const id = item.kind === 'actor' ? item.chars[0] : item.id;
   const c = window.CHARACTERS[id] || {};
   // A row naming a specific performer shows that performer's face, so the
@@ -928,7 +967,7 @@ function SearchInput({ value, onChange, onPickTitle, onPickPerson, onSubmit, pla
     // Recent keeps what was opened: for a question, its Explainer, title or
     // character.
     const opened = item.kind !== 'question' ? item.key : item.about === 'title' ? 't:' + item.id
-      : item.about ? (ssIndex(null).find(x => x.kind === 'character' && x.id === item.id) || item).key : 'x:' + item.ex.id;
+      : item.about ? (ssIndex(null).find(x => x.kind === 'character' && x.id === item.id) || item).key : item.guide ? 'g:' + item.guide.id : 'x:' + item.ex.id;
     ssRemember(opened);
     setRecentN(n => n + 1);
     // A question about a title or a character opens its details at the answer.
@@ -939,12 +978,21 @@ function SearchInput({ value, onChange, onPickTitle, onPickPerson, onSubmit, pla
       window.MCU_openAnswer(item.data, item.id);
       return;
     }
+    // One a guide answers opens the guide, as its own row does.
+    if (item.kind === 'question' && item.guide && window.MCU_openGuide) {
+      if (inputRef.current) inputRef.current.blur();
+      setDismissed(true);
+      setActive(-1);
+      window.MCU_openGuide(item.guide.id, null, { fromSearch: true });
+      return;
+    }
     // A question opens its Explainer at the chapter that answers it.
     if (item.kind === 'question' && window.MCU_openExplainer) {
       if (inputRef.current) inputRef.current.blur();
       setDismissed(true);
       setActive(-1);
-      window.MCU_openExplainer(item.ex.id, item.question.chapter || 0);
+      const { chapter = 0, at } = item.question;
+      window.MCU_openExplainer(item.ex.id, chapter, at && [at, '#ex-ch-' + chapter]);
       return;
     }
     // An Explainer opens its page on Guides (app.tsx), at the Earth it was
@@ -1070,8 +1118,8 @@ function SearchInput({ value, onChange, onPickTitle, onPickPerson, onSubmit, pla
     if (item.kind === 'outside-char') return item.first ? `${item.char.actor} · ${item.first.name[ssLang()]}` : item.char.actor;
     if (item.kind === 'outside-more') return null;
     if (item.kind === 'guide') return `${window.MCU_GUIDE.kind(item.guide)} · ${window.MCU_GUIDE.size(item.guide)}`;
-    // A question names the Explainer it opens, or gives the answer.
-    if (item.kind === 'question') return <span className="truncate">{item.about ? item.sub : item.ex.title[ssLang()]}</span>;
+    // A question names the Explainer or guide it opens, or gives the answer.
+    if (item.kind === 'question') return <span className="truncate">{item.about ? item.sub : item.guide ? window.MCU_GUIDE.name(item.guide) : item.ex.title[ssLang()]}</span>;
     // An Explainer found by a key word says why, the typed part in bold.
     if (item.kind === 'explainer') {
       if (item.covers) return tr('suggest.covers', { n: item.covers });
@@ -1154,10 +1202,10 @@ window.MCU_searchHalf = ssHalf;
 // Earths, eras, guides, Explainers, Outside the MCU). The Titles list tries
 // near matches only when nothing does, so "terra", which names the Earths,
 // leaves the canvas alone (Notion "Search: find near matches").
-window.MCU_searchExact = (query) => {
+window.MCU_searchExact = (query, spoilersOpen = ssHeld) => {
   const q = ssFold(String(query).trim());
   if (q.length < 2) return false;
-  return ssIndex(q).length > 0 || ssOutside(q).length > 0;
+  return ssIndex(q, spoilersOpen).length > 0 || ssOutside(q).length > 0;
 };
 
 // Exported so the shared `window` surface can be typed from the real

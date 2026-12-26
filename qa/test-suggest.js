@@ -48,6 +48,15 @@ const ART = "Object.defineProperty(window, 'MEDIA', { configurable: true, set(v)
     ['snap', 'Turning points and Nexus events', 'The Snap | Turning point · 2018'],
     ['nexus', 'Turning points and Nexus events', 'The 2012 Loki escapes | Nexus event · 2012'],
     ['multiverse opens', 'Turning points and Nexus events', 'The multiverse opens | Turning point · Nexus event · 2024'],
+    // Earths outside the MCU (Notion "Search: find Earths outside the MCU"):
+    // the Explainer that covers them says which one matched, and the Earth
+    // itself is in the last group, never under Earths.
+    ['1610', 'Explainers', 'A comprehensive guide to Marvel’s Earths | Explainer · matches Earth-1610'],
+    ['1610 ', 'Outside the MCU', 'Earth-1610 | Miles Morales’s Earth'],
+    ['Earth-65', 'Explainers', 'A comprehensive guide to Marvel’s Earths | Explainer · matches Earth-65'],
+    ['earth 65', 'Outside the MCU', 'Earth-65 | Gwen Stacy’s Earth'],
+    ['Terra-65', 'Explainers', 'A comprehensive guide to Marvel’s Earths | Explainer · matches Earth-65'],
+    ['928', 'Explainers', 'A comprehensive guide to Marvel’s Earths | Explainer · matches Earth-928'],
   ]) {
     const list = await ask(q);
     out.places[q] = list.filter(x => x.startsWith('# ') || !x.includes('| Film') && !x.includes('| Series'));
@@ -153,6 +162,11 @@ const ART = "Object.defineProperty(window, 'MEDIA', { configurable: true, set(v)
     ['saga do infinito', 'Eras e Sagas', 'A Saga do Infinito | Fases 1–3'],
     ['estalo', 'Pontos de virada e eventos Nexus', 'O Estalo | Ponto de virada · 2018'],
     ['evento nexus', 'Pontos de virada e eventos Nexus', 'O Loki de 2012 escapa | Evento Nexus · 2012'],
+    ['1610', 'Explicativos', 'Um guia completo das Terras da Marvel | Explicativo · fala de Terra-1610'],
+    ['Terra-65', 'Explicativos', 'Um guia completo das Terras da Marvel | Explicativo · fala de Terra-65'],
+    ['terra 65', 'Fora do MCU', 'Terra-65 | A Terra de Gwen Stacy'],
+    ['Earth-65', 'Explicativos', 'Um guia completo das Terras da Marvel | Explicativo · fala de Terra-65'],
+    ['928', 'Explicativos', 'Um guia completo das Terras da Marvel | Explicativo · fala de Terra-928'],
   ]) {
     await page.locator('.search-wrap input').fill(''); await page.locator('.search-wrap input').type(q); await page.waitForTimeout(150);
     const list = await items(page);

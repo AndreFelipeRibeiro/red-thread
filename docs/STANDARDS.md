@@ -485,6 +485,48 @@ through both, and say in its ticket what each one sees:
 The names are in [glossary.md](glossary.md): First watch / Primeira vez and
 Rewatching / Revendo.
 
+## Search questions
+
+Andre, 2026-12-23: "can we have a system in place that creates new possible
+questions based on new content and/or features launched. That should also
+update the results to the predicted questions we'd already have in place."
+Notion "Search: keep the questions current as content and features change".
+
+Search answers questions from a written list, `src/data/search-questions.ts`.
+It doesn't grow by itself, so whatever adds content or a feature adds to it:
+
+- **A new Explainer or watch guide** brings at least one question it answers,
+  in English and Portuguese, that First watch may show. An Explainer's
+  question opens at the chapter that answers it, or at the top when the whole
+  Explainer does. A guide's is a `watchQuestion` and names the subject
+  ("before Doomsday"), never a title that changes by date ("Catch up before
+  Avengers: Doomsday").
+- **A new feature visitors see** lists the questions it answers on its ticket.
+  If it answers none, the ticket says so.
+- **Every question** says which titles must be Seen before First watch shows it
+  (`needs`), when its answer is held back.
+- **The agent drafts, Andre approves**: the wording in both languages, and any
+  change to what a question opens.
+
+`node tools/question-check.cjs` checks it. It only reads, takes a few seconds
+and needs no network. It compares the site with production; `--since <commit>`
+compares it with another commit. It exits 1 on the first two:
+
+1. **Missing or broken**: an Explainer or guide with no question, or a question
+   that opens something that's gone. `qa/test-searchask.js` runs this part, so
+   the regression fails on it.
+2. **Better matches**: a question whose words now fit another page better than
+   the one it opens. The tool counts words, so it can be wrong. Read both
+   pages, then propose the change to Andre, or add the question to `SETTLED` in
+   the script with the reason it stays.
+3. **Changed answers** and **New questions**: what each question led to before
+   and leads to now. Give Andre these lists; they don't fail the check.
+
+A real question people type that search should answer goes in
+`qa/search-questions.json`, so every later run checks it too. Run the tool when
+titles change (the `catalog-change` skill) and before a push that adds content
+or a feature (the `ship-batch` skill).
+
 ## Translated text
 
 Moved verbatim from AGENTS.md ("Language"); the naming rules stay there.

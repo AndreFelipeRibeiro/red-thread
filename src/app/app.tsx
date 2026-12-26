@@ -21,6 +21,8 @@ import { LEADS } from '@/data/leads';
 import { STORY_ERAS, STORY_TURNS, ERA_STARTS, storyYear, eraStartOrders as eraStartsFrom, eraAt, eraYearsWith } from '@/data/eras-data';
 import { Button } from '@/components/ui/button';
 import { NEAR_MIN, compact, matchText } from '@/lib/search-match';
+import { heroNames } from '@/data/hero-names';
+import { useSpoilers } from './spoilers';
 
 // Red Thread — the app shell and the floating (Spatial) canvas layout
 
@@ -2317,6 +2319,7 @@ function App() {
   // page as it was, neither narrowed nor emptied, whatever names hold those
   // letters; the suggestions carry it (search-suggest; Notion "Search: suggest
   // questions from the first word, including ones made from our data").
+  const spoilersOpen = useSpoilers().open;
   const searchHalf = useMemo(() => !!search.trim() && !!(window.MCU_searchHalf && window.MCU_searchHalf(search)), [search, lang]);
   const pageSearch = searchHalf ? '' : search;
   const searchNear = useMemo(() => {
@@ -2324,21 +2327,34 @@ function App() {
     if (!compact(q) || compact(q).length < NEAR_MIN) return false;
     // Anything else search matches exactly ("terra" names the Earths) keeps
     // the list to exact matches too.
-    if (window.MCU_searchExact && window.MCU_searchExact(q)) return false;
+    if (window.MCU_searchExact && window.MCU_searchExact(q, spoilersOpen)) return false;
     const hit = n => !!matchText(n, q);
     return !window.TITLES.some(t => I18N.titleNames(t).some(hit)
       || t.cast.some(c => window.CHARACTERS[c] && (I18N.charNames(c).some(hit) || hit(window.MCU_credit(t, c)))));
-  }, [pageSearch]);
+  }, [pageSearch, spoilersOpen]);
+  // Characters by their hero name ("feiticeira escarlate" is Wanda Maximoff),
+  // only when no title, name or performer matches, so "iron man" keeps to its
+  // films. A string, not a list: marking a title Seen can open a name First
+  // watch held, and only a real change may lay the canvas out again.
+  const searchHeroes = useMemo(() => {
+    const q = pageSearch.trim();
+    if (compact(q).length < 2) return '';
+    const hit = n => !!matchText(n, q, searchNear);
+    if (window.TITLES.some(t => I18N.titleNames(t).some(hit)
+      || t.cast.some(c => window.CHARACTERS[c] && (I18N.charNames(c).some(hit) || hit(window.MCU_credit(t, c)))))) return '';
+    return Object.keys(window.CHARACTERS).filter(c => heroNames(c, spoilersOpen).some(hit)).join(' ');
+  }, [pageSearch, searchNear, spoilersOpen]);
   const searchCharMatches = useMemo(() => {
     const q = pageSearch.trim();
     if (!compact(q)) return null;
     const hit = n => !!matchText(n, q, searchNear);
+    const heroes = searchHeroes.split(' ');
     const m = {};
     window.TITLES.forEach(t => {
       // Names in every language match, whichever language is showing.
       // Character-name matches come before actor-name ones, so "Sam" shows Sam
       // Wilson ahead of Nick Fury (Samuel L. Jackson) in the match badge.
-      const byName = c => I18N.charNames(c).some(hit);
+      const byName = c => heroes.includes(c) || I18N.charNames(c).some(hit);
       // Matched on the credit for *this* title, not the character's default,
       // so "Edward Norton" finds The Incredible Hulk and nothing else.
       const chars = t.cast.filter(c => {
@@ -2348,7 +2364,7 @@ function App() {
       if (I18N.titleNames(t).some(hit) || chars.length) m[t.id] = chars;
     });
     return m;
-  }, [pageSearch, searchNear]);
+  }, [pageSearch, searchNear, searchHeroes]);
 
   // NOTE: the collection filter (seen/watchlist/unseen) deliberately does NOT
   // belong in here. `filtered` feeds computeLayout -> basePositions -> resetView,
@@ -3112,8 +3128,8 @@ function App() {
     const credit = (t, c) => window.MCU_credit(t, c);
     const q = pageSearch.trim();
     if (q && searchCharMatches) {
-      const hit = n => !!matchText(n, q, searchNear);
-      const byName = c => I18N.charNames(c).some(hit);
+      const hit = n => !!matchText(n, q, searchNear), heroes = searchHeroes.split(' ');
+      const byName = c => heroes.includes(c) || I18N.charNames(c).some(hit);
       const out = {};
       window.TITLES.forEach(t => {
         const chars = searchCharMatches[t.id];
@@ -3158,7 +3174,7 @@ function App() {
       out[t.id] = { groups: [{ chars, name: I18N.charName(prime), actor, actorMatched: false }] };
     });
     return out;
-  }, [pageSearch, searchCharMatches, searchNear, highlightedChar, pinnedActor, pinnedChars, lang]);
+  }, [pageSearch, searchCharMatches, searchNear, searchHeroes, highlightedChar, pinnedActor, pinnedChars, lang]);
   // A selected title's ring names its connections on the cards, not on the
   // spokes (Notion "Connections: fewer labels", the ring's "names on the
   // cards", Andre 2026-11-28): each card of the first circle says who else it

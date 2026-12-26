@@ -108,6 +108,8 @@ function walk(rel, o, seen = new Set()) {
 X.EXPLAINERS.forEach((e) => walk('src/data/explainers-data.ts', e));
 walk('src/data/explainers-data.ts', X.COMING_SOON);
 GUIDES.forEach((g) => walk('src/data/guides.ts', g));
+// Search's questions, which can name a guide or a title.
+walk('src/data/search-questions.ts', load('src/data/search-questions.ts').SEARCH_QUESTIONS.map((x) => x.q));
 walk('src/data/outside-data.ts', [O.OUTSIDE_WORKS, O.OUTSIDE_CHARACTERS, O.OUTSIDE_EARTHS]);
 for (const [lang, L] of [['en', EN], ['pt-BR', PT]]) {
   const rel = `locales/${lang}.js`;

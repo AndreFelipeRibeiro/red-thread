@@ -31,7 +31,9 @@ never assumed.
    **Major feature** ticked carries "Major features" (below), and one that
    looks major without the box is asked about, not ticked in silence.
    If the batch touches the titles data, MCU or outside, it also carries
-   "Counts in copy" (below).
+   "Counts in copy" (below). If it adds or changes content (an Explainer, a
+   guide, a title) or adds a feature visitors see, it also carries "Search
+   questions" (below).
 1. **Figma gate** (Andre, 2026-11-20: the library rules are always
    followed, not left to memory). For every ticket in the batch that
    changes how something looks:
@@ -211,6 +213,24 @@ Prefer counts derived from the data over numbers typed into
 the copy; a typed count that stays says so in a code comment naming its
 source. The batch's recap says the counts were checked, or that the batch
 touched no titles.
+
+## Search questions
+
+Notion "Search: keep the questions current as content and features change"
+(Andre, 2026-12-25: "Yes, do it next"). A batch that adds or changes content,
+or adds a feature visitors see, runs `node tools/question-check.cjs` before
+step 2, and it exits 0 ([docs/STANDARDS.md](../../../docs/STANDARDS.md),
+"Search questions", says how to read it):
+
+- every new Explainer and guide has its question, and each new feature's
+  ticket lists the questions it answers, or says it answers none;
+- better matches are decided: the question changed, or settled with a reason;
+- Andre has approved the new questions in both languages, and has seen the
+  changed answers.
+
+Run it before the merge to `main`: it compares with production, so after the
+merge there is nothing left to compare. The recap says it was clean, or that
+the batch added no content or feature.
 
 ## The full regression
 
