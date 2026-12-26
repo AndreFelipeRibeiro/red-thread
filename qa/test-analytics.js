@@ -1,7 +1,7 @@
 // Vercel Web Analytics (Notion "Analytics: Vercel Web Analytics on
 // production", 2026-11-18; src/analytics.ts): nothing loads off production,
-// and on redthread.tv each page view keeps only where a visit landed (an open
-// guide, the view, a post's `ref`), dropping a repeat of the same address.
+// and on redthread.tv each page view reports the page's own address with only
+// the view and a post's `ref`, dropping a repeat of the same address.
 // Every failed expectation lands in `errors`, which is what regress.sh gates on.
 const QA_PORT = +process.env.PORT || 8257; // regress/quick give each check its own port
 const { chromium } = require('playwright');
@@ -76,25 +76,29 @@ async function ctxPage(browser, opts) {
     await ctx.close();
   }
   // Production (redthread.tv, served here): the script loads from our own
-  // domain, and page views keep only guide, view and ref, once each.
+  // domain, and page views report each page's own address, once each.
   {
     const { ctx, page, errors: e } = await ctxPage(browser, { viewport: { width: 1440, height: 900 } });
     await page.goto('https://redthread.tv/?title=iron-man&guide=before-doomsday&ref=linkedin'); await appReady(page); await page.waitForTimeout(800);
     const b = out.prod = await page.evaluate(() => {
       const q = (window.vaq || []).find(x => x[0] === 'beforeSend');
       if (!q) return { hook: false };
-      const send = q[1];
-      const r1 = send({ type: 'pageview', url: 'https://redthread.tv/?title=iron-man&char=tony&guide=before-doomsday&ref=linkedin#top' });
-      const r2 = send({ type: 'pageview', url: 'https://redthread.tv/?title=thor&guide=before-doomsday&ref=linkedin' });
-      const r3 = send({ type: 'pageview', url: 'https://redthread.tv/?view=list' });
-      const r4 = send({ type: 'event', url: 'https://redthread.tv/?view=list&title=thor' });
+      const send = (url, type = 'pageview') => { const r = q[1]({ type, url: 'https://redthread.tv' + url }); return r && r.url.replace('https://redthread.tv', ''); };
       return { hook: true, script: !!document.querySelector('script[src="/_vercel/insights/script.js"]'),
-        r1: r1 && r1.url, r2, r3: r3 && r3.url, r4: r4 && r4.url };
+        seen: [
+          ['/?guide=before-doomsday&ref=linkedin#top', send('/?guide=before-doomsday&ref=linkedin#top'), '/guides/before-doomsday?ref=linkedin'],
+          ['the same page again', send('/guides/before-doomsday?ref=linkedin&explore=1'), null],
+          ['a title with a guide open', send('/titles/iron-man?guide=before-doomsday&char=tony'), '/titles/iron-man'],
+          ['a character', send('/characters/tony'), '/characters/tony'],
+          ['an Explainer', send('/guides/multiverse-explained'), '/guides/multiverse-explained'],
+          ['the Titles list', send('/?view=list'), '/titles'],
+          ['a Portuguese page', send('/pt/guias/antes-de-doutor-destino?ref=x'), '/pt/guias/antes-de-doutor-destino?ref=x'],
+          ['the home page', send('/?q=thor'), '/'],
+          ['an event', send('/titles/thor?q=loki', 'event'), '/titles/thor'],
+        ] };
     });
     expect(b.hook && b.script, `production: the analytics script and its beforeSend should be set up: ${JSON.stringify(b)}`);
-    expect(b.r1 === 'https://redthread.tv/?guide=before-doomsday&ref=linkedin', `production: a page view should keep only guide and ref: ${b.r1}`);
-    expect(b.r2 === null, `production: a second view of the same kept address should be dropped: ${JSON.stringify(b.r2)}`);
-    expect(b.r3 === 'https://redthread.tv/?view=list' && b.r4 === 'https://redthread.tv/?view=list', `production: view is kept, title dropped: ${JSON.stringify(b)}`);
+    (b.seen || []).forEach(([what, got, want]) => expect(got === want, `production, ${what}: reported ${got}, expected ${want}`));
     out.scriptHits = window_hits.length;
     expect(window_hits.length >= 1, 'production: the script was never requested from /_vercel/insights/');
     errors.push(...e.map(x => 'production: ' + x));

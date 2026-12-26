@@ -101,10 +101,12 @@ and the QA server load nothing.
   and device type, as Vercel's Web Analytics does. It sets no cookies and
   stores nothing on the device, so the site shows no consent banner. Vercel
   tells visitors apart by a hash of the request that resets every day.
-- **What a page view reports:** the path plus only `guide`, `view` and `ref`
-  from the address. Titles, characters, searches and the rest of the app's
-  state in the address are stripped before sending, and a view of the same
-  kept address is not sent twice.
+- **What a page view reports:** the page's own address (a title, character,
+  guide or Explainer page, the lists, or the home page) plus only `view` and
+  `ref` from the query. Searches, filters and the rest of the app's state are
+  stripped before sending, and a view of the same address is not sent twice in
+  a row. Until 2026-12-26 titles and characters were left out and every page
+  was reported as the home page.
 - **What it never sees:** the collection (seen and watchlist), account
   details and sign-in state. No custom events are sent.
 - `qa/test-analytics.js` checks both the production-only loading and the

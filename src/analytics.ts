@@ -5,31 +5,31 @@
 // - Production only (redthread.tv). Previews, localhost and the QA server
 //   load nothing, so staging and the checks never count as visits and never
 //   ask for a script that isn't there.
-// - The app keeps its state in the address (?title=, ?char=, ?explore=…) and
-//   rewrites it as you browse. Each page view keeps only the parts that say
-//   where a visit landed: an open guide, the view, and a `ref` a post's link
-//   can carry (?guide=before-doomsday&ref=linkedin). A view whose kept
-//   address matches the last one sent is dropped, so opening titles doesn't
-//   spend the plan's monthly events.
+// - The app keeps its state in the address and rewrites it as you browse.
+//   Each page view reports the page's own address (/titles/iron-man,
+//   /pt/guias/<slug>), so the numbers say which pages people use, plus the
+//   view and a `ref` a post's link can carry. Everything else in the query
+//   (a second open thing, filters, searches) is dropped. A view whose address
+//   matches the last one sent is dropped too, so moving the map or opening a
+//   menu doesn't spend the plan's monthly events. Until 2026-12-26 every page
+//   was reported as the home page (Notion "Analytics: every page counts as
+//   the home page").
 // - What is measured is listed in docs/PRIVACY-REVIEW.md.
 import { inject } from '@vercel/analytics';
-import { homePath, langOfPath, parseIndexPath, parseThingPath, stateParams } from '@/share-card/addresses';
+import { addressFor, langOfPath, stateParams } from '@/share-card/addresses';
 
-const KEEP = ['guide', 'view', 'ref'];
+const KEEP = ['view', 'ref'];
 
-/** The address a page view reports: path plus the kept parameters. */
+/** The address a page view reports: the page's own, plus the kept parameters. */
 export function analyticsURL(href: string): string {
   const u = new URL(href);
-  // Since Findability 3 the guide, title or character is in the path
-  // (/guides/<id>): read it back as a query and report the home page, so a
-  // view is reported exactly as before (and a title still isn't). The index
-  // addresses (/guides, /titles; Findability 4) read back as their view.
-  const q = stateParams(u.pathname, u.search);
+  // An older link names its page in the query (/?guide=before-doomsday):
+  // addressFor gives it the same address as the page it opens. The language
+  // stays in the path (/pt).
+  const { pathname, search } = addressFor(stateParams(u.pathname, u.search), langOfPath(u.pathname));
   const kept = new URLSearchParams();
-  KEEP.forEach((k) => { const v = q.get(k); if (v) kept.set(k, v); });
-  // A Portuguese page reports /pt, so the two languages can be told apart
-  // (Notion "Findability 6").
-  if (parseThingPath(u.pathname) || parseIndexPath(u.pathname)) u.pathname = homePath(langOfPath(u.pathname));
+  KEEP.forEach((k) => { const v = search.get(k); if (v) kept.set(k, v); });
+  u.pathname = pathname;
   u.search = kept.toString();
   u.hash = '';
   return u.toString();
