@@ -20,6 +20,8 @@ import { makeTr, type Catalog, type LocaleTables } from './previews';
 import { homePath, indexPath, thingPath, type AddressLang } from './addresses';
 import { whereItFits, type FitsPart } from './where-it-fits';
 import { charIntro } from './char-intro';
+import { EXPLAINERS } from '../data/explainers-data';
+import { explainersFor, type LinkPage } from '../lib/explainer-links';
 import { EARTHS } from '../data/earths-data';
 import { nexusOf, LANE_NOTE_TITLES } from '../data/nexus-data';
 import { STORY_TURNS, eraStartOrders, eraAt, turnLabelWith, eraTitlesWith, eraLineWith, sagaOfPhase } from '../data/eras-data';
@@ -82,6 +84,15 @@ export function pageTexts(cat: Catalog, loc: LocaleTables, lang: AddressLang = '
     ? `<h2>${esc(tr('page.inGuides'))}</h2><ul>${gs.map((g) => `<li><a href="${path('guide', g.id)}">${esc(L(g.name))}</a></li>`).join('')}</ul>`
     : '');
 
+  /** The Explainers that cover it, as its page links them (explainer.tsx
+   *  ExplainerLinks), First watch's: the text is the same for everyone. */
+  const explainerList = (page: LinkPage) => {
+    const list = explainersFor(page, EXPLAINERS, cat, (needs) => !needs || !needs.length);
+    return list.length
+      ? `<h2>${esc(tr('guide.explainers'))}</h2><ul>${list.map((e) => `<li><a href="${path('guide', e.id)}">${esc(L(e.title))}</a></li>`).join('')}</ul>`
+      : '';
+  };
+
   /** threadOf (title-details.tsx) without the window: the other titles
    *  sharing a character, by identity, with this title's own ids for them. */
   const connected = (title: Title) => {
@@ -133,6 +144,7 @@ export function pageTexts(cat: Catalog, loc: LocaleTables, lang: AddressLang = '
       `<h1>${esc(L(g.name))}</h1><p>${both(g.blurb, g.blurbFirst, g.blurbSpoils)}</p>`
       // About this guide, as the Guide page shows it (Findability 18).
       + (g.about ? `<h2>${esc(tr('guide.about'))}</h2>` + L(g.about).split(/\n\s*\n/).map((t) => `<p>${esc(t.trim())}</p>`).join('') : '')
+      + explainerList({ kind: 'guide', id: g.id })
       + `<p>${esc(facts.join(' · '))}</p>`
       + `<ol>${items}</ol><p>${esc(tr('page.updated', { date: longDate(g.reviewed) }))}</p>`,
     ));
@@ -228,6 +240,7 @@ export function pageTexts(cat: Catalog, loc: LocaleTables, lang: AddressLang = '
       // The turning point it sits on, if any (The Snap: Infinity War and
       // Endgame), with the last title before it and the first after.
       + turnText(t)
+      + explainerList({ kind: 'title', id: t.id })
       + (fits ? `<h2>${esc(fits.label)}</h2><p>${fits.parts.map(fitsHtml).join('')}</p>` : '')
       + editionText(t)
       + castList + threadList + guideList(guidesWith((g) => g.stops.some((s) => s.id === t.id))),
@@ -251,6 +264,7 @@ export function pageTexts(cat: Catalog, loc: LocaleTables, lang: AddressLang = '
       + (intro
         ? `<h2>${esc(tr('char.about', { name }))}</h2><p>${esc(intro)}</p>`
         : `<p>${esc(tr('og.charDesc', { name, n: titles.length, first }))}</p>`)
+      + explainerList({ kind: 'char', id })
       + `<h2>${esc(tr('page.appearances', { name }))}</h2><ol>${titles.map((t) => `<li>${titleLink(t)}, ${esc(kindWord(t))}</li>`).join('')}</ol>`
       + coStarList(id, titles)
       + guideList(guidesWith((g) => g.character === id)),

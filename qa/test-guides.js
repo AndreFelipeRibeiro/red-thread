@@ -311,7 +311,7 @@ const DATA = () => {
   // box is test-searchempty's).
   await page.locator('.toolbar input').first().focus(); await page.waitForTimeout(300);
   const empty = await page.evaluate(() => ({ heads: [...document.querySelectorAll('.ss-pop .ss-head')].map(h => h.textContent), guides: document.querySelectorAll('.ss-pop .ss-item[data-kind="guide"]').length }));
-  if (empty.heads[0] !== (await page.evaluate(() => window.MCU_I18N.tr('suggest.guides'))) || empty.guides < 1 || empty.guides > 2) err(`search: an empty box shows ${JSON.stringify(empty)}, expected Guides first with one or two guides`);
+  if (empty.heads.slice(0, 2).join('|') !== (await page.evaluate(() => ['suggest.explainers', 'suggest.guides'].map(k => window.MCU_I18N.tr(k)).join('|'))) || empty.guides < 1 || empty.guides > 2) err(`search: an empty box shows ${JSON.stringify(empty)}, expected Explainers, then Guides with one or two guides`);
   await page.locator('.toolbar input').first().fill(plan.query); await page.waitForTimeout(400);
   const sug = await page.evaluate(() => ({
     heads: [...document.querySelectorAll('.ss-pop .ss-head')].map(h => h.textContent),

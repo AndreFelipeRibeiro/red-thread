@@ -157,4 +157,3 @@ export async function renderShare(input: ShareInput): Promise<Blob> {
 /** A font or layout engine that's gone after a deploy: share-image.tsx offers
  *  a reload for those, so they aren't retried here. */
 const staleFile = (e: unknown) => /share card: (font|yoga)\b/.test(String((e && (e as Error).message) || e));
-export { colors as cardPalette };

@@ -133,7 +133,9 @@ function AccountProvider({ children }) {
     let sub;
 
     const oauthError = readOAuthError();
-    if (oauthError) setError(oauthError);
+    // Our own words: the reason comes from the address, so a crafted link
+    // could put any text here.
+    if (oauthError) { console.warn('Sign-in failed:', oauthError); setError(window.MCU_I18N.tr('error.signIn')); }
 
     const settle = () => {
       settled = true;

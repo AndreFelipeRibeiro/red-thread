@@ -466,4 +466,3 @@ export function TourFinish({ touch, guide, onGuide, onPick, onClose }: {
 }
 
 Object.assign(window, { TourCard, TourFinish, Spotlight, Drawing });
-export { ART as FIRST_VISIT_ART };

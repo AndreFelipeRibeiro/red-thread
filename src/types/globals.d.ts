@@ -39,6 +39,7 @@ type ListParts = typeof import('../app/list-parts');
 type UpNext = typeof import('../app/upnext');
 type Watch = typeof import('../app/watch');
 type NexusModule = typeof import('../app/nexus');
+type ExplainerModule = typeof import('../app/explainer');
 type GuidesUI = typeof import('../app/guides-ui');
 type Picker = typeof import('../app/picker');
 type App = typeof import('../app/app');
@@ -311,6 +312,7 @@ declare global {
     PosterSeal: NexusModule['PosterSeal'];
     NexusCard: NexusModule['NexusCard'];
     MomentsList: NexusModule['MomentsList'];
+    ExplainerLinks: ExplainerModule['ExplainerLinks'];
     sortName: HeaderControls['sortName'];
     MCU_lanesView?: boolean;
     /** The bird's-eye hold every flight uses, in ms (app.tsx). */

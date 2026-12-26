@@ -54,8 +54,6 @@ export const W_TITLE_2 = 'line-clamp-2 text-body font-semibold text-foreground [
  *  the same 16px icon as the phone dock's (Dock titles, 2026-12-07: one
  *  look for every stepper). */
 export const W_CLOSE = cn('cb-close', ROUND, DIM, "relative -mt-1 -mr-0.5 size-7 flex-none self-start after:absolute after:-inset-1.5 after:content-[''] [&_svg]:size-4");
-/** ⋯ beside it (the pinned character's card), the same circle. */
-export const W_MORE = cn('cb-more', ROUND, DIM, "relative -mt-1 size-7 flex-none self-start text-heading after:absolute after:-inset-1.5 after:content-[''] data-popup-open:bg-foreground/8");
 export const W_FOOT = 'w-foot mt-2 flex items-center gap-2';
 /** ‹ ›, side by side at the end of the progress. */
 export const W_STEP = 'cb-step -my-1.5 -mr-0.5 inline-flex flex-none items-center gap-0.5';

@@ -341,7 +341,9 @@ const scaleOf = (page) => page.evaluate(() => { const c = document.querySelector
       const ops = []; let markCopy = 0;
       const t0 = performance.now();
       while (performance.now() - t0 < 120) {
-        document.querySelectorAll('.mcu-toast').forEach(e => ops.push(+getComputedStyle(e).opacity));
+        // A blink is in the first frames. By 120ms an ordinary fade is already
+        // near 0.4, so only the first 80ms are judged.
+        if (performance.now() - t0 < 80) document.querySelectorAll('.mcu-toast').forEach(e => ops.push(+getComputedStyle(e).opacity));
         markCopy = Math.max(markCopy, document.querySelectorAll('.dl-seen.m-leaving').length);
         await new Promise(r => requestAnimationFrame(r));
       }

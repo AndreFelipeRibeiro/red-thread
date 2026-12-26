@@ -52,8 +52,6 @@ export const M_MAIN = 'm-main relative flex flex-1 flex-col overflow-hidden';
  *  title's outline clear of the top edge, and of a meter pinned there. */
 export const SCROLL = 'm-scrollarea flex-1 overflow-x-hidden overflow-y-auto px-3.5 pt-3.5 pb-5 scroll-pt-2.5 [-webkit-overflow-scrolling:touch] min-[600px]:px-5 min-[600px]:pt-[18px] min-[600px]:pb-6 in-[.m-main.has-pill]:pb-[calc(var(--dock-h,70px)+16px)]! in-[.m-main.has-pill]:scroll-pb-[calc(var(--dock-h,70px)+16px)] has-[.m-phase-divider.sticky]:[&_[data-row-id]]:scroll-mt-[52px]';
 export const M_SPATIAL_WRAP = 'm-spatial-wrap relative flex flex-1 flex-col overflow-hidden';
-/** Up next at the top of the phone List and Grid. */
-export const UN_INLINE = 'un-inline mt-0.5 mb-3.5';
 
 // Phones: the tapped card, popped out of the zoomed canvas at 1:1 so its
 // type stays legible.

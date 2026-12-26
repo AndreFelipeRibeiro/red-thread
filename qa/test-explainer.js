@@ -400,7 +400,7 @@ const SPOILERS = () => {
       // "Explainers: ‹ Guides goes back to the previous Explainer", Batch 22).
       await page.locator('.ex-tile-open', { hasText: 'The Multiverse, explained' }).click(); await page.waitForTimeout(600);
       await page.locator('.ex-more .ex-card-open', { hasText: 'Every Loki' }).click(); await page.waitForTimeout(600);
-      await page.locator('.ex-more .ex-card-open', { hasText: 'The Multiverse, explained' }).click(); await page.waitForTimeout(600);
+      await page.locator('.ex-more .ex-card-open', { hasText: 'Every Spider-Man' }).click(); await page.waitForTimeout(600);
       await page.goBack(); await page.waitForTimeout(600);
       at = await page.evaluate(() => ({ path: location.pathname }));
       if (at.path !== '/guides/' + LOKI) errors.push(`desktop Back after two explainers: ${JSON.stringify(at)}`);
@@ -492,7 +492,7 @@ const SPOILERS = () => {
       if (r.groupCounts.join() !== r.wantCounts.join() || r.entryCounts.join() !== r.wantCounts.join()) errors.push(`${label}: counts index ${r.groupCounts.join()}, entries ${r.entryCounts.join()} ≠ Peter's ${r.wantCounts.join()}`);
       if (r.spine || r.chapters !== 5 || r.outside !== 13 || r.lines !== 'sony-spider-man:5,sony-spider-man-universe:7,sony-animation:2') errors.push(`${label}: spine ${r.spine}, ${r.chapters} chapters, ${r.outside} outside posters in ${r.lines}`);
       if (r.map || !/Peter/.test(r.follow)) errors.push(`${label}: hero button "${r.follow}", map ${r.map}`);
-      const more = phone && /pt/.test(label) ? 'Todos os Lokis do MCU,O Multiverso, explicado' : 'Every Loki in the MCU,The Multiverse, explained';
+      const more = phone && /pt/.test(label) ? 'Um guia completo das Terras da Marvel,Todos os Lokis do MCU' : 'A comprehensive guide to Marvel’s Earths,Every Loki in the MCU';
       if (r.more.join() !== more) errors.push(`${label}: More explainers ${JSON.stringify(r.more)}`);
       if (phone) {
         if (r.rowFits) errors.push(`${label}: the index strip doesn't scroll sideways`);
@@ -618,7 +618,7 @@ const SPOILERS = () => {
         const at = await page.evaluate(() => Math.round(document.getElementById('ex-person-kid').getBoundingClientRect().top));
         if (at < -2 || at > 450) errors.push(`${label}: Kid Loki's profile is at ${at}px after his card's click`);
         const cards = await page.evaluate(() => [...document.querySelectorAll('.ex-more .ex-card-kicker')].map(k => k.textContent).join(' | '));
-        if (cards !== '8 min read · Dec 14, 2026 | 6 min read · Dec 15, 2026') errors.push(`${label}: More explainers' lines "${cards}"`);
+        if (cards !== '19 min read · Dec 25, 2026 | 6 min read · Dec 15, 2026') errors.push(`${label}: More explainers' lines "${cards}"`);
       }
       errors.push(...e.map(x => label + ' console: ' + x));
       await ctx.close();

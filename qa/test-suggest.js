@@ -59,6 +59,8 @@ const ALL_COUNT = new RegExp('^' + require('./load-catalog').loadCatalog().TITLE
     ['Terra-65', 'Explainers', 'A comprehensive guide to Marvel’s Earths | Explainer · matches Earth-65'],
     ['explainers', 'Explainers', 'The Multiverse, explained | Explainer'],
     ['explicativos', 'Explainers', 'Every Loki in the MCU | Explainer'],
+    // The kind's own word lists every guide (site audit, 2026-12-26).
+    ['guides', 'Guides', 'Catch up before Avengers: Doomsday'], ['collections', 'Guides', 'Catch up before Avengers: Doomsday'], ['coleções', 'Guides', 'Catch up before Avengers: Doomsday'],
     ['928', 'Explainers', 'A comprehensive guide to Marvel’s Earths | Explainer · matches Earth-928'],
   ]) {
     const list = await ask(q);

@@ -632,10 +632,10 @@ function EarthsBlockView({ b, phone, h, fold, onShow }: { b: ExplainerBlock; pho
   if ('quote' in b) return <div className={column}><PullQuote text={loc(sp.pick(b.quote, b.quoteFirst, b.spoils))} phone={phone} className="my-0"/></div>;
   if ('aside' in b) {
     return (
-      <aside className={cn('ex-aside flex flex-col gap-1.5 rounded-2xl bg-muted', phone ? 'p-5' : cn(column, 'px-6 py-5'))}>
+      <div role="note" className={cn('ex-aside flex flex-col gap-1.5 rounded-2xl bg-muted', phone ? 'p-5' : cn(column, 'px-6 py-5'))}>
         <h3 className="m-0 text-label font-semibold text-foreground">{loc(sp.pick(b.aside.title, b.aside.titleFirst, b.spoils))}</h3>
         <p className="m-0 text-body leading-[1.6] text-pretty text-muted-foreground">{withEarths(loc(sp.pick(b.aside.body, b.aside.bodyFirst, b.spoils)), h.onTitle)}</p>
-      </aside>
+      </div>
     );
   }
   if ('places' in b) return <Places places={b.places} phone={phone} h={h}/>;

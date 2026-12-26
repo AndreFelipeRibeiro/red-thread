@@ -32,7 +32,7 @@ import {
   type GlimpseGroup, type OutsideFilm, type ExplainerBlock, type WhoCard, STUDIO_LINES, OUTSIDE_MCU, COMPLETE_GUIDE,
   LANE_POSTERS, LINE_JOINS, COMING_SOON, type ComingSoon, type Profile, chapterSpoils,
 } from '@/data/explainers-data';
-import type { ExplainerStop, ExplainerChapter } from '@/data/explainers-data';
+import type { ExplainerStop, ExplainerChapter, GuideLink } from '@/data/explainers-data';
 import { TURN_YEARS, turnLabelWith } from '@/data/eras-data';
 import { useSpoilers, SpoilerCard } from './spoilers';
 import { VideoSnippet } from './snippet';
@@ -41,6 +41,7 @@ import { realityText } from './title-details';
 import { portraitURL } from './portraits';
 import { EARTHS } from '@/data/earths-data';
 import { EarthPeek } from './earth-card';
+import { explainersFor, relatedExplainers, type LinkCatalog, type LinkPage } from '@/lib/explainer-links';
 import { ChapterMarks, ChapterPill, EarthTiles, EarthsArticle, useFold } from './explainer-earths';
 
 const tr = (key: string, vars?: Record<string, unknown>) => window.MCU_I18N.tr(key, vars);
@@ -58,6 +59,8 @@ export type ExplainerHandlers = {
   onChar: (id: string) => void;
   /** Open the Multiverse map (Connections). */
   onMap: () => void;
+  /** A guide, by id: its own page. */
+  onGuide?: (id: string) => void;
   /** Another explainer. */
   onExplainer: (id: string) => void;
   /** Back to the Guides page (the Back link's handler): More explainers'
@@ -327,6 +330,14 @@ export function withEarths(text: string, onTitle: (id: string) => void): React.R
   }
   out.push(text.slice(i));
   return out;
+}
+
+/** A paragraph that names a guide: the name opens it. */
+function withGuide(text: string, link: GuideLink, onGuide: (id: string) => void): React.ReactNode {
+  const name = loc(link.text), at = text.indexOf(name);
+  if (at < 0) return text;
+  return <>{text.slice(0, at)}<button type="button" data-guide={link.guide} onClick={() => onGuide(link.guide)}
+    className={cn('ex-guide-word inline cursor-pointer rounded-sm p-0 text-left text-inherit underline decoration-current/40 decoration-1 underline-offset-[3px] hover:decoration-current', FOCUS)}>{name}</button>{text.slice(at + name.length)}</>;
 }
 
 /** The pull quote, the same on every explainer: italic, against a brand line. */
@@ -1294,7 +1305,7 @@ function MarvelBanner({ phone, cls, labelId, posters, kicker, title, blurb, acti
   phone: boolean; cls: string; labelId: string; posters: string[]; kicker: string; title: string; blurb: string; action: string; onAction: () => void;
 }) {
   return (
-    <aside className={cn(cls, 'flex flex-col rounded-[14px] bg-muted', phone ? 'mt-6 gap-5 p-5' : 'mt-8 gap-7 p-8')} aria-labelledby={labelId}>
+    <div role="note" className={cn(cls, 'flex flex-col rounded-[14px] bg-muted', phone ? 'mt-6 gap-5 p-5' : 'mt-8 gap-7 p-8')} aria-labelledby={labelId}>
       <span className="flex gap-2" aria-hidden="true">
         {posters.map(id => <AnyPoster key={id} id={id} className={cn('min-w-0 flex-1', phone ? 'max-w-[73px]' : 'max-w-24')}/>)}
       </span>
@@ -1304,7 +1315,7 @@ function MarvelBanner({ phone, cls, labelId, posters, kicker, title, blurb, acti
         <p className="m-0 text-body text-pretty text-muted-foreground">{blurb}</p>
         <Button size="lg" className="mt-1" onClick={onAction}>{action}</Button>
       </span>
-    </aside>
+    </div>
   );
 }
 
@@ -1417,7 +1428,7 @@ function chapterBlocks(c: ExplainerChapter, open: boolean): ExplainerBlock[] {
   const out: ExplainerBlock[] = [];
   let placed = false;
   for (const b of c.blocks) {
-    if ('p' in b) { if (!placed) { out.push({ p: c.summaryFirst }); placed = true; } }
+    if ('p' in b) { if (!placed) { out.push({ p: c.summaryFirst, link: b.link }); placed = true; } }
     else out.push(b);
   }
   return out;
@@ -1519,7 +1530,7 @@ function PeopleChapter({ c, i, open, ex, phone, h }: { c: ExplainerChapter; i: n
       <div className={cn('flex flex-col', phone ? 'gap-3.5' : 'gap-4.5')}>
         <p className="m-0 text-caption font-semibold text-(--brand-text)">{tr('explainer.chapter', { n: i + 1 })}</p>
         <h2 id={'ex-ch-title-' + (i + 1)} className={cn(CHAPTER_TITLE, 'text-balance')}>{chapterTitle(c, open)}</h2>
-        {text.map((b, j) => 'p' in b && <p key={j} className={READ}>{withEarths(loc(b.p), h.onTitle)}</p>)}
+        {text.map((b, j) => 'p' in b && <p key={j} className={READ}>{b.link && h.onGuide ? withGuide(loc(b.p), b.link, h.onGuide) : withEarths(loc(b.p), h.onTitle)}</p>)}
       </div>
       {rest.map((b, j) => {
         const media = j > 0 && 'clip' in rest[j - 1];
@@ -1543,7 +1554,7 @@ function PeopleChapter({ c, i, open, ex, phone, h }: { c: ExplainerChapter; i: n
 
 function Block({ b, ex, phone, h }: { b: ExplainerBlock; ex: Explainer; phone: boolean; h: ExplainerHandlers }) {
   const sp = useSpoilers();
-  if ('p' in b) return <p className={cn(READ, phone && PHONE_INSET)}>{withEarths(loc(b.p), h.onTitle)}</p>;
+  if ('p' in b) return <p className={cn(READ, phone && PHONE_INSET)}>{b.link && h.onGuide ? withGuide(loc(b.p), b.link, h.onGuide) : withEarths(loc(b.p), h.onTitle)}</p>;
   if ('spine' in b) {
     // Desktop: the figure scrolls sideways only when the window is narrower
     // than it, never up and down (overflow-x alone would make it a vertical
@@ -1558,7 +1569,7 @@ function Block({ b, ex, phone, h }: { b: ExplainerBlock; ex: Explainer; phone: b
   if ('quote' in b) return <PullQuote text={loc(sp.pick(b.quote, b.quoteFirst, b.spoils))} phone={phone}/>;
   if ('aside' in b) {
     return (
-      <aside className={cn('ex-aside flex flex-col gap-1.5 bg-muted', byPerson(ex) ? cn('rounded-[12px] py-5', phone ? 'px-4' : 'px-6') : cn('rounded-[14px]', phone ? 'mt-2 p-4' : 'mt-8 px-6 py-5'))}>
+      <div role="note" className={cn('ex-aside flex flex-col gap-1.5 bg-muted', byPerson(ex) ? cn('rounded-[12px] py-5', phone ? 'px-4' : 'px-6') : cn('rounded-[14px]', phone ? 'mt-2 p-4' : 'mt-8 px-6 py-5'))}>
         <h3 className="m-0 text-label font-semibold text-foreground">{loc(sp.pick(b.aside.title, b.aside.titleFirst, b.spoils))}</h3>
         {/* On phones the aside's lines open up to the reading text's (Andre, 2026-12-15). */}
         <p className={cn('m-0 text-body text-pretty text-muted-foreground', phone && 'leading-[var(--lh-read)]')}>{withEarths(loc(sp.pick(b.aside.body, b.aside.bodyFirst, b.spoils)), h.onTitle)}</p>
@@ -1568,7 +1579,7 @@ function Block({ b, ex, phone, h }: { b: ExplainerBlock; ex: Explainer; phone: b
             {loc(b.aside.link.label)}
           </button>
         )}
-      </aside>
+      </div>
     );
   }
   if ('entries' in b) return <div className={cn('flex flex-col', phone ? 'mt-3' : 'mt-4')}>{b.entries.map(e => <EarthEntryBlock key={e.earth} ex={ex} e={e} phone={phone} h={h}/>)}</div>;
@@ -1808,10 +1819,10 @@ export function ExplainerPage({ id, phone = false, inMain = false, onBack, ...h 
     const el = document.getElementById('ex-ch-' + (i + 1));
     if (el) scrollToPart(el);
   };
-  // More explainers: the others, but the one this page's last banner names,
-  // then what's coming soon, two in all (the approved board).
-  const banners = ex.chapters.flatMap(c => c.blocks.flatMap(b => ('banner' in b ? [b.banner] : [])));
-  const others = ex.more ? ex.more.flatMap(id => explainerById(id) || []) : EXPLAINERS.filter(e => e.id !== ex.id && !banners.includes(e.id));
+  // More explainers: the two that share the most pages with this one, but the
+  // one its last banner names (lib/explainer-links.ts), then what's coming
+  // soon, two in all (the approved board).
+  const others = relatedExplainers(ex, EXPLAINERS, linkCatalog());
   const soon = COMING_SOON.slice(0, Math.max(0, 2 - others.length));
   // Every Earth's card names the four titles that matter most while one of
   // them is unseen, then the rest (the approved board).
@@ -1831,7 +1842,7 @@ export function ExplainerPage({ id, phone = false, inMain = false, onBack, ...h 
         {/* The hero every explainer shares (Every Loki's board, Round 4,
             approved 2026-12-20): the day it came out under the kicker, the
             intro in full color, and the buttons under the films and shows. */}
-        <header className={cn('ex-hero flex flex-col', phone ? 'gap-5 pt-5.5 pb-8.5' : 'gap-8 pt-10 pb-14')}>
+        <div className={cn('ex-hero flex flex-col', phone ? 'gap-5 pt-5.5 pb-8.5' : 'gap-8 pt-10 pb-14')}>
           {/* Desktop: the Spoilers card at the right. The empty box above it
               takes the room left beside the intro, up to the headline, so a
               tall card stays higher and never moves what's below (Andre,
@@ -1864,10 +1875,10 @@ export function ExplainerPage({ id, phone = false, inMain = false, onBack, ...h 
               : ex.subject
               ? <Button variant="outline" size="lg" className={cn('ex-follow px-5', phone && 'w-full')} onClick={() => { h.onMap(); h.onChar(ex.subject!.char); }}>{tr('trail.pin', { name: loc(ex.subject.name) })}</Button>
               : <Button variant="outline" size="lg" className={cn('ex-map gap-1.5 px-5', phone && (earths ? 'px-3.5' : 'w-full'))} onClick={h.onMap}>{!(phone && earths) && <MapIcon/>}{tr('explainer.openMap')}</Button>}
-            {(!phone || earths) && <window.ShareButton className={cn('ex-share h-10 px-5', phone && 'px-3.5')} label={tr('share.guideLabel', { name: title })}
-              payload={() => ({ params: { guide: ex.id }, text: tr('share.explainerText', { name: title }) })}/>}
+            <window.ShareButton className={cn('ex-share h-10 px-5', phone && (earths ? 'px-3.5' : 'w-full'))} label={tr('share.guideLabel', { name: title })}
+              payload={() => ({ params: { guide: ex.id }, text: tr('share.explainerText', { name: title }) })}/>
           </div>
-        </header>
+        </div>
         {earths ? <EarthsArticle ex={ex} phone={phone} h={h} fold={fold} onShow={showFold}/> : <article className={cn('ex-article mx-auto flex w-full max-w-[42.5rem] flex-col', phone ? 'gap-5 pt-8 pb-10' : 'gap-5 pt-10 pb-10')}>
           <nav className="ex-contents flex flex-col" aria-labelledby="ex-contents">
             <h2 id="ex-contents" className="m-0 pb-1 text-caption font-normal text-muted-foreground">{tr('explainer.contents')}</h2>
@@ -1947,6 +1958,41 @@ export function ExplainerTile({ ex, onOpen }: { ex: Explainer; onOpen: (id: stri
   );
 }
 
+const linkCatalog = (): LinkCatalog => ({ titles: window.TITLES, characters: window.CHARACTERS, guides: window.GUIDES || [] });
+
+/** The Explainers that cover a title, a character or a guide, one row each:
+ *  the cover, the name and what it is (Explorations "46 · Explainer links", A,
+ *  approved 2026-12-26; which ones, src/lib/explainer-links.ts). Under the plot
+ *  in Details, under About in the Character and Guide panels and on a guide's
+ *  page. Nothing when none covers it. `wide`: side by side, on a page.
+ *  `onLeave` closes what the row sits in, where opening a page doesn't. */
+export function ExplainerLinks({ page, wide = false, onLeave, className = '' }: { page: LinkPage; wide?: boolean; onLeave?: () => void; className?: string }) {
+  window.useI18n();
+  const sp = useSpoilers();
+  const list = explainersFor(page, EXPLAINERS, linkCatalog(), sp.open);
+  if (!list.length) return null;
+  const go = (id: string) => {
+    if (onLeave) onLeave();
+    // 0, the top of its page, its heading focused.
+    (window as unknown as { MCU_openExplainer?: (id: string, chapter?: number) => void }).MCU_openExplainer?.(id, 0);
+  };
+  return (
+    <div className={cn('ex-links flex', wide ? 'flex-wrap gap-x-10' : 'flex-col', className)}>
+      {list.map(ex => (
+        <button key={ex.id} type="button" data-explainer-link={ex.id} onClick={() => go(ex.id)}
+          className={cn('ex-link group flex min-w-0 cursor-pointer items-center gap-3 rounded-sm py-1.5 text-left', wide ? 'w-80 max-w-full' : 'w-full', FOCUS)}>
+          <span className="w-8 flex-none" aria-hidden="true"><CoverArt art={ex.pictures ? sp.pick(ex.pictures.cover, ex.pictures.coverFirst, ex.pictures.spoils) : ex.art[0]} className="w-full rounded-xs"/></span>
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className="text-label font-semibold text-foreground group-hover:underline group-focus-visible:underline">{loc(ex.title)}</span>
+            <span className="text-caption text-muted-foreground">{tr('explainer.one')}</span>
+          </span>
+          <ChevronRightIcon className="size-3 flex-none text-foreground" aria-hidden="true"/>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** The Explainer promo (B2): in the Guides hero slot, when switched on. */
 export function ExplainerPromo({ ex, phone = false, onOpen }: { ex: Explainer; phone?: boolean; onOpen: (id: string) => void }) {
   window.useI18n();
@@ -1967,4 +2013,4 @@ export function ExplainerPromo({ ex, phone = false, onOpen }: { ex: Explainer; p
   );
 }
 
-Object.assign(window, { ExplainerPage, ExplainerTile, ExplainerPromo, BackLink, MCU_EXPLAINERS: EXPLAINERS, MCU_EXPLAINER_PROMO: EXPLAINER_PROMO });
+Object.assign(window, { ExplainerPage, ExplainerLinks, ExplainerTile, ExplainerPromo, BackLink, MCU_EXPLAINERS: EXPLAINERS, MCU_EXPLAINER_PROMO: EXPLAINER_PROMO });

@@ -24,12 +24,14 @@ Links: `https://www.figma.com/design/P92ZRC9X0R6WoCmoB8MG8P?node-id=<id>`
 ## How the file is laid out
 
 Since 2026-11-28 (Notion "DS file reorganization"), the pages run in this order:
-- **Cover**, **Read me** (a page map and four working rules) and **Changelog**.
+- **Cover**, **Read me** (a page map and four working rules), **Changelog** and
+  **Previews**.
 - **"--- Foundations ---"**:
-  - Color: the 38 primitives first. Then the roles, as 14 family cards. Each role is drawn the way it's used (a fill, ink on its fill, text, a wash, an edge, a line, a bar) on the Light and Dark page backgrounds side by side. Overlays sit over striped artwork.
+  - Color: the 40 primitives first. Then the roles, as 14 family cards. Each role is drawn the way it's used (a fill, ink on its fill, text, a wash, an edge, a line, a bar) on the Light and Dark page backgrounds side by side. Overlays sit over striped artwork.
   - Typography.
   - Layout: spacing and radius, size steps, the grid.
   - Elevation.
+  - Motion.
   - Icons.
   - Illustrations.
 - **"--- Components ---"**:
@@ -111,17 +113,19 @@ surface uses them, so they have no Figma counterpart until one does.
 | Turning point card: the (i)'s card, the Reality card's layout at radius-md | `780:914` | `header-controls.tsx` `TurnCard` |
 | Phase line (text properties Phase and Caption; exposed Mini cards): one phase in the overview below 40% zoom, a plain heading over every title in the phase | `377:1093` | `spatial-chrome.tsx` `PhaseLine` |
 | Lane label (Reality: 616, tva, whatif, 828, 10005, 86445): a reality's name on its lane in Story order, its dot, name and "N titles · …" (Realities, Round 6, 2026-11-29; Folded was dropped on 2026-12-02, since a reality left out by Where takes its lane out) | `404:850` | `spatial-chrome.tsx` `LaneLayer` (`.lane-label`) |
-| Time bar (State: Default, Pinned × Window: One lane, Several lanes, All lanes): Story order's minimap, 92 tall, six lanes in the realities' colors, a dot per title (a plain drawing), the window and its year (as wide as the time on screen and as tall as the lanes on screen, 14px for one lane, the lane span + 16 for all; it drags across and up or down, since 2026-11-30), Doomsday, the eras below it; the open title's dot, 6px solid ink with a 1px background ring; Pinned shows a character's titles as brand dots (Round 6, Round 8 2026-11-30; not shipped yet) | `404:1028` | `spatial-chrome.tsx` `TimeBar` |
-| Minimap tip (Kind: Title, Lane, Window, Doomsday; nested Posters, exposed): the time bar's light hover card, capped at 360 wide; Lane is a size up (400 wide, 40 × 60 posters, `text-heading`, `text-label` lines; 2026-11-30) (Round 6; not shipped yet); Kind = Title says how many titles it connects to, with icon/connections (2026-11-30) | `405:842` | `spatial-chrome.tsx` `TimeBar` (`MinimapTip`) |
+| Time bar (State: Default, Pinned × Window: One lane, Several lanes, All lanes): Story order's minimap, 92 tall, six lanes in the realities' colors, a dot per title (a plain drawing), the window and its year (as wide as the time on screen and as tall as the lanes on screen, 14px for one lane, the lane span + 16 for all; it drags across and up or down, since 2026-11-30), Doomsday, the eras below it; the open title's dot, 6px solid ink with a 1px background ring; Pinned shows a character's titles as brand dots (Round 6, Round 8 2026-11-30) | `404:1028` | `spatial-chrome.tsx` `TimeBar` |
+| Time bar · Phone (State: Rest, Pinned × Width: 390, 375): the time bar under Connections on phones, a dot per title on its reality's lane | `612:1198` | `phone-timebar.tsx` `PhoneTimeBar` |
+| Time bar · Phone · Stretch (State: Hold, Edge scroll, Drag up): the phone time bar pressed and held, 236 tall with lane names | `613:1039` | `phone-timebar.tsx` `PhoneTimeBar` |
+| Minimap tip (Kind: Title, Lane, Window, Doomsday; nested Posters, exposed): the time bar's light hover card, capped at 360 wide; Lane is a size up (400 wide, 40 × 60 posters, `text-heading`, `text-label` lines; 2026-11-30) (Round 6); Kind = Title says how many titles it connects to, with icon/connections (2026-11-30) | `405:842` | `spatial-chrome.tsx` `TimeBar` (`MinimapTip`) |
 | Count pill (Style: Desktop, Phone; State: Default, Hover, Open, Filtered, phones Default and Filtered only): the canvas's count, a white pill with 8px corners and `icon/chevron-down`; Where shows in it, with the shown realities' dots and names and one × (Round 6; Hidden was dropped on 2026-12-02, when the Count menu became Where). Style = Phone (2026-12-02): 28 tall, the same chevron in Default; a tap opens the Filters sheet at Where. Since 2026-12-07 (Andre: "Let's follow the desktop closer") the phone variants take desktop's corners, `radius-md` bound, and Filtered has no chevron, as desktop's | `405:871` | `spatial-chrome.tsx` `ContextSummary` (`.ctx-count`) |
 | Count menu: the count pill's menu, "On the canvas" and the realities with checkbox, dot, name and count, one row unchecked; it is Filters' Where (since 2026-12-02); hovering a row shows its Reality card (Round 6) | `405:879` | `spatial-chrome.tsx` `ContextSummary` (`.ctx-menu`) |
 | Context chip (Kind: Filter, Connections, Connections (short); text property Label): the removable chip beside the count pill, one per search or filter on the canvas, an outline button 28 tall with full corners and a × at 60%. Kind = Connections is the Connections lens, "Connected to <title> ×" ('Connected to' fixed, the title in Label); × closes the lens. Connections (short) is the 320 form, icon/connections in place of "Connected to" (Notion "Connections: a selected title filters the lanes to its connections", approved 2026-12-06; Connections not built yet). Kind = Folded: the "N filters" pill the chips fold into when they won't fit on one line (Notion "Filter chips: keep the row on one line", 2026-12-15) | `628:912` | `spatial-chrome.tsx` `ContextSummary` (`.ctx-chip`, `.ctx-fold`) |
 | Context chip menu: the list Context chip Kind = Folded opens, one row per filter with its × (Notion "Filter chips: keep the row on one line", 2026-12-15) | `916:991` | `spatial-chrome.tsx` `ContextSummary` (`.ctx-fold-menu`, `.ctx-fold-item`) |
-| Visit mark: the chip under a card whose story visits an Earth with no lane ("visits Earth-838") (Round 6; not shipped yet) | `405:929` | `spatial-chrome.tsx` `VisitMark` |
+| Visit mark: the chip under a card whose story visits an Earth with no lane ("visits Earth-838") (Round 6) | `405:929` | `spatial-chrome.tsx` `VisitMark` |
 | Line tooltip (text properties Title A, Title B, Character 1–4; booleans Show character 2–4): the light card over a hovered line on Connections, the two titles and the characters they share; desktop only (promoted as built, 2026-11-30; no components.json entry, since it exists only while hovering) | `422:817` | `spatial-chrome.tsx` `LineTooltip` |
-| Multiverse line (State: Rest, Hover): the Multiverse's one line per pair of titles, `muted-foreground` at 40% (45% in Dark, code only) and 1.5 wide at rest, the pair's main character's color and 1.875 wide on hover (2.25 and 3.6 until 2026-12-01); drawn only between cards on screen, never named (Realities Round 8, 2026-11-30; not shipped yet); since the line rule (2026-12-01) also the quiet line Title, IMDb and Rotten Tomatoes draw at rest, and the timelines' gray "+N more" line past 6 lines between two titles on desktop; on phones, since 2026-12-14 (Notion "Connections: quiet lines in every order"), the one line every order draws at rest, Release, Chronological and By Phase included; with the Connections lens (approved 2026-12-06, not built yet) a selected title's lines take Hover's look, only from the selection to connected cards on screen, and a click selects the far title | `430:3859` | `src/app/app.tsx` `FloatingConnections` (`merged`) |
-| Edge cue (Side: Above, Below; Reality and Count text): in the Multiverse, a lane running above or below the screen, as a chip naming it with a 3px line in its color on that edge (wayfinding W1, 2026-11-30; V6, not shipped yet) | `446:824` | `src/app/spatial-chrome.tsx` `EdgeCues` |
-| Bridge card (Name and Leads text): a bridge between lanes, hovered, following the pointer; a click goes to its far end (wayfinding W3, 2026-11-30; V6, not shipped yet) | `446:837` | `src/app/spatial-chrome.tsx` `LaneLayer` (`bridge-card`) |
+| Multiverse line (State: Rest, Hover): the Multiverse's one line per pair of titles, `muted-foreground` at 40% (45% in Dark, code only) and 1.5 wide at rest, the pair's main character's color and 1.875 wide on hover (2.25 and 3.6 until 2026-12-01); drawn only between cards on screen, never named (Realities Round 8, 2026-11-30); since the line rule (2026-12-01) also the quiet line Title, IMDb and Rotten Tomatoes draw at rest, and the timelines' gray "+N more" line past 6 lines between two titles on desktop; on phones, since 2026-12-14 (Notion "Connections: quiet lines in every order"), the one line every order draws at rest, Release, Chronological and By Phase included; with the Connections lens (approved 2026-12-06, not built yet) a selected title's lines take Hover's look, only from the selection to connected cards on screen, and a click selects the far title | `430:3859` | `src/app/app.tsx` `FloatingConnections` (`merged`) |
+| Edge cue (Side: Above, Below; Reality and Count text): in the Multiverse, a lane running above or below the screen, as a chip naming it with a 3px line in its color on that edge (wayfinding W1, 2026-11-30; V6) | `446:824` | `src/app/spatial-chrome.tsx` `EdgeCues` |
+| Bridge card (Name and Leads text): a bridge between lanes, hovered, following the pointer; a click goes to its far end (wayfinding W3, 2026-11-30; V6) | `446:837` | `src/app/spatial-chrome.tsx` `LaneLayer` (`bridge-card`) |
 | Nexus glyph, Nexus seal (Size 22, 18, 16 × Lane: Outside time, What If…?), Nexus note (Lane), Nexus card (Kind: Click to follow, Tap to follow, Turning point, Lane note): a Nexus event's glyph, its seal on the card's edge (22 desktop, 18 phone) or a poster corner (16), the bridge's label, and its card (Nexus events, 2026-12-12) | `788:916`, `788:941`, `788:952`, `788:1027` | `src/app/nexus.tsx` `NexusGlyph`, `NexusSeal`, `NexusCard`, `LaneNoteCard`; `spatial-chrome.tsx` `LaneLayer` (nexus-node, nexus-note, bridge-card) |
 | Thread label (Kind = Name, Count; text properties Name and Count): a name on the canvas's lines, for the title in focus (selected or hovered) and the pair view, a hovered ring card's spoke, and once under a selected title in its ring (V5 Batch 34, Notion "Connections: fewer labels"). On phones the pair view draws it at its full size on screen, whatever the zoom, and on both devices a canvas label it sits on (a Phase pill, a lane's name or note, a turning point) fades under it (Notion "Connections: a readable pair view", 2026-12-14) | `353:691` | `src/app/app.tsx` `FloatingConnections` (`labelEls`) |
 | Phone nav bar (View: Titles, Connections, Guides; the current tab, since 2026-11-27; Guides since 2026-12-01) | `295:780` (Titles `22:42`) | `src/app/phone-header.tsx` `MobileNavBar` |
@@ -174,18 +178,19 @@ surface uses them, so they have no Figma counterpart until one does.
 | Phone app bar (Sort, then Filters, since 2026-11-29; a set since 2026-12-01, State: Default, Guides, Search open, Filter on; the old component is its Default variant, so App Screens' instances stay linked. Since 2026-12-02 its description gives Sort's fit steps: on a 375px phone a shorter word, Story, RT, Estreia, before the label is dropped; not drawn) | `473:961` (Default `34:662`) | `src/app/phone-header.tsx` `MobileTopBar` |
 | Sort menu (View: Default, the list and phones; Connections, desktop Connections, The Multiverse first, since 2026-11-30) | `430:3847` (Default `38:699`) | `src/app/header-controls.tsx` `SortMenu`, `SortList` (desktop popover) |
 | Account menu | `38:729` | `src/app/account.tsx` `AccountPanel` |
-| Filters panel (since Realities Round 6, 2026-11-29, not shipped yet: 420 wide, Clear in the header, Status, When (phases 1–6 and After, phase 7 / After Secret Wars, since 2026-12-07; All / Out now / Coming soon), every switch 40px buttons in a 46px track (2026-11-30), Where (six reality pills with an (i) each), What (type: All · Films · Series · Specials, and budget), the match count at the bottom) | `38:797` | `header-controls.tsx` `FiltersPanel` (desktop popover) |
-| Reality card (Size: Short, Long; nested Posters, exposed): the (i) card of a reality pill, its posters, what it is, its titles and who is in it (Round 6; not shipped yet) | `406:944` | `header-controls.tsx` `RealityCard` |
+| Filters panel (since Realities Round 6, 2026-11-29: 420 wide, Clear in the header, Status, When (phases 1–6 and After, phase 7 / After Secret Wars, since 2026-12-07; All / Out now / Coming soon), every switch 40px buttons in a 46px track (2026-11-30), Where (six reality pills with an (i) each), What (type: All · Films · Series · Specials, and budget), the match count at the bottom) | `38:797` | `header-controls.tsx` `FiltersPanel` (desktop popover) |
+| Reality card (Size: Short, Long; nested Posters, exposed): the (i) card of a reality pill, its posters, what it is, its titles and who is in it (Round 6) | `406:944` | `header-controls.tsx` `RealityCard` |
 | Menu switch | `36:667` | `header-controls.tsx` `MenuSwitch` |
 | Filter chip | `36:675` | `phone-header.tsx` `ChipGroup` |
-| Filter sheet (the Filters panel's layout at the phone size since Realities Round 6, 2026-11-29, not shipped yet; each reality pill's (i) a 28 × 28 tap target; every switch one height, the release switch "All", 2026-11-30) | `36:705` | `phone-header.tsx` `FilterSheet` |
+| Filter sheet (the Filters panel's layout at the phone size since Realities Round 6, 2026-11-29; each reality pill's (i) a 28 × 28 tap target; every switch one height, the release switch "All", 2026-11-30) | `36:705` | `phone-header.tsx` `FilterSheet` |
 | Details sheet (the same hero as the Details panel since 2026-11-29); a Nexus switch, the Nexus row after the synopsis (2026-12-12) | `37:801` | `title-details.tsx` `SheetFrame` + `TitleDetailsBody` (phones) |
 | Settings panel (Spoilers first since 2026-12-17: First watch / Rewatching and its footnote) | `40:810` | `src/app/settings.tsx` `SettingsPanel` (the phone sheet shows the same content) |
-| Sort sheet: the phone's sort choices in a sheet (phone design pass, 2026-12-01) | `470:3696` | `header-controls.tsx` `SortMenu` with `SortList` (`phone`) |
+| Sort sheet: the phone's sort choices in a sheet (phone design pass, 2026-12-01) | `622:3984` | `header-controls.tsx` `SortMenu` with `SortList` (`phone`) |
+| Toast (Kind: Mark, Left a guide, Left a character × Device: Desktop, Phone): the status message, with Undo or a way back | `676:739` | `celebrate.tsx` `StatusToast` |
 | Settings sheet: Settings on phones (phone design pass, 2026-12-01) | `486:3750` | `settings.tsx` `SettingsSheet` |
 | Account sheet: the account menu on phones (phone design pass, 2026-12-01) | `486:3797` | `src/app/account.tsx` `AccountSheet` |
 | Picker sheet: the Seen picker on phones, no phase dot (Neutral phases) (phone design pass, 2026-12-01) | `489:3660` | `src/app/picker.tsx` `SeenPicker` (`touch`) |
-| Search suggestion (Kind: Title, Character, Actor, Guide, Era, Moment, Earth, Explainer, Studio line × State; Studio line added 2026-12-20, a Poster stack Size=Search and "Studio line · 13 films"); a Reality switch, the reality mark after the sub line (2026-11-29); a Count switch and an X switch: a recent pick in the empty box is any kind with Count off and X on (Era, Moment, Earth, Explainer, Count and X added 2026-12-15, Notion "Search: find Explainers" and "Search: what the empty box shows"; published); Question, published 2026-12-23, and Question (title) and Question (character), prepared 2026-12-23: a question with, under it, its Explainer or its answer | `41:759` | `src/app/search-suggest.tsx` (one row; the X is `.ss-x`) |
+| Search suggestion (Kind: Title, Character, Actor, Guide, Era, Moment, Earth, Explainer, Studio line × State; Studio line added 2026-12-20, a Poster stack Size=Search and "Studio line · 13 films"); a Reality switch, the reality mark after the sub line (2026-11-29); a Count switch and an X switch: a recent pick in the empty box is any kind with Count off and X on (Era, Moment, Earth, Explainer, Count and X added 2026-12-15, Notion "Search: find Explainers" and "Search: what the empty box shows"; published); Question, published 2026-12-23, and Question (title) and Question (character), published 2026-12-23: a question with, under it, its Explainer or its answer | `41:759` | `src/app/search-suggest.tsx` (one row; the X is `.ss-x`) |
 | Search suggestions | `41:773` | `search-suggest.tsx` (the list) |
 | Search suggestions, questions; nothing found; best match and questions; questions about titles; questions about characters (V7 Batch 6) | `1080:1019`, `1080:1079`, `1090:1059`, `1090:1133`, `1090:1180` | `search-suggest.tsx` (the list while someone types a question) |
 | Character card (Device = Desktop; phones draw the Dock card, and the Phone variants were retired 2026-12-08 to Lists & rows' Retired section); a Realities switch, "in 3 realities" and the title's reality under it (2026-11-29); no ⋯ since Character lens (2026-12-07); a Nexus switch, the 16px Nexus seal at the poster's bottom left (2026-12-12) | `81:729` | `src/app/char-card.tsx` `CharCard` (the pinned character's floating card; B.WIDGET, B.W_* in `banners.tsx`) |
@@ -199,10 +204,26 @@ surface uses them, so they have no Figma counterpart until one does.
 | Guide destination (State: Watchlist off, On Watchlist; "Where it leads", Placement = Set apart, with Mark seen beside the Watchlist button since 2026-12-13; Placement = Stacked retired 2026-12-13; title text-title and eyebrow text-caption since 2026-12-20) | `192:1614` | `guides-ui.tsx` `GuideDestApart` |
 | Guide destination, Placement = Set apart: 32 px under the last stop, joined to its poster by the dashed thread, no route mark (since 2026-12-03, Notion "Where it leads: join the destination to the last stop") | `550:1570` | `guides-ui.tsx` `GuideDestApart`, the last row's `g-thread` |
 | Card guide mark (Kind: Stop, Destination): a guide stop's mark in a Spatial card's poster corner; the destination's is a flag in a dashed ring (2026-12-03) | `578:870` | `spatial-card.tsx` `gnumClass`, `CardMark`, `DestFlag`; the badges in `app.tsx` |
+| Guide route mark: the arrow in a circle on the canvas's dashed route to where a guide leads | `550:1546` | the guide route in `app.tsx` |
+| Guide about (Device: Desktop, Phone): what a guide is about, with its facts beside it on desktop | `550:1600` | `guides-ui.tsx` `GuideAbout` |
+| Dock card (Kind: Up next, Character, Guide, Character condensed): the phone dock above the time bar | `611:937` | `banners.tsx` |
+| Rounded poster (State: Rest, Hover): a catalog Poster standing alone, with card corners and a 1 px edge | `887:999` | `explainer.tsx` `RoundedPoster` |
+| Character link: a ringed portrait, the name and the title count, in an Explainer | `850:966` | `explainer.tsx` `CharLink` |
+| Back link: ‹ Guides, on Collections and the Explainers | `850:977` | `explainer.tsx` `BackLink` |
+| Earth index item: one Earth in an Explainer's index on desktop | `851:891` | `explainer.tsx` `EarthIndex` |
+| Phone Earth index row: the same index as a list on phones | `851:972` | `explainer.tsx` `EarthIndex` |
+| Earth index group (Device: Desktop, Phone): one Earth's films about one character, in Every Spider-Man | `905:1105` | `explainer.tsx` `EarthIndex` |
+| Era spine (Device: Desktop, Phone): the Sacred Timeline's eras with the Earths that branch from it | `853:1061` | `explainer.tsx` `EraSpine` |
+| Explainer promo (Size: Desktop, Phone): an Explainer in the Guides page's hero slot | `876:1160` | `explainer.tsx` `ExplainerPromo` |
+| Explainer contents row (Size: Desktop, Phone × State: Rest, Hover): a chapter in an Explainer's contents list | `887:1033` | `explainer.tsx` |
+| Skyline legend (Side: MCU, Outside × Size: Desktop, Phone): the complete guide's legend, on its line | `997:1260` | `explainer.tsx` `Skyline` |
 | Phone guide destination (State: Watchlist off, On Watchlist, Seen): the desktop card at phone size, brand tint and border, "WHERE IT LEADS", the buttons full width below, the dashed thread in the 32 px gap from the last stop (A · v2, 2026-12-20; "Then: …" retired) | `192:1629` | `guides-ui.tsx` `GuideDest` (phones) |
 | Outside pick row (Size: Desktop, Phone; Title, Meta, Why, an exposed Outside poster): a work in "Also worth watching · outside the MCU" after Where it leads; in First watch, picks that give a stop away fold into a Held row (Guide outside picks section, `1035:1446`, 2026-12-20); "Details ›" is text-label Regular, as the app draws it | `1035:1452` | `guides-ui.tsx` `GuideOutside` |
 | Phone guide stop (Up next, Default, Seen); a Nexus switch, the 16px Nexus seal in the poster corner (2026-12-12) | `64:704` | `guides-ui.tsx` (g-stop, phones) |
-| Guide panel and Character panel: a guide or a character in the Details panel's drawer, with × (Findability 18; their lists are Panel rows since 2026-12-03; the desktop Character panel has Share under About since Character lens, 2026-12-07, and the kicker, count line, share chips and guide row since 2026-12-08) | `551:3881`, `551:3882` | `guides-ui.tsx` `GuidePanel`, `char-card.tsx` `CharPanel` |
+| Guide panel and Character panel: a guide or a character in the Details panel's drawer, with × (Findability 18; their lists are Panel rows since 2026-12-03; the desktop Character panel has Share under About since Character lens, 2026-12-07, and the kicker, count line, share chips and guide row since 2026-12-08) | `616:918`, `616:919` | `guides-ui.tsx` `GuidePanel`, `char-card.tsx` `CharPanel` |
+| Where it fits (Device: Desktop, Phone × State: Closed, Open): a title's third accordion, its place in Story order and by release date | `551:787` | `title-details.tsx` `WhereItFits` |
+| Moment row (Device: Desktop, Phone × State: Default, Hover): a turning point or Nexus event in Details | `883:1002` | `nexus.tsx` `MomentRow` |
+| Explainer row (Device: Desktop, Phone; Title, Cover): an Explainer that covers a title, a character or a guide, one row: cover, name, "Explainer"; the Details, Guide and Character panels show it with their Explainers switch (Explorations 46, A, 2026-12-26) | `1188:1020` | `explainer.tsx` `ExplainerLinks` (which ones: `src/lib/explainer-links.ts`) |
 | Panel row (Kind: Stop, Appearance × Digits: 1, 2 × State: Default, Up next): the panels' list row, the number column as wide as the longest number, then 8 px to the poster (Notion "Guide panel and sheet: bring the poster closer to the stop number", 2026-12-03); a Nexus switch, the 16px Nexus seal in the poster corner (2026-12-12); Kind = Stop with Number empty and num hidden is the row in an outside work's "Where it meets the MCU" and a studio line in an MCU title's "Outside the MCU" section, with an example in Details & thread's Outside the MCU rows section (`1013:920`, 2026-12-20) | `577:890` | `guides-ui.tsx` (`g-panel-stop`), `char-card.tsx` (`c-panel-title`), `outside-panel.tsx` `MeetRowView` |
 | Held row (Title, Note): what First watch shows in place of rows that would give a film away, in an outside work's or an MCU title's Outside the MCU rows: `icon/eye-off` (`1012:719`) at 16 in muted-foreground on a muted 32 × 48 tile (radius-md), the title (fs-body, Medium, foreground) and the note (text-label, muted-foreground), spacing-3 apart; in Details & thread's Outside the MCU rows section (`1013:904`, 2026-12-20) | `1013:910` | `src/app/outside-panel.tsx` `HeldRow` |
 | Poster stack (Size = Row, Search, Level 1–4): a studio line drawn as a stack of its first works, never one poster (docs/STANDARDS.md, "A group of titles is drawn as a poster stack"): each card a step to the right of the one before, the later card on top, radius 4–6, a 0.75px background ring. Row 30 × 45 stepping 10, up to four; Search 24 × 36 stepping 4, up to three, in a 32 × 36 box (Search suggestion, Kind=Studio line; `search-suggest.tsx` `SsThumb`); Level 1 72 × 108 / 4 cards, Level 2 64 × 96 / 3, Level 3 56 × 84 / 3, Level 4 48 × 72 / 2, the studio line thread's header, which steps down until the line's name fits (Explorations 36, Round 6 v2). Never more cards than the line has works. In Details & thread's Outside the MCU rows section (2026-12-20) | `1019:953` | `src/app/outside-panel.tsx` `PosterStack` |
@@ -211,10 +232,10 @@ surface uses them, so they have no Figma counterpart until one does.
 | Phone guide promo (State: Not started, Complete: every stop a small seen poster; Ready for + Ready line after the title, since 2026-12-20) | `167:815` | `guides-ui.tsx` `GuidesHero` (phones) |
 | Guide dock (Device: Desktop, Phone): the followed guide's bar while you step through it, its name or step, count and meter, back and next (phone design pass, 2026-12-01) | `490:888` | `guides-ui.tsx` `GuideWidget` (`g-dock`) |
 | Shelf header (Label; See all and Arrows switches): the heading of a Guides shelf, since 2026-11-29 | `368:4320` | `guides-ui.tsx` (`g-shelf-head`) |
-| About dialog (Device: Desktop, Phone; the About picture and descriptor, three rows each led by a picture, credits; pictures since 2026-12-26) | `119:1765` | `src/app/about.tsx` `AboutContent` in `ModalDialog` (desktop) or `Sheet` (phones) |
-| First visit welcome (Device: Desktop dialog, Phone sheet; the Welcome picture up to the top edge with the logo and × in white on it, the descriptor, Show me around, Skip; Notion "First visit", 2026-11-27, and "New illustrations", 2026-12-26: on the site the picture plays as an 8-second silent loop) | `300:1309` | `src/app/about.tsx` (the first visit's welcome) in `ModalDialog` or `Sheet` |
-| Tour card (Device: Desktop, Phone × Step: 1–5; × in the corner, the step's picture (Desktop only), kicker, title, body, progress dashes, Back and Next → or Finish) | `300:2756` | `src/app/first-visit.tsx` `TourCard` |
-| First visit finish (Device: Desktop panel of three cards, Phone sheet of three rows: Doomsday guide, Mark what you've seen, Explore) | `302:3598` | `src/app/first-visit.tsx` `TourFinish` |
+| About dialog (Device: Desktop, Phone; the About picture and descriptor, two rows each led by a picture, credits; pictures since 2026-12-26) | `119:1765` | `src/app/about.tsx` `AboutContent` in `ModalDialog` (desktop) or `Sheet` (phones) |
+| First visit welcome (Device: Desktop dialog, Phone sheet; the Welcome picture up to the top edge with the logo and × in white on it, the descriptor, Explore connections, Browse Guides and Explainers; Notion "First visit", 2026-11-27, and "New illustrations", 2026-12-26: on the site the picture plays as an 8-second silent loop) | `300:1309` | `src/app/about.tsx` (the first visit's welcome) in `ModalDialog` or `Sheet` |
+| Tour card (switched off in the app since 2026-12-26, `TOUR_ON`; Device: Desktop, Phone × Step: 1–5; × in the corner, the step's picture (Desktop only), kicker, title, body, progress dashes, Back and Next → or Finish) | `300:2756` | `src/app/first-visit.tsx` `TourCard` |
+| First visit finish (switched off with the tour; Device: Desktop panel of three cards, Phone sheet of three rows: Doomsday guide, Mark what you've seen, Explore) | `302:3598` | `src/app/first-visit.tsx` `TourFinish` |
 | Welcome-back pop-up (Device: Desktop dialog, Phone sheet × State: Upcoming release, In theaters now, Guide picked for you, Guide in progress, Release tomorrow; a Dark outline switch, on in Dark only; the phone bar's color comes from the poster, so it's a plain fill; Notion "Welcome-back pop-up", 2026-12-26) | `1137:4506` | `src/app/guides-ui.tsx` `GuidePromo` in `ModalDialog` (desktop) or `Sheet` (phones); the bar's color, `src/lib/poster-tint.ts` |
 | Pop-up stop (Seen: No, Yes): one small poster in the pop-up's row of stops, 44 px wide (34 with 12 stops, 38 on phones); the poster is a nested Poster | `1137:3783` | `guides-ui.tsx` `PromoStops` |
 | Spotlight (size the instance to the control; `spotlight-dim` outside, 2px brand ring) | `300:868` | `src/app/first-visit.tsx` `Spotlight` |
@@ -227,7 +248,7 @@ Illustrations: the Illustrations page (since 2026-11-27), the Illustration set. 
 Foundations pages (Color, Typography, Layout, Elevation): generated from
 the file's own variables and styles (2026-11-17, rebuilt 2026-11-25 and
 split into pages 2026-11-28), so they list exactly what exists:
-- every color role in Light and Dark, and the 38 primitives;
+- every color role in Light and Dark, and the 40 primitives;
 - the text styles;
 - spacing and radius (bound bars and boxes);
 - the size steps and the grid;
@@ -269,7 +290,7 @@ explainer's rounds have their own page under the `EXPLAINERS` divider
 | Guides (desktop, before Explainers; replaced by "Guides with Explainers" and moved to an Archive page on 2026-12-26) | `17:2384` | `17:2624` |
 | Guide page, Thor (desktop) | `17:2641` | `17:2876` |
 | Guide page, Thor, complete (desktop; every stop seen) | `77:7009` | `77:7439` |
-| Guide page, Before Doomsday (desktop; event guide, 7 of 8, Where it leads on the right) | `82:7456` | `97:7866` |
+| Guide page, Before Doomsday (desktop; event guide, 12 stops, Where it leads on the right) | `82:7456` | `97:7866` |
 | Follow the thread (desktop) | `17:2888` | `17:3142` |
 | Settings over Titles (desktop) | `16:5024` | `16:5152` |
 | Search open (desktop) | `19:3906` | `19:4033` |
@@ -310,21 +331,51 @@ explainer's rounds have their own page under the `EXPLAINERS` divider
 | Startup failed (phone) | `259:9923` | `259:9958` |
 | Filters open (phone) | `259:7187` | `259:7323` |
 | First visit · 0 Welcome (desktop; the welcome dialog over The Multiverse as a first visit sees it, Up next on Eyes of Wakanda; redrawn 2026-12-08) | `151:13290` | `151:21539` |
-| First visit · 4 Watch your way (desktop; Tour card step 4 over The Multiverse, the Sort menu's Connections view open under a Spotlight) | `151:13913` | `151:21574` |
+| First visit · 4 Watch your way (tour switched off, on an Archive page since 2026-12-26; desktop; Tour card step 4 over The Multiverse, the Sort menu's Connections view open under a Spotlight) | `151:13913` | `151:21574` |
 | About (desktop; the About dialog over the Connections canvas) | `160:12806` | `160:13861` |
-| First visit · 6 Finish (desktop; over The Multiverse) | `151:14570` | `151:21610` |
+| First visit · 6 Finish (tour switched off, on an Archive page since 2026-12-26; desktop; over The Multiverse) | `151:14570` | `151:21610` |
 | First visit · 0 Welcome (phone; the welcome sheet) | `151:17149` | `151:19804` |
-| First visit · 1 Look around (phone; Tour card step 1 docked above the nav bar) | `151:17853` | `151:19838` |
-| First visit · 2 Pick a title (phone) | `259:7456` | `259:8512` |
-| First visit · 3 Follow a character (phone; Tour card step 3 over the Details sheet's cast) | `259:7686` | `259:8731` |
-| First visit · 4 Watch your way (phone) | `259:8056` | `259:9073` |
-| First visit · 5 Keep track (phone) | `259:8286` | `259:9292` |
+| First visit · 1 Look around (tour switched off, on an Archive page since 2026-12-26; phone; Tour card step 1 docked above the nav bar) | `151:17853` | `151:19838` |
+| First visit · 2 Pick a title (tour switched off, on an Archive page since 2026-12-26; phone) | `259:7456` | `259:8512` |
+| First visit · 3 Follow a character (tour switched off, on an Archive page since 2026-12-26; phone; Tour card step 3 over the Details sheet's cast) | `259:7686` | `259:8731` |
+| First visit · 4 Watch your way (tour switched off, on an Archive page since 2026-12-26; phone) | `259:8056` | `259:9073` |
+| First visit · 5 Keep track (tour switched off, on an Archive page since 2026-12-26; phone) | `259:8286` | `259:9292` |
 | About (phone; the About sheet) | `160:20065` | `160:21118` |
-| First visit · 6 Finish (phone; the finish sheet) | `151:18407` | `151:19871` |
+| First visit · 6 Finish (tour switched off, on an Archive page since 2026-12-26; phone; the finish sheet) | `151:18407` | `151:19871` |
 | Welcome back · Upcoming release (desktop; the Welcome-back pop-up over The Multiverse, no Up next behind it; compared by hand, since the app shows it once) | `778:66237` | `778:66885` |
 | Welcome back · Guide picked for you (desktop) | `778:67497` | `778:68158` |
+| Welcome back · Guide you started (desktop; a guide already started, since 2026-12-26; compared by hand) | `808:68695` | `808:69128` |
 | Welcome back · Upcoming release (phone; the pop-up as a sheet over Titles) | `778:68787` | `778:69190` |
 | Welcome back · Guide picked for you (phone) | `778:69555` | `778:69971` |
+| Welcome back · Guide you started (phone) | `808:69554` | `808:69933` |
+| Guides with Explainers (desktop) | `572:24438` | `572:24771` |
+| Collections (desktop) | `577:24953` | `577:25803` |
+| Explainer, The Multiverse, explained (desktop) | `580:26465` | `584:27208` |
+| Explainer, Every Spider-Man in the MCU (desktop) | `626:27825` | `626:28385` |
+| Explainer, A comprehensive guide to Marvel’s Earths (desktop) | `759:35192` | `763:37213` |
+| Guides with Explainers (phone) | `575:16841` | `575:17189` |
+| Collections (phone) | `579:17249` | `579:17730` |
+| Explainer, The Multiverse, explained (phone) | `585:18027` | `586:18858` |
+| Explainer, Every Spider-Man in the MCU (phone) | `627:19295` | `627:19774` |
+| Explainer, A comprehensive guide to Marvel’s Earths (phone) | `765:25400` | `765:65487` |
+| Details panel, X2, outside the MCU (desktop) | `703:29432` | `703:29797` |
+| Details panel, Deadpool & Wolverine, Outside the MCU (desktop) | `704:29866` | `704:30271` |
+| Studio line thread, Fox’s X-Men, from Deadpool & Wolverine (desktop) | `717:30602` | `717:31034` |
+| Search, questions (desktop) | `746:55354` | `746:55780` |
+| Search, nothing found (desktop) | `746:56206` | `746:56637` |
+| Search, best match and questions (desktop) | `749:56822` | `749:57339` |
+| Search, questions about titles (desktop) | `749:57854` | `749:58346` |
+| Explainer, The complete guide to every Marvel film and series (desktop) | `694:29346` | `694:29856` |
+| Explainer, Every Loki in the MCU, Rewatching (desktop) | `734:31290` | `734:32605` |
+| Details sheet, X2, outside the MCU (phone) | `704:50849` | `706:22153` |
+| Details sheet, Deadpool & Wolverine, Outside the MCU (phone) | `704:51391` | `706:22282` |
+| Search, questions (phone) | `746:57749` | `746:58018` |
+| Search, nothing found (phone) | `746:58238` | `746:58673` |
+| Search, best match and questions (phone) | `749:58838` | `749:59013` |
+| Search, questions about titles (phone) | `749:59188` | `749:59340` |
+| Search, questions about characters (phone) | `749:59492` | `749:59647` |
+| Explainer, The complete guide to every Marvel film and series (phone) | `695:49556` | `695:50030` |
+| Explainer, Every Loki in the MCU, Rewatching (phone) | `736:21756` | `736:22999` |
 
 Posters are the app's TMDB posters: the library's **Poster** component set
 (`100:696`, the Poster section of Cards & posters) has one per catalog title, so a screen or an
@@ -454,7 +505,7 @@ counterpart (same tools, `tools/figma/README.md`):
 - the phone Grid card and canvas pop card, the cast sheet on phones;
 - a character's trail header (its rows are Thread stops; drawn in the
   phone Character trail frames, `518:15667`, from the Button and loose text),
-  the share sheet, toasts and the celebration;
+  the share sheet and the celebration;
 - a skipped Guide stop (the seen one is State=Seen since 2026-11-21);
 - hover, focus and pressed states (rest states only today).
 

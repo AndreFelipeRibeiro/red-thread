@@ -119,6 +119,21 @@ const onPosterLoad = (e: React.SyntheticEvent<HTMLImageElement>) => {
   shownPosters.add(img.getAttribute('src') || '');
 };
 
+// Chromium drops "auto" from a lazy poster's `sizes` when the poster leaves the
+// page: it falls back to the 342px after the comma, downloads that file for
+// nobody, and keeps the removed picture (and the view around it) in memory.
+// Leaving Titles cost about 1.2 MB each time (site audit, 2026-12-26). So the
+// size it is drawn at is written down just before it goes; after is too late.
+function useSettledSizes(on: boolean) {
+  const ref = React.useRef<HTMLImageElement | null>(null);
+  React.useLayoutEffect(() => {
+    const img = ref.current;
+    if (!on || !img) return undefined;
+    return () => { img.sizes = `${Math.max(1, Math.round(img.clientWidth))}px`; };
+  }, [on]);
+  return ref;
+}
+
 // The poster widths TMDB serves, up to the 342px every poster used to load.
 const POSTER_WIDTHS = [92, 154, 185, 342];
 
@@ -135,6 +150,8 @@ function PosterArt({ title, large = false }: { title: Title; large?: boolean }) 
     ? (window.mediaURL ? window.mediaURL('p', title.id, local || (media.poster_base + path)) : (local || (media.poster_base + path)))
     : null;
   const [failed, onError] = useImageFallback(url);
+  const shown = !!url && !failed;
+  const settled = useSettledSizes(shown);
   if (url && !failed) {
     // TMDB's smaller widths too (Notion "Findability 8"), so a 40px list
     // thumbnail no longer downloads the 342px poster the details panel needs:
@@ -153,7 +170,7 @@ function PosterArt({ title, large = false }: { title: Title; large?: boolean }) 
           // Fades in as it arrives (Notion "Motion pass"); one the browser
           // already has is marked loaded before its first frame, so it is
           // simply there (index.css, .poster-img).
-          className={shownPosters.has(url) ? 'poster-img loaded' : 'poster-img'} ref={markLoaded} onLoad={onPosterLoad}
+          className={shownPosters.has(url) ? 'poster-img loaded' : 'poster-img'} ref={(img) => { if (img) settled.current = img; markLoaded(img); }} onLoad={onPosterLoad}
           style={{width:'100%', height:'100%', objectFit:'cover', display:'block'}}/>
       </div>
     );

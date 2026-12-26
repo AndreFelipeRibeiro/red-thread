@@ -42,7 +42,6 @@ const tr = (key: string, vars?: Record<string, unknown>) => window.MCU_I18N.tr(k
 // Hooks: `sort-menu`, `sort-menu-trigger`, `sort-menu-pop`; each sort row
 // carries `data-sort` and `data-dir` (its usual direction), and the Order
 // switch's options `data-order`.
-export const SORT_KEYS = ['release', 'chrono', 'phase', 'title', 'imdb', 'rt'] as const;
 // Each sort's single key (src/app/shortcuts.tsx): release R, chrono C, …
 const KEY_OF_SORT: Record<string, string> = Object.fromEntries(Object.entries(SORT_BY_KEY).map(([k, v]) => [v, k.toUpperCase()]));
 const MENU_KEYS = ['release', 'chrono', 'phase', 'imdb', 'rt', 'title'] as const;

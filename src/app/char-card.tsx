@@ -221,10 +221,12 @@ export function CharCard({ touch, inList = false, color, photo, initials, name, 
 // also says, share-card/char-intro.ts), every appearance in release order,
 // who they share the most titles with, and their guides. A title opens in the
 // drawer; a person pins that person; a guide opens.
-export function CharPanel({ id, actor, photo, headingRef = null, headingId = 'drawer-title', onOpenTitle, onPin, onOpenGuide, sharePayload, shareLabel }: {
+export function CharPanel({ id, actor, photo, headingRef = null, headingId = 'drawer-title', onOpenTitle, onPin, onOpenGuide, onLeave, sharePayload, shareLabel }: {
   id: string; actor: string; photo: string | null;
   headingRef?: React.Ref<HTMLHeadingElement> | null; headingId?: string;
   onOpenTitle: (id: string) => void; onPin: (id: string) => void; onOpenGuide: (id: string) => void;
+  /** Closes the phone sheet when an Explainer opens. */
+  onLeave?: () => void;
   /** The phone sheet (no layout difference since Share shows on desktop too). */
   phone?: boolean;
   /** Share under About, on both platforms. */
@@ -271,6 +273,7 @@ export function CharPanel({ id, actor, photo, headingRef = null, headingId = 'dr
           <p className="m-0 text-body leading-[1.5] text-foreground">{intro}</p>
         </section>
       )}
+      <window.ExplainerLinks page={{ kind: 'char', id }} onLeave={onLeave}/>
       {/* Share under About, full width (Multiverse (Mobile), approved
           2026-12-06, on phones; Character lens, approved 2026-12-07, on
           desktop; library: Character panel, both platforms). The card has
