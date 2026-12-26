@@ -3,8 +3,9 @@
 // - a first visit: no Recent heading, a few picks under each heading; a film
 //   in theaters (IN_THEATERS_DAYS) still leads, then the next dated release
 //   takes over (Andre, 2026-12-19: "Keep Doomsday a while")
-//   (Guides first, two at most, then Explainers), no full guide list;
-// - Explainers: their own group under Guides, matching their title in either
+//   (Explainers first, then Guides, two at most: Andre, 2026-12-26,
+//   "Explainers should come before Guides on Search"), no full guide list;
+// - Explainers: their own group right above Guides, matching their title in either
 //   language and their Earths as key words ("838", with "matches Earth-838",
 //   the typed part bold), title matches first; the Earth word alone is no key
 //   word; picking one opens its page;
@@ -41,7 +42,7 @@ const RECENT = 'mcu.searchRecent.v1';
   const box = page.locator('.search-wrap input');
   const ask = async (q) => { await box.click(); await box.fill(''); if (q) await box.type(q); await page.waitForTimeout(200); return items(page); };
   out.first = await ask('');
-  const want = ['Guides', 'Explainers', 'Titles', 'Characters', 'Earths', 'Eras and Sagas', 'Turning points and Nexus events'];
+  const want = ['Explainers', 'Guides', 'Titles', 'Characters', 'Earths', 'Eras and Sagas', 'Turning points and Nexus events'];
   if (heads(out.first).join('|') !== want.join('|')) errors.push('first visit: the empty box headings are ' + JSON.stringify(heads(out.first)));
   const guides = under(out.first, 'Guides');
   if (!guides.length || guides.length > 2) errors.push('first visit: ' + guides.length + ' guides in the empty box, expected one or two');
@@ -84,7 +85,15 @@ const RECENT = 'mcu.searchRecent.v1';
   // Explainers: title in either language, key words, ranking.
   out.multi = await ask('multiverse');
   if (!/^ {2}explainer: The Multiverse, explained \\| Explainer · 8 min read$/.test(under(out.multi, 'Explainers')[0] || '')) errors.push('"multiverse": no title match under Explainers: ' + JSON.stringify(out.multi));
-  if (heads(out.multi).indexOf('Explainers') !== (heads(out.multi).indexOf('Guides') + 1)) errors.push('"multiverse": Explainers is not right under Guides: ' + JSON.stringify(heads(out.multi)));
+  if (heads(out.multi).indexOf('Explainers') !== 0 || heads(out.multi).indexOf('Guides') !== 1) errors.push('"multiverse": Explainers is not first, right above Guides: ' + JSON.stringify(heads(out.multi)));
+  // The word itself, and a character with a guide of their own: Explainers
+  // found only through the character stay below the characters, and the
+  // guides follow them.
+  for (const q of ['guide', 'loki', 'thor', 'wanda', 'spider']) {
+    const h = heads(out['order_' + q] = await ask(q)), e = h.indexOf('Explainers'), g = h.indexOf('Guides');
+    if (g !== -1 && e > g) errors.push('"' + q + '": Guides come before Explainers: ' + JSON.stringify(h));
+    if ((q === 'guide' || q === 'loki') && (e !== 0 || g !== 1)) errors.push('"' + q + '": expected Explainers, then Guides: ' + JSON.stringify(h));
+  }
   out.multiverso = await ask('multiverso');
   if (!under(out.multiverso, 'Explainers').some(x => x.includes('The Multiverse, explained'))) errors.push('"multiverso": the Portuguese title does not find it');
   out.k838 = await ask('838');
@@ -164,7 +173,7 @@ const RECENT = 'mcu.searchRecent.v1';
   out.highlighted = await page.evaluate(() => ({ on: (document.querySelector('.ss-item.on .ss-main') || {}).textContent || null, focus: document.activeElement.tagName, open: document.querySelectorAll('.ss-pop').length }));
   await box.press('Delete'); await page.waitForTimeout(250);
   out.afterDelete = { heads: heads(await items(page)), stored: await page.evaluate(k => localStorage.getItem(k), RECENT) };
-  if (out.afterDelete.stored !== null || out.afterDelete.heads[0] !== 'Guides') errors.push('Delete did not forget the last recent: ' + JSON.stringify(out.afterDelete));
+  if (out.afterDelete.stored !== null || out.afterDelete.heads[0] !== 'Explainers') errors.push('Delete did not forget the last recent: ' + JSON.stringify(out.afterDelete));
   // An Earth with no lane opens its one title, selected, and the box clears.
   await ask('the void'); await page.locator('.ss-item[data-kind="earth"]').first().click(); await page.waitForTimeout(900);
   out.voidPick = await page.evaluate(() => ({ path: location.pathname, value: document.querySelector('.search-wrap input').value }));
@@ -177,7 +186,7 @@ const RECENT = 'mcu.searchRecent.v1';
   const pbox = page.locator('.search-wrap input');
   const pask = async (q) => { await pbox.click(); await pbox.fill(''); if (q) await pbox.type(q); await page.waitForTimeout(200); return items(page); };
   out.ptFirst = await pask('');
-  if (heads(out.ptFirst).slice(0, 3).join('|') !== 'Guias|Explicativos|Títulos') errors.push('pt: the empty box headings are ' + JSON.stringify(heads(out.ptFirst)));
+  if (heads(out.ptFirst).slice(0, 3).join('|') !== 'Explicativos|Guias|Títulos') errors.push('pt: the empty box headings are ' + JSON.stringify(heads(out.ptFirst)));
   // The next release can be a film or a series (with this seed, since
   // 2026-12-17, Seu Amigão da Vizinhança's season 2).
   if (!/(Filme|Série) · estreia /.test(under(out.ptFirst, 'Títulos')[0] || '')) errors.push('pt: the next release does not say when it opens: ' + under(out.ptFirst, 'Títulos')[0]);

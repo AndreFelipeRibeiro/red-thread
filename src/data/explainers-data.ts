@@ -342,9 +342,6 @@ export type Explainer = {
   /** The hero's who's who, under the intro. */
   who?: WhoStrip;
   chapters: ExplainerChapter[];
-  /** The two under "More explainers", in order (Every Loki, Round 4); left
-   *  out, the newest of the others. */
-  more?: string[];
   /** The day it came out (YYYY-MM-DD): shown in the hero, on its tile and
    *  cards. */
   published: string;
@@ -380,7 +377,6 @@ export const OUTSIDE_MCU: OutsideFilm[] = OUTSIDE_WORKS;
 
 export const MULTIVERSE: Explainer = {
   id: 'multiverse-explained',
-  more: ['marvels-earths', 'every-loki'],
   published: '2026-12-14',
   minutes: 8,
   title: { en: 'The Multiverse, explained', 'pt-BR': 'O Multiverso, explicado' },
@@ -715,7 +711,6 @@ export const MULTIVERSE: Explainer = {
 // approved Option C: Peter's 11 films and shows, grouped by Earth.
 export const SPIDER_MAN: Explainer = {
   id: 'every-spider-man',
-  more: ['every-loki', 'multiverse-explained'],
   published: '2026-12-15',
   minutes: 6,
   title: { en: 'Every Spider-Man in the MCU', 'pt-BR': 'Todos os Homens-Aranha do MCU' },
@@ -1149,7 +1144,6 @@ const LOKI_BY = {
 
 export const LOKI: Explainer = {
   id: 'every-loki',
-  more: ['multiverse-explained', 'every-spider-man'],
   published: '2026-12-21',
   minutes: 6,
   title: { en: 'Every Loki in the MCU', 'pt-BR': 'Todos os Lokis do MCU' },

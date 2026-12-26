@@ -149,7 +149,12 @@ export function UnfoldSheet({ open, onOpen, onClose, dock, label, labelledBy, ch
     const entry = sheetHistory.open(() => closeRef.current());
     const keys = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); closeRef.current(); } };
     document.addEventListener('keydown', keys);
-    const t = setTimeout(() => { const h = surfRef.current && surfRef.current.querySelector<HTMLElement>('h2'); if (h) h.focus({ preventScroll: true }); }, 50);
+    // The title takes focus, unless something in the sheet already has it: a
+    // search answer that landed first, on a slow phone.
+    const t = setTimeout(() => {
+      const surf = surfRef.current, h = surf && surf.querySelector<HTMLElement>('h2');
+      if (h && !surf.contains(document.activeElement)) h.focus({ preventScroll: true });
+    }, 50);
     return () => { sheetHistory.close(entry); document.removeEventListener('keydown', keys); clearTimeout(t); };
   }, [open]);
   React.useEffect(() => () => { cancelAnimationFrame(anim.current); const d = dockEl(); if (d) d.style.visibility = ''; }, []);

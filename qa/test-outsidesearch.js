@@ -84,10 +84,12 @@ const PT = "localStorage.setItem('mcu.lang.v1', 'pt-BR');";
   if (!/outside-more/.test(out.xmenAgain[3] || '')) errors.push('"x-me": the group stayed open for a new text: ' + JSON.stringify(out.xmenAgain));
   await page.screenshot({ path: path.join(S, 'shots', 'outsidesearch-d1440-xmen.png'), clip: { x: 0, y: 0, width: 1440, height: 700 } });
 
-  // "miles": no MCU match, so the group is all there is, and Enter opens its
+  // "miles": no MCU match, so the group comes first, then the Explainer that
+  // covers him (Notion "Explainers: link them from the title, character and
+  // guide pages they cover", 2026-12-26), and Enter opens the group's
   // first row: Earth-1610, which opens Into the Spider-Verse.
   out.miles = await ask('miles');
-  if (heads(out.miles).join('|') !== H) errors.push('"miles": expected only Outside the MCU: ' + JSON.stringify(out.miles));
+  if (heads(out.miles).join('|') !== H + '|Explainers') errors.push('"miles": expected Outside the MCU, then the Explainer about him: ' + JSON.stringify(out.miles));
   if (!/^ {2}outside-earth: Earth-1610 \\| Miles Morales’s Earth$/.test(under(out.miles, H)[0] || '')) errors.push('"miles": Earth-1610 is not the first row: ' + JSON.stringify(out.miles));
   if (!under(out.miles, H).some(x => /^ {2}outside-char: Miles Morales \\| Shameik Moore · Spider-Man: Into the Spider-Verse$/.test(x))) errors.push('"miles": no Miles Morales row: ' + JSON.stringify(out.miles));
   await page.screenshot({ path: path.join(S, 'shots', 'outsidesearch-d1440-miles.png'), clip: { x: 0, y: 0, width: 1440, height: 500 } });
@@ -105,10 +107,11 @@ const PT = "localStorage.setItem('mcu.lang.v1', 'pt-BR');";
   out.sonysOpened = { opened: (await opened(page)).slice(-1)[0], value: await box.inputValue(), recent: await page.evaluate(() => localStorage.getItem('mcu.searchRecent.v1')) };
   if (out.sonysOpened.opened !== 'line:sony-spider-man-universe' || out.sonysOpened.value !== 'sony’s' || out.sonysOpened.recent) errors.push('"sony’s": clicking the line did not open its thread (or went into Recent): ' + JSON.stringify(out.sonysOpened));
 
-  // "venom": no MCU match; the film named in full first, then Eddie Brock.
+  // "venom": no MCU match; the film named in full first, then Eddie Brock,
+  // then the Explainer that covers him.
   out.venom = await ask('venom');
   const vo = under(out.venom, H);
-  if (heads(out.venom).join('|') !== H || !/^ {2}outside-work: Venom \\| Sony’s Spider-Man Universe · 2018$/.test(vo[0]) || !/^ {2}outside-char: Eddie Brock \\| Tom Hardy · Venom$/.test(vo[1] || '')) errors.push('"venom": ' + JSON.stringify(out.venom));
+  if (heads(out.venom).join('|') !== H + '|Explainers' || !/^ {2}outside-work: Venom \\| Sony’s Spider-Man Universe · 2018$/.test(vo[0]) || !/^ {2}outside-char: Eddie Brock \\| Tom Hardy · Venom$/.test(vo[1] || '')) errors.push('"venom": ' + JSON.stringify(out.venom));
   // A click on a person's row opens their panel.
   await page.locator('.ss-item[data-kind="outside-char"]').first().click(); await page.waitForTimeout(300);
   if ((await opened(page)).slice(-1)[0] !== 'char:eddie-brock-hardy') errors.push('"venom": clicking Eddie Brock did not open his panel: ' + JSON.stringify(await opened(page)));
@@ -158,7 +161,7 @@ const PT = "localStorage.setItem('mcu.lang.v1', 'pt-BR');";
   const mb = page.locator('.m-searchbar input');
   await mb.tap(); await mb.type('venom'); await page.waitForTimeout(300);
   out.phone = await page.evaluate(() => { const p = document.querySelector('.ss-pop'), r = p && p.getBoundingClientRect(); return { pop: r ? [Math.round(r.left), Math.round(r.right)] : null, heads: [...document.querySelectorAll('.ss-pop .ss-head')].map(h => h.textContent) }; });
-  if (!out.phone.pop || out.phone.pop[0] < 0 || out.phone.pop[1] > 390 || out.phone.heads.join() !== 'Outside the MCU') errors.push('phone: ' + JSON.stringify(out.phone));
+  if (!out.phone.pop || out.phone.pop[0] < 0 || out.phone.pop[1] > 390 || out.phone.heads.join() !== 'Outside the MCU,Explainers') errors.push('phone: ' + JSON.stringify(out.phone));
   await page.screenshot({ path: path.join(S, 'shots', 'outsidesearch-m390-venom.png'), clip: { x: 0, y: 0, width: 390, height: 844 } });
   await page.locator('.ss-item[data-kind="outside-more"]').tap(); await page.waitForTimeout(200);
   out.phoneAll = await page.locator('.ss-item[data-kind^="outside-"]').count();

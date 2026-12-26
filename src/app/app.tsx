@@ -1770,6 +1770,8 @@ function App() {
   // Phones (Findability 18): the guide's dock or the Character card unfolded
   // into its sheet ('guide' | 'char'), or null.
   const [phoneFold, setPhoneFold] = useState(null);
+  // Where the Explainer on screen was opened from (MCU_openExplainer), for Back.
+  const explainerFromRef = useRef(null);
   const [sheet, setSheet] = useState(null);
   // Phones, V6: the count pill opens Filters at Where ('where'); the header's
   // Filters button opens it at the top (null).
@@ -5938,7 +5940,14 @@ function App() {
   // page is drawn it goes there, its heading focused, so a screen reader reads
   // on from it. An Earth searched for says its places instead (`places`,
   // selectors): the first one on the page, else the top.
+  // Opened from a title's details, a character or a guide (explainer.tsx
+  // ExplainerLinks), that closes first: the page is on Guides' own list, where
+  // an open guide would cover it.
   window.MCU_openExplainer = (id, chapter, places) => {
+    explainerFromRef.current = { id, section, fold: phoneFold };
+    setDrawerId(null);
+    setDrawerSubject(null);
+    if (guideId) closeGuide();
     if (section !== 'guides') goSection('guides');
     const lands = chapter !== undefined || !!places;
     if (!lands || section !== 'guides' || guidesSub !== id) openGuidesSub(id);
@@ -6467,6 +6476,15 @@ function App() {
   // Applies a title and character from the address: once on load, and again
   // on Back and Forward.
   const applyURLSubject = (u) => {
+    // Back from an Explainer: the section it was opened from, and on a phone
+    // the character's or guide's sheet it was opened in. What was open there
+    // comes from the address, below.
+    const from = explainerFromRef.current;
+    if (from && guidesSub === from.id && !u.guidesSub) {
+      explainerFromRef.current = null;
+      if (from.section !== 'guides') goSection(from.section);
+      if (isTouch && from.fold && (u.char || u.guide)) setPhoneFold(from.fold);
+    }
     if ((u.guidesSub || null) !== guidesSub) setGuidesSub(u.guidesSub || null);
     if (u.guidesSub && section !== 'guides') goSection('guides');
     if ((u.guide || null) !== guideId) {
@@ -7793,7 +7811,7 @@ function App() {
             folds the sheet back into the stepper. */}
         {guide && viewMode === 'spatial' && (
           <UnfoldSheet dock=".g-dock" open={phoneFold === 'guide'} onOpen={() => setPhoneFold('guide')} onClose={() => setPhoneFold(null)} labelledBy="g-sheet-title">
-            <window.GuidePanel guide={guide} includeOptional={guideOptional} headingId="g-sheet-title" phone
+            <window.GuidePanel guide={guide} includeOptional={guideOptional} headingId="g-sheet-title" phone onLeave={() => setPhoneFold(null)}
               onOpen={(id) => { setPhoneFold(null); setStepId(id); setDrawerId(id); }}/>
           </UnfoldSheet>
         )}
@@ -7803,7 +7821,7 @@ function App() {
               photo={window.performerPortrait(window.CHARACTERS[highlightedChar].actor, highlightedChar)}
               onOpenTitle={(id) => { setPhoneFold(null); setStepId(id); setDrawerId(id); }}
               onPin={(id) => pinCharacter(id)}
-              onOpenGuide={(id) => { setPhoneFold(null); openGuide(id); }}
+              onOpenGuide={(id) => { setPhoneFold(null); openGuide(id); }} onLeave={() => setPhoneFold(null)}
               phone sharePayload={() => charSharePayload(highlightedChar)} shareLabel={tr('share.charLabel', { name: I18N.charName(highlightedChar) })}/>
           </UnfoldSheet>
         )}

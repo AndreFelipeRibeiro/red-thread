@@ -6,7 +6,8 @@ and **App Screens**
 ([FBDC4AxFAi5gyABtpdJM8Z](https://www.figma.com/design/FBDC4AxFAi5gyABtpdJM8Z)),
 newest first. A release is one publish of the Design System, together with
 the App Screens update that follows it. Each file has a **Changelog** page
-with the same rows. How a release is named, logged and versioned is in
+with its own rows; App Screens rows from before
+2026-12-08 that changed no library part may be only there. How a release is named, logged and versioned is in
 [WORKFLOW.md](WORKFLOW.md), "Design system releases".
 
 Each entry gives:
@@ -23,16 +24,68 @@ Those entries are rebuilt from CHANGELOG.md, the git history of
 Notion tickets. To see one of those states in Figma, open the file's version
 history (File → Show version history) at the entry's date.
 
+## DS · 2026-12-26 · Explainer row
+
+Published by Andre, checked 2026-12-26: all 216 components read Current.
+
+- **What changed:**
+  - **Explainer row** (`1188:1020`, Device: Desktop, Phone; properties Title and
+    Cover) is new, in its own section on Details & thread: the link to an
+    Explainer on a title, a character or a guide.
+  - **Details panel** (`19:104`), **Details sheet** (`37:801`), **Guide panel**
+    (`616:918`) and **Character panel** (`616:919`) have an Explainers switch,
+    off by default, so no instance changes.
+  - Descriptions only: stray codes such as `&#39;` are gone from every
+    component, nine that said "not built yet" now name their code, and five
+    more name theirs. Most components show as changed in the publish list for
+    this reason; none looks different.
+- **App Screens:** the row is on every screen whose title or guide has one
+  (Civil War, The Avengers, Deadpool & Wolverine, the Before Doomsday guide
+  page and sheet), desktop and phone, Light and Dark. Thor has none, as in the
+  app. Two old labels corrected: Estimated budget, and 20 films in Deadpool &
+  Wolverine's Outside the MCU.
+- **Design:** Explorations "46 · Explainer links", A, approved by Andre on
+  2026-12-26.
+- **Ticket:** Notion "Link to Explainers from title, character and guide pages"
+  (V7 Batch 8) and "Figma: tidy the Design System and App Screens files".
+
+## Screens · 2026-12-26 · Welcome-back pop-up, guide you started
+
+App Screens only, no publish.
+
+- **App Screens:** four new frames, Welcome back · Guide you started: desktop (`808:68695`, `808:69128`) and phone (`808:69554`, `808:69933`), in Light and Dark, built from the published component.
+- **Ticket:** Notion "Welcome-back pop-up: build the new design (A · v3)", V7 Batch 7. The frames came after it shipped.
+
 ## DS · 2026-12-26 · New illustrations
 
-Waiting for Andre to publish. The version "Before the new illustrations · 2026-12-26" is the library before it.
+Published by Andre, checked 2026-12-26: all seven components read Current. The version "Before the new illustrations · 2026-12-26" is the library before it.
 
 - **What changed:**
   - **Illustration** (`293:2004`): the 12 ink drawings are replaced by the approved red night-sky pictures, and **About** is new (`1163:727`). Each is one image that covers its slot, the same in Light and Dark.
   - **First visit welcome** (`300:1309`): the picture runs to the top edge, with the logo, × and handle in white on it.
   - **Tour card** (`300:2756`), **First visit finish** (`302:3598`) and **About dialog** (`119:1765`): the pictures fill their frames.
-- **App Screens:** takes the update after the publish.
-- **Ticket:** Notion "New illustrations: build the approved set and the looping welcome video", V7 Batch 7.
+  - The welcome as shipped: **First visit welcome** has two buttons, Explore connections and Browse Guides and Explainers, and no caption. **About dialog** has two rows, without Take the tour, and says Version 7. **Settings panel** (`40:810`) and **Settings sheet** (`486:3750`) say Show the welcome again. Tour card and First visit finish are marked as switched off in the app.
+- **App Screens** (Changelog row `810:71313`): First visit · 0 Welcome, About and Settings show the release. The tour is switched off, so its 16 frames, steps and finish, moved to the page "Archive · First-visit tour (switched off and archived 2026-12-26)" (`810:71310`).
+- **Repo:** `tools/figma/screens.json` drops the eight tour pairs.
+- **Ticket:** Notion "New illustrations: build the approved set and the looping welcome video" and "Welcome: two ways in (Connections, Guides and Explainers) and no tour", V7 Batch 7.
+
+## File · 2026-12-26 · File cleanup
+
+Both files, layout and words only; nothing to publish (Changelog rows: Design
+System `1169:985`, App Screens `803:2`).
+
+- **Design System:** no overlapping sections, 400 between them; Card guide
+  mark and Thread label have their own; headers say Live, with today's variant
+  counts; Color shows the realities' colors, merged lines and teal; eight
+  Poster captions added; Read me and Cover list today's pages; five old
+  Changelog entries say published.
+- **App Screens:** Desktop's Titles and the sections below it moved down, so
+  nothing overlaps Connections; ten Search frames moved inside Connections;
+  Phone's loose Outside the MCU sheets are back in Titles; Dark frames lost
+  their outline.
+- **Repo:** `tools/figma/screens.json` lists 18 more pairs, and
+  `docs/figma-library.md` 18 more components.
+- **Ticket:** Notion "Figma: tidy the Design System and App Screens files" (V7).
 
 ## Screens · 2026-12-26 · Site audit text
 
@@ -182,6 +235,13 @@ Published (all ten components read Current, checked 2026-12-21). Promotes Explor
   - **Explorations:** page `✅ 39 · Loki’s variants`; Rounds 1 to 3 are in its Iterations section.
 - **Ticket:** Notion "In depth: Loki's variants, who is who" and "Explainers: show the date published, and the date of a major update" (V7 Batch 4).
 
+## Screens · 2026-12-21 · Studio line button shows the name only
+
+No library release (App Screens row `743:55100`). X2's panel, outside the MCU:
+the red button reads "Fox's X-Men", without its count, on Desktop and Phone,
+Light and Dark. Notion "Outside the MCU: the studio line button runs past its
+edges on phones" (V7 Batch 5).
+
 ## DS · 2026-12-20 · Where it leads title and eyebrow sizes, outside pick Details label
 
 Published (Guide destination, Phone guide destination and Outside pick row read Current, checked 2026-12-20). Notion "Where it leads: the title matches the guide rows' size, and a smaller eyebrow (desktop and phones)" (V7 Batch 3, Visual). Andre, in chat, 2026-12-20: the destination's title should match the rows' size, and the eyebrow can go down.
@@ -205,6 +265,13 @@ Published (Phone guide destination, Guide promo, Phone guide promo, Guide header
   - Known gap: the code draws the guide thread as a 2px dashed `--brand-border` line; the library draws it 1.5px dashed brand-text, as the desktop Guide destination already did.
   - **App Screens** (Screens · 2026-12-20 · Guides: release line, outside picks, phone Where it leads, Changelog row `722:53599`): Desktop Event guide — Light (`82:7456`) and — Dark (`97:7866`) gain "Also worth watching · outside the MCU" after Where it leads (heading, note, four Outside pick rows: X-Men, X2, The Last Stand, Days of Future Past). Guide promo and Guide header on Desktop (10 instances) and Phone guide promo on Phone (2) swapped to the published versions, Ready for off: these frames show the Doomsday and Thor guides, which prepare for no release. No frame shows a phone guide page, so Phone guide destination isn't used there. No fill overrides on any of the 20 instances.
 - **Ticket:** Notion "Guides: a promoted guide says which release it prepares for, and the Doomsday guide follows the in-theaters rule" (✅ 37), "Guides: "Outside the MCU" picks, starting with the X-Men films in the Doomsday guide" (✅ 38) and "Guides on phones: Where it leads matches the desktop's look" (✅ 40), all V7 Batch 1.
+
+## Screens · 2026-12-20 · Studio line rows and thread
+
+App Screens row `718:2`. Deadpool & Wolverine's panel uses Studio line row
+(panel) for its four lines; new pair, Studio line thread · Fox's X-Men
+(`717:30602`, `717:31034`). Notion "Outside the MCU rows: one button per studio
+line, drawn as a poster stack".
 
 ## DS · 2026-12-20 · Search studio line stack
 
@@ -254,6 +321,20 @@ Goes with the DS release above. The Rewatching frames use only published parts a
 - **Phone › Titles** (`254:21453`), a new row at y 2208: the same two as Details sheets (X2 Light `704:50849`, Dark `706:22153`; Deadpool & Wolverine Light `704:51391`, Dark `706:22282`, scrolled to the section).
 - The panels are detached frames, as on Explorations, because the library Details panel and Details sheet have no outside slots; everything inside them is a library instance.
 - **Changelog page** row `707:21573`.
+
+## DS · 2026-12-17 · Skyline legend
+
+Published 2026-12-17 by Andre; Skyline legend reads Current (Changelog row:
+Design System `1002:714`).
+
+- **What changed:** new component **Skyline legend** (`997:1260`; Side: MCU,
+  Outside × Size: Desktop, Phone), the complete guide's legend on its own line.
+- **App Screens:** `Screens · 2026-12-17 · Skyline legend` (`695:50405`): new
+  frames for The complete guide to every Marvel film and series, Desktop and
+  Phone, Light and Dark.
+- **Ticket:** Notion "The Complete Guide after Batch 21: skyline pills on the
+  line, wider on desktop, a magnifier with poster cards, and its own address"
+  (V6 Batch 23).
 
 ## DS · 2026-12-17 · Zoom control: Fit to screen
 
@@ -327,7 +408,7 @@ Published twice by Andre on 2026-12-17; Studio line row and Marvel on screen ban
 
 ## DS · 2026-12-17 · Button side padding
 
-Unpublished: waiting for Andre to publish (Changelog row: Design System `942:1014`). Code: Batch 20, uncommitted. Notion "Button: widen side padding in code and the Design System" (Andre, via the Beyond MCU thread, 2026-12-17: "padding left and right on some of these ctas feel a bit tight").
+Published; Button reads Current (checked 2026-12-26; Changelog row: Design System `942:1014`). Code: Batch 20, uncommitted. Notion "Button: widen side padding in code and the Design System" (Andre, via the Beyond MCU thread, 2026-12-17: "padding left and right on some of these ctas feel a bit tight").
 
 - **Button** (`11:243`, all 24 variants): side padding is now xs 10, sm 12, default 14 and lg 16 px, bound to `spacing-2_5`, `spacing-3`, `spacing-3_5` and `spacing-4` (it was 8, 10, 10, 10). `src/components/ui/button.tsx` matches; in code the side next to an inline icon is 2px less. The set's description records the scale.
 - **App Screens**: no frames redrawn. Its Button instances pick up the new padding once the library is published and accepted.
@@ -420,6 +501,16 @@ Published 2026-12-14 by Andre (Changelog rows: Design System `887:1034`, App Scr
 - No variable or style changed.
 - **App Screens**: the four explainer screens get more room after the Era spine and around the pull quote, a narrower quote on desktop (514 wide, was 649), and more room above the glimpse groups and the poster grid. After the publish they took the library: each contents list is five Explainer contents row instances (Divider off on the last), and the 24 Earth entries, 4 Era spines and the Guides screens' 6 Explainer tiles moved to this version. No frame moved.
 
+## DS · 2026-12-14 · Turning points in Details
+
+Published 2026-12-14 by Andre; Moment row, Details panel and Details sheet read
+Current (Changelog row: Design System `883:4320`).
+
+- **What changed:** new component **Moment row** (`883:1002`); Details panel and
+  Details sheet gain a Moments switch, off by default.
+- **Ticket:** Notion "Turning points in Details: link a title's turning points
+  from its Details panel and sheet" (V6).
+
 ## DS · 2026-12-14 · Motion gets its own page
 
 Documentation only, no publish (Changelog row: Design System `872:772`): no component, variable or style changed. Andre asked for the motion tokens in the Design System on 2026-12-14. Notion "Motion pass build: the landing intro, motion tokens and four transitions" (V6 Batch 13).
@@ -498,6 +589,12 @@ Documentation only, no publish (Changelog row: Design System `811:708`): no comp
 - **Layout page** (moved to its own Motion page on 2026-12-14): a new **Motion** frame (`810:708`) records the motion tokens (seven durations, four curves, `stagger-step`, `hold-intro`), since Figma has no motion variables. The code names them in `src/index.css` (`@theme`) and `window.MCU_MOTION`; `docs/design-tokens.md`, "Motion".
 - **App Screens**: unchanged (motion doesn't show in a still frame).
 
+## Screens · 2026-12-13 · Artboard outlines
+
+App Screens row `567:42588`. Every Light frame has a 1 px outline in the border
+color, outside its edge; Dark frames have none. Notion "Figma: a border outline
+on every light-theme artboard in Explorations and App Screens" (V6 Batch 13).
+
 ## DS · 2026-12-13 · Turning point Nexus
 
 Published 2026-12-13 by Andre; Turning point reads Current. App Screens took the update: 8 Turning point instances swapped, and the Nexus switch is on for "The multiverse opens · 2024" in The Multiverse and its wayfinding frames, Light and Dark (`526:24010`, `526:24033`, `526:24056`, `526:24079`), each pill kept centered where it was (Changelog row: Design System `818:952`). No code ships with it. Item 2 of the Notion ticket "Figma ⇄ code after Batch 12", with Andre's go-ahead in chat on 2026-12-13.
@@ -533,6 +630,12 @@ Published 2026-12-13 by Andre; all fourteen components read Current (Changelog r
 - **Details panel** (`19:104`) and **Details sheet** (`37:801`): a Nexus switch showing the Nexus row 14px under the synopsis. The panel's `head` and `scroll` frames are auto-layout now (scores and fact grouped 10 apart, the rest 14), so the row pushes the sections down; every position is unchanged with the switch off.
 - **App Screens** (`Screens · 2026-12-13 · Nexus events`, row `536:40600`): took the update on both pages, every top-level library instance on an outdated copy swapped to the published copy with its overrides kept. The Nexus switch is on, with the 16px seal, for the Up next with Loki in both Character lens frames (`419:22520`, `419:23136`; Lane What If…?), the seven Endgame and Loki guide stops (`17:2836`, `17:2886`, `77:7019`, `77:7449`, `101:8142`, `101:8162`, `97:7875`) and the phone Guide sheet's Endgame and Loki Panel rows (in `368:11271`, `370:14494`). The Multiverse Light and Dark (`238:14712`, `238:15085`) and its wayfinding frames (`269:15707`, `269:15926`): the 22px What If…? seal at Loki season 1's bottom, right third, the bridge leaving from it, and the Nexus note in place of the plain label; the wayfinding frames' hovered Bridge card is now the Nexus card (Click to follow) with Loki season 1's event. The Character lens Multiverse frames (`419:20686`, `419:21304`) draw no bridges, so they get no seal. No instance overrides its component's fills.
 
+## Screens · 2026-12-12 · A cast member's trail on phones
+
+App Screens row `519:16129`. New pair, Character trail (`518:15667`,
+`518:16073`): Thunderbolts* › Ava Starr. Notion "A character from the cast opens
+the same view everywhere" (V6 Batch 12).
+
 ## DS · 2026-12-12 · Story eras heights
 
 Published 2026-12-12 by Andre; all four components read Current (Changelog row: Design System `783:700`). Ships with V6 Batch 12. Found while App Screens took DS · 2026-12-12 · Story eras.
@@ -559,7 +662,7 @@ Published 2026-12-12 by Andre; all 14 components read Current (Changelog row: De
 
 ## DS · 2026-12-08 · Toast photo slot
 
-Not published yet: waiting for Andre (Changelog row: Design System `768:3981`). Ships with V6 Batch 11. Found by the Batch 11 Figma gate: the app's toast slot went square with the round photo, and the library still drew the oval.
+Published; Toast reads Current (checked 2026-12-26; Changelog row: Design System `768:3981`). Shipped with V6 Batch 11. Found by the Batch 11 Figma gate: the app's toast slot went square with the round photo, and the library still drew the oval.
 
 - **Toast** (`676:739`), **Kind = Left a character, Device = Phone** (`694:1225`): the photo (`694:1234`) was 32 × 36 at radius 16, an oval. It is now 36 × 36 at radius 18, round, as the app draws it: a square `size-8` slot (36 at the phone's 112.5%, `rounded-md`, clipped) with the round photo filling it (`src/app/celebrate.tsx`, `mt-ic`).
 - **Kind = Left a guide, Device = Phone** (`676:738`): the same slot holds the 32px guide art, centered. The guide art (`676:730`, 32 × 36 at radius 9) is now 32 × 32 at radius 11.25 inside a new 36 × 36 `slot` frame (`768:3744`, radius 9, clipped), so the name starts where the app's does.

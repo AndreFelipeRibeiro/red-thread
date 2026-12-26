@@ -13,6 +13,7 @@ import { thingPath, indexPath, type AddressLang } from './addresses';
 import type { LinkInput, PosterArt } from './link-cards';
 import type { PreviewColors } from './tokens';
 import { STUDIO_LINES, type Explainer, type Loc, type ExplainerBlock } from '../data/explainers-data';
+import { relatedExplainers } from '../lib/explainer-links';
 import type { EarthPlace } from '../data/every-earth-data';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -116,7 +117,7 @@ export function guidesExtraPages(site: string, cat: Catalog, loc: LocaleTables, 
     const days = tr('explainer.published', { date: dayOf(ex.published) }) + (ex.updated ? ' · ' + tr('page.updated', { date: dayOf(ex.updated) }) : '');
     const body = `<h1>${esc(name)}</h1><p>${esc(tr('explainer.kicker', { n: ex.minutes }))}</p><p>${esc(days)}</p><p>${esc(L(ex.intro))}</p>`
       + ex.chapters.map((c, i) => `<section><h2>${esc(tr('explainer.chapter', { n: i + 1 }))}: ${esc(L(c.title))}</h2>${c.blocks.map(L2).join('')}</section>`).join('')
-      + `<section><h2>${esc(tr('explainer.more'))}</h2><ul>${(ex.more || explainers.map((e) => e.id).filter((id) => id !== ex.id)).map((id) => explainers.find((e) => e.id === id)!).map((e) =>
+      + `<section><h2>${esc(tr('explainer.more'))}</h2><ul>${relatedExplainers(ex, explainers, cat).map((e) =>
         `<li><a href="${thingPath('guide', e.id, lang)}">${esc(L(e.title))}</a></li>`).join('')}</ul></section>`;
     return {
       key: 'guide/' + ex.id,

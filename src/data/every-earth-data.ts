@@ -158,7 +158,6 @@ const N = (n: string): Loc => t('Earth-' + n, 'Terra-' + n);
 export const EVERY_EARTH: Explainer = {
   id: 'marvels-earths',
   layout: 'earths',
-  more: ['multiverse-explained', 'every-spider-man'],
   published: '2026-12-25',
   minutes: 19,
   // Was "Every Earth in Marvel's films and series" until Andre renamed it on

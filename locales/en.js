@@ -893,6 +893,8 @@ window.MCU_LOCALES.en = {
     'guide.collections': 'Collections',
     'guide.explainers': 'Explainers',
     'explainer.kicker': 'Explainer · {n} min read',
+    // Under an Explainer's name, where a title, character or guide links to it.
+    'explainer.one': 'Explainer',
     'explainer.minutes': '{n} min read',
     // The day an explainer came out: a line of its own in the hero, and after
     // the read time on its tile and cards ("6 min read · Dec 21, 2026").

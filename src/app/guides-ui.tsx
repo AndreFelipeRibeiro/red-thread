@@ -2252,6 +2252,7 @@ function GuideView({ guide, includeOptional, setIncludeOptional, surface, curren
       <div className={cn(S.SCROLL, 'g-scroll')}>
         <div className="mb-4">{header}</div>
         {guide.about && <div className="mb-5"><GuideAbout guide={guide} phone/></div>}
+        <window.ExplainerLinks page={{ kind: 'guide', id: guide.id }} className="mb-5"/>
         <div className="g-stops flex flex-col gap-[9px]">{rows}{dest}</div>
         <GuideOutside guide={guide} phone/>
         {announcer}
@@ -2266,6 +2267,7 @@ function GuideView({ guide, includeOptional, setIncludeOptional, surface, curren
       <div className="step-sizes mx-auto w-full max-w-(--content-max)">
         {header}
         {guide.about && <div className="mt-8"><GuideAbout guide={guide} phone={false}/></div>}
+        <window.ExplainerLinks page={{ kind: 'guide', id: guide.id }} wide className="mt-5"/>
         <div className="g-table mt-8 flex flex-col text-body" role="table" aria-label={name} ref={rowKeys.tableRef} onKeyDown={rowKeys.onKeyDown}>
           {rows}
         </div>
@@ -2282,7 +2284,7 @@ function GuideView({ guide, includeOptional, setIncludeOptional, surface, curren
 // drawer on the guide itself, not on stop 1. Its kind and date, the facts,
 // Start with the next stop and Follow, About this guide, then every stop with
 // its sentence. A stop opens that title in the drawer.
-function GuidePanel({ guide, includeOptional = false, headingRef = null, headingId = 'drawer-title', onOpen, phone = false }) {
+function GuidePanel({ guide, includeOptional = false, headingRef = null, headingId = 'drawer-title', onOpen, onLeave = undefined, phone = false }) {
   const sp = useSpoilers();
   const { statusOf } = window.useCollection();
   window.useI18n();
@@ -2342,6 +2344,7 @@ function GuidePanel({ guide, includeOptional = false, headingRef = null, heading
           {aboutParas(gloc(guide.about)).map((t, i) => <p key={i} className="m-0 text-body leading-[1.5] text-foreground">{t}</p>)}
         </section>
       )}
+      <window.ExplainerLinks page={{ kind: 'guide', id: guide.id }} onLeave={onLeave}/>
       {/* The phone sheet (Multiverse (Mobile), approved 2026-12-06; library:
           Guide panel, Platform = Phone): the actions under About, 45 tall.
           Start guide fills the row; Follow and Share hug their words. When

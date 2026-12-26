@@ -28,7 +28,7 @@ import { ChevronDownIcon, XIcon } from 'lucide-react';
 // (combobox keys, focus kept in the box). Hook classes kept: `ss-*`, `on`.
 
 // Search input with suggestions (desktop toolbar and mobile app bar). From two
-// characters it previews matching guides, Explainers, actors, characters and
+// characters it previews matching Explainers, guides, actors, characters and
 // titles under the box (an empty box offers your recent picks and a few of the
 // newest things: ssEmpty below), matching names in every language. Picking an actor or character searches for
 // that name; picking a title also opens its details. Typing without picking
@@ -57,6 +57,9 @@ const ssExplainerWord = q => q != null && /^(explainers?|explicativos?)\s*$/.tes
 // Collections page has them (site audit, 2026-12-26: "collections" found
 // nothing). `q` has no accents by now.
 const ssGuideWord = q => q != null && /^(guides?|guias?|collections?|colecao|colecoes)\s*$/.test(q);
+
+// Plain text straight inside a flex row is cut with no "…"; in a span it gets one.
+const ssClip = (x: React.ReactNode) => (typeof x === 'string' ? <span className="truncate">{x}</span> : x);
 
 // Lower-case and strip accents, keeping the length so match offsets map back
 // onto the displayed (NFC) name.
@@ -178,7 +181,7 @@ const ssToday = () => { const d = new Date(); return d.getFullYear() + '-' + Str
 // entries' and glimpses' casts. A person's search lists these explainers
 // below the characters (Andre, 2026-12-15: "Searching for Peter should also
 // include the Explainers he's in"), linked by this data, never by text.
-function ssExplainerPeople(ex) {
+function ssExplainerPeople(ex, open = (_needs) => true) {
   const ids = [];
   const prime = id => (window.CHARACTERS[id] && window.CHARACTERS[id].prime) || id;
   const add = id => { const p = id && prime(id); if (p && ids.indexOf(p) === -1) ids.push(p); };
@@ -186,6 +189,8 @@ function ssExplainerPeople(ex) {
   ex.chapters.forEach(c => c.blocks.forEach(b => {
     (b.entries || []).forEach(e => (e.chars || []).forEach(add));
     (b.groups || []).forEach(g => g.items.forEach(e => (e.chars || []).forEach(add)));
+    // Who lives on the Earths of a page about Earths, once First watch may say.
+    (b.places || []).forEach(p => p.facts.forEach(f => { if (open(b.needs) && open(f.spoils)) (f.chars || []).forEach(c => add(c.id)); }));
   }));
   return ids;
 }
@@ -227,6 +232,23 @@ function ssEarthAt(ex, id) {
   if (ex.layout !== 'earths') return ['#ex-earth-' + id, '#ex-glimpse-' + id, `[data-group-earths~="${id}"]`];
   const p = ssExplainerPlaces(ex).find(x => x.earth === id || x.at === id);
   return p ? ssPlaceAt(p) : undefined;
+}
+// The Explainer with an entry for the Earth someone outside the MCU is from
+// (Miles Morales: Earth-1610), and where on its page: below their own row, so
+// Enter still opens them (Notion "Explainers: link them from the title,
+// character and guide pages they cover").
+function ssOutsideExplainer(rows, open) {
+  for (const who of rows.filter(o => o.kind === 'outside-char')) for (let i = 0; i < EXPLAINERS.length; i++) {
+    const ex = EXPLAINERS[i];
+    if (ex.layout !== 'earths') continue;
+    const works = OUTSIDE_WORKS.filter(w => who.char.works.includes(w.id));
+    const at = ssExplainerPlaces(ex).filter(x => open(x.needs) && works.some(w => w.earths.includes(x.at) || (x.films || []).some(f => f === w.id)));
+    // The Earth named after them, of the several their films visit (Gwen
+    // Stacy: Earth-65), else the first.
+    const p = at.find(x => [x.name, ...(x.also || [])].some(n => n && n.en.includes(who.label))) || at[0];
+    if (p) return [{ kind: 'explainer', key: 'x:' + ex.id, id: ex.id, ex, label: ex.title[ssLang()], n: 0, ord: i, score: 3, match: who.label, at: ssPlaceAt(p) }];
+  }
+  return [];
 }
 const ssGeneric = q => ['earth', 'terra'].some(w => w.indexOf(q.replace(/[\s-]+$/, '')) === 0);
 function ssExplainers(q) {
@@ -462,9 +484,9 @@ function ssForget(key) {
 // The empty box's picks follow the newest things in the catalog, so they
 // change when the catalog does, not on a daily shuffle (Andre, Round 1:
 // "latest and greatest"). One or two under each heading:
+// - Explainers: the newest one published;
 // - Guides: the guide for the next release, then the guide about the newest
 //   Explainer's subject (else the picked character's);
-// - Explainers: the newest one published;
 // - Titles: the next release, then the latest one out; a film in theaters
 //   (IN_THEATERS_DAYS, src/lib/in-theaters.ts) still counts as the next
 //   release, with the one after it second;
@@ -495,10 +517,10 @@ function ssPicks(all) {
   const char = next ? next.cast.filter(c => window.CHARACTERS[c]).sort((a, b) => n[b] - n[a])[0] : null;
   const guides = window.GUIDES || [];
   const guideFor = test => { const g = guides.find(test); return g ? get('g:' + g.id) : null; };
+  add(ex && get('x:' + ex.id));
   add(next && guideFor(g => g.target === next.id || g.preparesFor === next.id));
   add(guideFor(g => g.character && g.character === (ex && ex.subject ? ex.subject.char : char)) || guideFor(g => g.character && g.character === char));
-  if (!picks.length && guides.length) add(get('g:' + guides[0].id));
-  add(ex && get('x:' + ex.id));
+  if (!picks.some(p => p.kind === 'guide') && guides.length) add(get('g:' + guides[0].id));
   const nextRow = next && get('t:' + next.id);
   add(nextRow && { ...nextRow, soon: true });
   const latestRow = latest && get('t:' + latest.id);
@@ -747,6 +769,7 @@ function ssBuild(query, outsideAll = false, spoilersOpen = ssHeld, ask = true) {
       outside = ssOutsideGroup(q, outsideAll).map(o => ({ ...o, near: true }));
     } finally { ssNear = false; }
   }
+  if (outside.length && !out.some(o => o.kind === 'explainer' || o.kind === 'character')) outside = outside.concat(ssOutsideExplainer(outside, spoilersOpen));
   if (ask && !out.length && !outside.length) {
     const asked = ssAsk(query, spoilersOpen);
     if (asked.length) return asked;
@@ -761,7 +784,9 @@ function ssBuild(query, outsideAll = false, spoilersOpen = ssHeld, ask = true) {
   // after the titles that hold it: "iron man" still opens the film.
   const named = out.some(o => o.kind === 'character' && !o.hero);
   const late = !named && out.some(o => o.kind === 'title') ? out.filter(o => o.hero).sort(rank).slice(0, SS_LIMIT.character) : [];
-  const people = ['guide', 'explainer', 'actor', 'character'].flatMap(kind => out.filter(o => o.kind === kind && !(o.hero && late.length)).sort(rank).slice(0, (kind === 'explainer' && ssExplainerWord(q)) || (kind === 'guide' && ssGuideWord(q)) ? Infinity : SS_LIMIT[kind]));
+  // Explainers come before guides (Andre, 2026-12-26: "Explainers should come
+  // before Guides on Search").
+  const people = ['explainer', 'guide', 'actor', 'character'].flatMap(kind => out.filter(o => o.kind === kind && !(o.hero && late.length)).sort(rank).slice(0, (kind === 'explainer' && ssExplainerWord(q)) || (kind === 'guide' && ssGuideWord(q)) ? Infinity : SS_LIMIT[kind]));
   // The Explainers the characters found are in: below them, so Enter still
   // picks the character, or with the Explainers already found by name.
   const chars = people.filter(o => o.kind === 'character' && !(named && o.hero));
@@ -773,7 +798,7 @@ function ssBuild(query, outsideAll = false, spoilersOpen = ssHeld, ask = true) {
     const linked = [];
     EXPLAINERS.forEach((ex, ord) => {
       if (found.some(f => f.id === ex.id)) return;
-      const who = ssExplainerPeople(ex), w = want.findIndex(p => who.indexOf(p) !== -1);
+      const who = ssExplainerPeople(ex, spoilersOpen), w = want.findIndex(p => who.indexOf(p) !== -1);
       if (w === -1) return;
       const about = ex.subject && prime(ex.subject.char) === want[w] ? 0 : 1;
       linked.push({ kind: 'explainer', key: 'x:' + ex.id, id: ex.id, ex, label: ex.title[lang], n: 0, ord, score: 3, match: I.charName(want[w]), rankBy: [w, about, ord] });
@@ -781,7 +806,12 @@ function ssBuild(query, outsideAll = false, spoilersOpen = ssHeld, ask = true) {
     linked.sort((a, b) => a.rankBy[0] - b.rankBy[0] || a.rankBy[1] - b.rankBy[1] || a.rankBy[2] - b.rankBy[2]);
     const extra = linked.slice(0, SS_LIMIT.explainer - found.length);
     if (found.length) people.splice(people.indexOf(found[found.length - 1]) + 1, 0, ...extra);
-    else people.push(...extra);
+    else if (extra.length) {
+      // Found only through a character: below the characters, and the guides
+      // follow, so Explainers still come before them.
+      const guides = people.filter(o => o.kind === 'guide');
+      people.splice(0, people.length, ...people.filter(o => o.kind !== 'guide'), ...extra, ...guides);
+    }
   }
   const places = SS_PLACES.flatMap(kind => out.filter(o => o.kind === kind).sort(rank).slice(0, kind === 'earth' && ssEarthWord(q) ? Infinity : SS_LIMIT[kind]));
   // Titles get the room the others don't use, up to eight rows in all.
@@ -1174,7 +1204,7 @@ function SearchInput({ value, onChange, onPickTitle, onPickPerson, onSubmit, pla
               {/* A question reads whole: it wraps instead of being cut. */}
               <span className="ss-text flex min-w-0 flex-1 flex-col">
                 <span className={`ss-main ${item.kind === 'question' ? 'text-pretty' : 'truncate'} text-body text-(--dim) [&_b]:font-bold [&_b]:text-foreground`}>{item.outside === 'more' ? tr('suggest.outsideMore', { n: item.n }) : <SsLabel text={item.label} query={value} near={item.near}/>}</span>
-                <span className="ss-sub flex min-w-0 items-center gap-1.5 truncate text-caption text-muted-foreground [&_b]:font-bold [&_b]:text-foreground">{secondary(item)}</span>
+                <span className="ss-sub flex min-w-0 items-center gap-1.5 truncate text-caption text-muted-foreground [&_b]:font-bold [&_b]:text-foreground">{ssClip(secondary(item))}</span>
               </span>
               {/* A recent pick's X: on hover or highlight on desktop, always on
                   touch screens. Not a separate control for assistive tech (an

@@ -41,6 +41,7 @@ import { realityText } from './title-details';
 import { portraitURL } from './portraits';
 import { EARTHS } from '@/data/earths-data';
 import { EarthPeek } from './earth-card';
+import { explainersFor, relatedExplainers, type LinkCatalog, type LinkPage } from '@/lib/explainer-links';
 import { ChapterMarks, ChapterPill, EarthTiles, EarthsArticle, useFold } from './explainer-earths';
 
 const tr = (key: string, vars?: Record<string, unknown>) => window.MCU_I18N.tr(key, vars);
@@ -1818,10 +1819,10 @@ export function ExplainerPage({ id, phone = false, inMain = false, onBack, ...h 
     const el = document.getElementById('ex-ch-' + (i + 1));
     if (el) scrollToPart(el);
   };
-  // More explainers: the others, but the one this page's last banner names,
-  // then what's coming soon, two in all (the approved board).
-  const banners = ex.chapters.flatMap(c => c.blocks.flatMap(b => ('banner' in b ? [b.banner] : [])));
-  const others = ex.more ? ex.more.flatMap(id => explainerById(id) || []) : EXPLAINERS.filter(e => e.id !== ex.id && !banners.includes(e.id));
+  // More explainers: the two that share the most pages with this one, but the
+  // one its last banner names (lib/explainer-links.ts), then what's coming
+  // soon, two in all (the approved board).
+  const others = relatedExplainers(ex, EXPLAINERS, linkCatalog());
   const soon = COMING_SOON.slice(0, Math.max(0, 2 - others.length));
   // Every Earth's card names the four titles that matter most while one of
   // them is unseen, then the rest (the approved board).
@@ -1957,6 +1958,41 @@ export function ExplainerTile({ ex, onOpen }: { ex: Explainer; onOpen: (id: stri
   );
 }
 
+const linkCatalog = (): LinkCatalog => ({ titles: window.TITLES, characters: window.CHARACTERS, guides: window.GUIDES || [] });
+
+/** The Explainers that cover a title, a character or a guide, one row each:
+ *  the cover, the name and what it is (Explorations "46 · Explainer links", A,
+ *  approved 2026-12-26; which ones, src/lib/explainer-links.ts). Under the plot
+ *  in Details, under About in the Character and Guide panels and on a guide's
+ *  page. Nothing when none covers it. `wide`: side by side, on a page.
+ *  `onLeave` closes what the row sits in, where opening a page doesn't. */
+export function ExplainerLinks({ page, wide = false, onLeave, className = '' }: { page: LinkPage; wide?: boolean; onLeave?: () => void; className?: string }) {
+  window.useI18n();
+  const sp = useSpoilers();
+  const list = explainersFor(page, EXPLAINERS, linkCatalog(), sp.open);
+  if (!list.length) return null;
+  const go = (id: string) => {
+    if (onLeave) onLeave();
+    // 0, the top of its page, its heading focused.
+    (window as unknown as { MCU_openExplainer?: (id: string, chapter?: number) => void }).MCU_openExplainer?.(id, 0);
+  };
+  return (
+    <div className={cn('ex-links flex', wide ? 'flex-wrap gap-x-10' : 'flex-col', className)}>
+      {list.map(ex => (
+        <button key={ex.id} type="button" data-explainer-link={ex.id} onClick={() => go(ex.id)}
+          className={cn('ex-link group flex min-w-0 cursor-pointer items-center gap-3 rounded-sm py-1.5 text-left', wide ? 'w-80 max-w-full' : 'w-full', FOCUS)}>
+          <span className="w-8 flex-none" aria-hidden="true"><CoverArt art={ex.pictures ? sp.pick(ex.pictures.cover, ex.pictures.coverFirst, ex.pictures.spoils) : ex.art[0]} className="w-full rounded-xs"/></span>
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className="text-label font-semibold text-foreground group-hover:underline group-focus-visible:underline">{loc(ex.title)}</span>
+            <span className="text-caption text-muted-foreground">{tr('explainer.one')}</span>
+          </span>
+          <ChevronRightIcon className="size-3 flex-none text-foreground" aria-hidden="true"/>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** The Explainer promo (B2): in the Guides hero slot, when switched on. */
 export function ExplainerPromo({ ex, phone = false, onOpen }: { ex: Explainer; phone?: boolean; onOpen: (id: string) => void }) {
   window.useI18n();
@@ -1977,4 +2013,4 @@ export function ExplainerPromo({ ex, phone = false, onOpen }: { ex: Explainer; p
   );
 }
 
-Object.assign(window, { ExplainerPage, ExplainerTile, ExplainerPromo, BackLink, MCU_EXPLAINERS: EXPLAINERS, MCU_EXPLAINER_PROMO: EXPLAINER_PROMO });
+Object.assign(window, { ExplainerPage, ExplainerLinks, ExplainerTile, ExplainerPromo, BackLink, MCU_EXPLAINERS: EXPLAINERS, MCU_EXPLAINER_PROMO: EXPLAINER_PROMO });

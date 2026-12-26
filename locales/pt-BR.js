@@ -836,6 +836,7 @@ window.MCU_LOCALES['pt-BR'] = {
     'guide.collections': 'Coleções',
     'guide.explainers': 'Explicativos',
     'explainer.kicker': 'Explicativo · {n} min de leitura',
+    'explainer.one': 'Explicativo',
     'explainer.minutes': '{n} min de leitura',
     'explainer.published': 'Publicado em {date}',
     'explainer.minutesDate': '{n} min de leitura · {date}',

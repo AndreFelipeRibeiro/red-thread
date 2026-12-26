@@ -532,6 +532,7 @@ export function TitleDetailsBody({ title, surface, search, headingRef, headingId
         <Synopsis title={title} className={cn('td-synopsis mt-3.5', c.synopsis)}/>
         {/* Its turning points and Nexus event (approved 2026-12-14). */}
         <MomentsList title={title} className="mt-3.5"/>
+        <window.ExplainerLinks page={{ kind: 'title', id: title.id }} className="mt-3.5"/>
         <DetailSlot name="watch" title={title}/>
         <DetailSlot name="guides" title={title}/>
         <WhereItFits title={title}/>
