@@ -26,7 +26,12 @@
 // tools/question-check.cjs fails without it, and rechecks every question
 // against the site's text when content changes.
 
-import type { Loc } from './explainers-data';
+import { EXPLAINERS, type Loc } from './explainers-data';
+import { chapterPlaces } from './every-earth-data';
+
+/** Every numbered Earth on the Earths page, as its number is typed ("688"). */
+export const EARTH_NUMBERS: string[] = [...new Set(EXPLAINERS.filter((e) => e.layout === 'earths').flatMap((e) => e.chapters.flatMap((c) => chapterPlaces(c.blocks)))
+  .flatMap((p) => /^(?:Earth-)?(\d\w*)/.exec(p.n.en)?.[1].toLowerCase() || []))];
 
 /** What answers it, by permanent id: an Explainer, or a watch guide. */
 type Answer = { explainer: string; guide?: undefined } | { guide: string; explainer?: undefined };
@@ -198,8 +203,10 @@ export const QUESTION_WORDS = {
   timeline: 'timeline timelines temporal sacred sagrada branch branches branching branched ramificacao ramificacoes',
   tva: 'tva avt',
   prune: 'prune prunes pruned pruning poda podam podar podado podados apaga apagam apagar',
-  // The Earths' own numbers; a short one ("42", "65") means nothing alone.
-  earthNumber: '616 838 828 10005 1610 199999 1127 86445 96283 120703',
+  // The Earths' own numbers, from the page. A short one ("42", "65") means
+  // nothing alone, and Earth-1438 is found only typed in full: search-ask.ts
+  // reads both after "Earth".
+  earthNumber: ['199999', ...EARTH_NUMBERS.filter((n) => n.length > 2 && n !== '1438')].join(' '),
   number: 'number numbers numbered numero numeros',
   incursion: 'incursion incursions incursao incursoes collide collides colliding colidem colidir crashing',
   cause: 'cause caused causes start started begin began happen happened open opened create created broke causou comecou aconteceu abriu criou surgiu nasceu',

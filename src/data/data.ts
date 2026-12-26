@@ -25,8 +25,8 @@ import type { Title, Character, Edition, Crossing } from '../types/catalog';
 const TITLES: Title[] = [
   // Phase 1
   { id: 'iron-man', title: 'Iron Man', year: 2008, phase: 1, type: 'film', release: '2008-05-02', chronOrder: 5, reality: '616', story: '2008', accent: '#d4a05a', cast: ['tony', 'rhodey', 'pepper', 'happy'], credits: { rhodey: 'Terrence Howard' } },
-  { id: 'incredible-hulk', title: 'The Incredible Hulk', year: 2008, phase: 1, type: 'film', release: '2008-06-13', chronOrder: 6, reality: '616', story: '2010', accent: '#5fa856', cast: ['ross', 'bruce', 'tony'], credits: { bruce: 'Edward Norton', ross: 'William Hurt' } },
-  { id: 'iron-man-2', title: 'Iron Man 2', year: 2010, phase: 1, type: 'film', release: '2010-05-07', chronOrder: 7, reality: '616', story: '2010', accent: '#c25a3a', cast: ['tony', 'rhodey', 'pepper', 'natasha', 'fury', 'happy'] },
+  { id: 'incredible-hulk', title: 'The Incredible Hulk', year: 2008, phase: 1, type: 'film', release: '2008-06-13', chronOrder: 7, reality: '616', story: '2010', accent: '#5fa856', cast: ['ross', 'bruce', 'tony'], credits: { bruce: 'Edward Norton', ross: 'William Hurt' } },
+  { id: 'iron-man-2', title: 'Iron Man 2', year: 2010, phase: 1, type: 'film', release: '2010-05-07', chronOrder: 6, reality: '616', story: '2010', accent: '#c25a3a', cast: ['tony', 'rhodey', 'pepper', 'natasha', 'fury', 'happy'] },
   { id: 'thor', title: 'Thor', year: 2011, phase: 1, type: 'film', release: '2011-05-06', chronOrder: 8, reality: '616', story: '2010', accent: '#7e9bd6', cast: ['jane', 'sif', 'odin', 'heimdall', 'thor', 'loki', 'clint'] },
   { id: 'cap-first-avenger', title: 'Captain America: The First Avenger', year: 2011, phase: 1, type: 'film', release: '2011-07-22', chronOrder: 2, reality: '616', story: '1943–1945', accent: '#4a6da3', cast: ['peggy', 'steve', 'bucky', 'fury'] },
   { id: 'avengers', title: 'The Avengers', year: 2012, phase: 1, type: 'film', release: '2012-05-04', chronOrder: 9, reality: '616', story: '2012', accent: '#a23a3a', cast: ['tony', 'steve', 'thor', 'bruce', 'natasha', 'clint', 'loki', 'fury', 'pepper', 'hill'] },
@@ -36,7 +36,7 @@ const TITLES: Title[] = [
   { id: 'thor-dark-world', title: 'Thor: The Dark World', year: 2013, phase: 2, type: 'film', release: '2013-11-08', chronOrder: 10, reality: '616', story: '2013', accent: '#5a4a8a', cast: ['jane', 'sif', 'odin', 'heimdall', 'thor', 'loki'] },
   { id: 'cap-winter-soldier', title: 'Captain America: The Winter Soldier', year: 2014, phase: 2, type: 'film', release: '2014-04-04', chronOrder: 12, reality: '616', story: '2014', accent: '#3a5a7a', cast: ['peggy', 'steve', 'bucky', 'natasha', 'fury', 'sam', 'hill'] },
   { id: 'gotg', title: 'Guardians of the Galaxy', year: 2014, phase: 2, type: 'film', release: '2014-08-01', chronOrder: 13, reality: '616', story: '2014', accent: '#7a4ea0', cast: ['quill', 'gamora', 'rocket', 'groot', 'drax', 'nebula', 'yondu', 'thanos'] },
-  { id: 'aou', title: 'Avengers: Age of Ultron', year: 2015, phase: 2, type: 'film', release: '2015-05-01', chronOrder: 17, reality: '616', story: '2015', accent: '#a04040', cast: ['ultron', 'peggy', 'tony', 'steve', 'thor', 'bruce', 'natasha', 'clint', 'wanda', 'vision', 'rhodey', 'sam', 'fury', 'hill'] },
+  { id: 'aou', title: 'Avengers: Age of Ultron', year: 2015, phase: 2, type: 'film', release: '2015-05-01', chronOrder: 17, reality: '616', story: '2015', accent: '#a04040', cast: ['ultron', 'peggy', 'tony', 'steve', 'thor', 'bruce', 'natasha', 'clint', 'wanda', 'vision', 'rhodey', 'sam', 'fury', 'hill', 'heimdall'] },
   { id: 'ant-man', title: 'Ant-Man', year: 2015, phase: 2, type: 'film', release: '2015-07-17', chronOrder: 18, reality: '616', story: '2015', accent: '#c25a3a', cast: ['hope', 'hank', 'peggy', 'scott', 'sam', 'cassie'], credits: { cassie: 'Abby Ryder Fortson' } },
 
   // Phase 3
@@ -49,22 +49,22 @@ const TITLES: Title[] = [
   { id: 'infinity-war', title: 'Avengers: Infinity War', year: 2018, phase: 3, type: 'film', release: '2018-04-27', chronOrder: 27, reality: '616', story: '2018', accent: '#7a4060', cast: ['wong', 'tchalla', 'shuri', 'okoye', 'quill', 'gamora', 'rocket', 'groot', 'drax', 'nebula', 'mantis', 'tony', 'steve', 'thor', 'bruce', 'natasha', 'wanda', 'vision', 'sam', 'rhodey', 'strange', 'peter', 'bucky', 'loki', 'pepper', 'mbaku', 'ross', 'heimdall', 'thanos'], credits: { ross: 'William Hurt' } },
   { id: 'ant-man-wasp', title: 'Ant-Man and the Wasp', year: 2018, phase: 3, type: 'film', release: '2018-07-06', chronOrder: 26, reality: '616', story: '2018', accent: '#c25a3a', cast: ['hope', 'hank', 'scott', 'ghost', 'cassie'], credits: { cassie: 'Abby Ryder Fortson' } },
   { id: 'captain-marvel', title: 'Captain Marvel', year: 2019, phase: 3, type: 'film', release: '2019-03-08', chronOrder: 4, reality: '616', story: '1995', accent: '#a06030', cast: ['carol', 'fury', 'talos', 'monica'] , credits: { monica: 'Akira Akbar' } },
-  { id: 'endgame', title: 'Avengers: Endgame', year: 2019, phase: 3, type: 'film', release: '2019-04-26', chronOrder: 28, reality: '616', story: '2018–2023', storyNote: 'Opens in 2018, then jumps five years', accent: '#704040', cast: ['hope', 'tchalla', 'shuri', 'okoye', 'quill', 'gamora', 'rocket', 'groot', 'drax', 'nebula', 'mantis', 'valkyrie', 'peggy', 'tony', 'steve', 'thor', 'bruce', 'natasha', 'clint', 'rhodey', 'sam', 'wanda', 'scott', 'strange', 'peter', 'bucky', 'carol', 'pepper', 'loki', 'fury', 'happy', 'mbaku', 'wong', 'ross', 'hank', 'jane', 'hill', 'cassie', 'thanos'], credits: { cassie: 'Emma Fuhrmann', ross: 'William Hurt' } },
+  { id: 'endgame', title: 'Avengers: Endgame', year: 2019, phase: 3, type: 'film', release: '2019-04-26', chronOrder: 28, reality: '616', story: '2018–2023', storyNote: 'Opens in 2018, then jumps five years', accent: '#704040', cast: ['hope', 'tchalla', 'shuri', 'okoye', 'quill', 'gamora', 'rocket', 'groot', 'drax', 'nebula', 'mantis', 'valkyrie', 'peggy', 'tony', 'steve', 'thor', 'bruce', 'natasha', 'clint', 'rhodey', 'sam', 'wanda', 'scott', 'strange', 'peter', 'bucky', 'carol', 'pepper', 'loki', 'fury', 'happy', 'mbaku', 'wong', 'ross', 'hank', 'jane', 'hill', 'cassie', 'thanos', 'ramonda'], credits: { cassie: 'Emma Fuhrmann', ross: 'William Hurt' } },
   { id: 'far-from-home', title: 'Spider-Man: Far From Home', year: 2019, phase: 3, type: 'film', release: '2019-07-02', chronOrder: 35, reality: '616', story: '2024', accent: '#3a6090', cast: ['peter', 'happy', 'fury', 'hill'] },
 
   // Phase 4
-  { id: 'wandavision', title: 'WandaVision', year: 2021, phase: 4, type: 'series', release: '2021-01-15', chronOrder: 29, reality: '616', story: '2023', accent: '#a02020', cast: ['white-vision', 'agatha', 'billy', 'wanda', 'vision', 'monica'] },
+  { id: 'wandavision', title: 'WandaVision', year: 2021, phase: 4, type: 'series', release: '2021-01-15', chronOrder: 29, reality: '616', story: '2023', accent: '#a02020', cast: ['white-vision', 'agatha', 'billy', 'wanda', 'vision', 'monica', 'tommy'], credits: { billy: 'Julian Hilliard', tommy: 'Jett Klyne' } },
   { id: 'falcon-winter', title: 'The Falcon and the Winter Soldier', year: 2021, phase: 4, type: 'series', release: '2021-03-19', chronOrder: 32, reality: '616', story: '2024', accent: '#a04040', cast: ['sam', 'bucky', 'rhodey', 'walker', 'torres'] },
   { id: 'loki-s1', title: 'Loki', year: 2021, phase: 4, type: 'series', release: '2021-06-09', chronOrder: 33, reality: 'tva', story: 'Outside time', storyNote: 'The TVA, outside the timeline', accent: '#3a7050', cast: ['he-who-remains', 'loki', 'mobius', 'sylvie'] },
   { id: 'black-widow', title: 'Black Widow', year: 2021, phase: 4, type: 'film', release: '2021-07-09', chronOrder: 20, reality: '616', story: '2016', accent: '#404050', cast: ['yelena', 'alexei', 'natasha', 'ross'], credits: { ross: 'William Hurt' } },
-  { id: 'what-if', title: 'What If…?', year: 2021, phase: 4, type: 'series', release: '2021-08-11', chronOrder: 34, reality: 'whatif', story: 'Multiverse', storyNote: 'Alternate realities', accent: '#a06030', cast: ['captain-carter', 'yondu', 'tony', 'steve', 'thor', 'natasha', 'bruce', 'clint', 'loki', 'fury', 'rhodey', 'happy', 'bucky', 'wanda', 'vision', 'peter', 'strange', 'scott', 'carol', 'quill', 'gamora', 'groot', 'drax', 'nebula', 'tchalla', 'shuri', 'wong', 'ross', 'hope', 'jane', 'ultron', 'watcher', 'thanos'], credits: { ross: 'Mike McGill' } },
+  { id: 'what-if', title: 'What If…?', year: 2021, phase: 4, type: 'series', release: '2021-08-11', chronOrder: 34, reality: 'whatif', story: 'Multiverse', storyNote: 'Alternate realities', accent: '#a06030', cast: ['captain-carter', 'yondu', 'tony', 'steve', 'thor', 'natasha', 'bruce', 'clint', 'loki', 'fury', 'rhodey', 'happy', 'bucky', 'wanda', 'vision', 'peter', 'strange', 'scott', 'carol', 'quill', 'gamora', 'groot', 'drax', 'nebula', 'tchalla', 'shuri', 'wong', 'ross', 'hope', 'jane', 'ultron', 'watcher', 'thanos'], credits: { ross: 'Mike McGill', tony: 'Mick Wingert', steve: 'Josh Keaton', natasha: 'Lake Bell', peter: 'Hudson Thames', carol: 'Alexandra Daniels', quill: 'Brian T. Delaney', gamora: 'Cynthia McWilliams', drax: 'Fred Tatasciore', shuri: 'Ozioma Akagha', ultron: 'Ross Marquand' } },
   { id: 'shang-chi', title: 'Shang-Chi and the Legend of the Ten Rings', year: 2021, phase: 4, type: 'film', release: '2021-09-03', chronOrder: 31, reality: '616', story: '2024', accent: '#a04030', cast: ['shangchi', 'wong', 'trevor'] },
   { id: 'eternals', title: 'Eternals', year: 2021, phase: 4, type: 'film', release: '2021-11-05', chronOrder: 36, reality: '616', story: '2024', accent: '#a08030', cast: ['sersi', 'ikaris', 'thena', 'kingo', 'ajak', 'druig', 'makkari'] },
   { id: 'hawkeye', title: 'Hawkeye', year: 2021, phase: 4, type: 'series', release: '2021-11-24', chronOrder: 39, reality: '616', story: '2024', accent: '#a04030', cast: ['yelena', 'fisk', 'maya', 'clint', 'kate'] },
   { id: 'no-way-home', title: 'Spider-Man: No Way Home', year: 2021, phase: 4, type: 'film', release: '2021-12-17', chronOrder: 37, reality: '616', story: '2024', accent: '#a02020', cast: ['peter-raimi', 'peter-webb', 'wong', 'peter', 'strange', 'happy', 'matt'] },
   { id: 'ms-marvel', title: 'Ms. Marvel', year: 2022, phase: 4, type: 'series', release: '2022-06-08', chronOrder: 45, reality: '616', story: '2025', accent: '#a04060', cast: ['kamala'] },
-  { id: 'multiverse-madness', title: 'Doctor Strange in the Multiverse of Madness', year: 2022, phase: 4, type: 'film', release: '2022-05-06', chronOrder: 38, reality: '616', story: '2024', accent: '#603a80', cast: ['wong', 'captain-carter', 'strange', 'wanda', 'xavier'] },
-  { id: 'thor-love', title: 'Thor: Love and Thunder', year: 2022, phase: 4, type: 'film', release: '2022-07-08', chronOrder: 46, reality: '616', story: '2025', accent: '#a04080', cast: ['jane', 'valkyrie', 'quill', 'thor', 'rocket', 'groot', 'drax', 'nebula', 'mantis'] },
+  { id: 'multiverse-madness', title: 'Doctor Strange in the Multiverse of Madness', year: 2022, phase: 4, type: 'film', release: '2022-05-06', chronOrder: 38, reality: '616', story: '2024', accent: '#603a80', cast: ['wong', 'captain-carter', 'strange', 'wanda', 'xavier', 'billy', 'tommy'], credits: { billy: 'Julian Hilliard', tommy: 'Jett Klyne' } },
+  { id: 'thor-love', title: 'Thor: Love and Thunder', year: 2022, phase: 4, type: 'film', release: '2022-07-08', chronOrder: 46, reality: '616', story: '2025', accent: '#a04080', cast: ['jane', 'valkyrie', 'quill', 'thor', 'rocket', 'groot', 'drax', 'nebula', 'mantis', 'sif'] },
   { id: 'moon-knight', title: 'Moon Knight', year: 2022, phase: 4, type: 'series', release: '2022-03-30', chronOrder: 42, reality: '616', story: '2025', accent: '#605030', cast: ['marc', 'layla', 'khonshu'] },
   { id: 'i-am-groot', title: 'I Am Groot', year: 2022, phase: 4, type: 'series', release: '2022-08-10', chronOrder: 15, reality: '616', story: '2014', accent: '#6a7a3a', cast: ['groot', 'rocket'] },
   { id: 'she-hulk', title: 'She-Hulk: Attorney at Law', year: 2022, phase: 4, type: 'series', release: '2022-08-18', chronOrder: 41, reality: '616', story: '2024–2025', accent: '#5fa856', cast: ['wong', 'bruce', 'matt', 'jennifer'] },
@@ -79,12 +79,12 @@ const TITLES: Title[] = [
   { id: 'i-am-groot-s2', title: 'I Am Groot Season 2', year: 2023, phase: 5, type: 'series', release: '2023-09-06', chronOrder: 16, reality: '616', story: '2014', accent: '#5e8a4a', cast: ['groot', 'rocket', 'watcher'] },
   { id: 'loki-s2', title: 'Loki: Season 2', year: 2023, phase: 5, type: 'series', release: '2023-10-05', chronOrder: 55, reality: 'tva', story: 'Outside time', storyNote: 'The TVA, outside the timeline', accent: '#3a7050', cast: ['victor-timely', 'loki', 'mobius', 'sylvie'] },
   { id: 'marvels', title: 'The Marvels', year: 2023, phase: 5, type: 'film', release: '2023-11-10', chronOrder: 58, reality: '616', story: '2026', accent: '#a08030', cast: ['kamala', 'carol', 'fury', 'monica'] },
-  { id: 'what-if-s2', title: 'What If…? Season 2', year: 2023, phase: 5, type: 'series', release: '2023-12-22', chronOrder: 56, reality: 'whatif', story: 'Multiverse', storyNote: 'Alternate realities', accent: '#a06030', cast: ['captain-carter', 'yondu', 'happy', 'strange', 'scott', 'nebula', 'hope', 'loki', 'watcher'] },
+  { id: 'what-if-s2', title: 'What If…? Season 2', year: 2023, phase: 5, type: 'series', release: '2023-12-22', chronOrder: 56, reality: 'whatif', story: 'Multiverse', storyNote: 'Alternate realities', accent: '#a06030', cast: ['captain-carter', 'yondu', 'happy', 'strange', 'scott', 'nebula', 'hope', 'loki', 'watcher'], credits: { hope: 'Madeleine McGraw' } },
   { id: 'echo', title: 'Echo', year: 2024, phase: 5, type: 'series', release: '2024-01-09', chronOrder: 44, reality: '616', story: '2025', accent: '#a04040', cast: ['maya', 'fisk', 'matt'] },
   { id: 'deadpool-3', title: 'Deadpool & Wolverine', year: 2024, phase: 5, type: 'film', release: '2024-07-26', chronOrder: 40, reality: '10005', story: '2024', storyNote: 'Mostly Earth-10005 and the Void', accent: '#a02030', cast: ['deadpool', 'wolverine', 'happy', 'gambit'] },
   { id: 'agatha', title: 'Agatha All Along', year: 2024, phase: 5, type: 'series', release: '2024-09-18', chronOrder: 59, reality: '616', story: '2026', accent: '#603a80', cast: ['agatha', 'billy'] },
-  { id: 'what-if-s3', title: 'What If…? Season 3', year: 2024, phase: 5, type: 'series', release: '2024-12-22', chronOrder: 57, reality: 'whatif', story: 'Multiverse', storyNote: 'Alternate realities', accent: '#a06030', cast: ['captain-carter', 'wong', 'alexei', 'shangchi', 'agatha', 'walker', 'loki', 'watcher'] },
-  { id: 'friendly-spidey', title: 'Your Friendly Neighborhood Spider-Man', year: 2025, phase: 5, type: 'series', release: '2025-01-29', chronOrder: 23, reality: '86445', story: 'c. 2016', storyNote: 'Earth-86445, outside the Sacred Timeline', accent: '#a02020', cast: ['peter', 'tony', 'strange', 'ross', 'matt'], credits: { ross: 'Travis Willingham' } },
+  { id: 'what-if-s3', title: 'What If…? Season 3', year: 2024, phase: 5, type: 'series', release: '2024-12-22', chronOrder: 57, reality: 'whatif', story: 'Multiverse', storyNote: 'Alternate realities', accent: '#a06030', cast: ['captain-carter', 'wong', 'alexei', 'shangchi', 'agatha', 'walker', 'loki', 'watcher'], credits: { wong: 'David Chen' } },
+  { id: 'friendly-spidey', title: 'Your Friendly Neighborhood Spider-Man', year: 2025, phase: 5, type: 'series', release: '2025-01-29', chronOrder: 23, reality: '86445', story: 'c. 2016', storyNote: 'Earth-86445, outside the Sacred Timeline', accent: '#a02020', cast: ['peter', 'tony', 'strange', 'ross', 'matt'], credits: { ross: 'Travis Willingham', peter: 'Hudson Thames', tony: 'Mick Wingert', strange: 'Robin Atkin Downes' } },
   { id: 'cap-brave', title: 'Captain America: Brave New World', year: 2025, phase: 5, type: 'film', release: '2025-02-14', chronOrder: 60, reality: '616', story: '2026–2027', accent: '#a04040', cast: ['ross', 'sam', 'bucky', 'torres'] },
   { id: 'daredevil-born-again', title: 'Daredevil: Born Again', year: 2025, phase: 5, type: 'series', release: '2025-03-04', chronOrder: 50, reality: '616', story: '2025–2027', accent: '#a02020', cast: ['matt', 'fisk', 'frank'] },
   { id: 'thunderbolts', title: 'Thunderbolts*', year: 2025, phase: 5, type: 'film', release: '2025-05-02', chronOrder: 61, reality: '616', story: '2027', accent: '#5a5a5a', cast: ['yelena', 'alexei', 'bucky', 'walker', 'ghost', 'bob'] },
@@ -93,16 +93,16 @@ const TITLES: Title[] = [
   // Phase 6
   { id: 'fantastic-four', title: 'The Fantastic Four: First Steps', year: 2025, phase: 6, type: 'film', release: '2025-07-25', chronOrder: 3, reality: '828', story: '1964', storyNote: 'Earth-828, outside the Sacred Timeline', accent: '#3a6ab0', cast: ['reed', 'sue', 'johnny', 'ben', 'galactus', 'silver-surfer'] },
   { id: 'eyes-of-wakanda', title: 'Eyes of Wakanda', year: 2025, phase: 6, type: 'series', release: '2025-08-01', chronOrder: 1, reality: '616', story: '1260 BC–1896', storyNote: 'Four episodes in different past eras', accent: '#3a3a5a', cast: ['noni', 'lion'] },
-  { id: 'marvel-zombies', title: 'Marvel Zombies', year: 2025, phase: 6, type: 'series', release: '2025-09-24', chronOrder: 30, reality: 'whatif', story: '2023', storyNote: 'Alternate reality from What If…?', accent: '#5a7a3a', cast: ['kamala', 'shangchi', 'alexei', 'wanda', 'thor', 'peter', 'scott', 'groot', 'hope', 'yelena', 'walker', 'namor', 'ghost', 'kate'] },
+  { id: 'marvel-zombies', title: 'Marvel Zombies', year: 2025, phase: 6, type: 'series', release: '2025-09-24', chronOrder: 30, reality: 'whatif', story: '2023', storyNote: 'Alternate reality from What If…?', accent: '#5a7a3a', cast: ['kamala', 'shangchi', 'alexei', 'wanda', 'thor', 'peter', 'scott', 'groot', 'hope', 'yelena', 'walker', 'namor', 'ghost', 'kate', 'riri', 'okoye', 'valkyrie', 'khonshu'], credits: { peter: 'Hudson Thames', thor: 'Greg Furman', okoye: 'Kenna Ramsey' } },
   { id: 'wonder-man', title: 'Wonder Man', year: 2026, phase: 6, type: 'series', release: '2026-01-27', chronOrder: 51, reality: '616', story: '2025–2027', accent: '#c02a4a', cast: ['simon', 'trevor'] },
   { id: 'daredevil-born-again-s2', title: 'Daredevil: Born Again Season 2', year: 2026, phase: 6, type: 'series', release: '2026-03-24', chronOrder: 62, reality: '616', story: '2027', accent: '#a02020', cast: ['matt', 'fisk'] },
   { id: 'punisher-one-last-kill', title: 'The Punisher: One Last Kill', year: 2026, phase: 6, type: 'special', release: '2026-05-12', chronOrder: 63, reality: '616', story: '2027', accent: '#5a5a62', cast: ['frank'] },
-  { id: 'brand-new-day', title: 'Spider-Man: Brand New Day', year: 2026, phase: 6, type: 'film', release: '2026-07-31', chronOrder: 64, reality: '616', story: '2028', accent: '#a02020', cast: ['peter', 'bruce', 'yelena', 'frank'] },
-  { id: 'visionquest', title: 'VisionQuest', year: 2026, phase: 6, type: 'series', release: '2026-10-13', chronOrder: 65, reality: '616', story: 'c. 2028', accent: '#9b3030', cast: ['ultron', 'white-vision', 'tommy', 'paladin'] },
-  { id: 'friendly-spidey-s2', title: 'Your Friendly Neighborhood Spider-Man Season 2', year: 2027, phase: 6, type: 'series', release: '2027-01-13', chronOrder: 67, reality: '86445', accent: '#a02020', cast: ['peter'] },
+  { id: 'brand-new-day', title: 'Spider-Man: Brand New Day', year: 2026, phase: 6, type: 'film', release: '2026-07-31', chronOrder: 64, reality: '616', story: '2028', accent: '#a02020', cast: ['peter', 'bruce', 'yelena', 'frank'], castSpoils: ['jean'] },
+  { id: 'visionquest', title: 'VisionQuest', year: 2026, phase: 6, type: 'series', release: '2026-10-13', chronOrder: 65, reality: '616', story: 'c. 2028', accent: '#9b3030', cast: ['ultron', 'white-vision', 'tommy', 'paladin', 'billy'] },
+  { id: 'friendly-spidey-s2', title: 'Your Friendly Neighborhood Spider-Man Season 2', year: 2027, phase: 6, type: 'series', release: '2027-01-13', chronOrder: 67, reality: '86445', accent: '#a02020', cast: ['peter', 'matt'], credits: { peter: 'Hudson Thames' } },
   { id: 'doomsday', title: 'Avengers: Doomsday', year: 2026, phase: 6, type: 'film', release: '2026-12-18', chronOrder: 66, reality: '616', story: 'c. 2029', accent: '#704040', cast: ['shangchi', 'mbaku', 'reed', 'sue', 'johnny', 'ben', 'doom', 'peggy', 'thor', 'loki', 'sam', 'scott', 'bucky', 'steve', 'yelena', 'alexei', 'shuri', 'walker', 'torres', 'namor', 'ghost', 'cassie', 'bob', 'xavier', 'magneto', 'beast', 'nightcrawler', 'mystique', 'cyclops', 'gambit'] },
   { id: 'daredevil-born-again-s3', title: 'Daredevil: Born Again Season 3', year: 2027, phase: 6, type: 'series', release: '2027-03', chronOrder: 68, reality: '616', accent: '#a02020', cast: ['matt', 'fisk'] },
-  { id: 'secret-wars', title: 'Avengers: Secret Wars', year: 2027, phase: 6, type: 'film', release: '2027-12-17', chronOrder: 69, reality: '616', accent: '#6a3a5a', cast: ['doom', 'steve', 'shangchi', 'shuri'] },
+  { id: 'secret-wars', title: 'Avengers: Secret Wars', year: 2027, phase: 6, type: 'film', release: '2027-12-17', chronOrder: 69, reality: '616', accent: '#6a3a5a', cast: ['doom', 'steve', 'shangchi', 'shuri', 'reed', 'sue', 'johnny', 'ben', 'fury'] },
 
   // After Secret Wars: dated or announced, not yet numbered as a phase by
   // Marvel (Notion "Every official release", 2026-12-06). The three Marvel
@@ -288,7 +288,9 @@ window.MCU_creditRoster = function () {
   return m;
 };
 
-// Approximate production budgets in millions USD (publicly reported figures).
+// Approximate production budgets in millions USD: press estimates, one basis
+// for every title, and labeled as estimates (Andre, 2026-12-26). Figures from
+// tax filings run higher and stay out.
 // Production totals only: a series is listed only when a figure for that
 // series itself was reported (decision 2026-10-30). The generic "up to $25M
 // per episode" once used for every series was removed, so those read "Not
@@ -298,7 +300,7 @@ const BUDGETS: Record<string, number> = {
   'iron-man': 140, 'incredible-hulk': 150, 'iron-man-2': 200, 'thor': 150,
   'cap-first-avenger': 140, 'avengers': 220,
   'iron-man-3': 200, 'thor-dark-world': 170, 'cap-winter-soldier': 170,
-  'gotg': 195.9, 'aou': 365, 'ant-man': 130,
+  'gotg': 170, 'aou': 250, 'ant-man': 130,
   'civil-war': 250, 'doctor-strange': 165, 'gotg-2': 200, 'homecoming': 175,
   'thor-ragnarok': 180, 'black-panther': 200, 'infinity-war': 316,
   'ant-man-wasp': 162, 'captain-marvel': 175, 'endgame': 356, 'far-from-home': 160,
@@ -307,10 +309,8 @@ const BUDGETS: Record<string, number> = {
   'no-way-home': 200, 'multiverse-madness': 200, 'thor-love': 250,
   'wakanda-forever': 250,
   'quantumania': 200, 'gotg-3': 250,
-  'marvels': 274.8, 'deadpool-3': 200, 'cap-brave': 180,
-  // Series with a reported total of their own (Forbes, from Disney's public UK
-  // filings), checked 2026-10-30.
-  'secret-invasion': 211.6, // final cost, six episodes
+  'marvels': 220, 'deadpool-3': 200, 'cap-brave': 180,
+  // A series with a reported total of its own (Forbes), checked 2026-10-30.
   'echo': 40, // five episodes
   // Reported production budgets (trade press), checked 2026-10-30; totals,
   // before marketing, not audited figures. Sources in docs/CATALOG-AUDIT.md.
@@ -386,6 +386,13 @@ const EDITIONS: Record<string, Edition[]> = {
       en: 'About 4 minutes of new scenes that lead into Avengers: Doomsday, and a new color grade.',
       'pt-BR': 'Cerca de 4 minutos de cenas novas que levam a Vingadores: Doutor Destino, e uma nova correção de cor.',
     },
+  }],
+  // In US theaters since December 4 (Brazil: December 3). Netflix has it in the
+  // US only, from December 29, so its streaming line waits for both.
+  'brand-new-day': [{
+    id: 'extended', name: { en: 'Extended cut', 'pt-BR': 'Versão estendida' },
+    theatrical: '2026-12-04', streaming: '2026-12-29', service: 'Netflix', streamsIn: ['US'], extraMinutes: 7,
+    note: { en: 'About 7 minutes of extra scenes.', 'pt-BR': 'Cerca de 7 minutos de cenas extras.' },
   }],
 };
 TITLES.forEach(t => { if (EDITIONS[t.id]) t.editions = EDITIONS[t.id]; });

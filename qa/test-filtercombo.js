@@ -57,7 +57,7 @@ const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile:
 
 // Phase 1 all seen; four Phase 4 titles on the Watchlist (none from Phase 1).
 const { loadCatalog } = require('./load-catalog');
-const TITLES = loadCatalog().TITLES;
+const TITLES = loadCatalog().TITLES, ALL = TITLES.length;
 const P1 = TITLES.filter(t => t.phase === 1).map(t => t.id);
 const WATCH = TITLES.filter(t => t.phase === 4).slice(0, 4).map(t => t.id);
 
@@ -118,7 +118,7 @@ const STATE = () => {
     await watchBtn(page).click(); await page.waitForTimeout(1200);
     const s = await page.evaluate(STATE);
     out['desk-' + sort] = s;
-    expect(s.count === '0 of 72', `${sort}: the count pill: ${s.count}`);
+    expect(s.count === '0 of ' + ALL, `${sort}: the count pill: ${s.count}`);
     expect(s.cards.length === 0, `${sort}: Watchlist + Phase 1 left ${s.cards.length} cards on the canvas (${s.dimmed} dimmed)`);
     expect(s.empty === 'Nothing on your Watchlist here', `${sort}: no Watchlist empty state: ${JSON.stringify(s.empty)}`);
     expect(s.lanes === 0 && s.timeBar === 0, `${sort}: lanes or the time bar stayed over an empty canvas: ${JSON.stringify(s)}`);
@@ -128,7 +128,7 @@ const STATE = () => {
       await page.keyboard.press('f'); await page.waitForTimeout(500);
       const foot = await page.evaluate(() => (document.querySelector('.f-match') || {}).textContent || '');
       out.footer = foot;
-      expect(/^0 of 72 /.test(foot), `the Filters footer disagrees with the count pill: ${JSON.stringify(foot)}`);
+      expect(new RegExp('^0 of ' + ALL + ' ').test(foot), `the Filters footer disagrees with the count pill: ${JSON.stringify(foot)}`);
       // The phase menu: the selected row's years end left of its checkmark.
       await page.locator('.f-phase-menu').click(); await page.waitForTimeout(500);
       const gap = await page.evaluate(() => {
@@ -145,7 +145,7 @@ const STATE = () => {
       await page.locator('.spatial-empty-btn').click(); await page.waitForTimeout(1500);
       const back = await page.evaluate(STATE);
       out.cleared = back;
-      expect(back.count === WATCH.length + ' of 72' && back.cards.length === WATCH.length && !back.empty,
+      expect(back.count === WATCH.length + ' of ' + ALL && back.cards.length === WATCH.length && !back.empty,
         `Clear filters did not bring the Watchlist back: ${JSON.stringify(back)}`);
       // The lens on the Multiverse: its eras and time bar follow its titles.
       const eras = await page.evaluate(() => {
@@ -365,7 +365,7 @@ const STATE = () => {
     await page.keyboard.press('f'); await page.waitForTimeout(600);
     const foot = await page.evaluate(() => (document.querySelector('.f-match') || {}).textContent || '');
     out.ptFooter = foot;
-    expect(foot === '0 de 72 títulos correspondem', `pt: the Filters footer with none: ${JSON.stringify(foot)}`);
+    expect(foot === '0 de ' + ALL + ' títulos correspondem', `pt: the Filters footer with none: ${JSON.stringify(foot)}`);
     errors.push(...e);
     await ctx.close();
   }

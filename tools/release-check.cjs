@@ -6,6 +6,9 @@
 //   node tools/release-check.cjs                     everything, as of today
 //   node tools/release-check.cjs friendly-spidey-s2  one title, and what it touches
 //   node tools/release-check.cjs <id> --today 2027-01-13   as if it were that day
+//   node tools/release-check.cjs --copy              only what a computer can decide
+//                                                    about the copy (2 to 4 below):
+//                                                    qa/test-copycurrent.js runs it
 //   node tools/release-check.cjs --numbers           also list every other number
 //                                                    written by hand in the copy
 //
@@ -35,6 +38,7 @@ const TODAY = flag('--today') || new Date().toLocaleDateString('en-CA');
 if (!/^\d{4}-\d{2}-\d{2}$/.test(TODAY)) { console.error('--today takes a day, YYYY-MM-DD'); process.exit(2); }
 const ONLY = args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--today') || null;
 const NUMBERS = args.includes('--numbers');
+const COPY_ONLY = args.includes('--copy');
 
 // ---- The data, run as the app runs it, with the clock on TODAY ------------
 let NOW = new Date(TODAY + 'T12:00:00').getTime();
@@ -88,7 +92,8 @@ function at(rel, s) {
       if (i >= 0) return rel + ':' + src.slice(0, i).split('\n').length;
     }
   }
-  return rel;
+  // Every Earth's text is read as one of the explainers and lives in its own file.
+  return rel === 'src/data/explainers-data.ts' && text('src/data/every-earth-data.ts').includes(s.slice(0, 40).replace(/'/g, "\\'")) ? at('src/data/every-earth-data.ts', s) : rel;
 }
 
 // ---- Every piece of copy, with where it lives ------------------------------
@@ -127,7 +132,7 @@ for (const rel of ['src/share-card/site-files.ts', 'src/share-card/explainer-pag
 
 // ---- 1. What a title gains when it comes out -------------------------------
 const has = (o, k) => o && o[k] !== undefined && o[k] !== null;
-for (const t of TITLES) {
+for (const t of COPY_ONLY ? [] : TITLES) {
   if (ONLY && t.id !== ONLY) continue;
   const name = nameIn(t, 'en');
   if (!isDay(t.release) && t.release < TODAY.slice(0, 7)) need('Title data', at('src/data/data.ts', `id: '${t.id}'`), `${name}: its release is still only the month ${t.release}, which has passed`);
@@ -151,11 +156,18 @@ const WORDS = {
   en: ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'],
   'pt-BR': ['zero', 'um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove', 'dez', 'onze', 'doze', 'treze', 'catorze', 'quinze', 'dezesseis', 'dezessete', 'dezoito', 'dezenove', 'vinte'],
 };
+const TENS = {
+  en: ['twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'],
+  'pt-BR': ['vinte', 'trinta', 'quarenta', 'cinquenta', 'sessenta', 'setenta', 'oitenta', 'noventa'],
+};
 const num = (w, lang) => {
   if (/^\d+$/.test(w)) return +w;
   const s = w.toLowerCase();
   if (s === 'uma') return 1;
   if (s === 'duas') return 2;
+  // "sixty-two", "sessenta e dois"
+  const [ten, one] = s.split(/-| e /), t = TENS[lang].indexOf(ten);
+  if (t >= 0) return (t + 2) * 10 + (one ? num(one, lang) : 0);
   return WORDS[lang].indexOf(s);
 };
 const kinds = (list) => ({ all: list.length, film: list.filter((t) => t.type === 'film').length, series: list.filter((t) => t.type === 'series').length, special: list.filter((t) => t.type === 'special').length });
@@ -165,17 +177,24 @@ const works = O.OUTSIDE_WORKS.length, lines = X.STUDIO_LINES.length;
 const lastYear = Math.max(...TITLES.map((t) => t.year));
 const withPeter = TITLES.filter((t) => X.SPIDER_MAN.index.some((i) => i.earth === t.reality) && t.cast.includes(X.SPIDER_MAN.subject.char)).length;
 const EX = 'src/data/explainers-data.ts';
-const N = '(\\d+|[A-Za-zêÊ]+)';
+const sacred = TITLES.filter((t) => t.reality === '616').length, earths = X.MULTIVERSE.index.length;
+const fox = O.OUTSIDE_WORKS.filter((w) => w.line === 'fox-x-men').length;
+const N = '(\\d+|[A-Za-zêÊ]+)', TENFOLD = '(\\d+|[A-Za-z]+(?:-[a-z]+| e [a-zê]+))';
 /** Each typed count: where, the words around it, and what the data says. A
  *  pattern that matches nothing is reported, so a rewrite can't hide one. */
 const COUNTS = [
   { what: 'MCU titles', file: EX, want: [ALL.all], en: `MCU’s ${N} (?:films and shows|titles)`, 'pt-BR': `[Oo]s ${N} (?:filmes e séries|títulos) do MCU` },
   { what: 'MCU titles', file: EX, want: [ALL.all], en: `the ${N} this explainer counts`, 'pt-BR': null },
-  { what: 'MCU titles, last year announced', file: EX, want: [ALL.all, lastYear], en: `It has ${N} films and series so far, counting the ones announced through (\\d+)`, 'pt-BR': `São ${N} filmes e séries até agora, contando os anunciados até (\\d+)` },
+  { what: 'MCU titles, last year announced', file: EX, want: [ALL.all, lastYear], en: `Red Thread counts ${N} films and series so far, including the ones dated through (\\d+)`, 'pt-BR': `O Red Thread conta ${N} filmes e séries até agora, incluindo os que já têm data até (\\d+)` },
   { what: 'works outside the MCU, studio lines', file: EX, want: [works, lines], en: `then ${N} more from ${N} other studio lines`, 'pt-BR': `depois mais ${N} de ${N} outras linhas` },
   { what: 'studio lines, works outside the MCU', file: EX, want: [lines, works], en: `${N} other studio lines have made ${N} films and series`, 'pt-BR': `${N} outras linhas de estúdio fizeram ${N} filmes e séries` },
   { what: 'Earths the MCU is set on', file: EX, want: [X.MULTIVERSE.index.length], en: `are set on ${N} Earths`, 'pt-BR': `se passam em ${N} Terras` },
   { what: 'titles with a Peter Parker of their own', file: EX, want: [withPeter], en: `stories of their own in the MCU, ${N} films and shows`, 'pt-BR': null },
+  { what: 'MCU titles, Earths', file: EX, want: [ALL.all, earths], en: `MCU’s ${N} films and shows, released and coming, are set on ${N} Earths`, 'pt-BR': `Os ${N} filmes e séries do MCU, lançados e por vir, se passam em ${N} Terras` },
+  { what: 'titles on the Sacred Timeline', file: EX, want: [sacred], en: `${TENFOLD} of them happen on one, the Sacred Timeline`, 'pt-BR': `${TENFOLD} acontecem em uma só, a Linha do Tempo Sagrada` },
+  { what: 'the other Earths, their titles', file: EX, want: [earths - 1, ALL.all - sacred], en: `The other ${N} share the remaining ${N}`, 'pt-BR': `As outras ${N} dividem os ${N} restantes` },
+  { what: 'titles on the Sacred Timeline', file: EX, want: [sacred], en: `^${N} films and shows, starting with Iron Man`, 'pt-BR': `^${N} filmes e séries, a começar por Homem de Ferro` },
+  { what: 'Fox’s X-Men films', file: EX, want: [fox], en: `Before that, ${N} Fox films`, 'pt-BR': `Antes dele, ${N} filmes da Fox` },
   { what: 'titles', file: 'README.md', want: [ALL.all], raw: '\\*\\*(\\d+) titles\\*\\*' },
   { what: 'films, series, specials', file: 'README.md', want: [ALL.film, ALL.series, ALL.special], raw: '\\((\\d+) films, (\\d+) series, (\\d+) specials\\)' },
   { what: 'characters', file: 'README.md', want: [people], raw: '\\*\\*(\\d+) characters\\*\\*' },
@@ -231,7 +250,7 @@ for (const g of GUIDES) {
 
 // ---- 4. Copy that still speaks of a released title as coming ----------------
 const COMING = {
-  en: /\b(comes? out|coming (?:out|soon|up)|upcoming|on the way|arrives?|opens? (?:on|in)|will (?:open|arrive|come|be)|out (?=(?:January|February|March|April|May|June|July|August|September|October|November|December)\b)|next (?:release|film)|before (?=Avengers|Your|Spider|Daredevil|X-Men|Ghost|Black))/i,
+  en: /\b(comes? out|coming (?:out|soon|up)|upcoming|on the way|arrives?|(?:starts?|premieres?) (?=(?:in |on )?(?:January|February|March|April|May|June|July|August|September|October|November|December)\b)|opens? (?:on|in)\b|will (?:open|arrive|come|be)|out (?=(?:January|February|March|April|May|June|July|August|September|October|November|December)\b)|next (?:release|film)|before (?=Avengers|Your|Spider|Daredevil|X-Men|Ghost|Black))/i,
   'pt-BR': /(\bestreia (?=em)|\bchega em|vem mais por aí|próxim[oa] (?:estreia|filme|série|lançamento)|\bvai estrear|est(?:á|ão) a caminho|\bantes de (?=Vingadores|Seu Amigão|Homem|Demolidor|X-Men|Motoqueiro|Pantera))/i,
 };
 const MONTHS = {
@@ -298,7 +317,7 @@ for (const p of COPY) for (const whole of sentences(p.s)) {
 
 // ---- 5. Where a title may belong --------------------------------------------
 const LOOK = [];
-const targets = ONLY ? [byId[ONLY]] : TITLES.filter((t) => isOut(t) && (NOW - Date.parse(t.release)) / 864e5 <= 45);
+const targets = COPY_ONLY ? [] : ONLY ? [byId[ONLY]] : TITLES.filter((t) => isOut(t) && (NOW - Date.parse(t.release)) / 864e5 <= 45);
 const base = (id) => id.replace(/-s\d+$/, '');
 for (const t of targets) {
   const inGuides = GUIDES.filter((g) => g.stops.some((s) => s.id === t.id));
@@ -354,6 +373,7 @@ if (LOOK.length) {
     say();
   }
 }
+if (COPY_ONLY) { console.log(out.join('\n')); process.exit(todo.length ? 1 : 0); }
 say('## Look at in Figma (this check can’t read it)');
 say();
 say(`- Design System, Poster (100:696): ${ALL.all} title variants. Outside poster: ${works}.`);

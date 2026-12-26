@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { EmptyState, ScoreChip, XS, THUMB } from './list-parts';
 import { PosterSeal } from './nexus';
+import { editionStreams, editionKey } from './editions';
 import { sagaOfPhase } from '../data/eras-data';
 
 // The desktop Titles list (Notion "Titles 1/5 (desktop): the order bar,
@@ -349,7 +350,7 @@ function DesktopList({ titles, sort, sortDir, setSort, setSortDir, search, charM
                   // (Notion "Reality marks across the app").
                   const story = t.story && !window.storyIsReality(t) ? (/\d/.test(t.story) ? tr('story.setIn', { story: I.storyLabel(t.story) }) : I.storyLabel(t.story)) : null;
                   // Another cut on streaming (Endgame's Encore): a small tag in the caption.
-                  const edition = t.editions && t.editions[0] ? tr('edition.tag', { name: t.editions[0].name[I.lang] || t.editions[0].name.en, service: t.editions[0].service }) : null;
+                  const edition = t.editions && t.editions[0] && editionStreams(t.editions[0], window.MCU_region.get()) ? tr(editionKey('edition.tag', t.editions[0]), { name: t.editions[0].name[I.lang] || t.editions[0].name.en, service: t.editions[0].service }) : null;
                   const meta = [tr('phase.label', { n: t.phase }), story, edition].filter(Boolean).join(' · ');
                   const isNext = t.id === upNextId;
                   // Up next's tint, hover and pill are the brand tokens, as on

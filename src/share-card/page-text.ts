@@ -22,7 +22,7 @@ import { whereItFits, type FitsPart } from './where-it-fits';
 import { charIntro } from './char-intro';
 import { EARTHS } from '../data/earths-data';
 import { nexusOf, LANE_NOTE_TITLES } from '../data/nexus-data';
-import { STORY_TURNS, TURN_YEARS, eraStartOrders, eraAt, eraYearsWith, sagaOfPhase } from '../data/eras-data';
+import { STORY_TURNS, eraStartOrders, eraAt, turnLabelWith, eraTitlesWith, eraLineWith, sagaOfPhase } from '../data/eras-data';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -172,9 +172,8 @@ export function pageTexts(cat: Catalog, loc: LocaleTables, lang: AddressLang = '
   const eraStarts = eraStartOrders(cat.titles);
   const eraOf = (t: Title) => eraAt(eraStarts, t.chronOrder);
   const eraName = (i: number) => tr('era.' + i);
-  const eraYears = (i: number) => eraYearsWith(tr, i);
   const byStory = [...cat.titles].sort((a, b) => a.chronOrder - b.chronOrder);
-  const turnLabel = (n: number) => tr('era.turnLabel', { name: tr('era.turn.' + n), year: TURN_YEARS[n] });
+  const turnLabel = (n: number) => turnLabelWith(tr, n);
   const turnText = (t: Title) => STORY_TURNS.map((ids, n) => {
     if (!ids || !ids.includes(t.id)) return '';
     const before = byStory.filter((o) => eraOf(o) < n).pop();
@@ -213,7 +212,7 @@ export function pageTexts(cat: Catalog, loc: LocaleTables, lang: AddressLang = '
     out.set('title/' + t.id, wrap(
       `<h1>${esc(titleName(t))} (${t.year})</h1><p>${esc(facts.join(' · '))}</p>`
       // Its era in Story order: "Era: The Blip · 2018–2023".
-      + `<p>${esc(tr('page.era', { name: eraName(eraOf(t)), years: eraYears(eraOf(t)) }))}</p>`
+      + `<p>${esc(eraLineWith(tr, 'page.era', eraName(eraOf(t)), eraOf(t)))}</p>`
       // The reality line, as the details show it (Notion "Reality tag"). The
       // Sacred Timeline adds its Earth number, the lane header's secondary
       // line, so searches for "Earth-616" find it (Notion "Earth-616",
@@ -281,8 +280,8 @@ export function pageTexts(cat: Catalog, loc: LocaleTables, lang: AddressLang = '
       `<li>${titleLink(t)}, ${esc(tr('phase.label', { n: t.phase }))} ${esc(kindWord(t).toLowerCase())}</li>`).join('')}</ol>`;
   }).join('');
   const eraHtml = runs(byStory, eraOf).map(({ k, items }) =>
-    (k > 0 && TURN_YEARS[k] ? `<p>${esc(turnLabel(k))}: ${esc(tr('era.turnAbout.' + k))}</p>` : '')
-    + `<h3>${esc(eraName(k))}</h3><p>${esc(tr('era.titles', { years: eraYears(k), n: items.length }))}</p><ol>${items.map((t) => `<li>${titleLink(t)}</li>`).join('')}</ol>`).join('');
+    (k > 0 ? `<p>${esc(turnLabel(k))}: ${esc(tr('era.turnAbout.' + k))}</p>` : '')
+    + `<h3>${esc(eraName(k))}</h3><p>${esc(eraTitlesWith(tr, k, items.length))}</p><ol>${items.map((t) => `<li>${titleLink(t)}</li>`).join('')}</ol>`).join('');
   out.set('index/titles', wrap(
     `<h1>${esc(tr('page.titlesName'))}</h1><p>${esc(tr('page.titlesDesc'))}</p>${sagaHtml}`
     + `<h2>${esc(tr('page.titlesByEra'))}</h2>${eraHtml}${nav}`,

@@ -29,7 +29,7 @@ const duration = (min: number) => `PT${Math.floor(min / 60) ? Math.floor(min / 6
 /** `lang` writes the Portuguese pages' data (Notion "Findability 6"): their
  *  addresses, names and Brazil's release days, `inLanguage` pt-BR, and a
  *  title's English name as `alternateName` where Brazil's differs. */
-export function structuredData(site: string, cat: Catalog, loc: LocaleTables, lang: AddressLang = 'en', cardless: ReadonlySet<string> = new Set()): Map<string, Json> {
+export function structuredData(site: string, cat: Catalog, loc: LocaleTables, lang: AddressLang = 'en', cardless: ReadonlySet<string> = new Set(), explainers: { id: string; title: Localized }[] = []): Map<string, Json> {
   const tr = makeTr(loc);
   const pt = lang === 'pt-BR';
   const L = (o: Localized) => (pt && o['pt-BR']) || o.en;
@@ -128,7 +128,7 @@ export function structuredData(site: string, cat: Catalog, loc: LocaleTables, la
 
   // The index pages list what their HTML lists, by address.
   out.set('index/guides', page(
-    { ...list(tr('page.guidesName'), cat.guides.map((g) => ({ name: L(g.name), url: url(path('guide', g.id)) })), false), url: url(indexPath('guides', lang)), ...inLanguage },
+    { ...list(tr('page.guidesName'), cat.guides.map((g) => ({ name: L(g.name), url: url(path('guide', g.id)) })).concat(explainers.map((e) => ({ name: L(e.title), url: url(path('guide', e.id)) }))), false), url: url(indexPath('guides', lang)), ...inLanguage },
     crumbs([guidesCrumb]),
   ));
   out.set('index/titles', page(

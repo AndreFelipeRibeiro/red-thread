@@ -52,7 +52,7 @@ const row = (page, scope, key) => page.evaluate(({ scope, key }) => {
       'infinity-war': 't3:The SnapTurning point · 2018',
       endgame: 'nendgame:The 2012 Loki escapesNexus event · 2012 · leads to Loki / t3:The SnapTurning point · 2018 / t4:The returnTurning point · 2023',
       'loki-s1': 't5:The multiverse opensTurning point · Nexus event · 2024',
-      'secret-wars': 't6:Secret WarsTurning point · 2027',
+      'secret-wars': 't6:Secret WarsTurning point',
       'loki-s2': '', 'iron-man': '', 'what-if-s2': '',
     };
     out.rows = {};

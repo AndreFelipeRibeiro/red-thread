@@ -8,7 +8,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom';
 import { EARTHS, earthSpellings } from '../data/earths-data';
-import { TURN_YEARS, sagaOfPhase } from '../data/eras-data';
+import { TURN_YEARS, sagaOfPhase, turnKindWith } from '../data/eras-data';
 import { NEXUS } from '../data/nexus-data';
 import { EXPLAINERS, STUDIO_LINES } from '../data/explainers-data';
 import { chapterPlaces } from '../data/every-earth-data';
@@ -35,7 +35,8 @@ import { ChevronDownIcon, XIcon } from 'lucide-react';
 // keeps today's free-text search. Combobox pattern: arrows move, Enter picks,
 // Escape closes.
 
-const SS_LIMIT = { guide: 2, explainer: 2, actor: 4, character: 4, title: 4, earth: 4, era: 3, moment: 3 };
+// Five characters: "peter" is four Peter Parkers and Peter Quill.
+const SS_LIMIT = { guide: 2, explainer: 2, actor: 4, character: 5, title: 4, earth: 4, era: 3, moment: 3 };
 // Search's newer groups (Notion "Search: find Earths, eras, turning points,
 // Nexus events and Sagas"): Earths, eras and Sagas, turning points and Nexus
 // events. They match their names in every language, and Earths every way their
@@ -48,6 +49,9 @@ const SS_PLACES = ['earth', 'era', 'moment'];
 // "why aren't the other earths showing when you search for just Earth?").
 // Nothing else answers that word, and the list scrolls, so no "Show all" row.
 const ssEarthWord = q => q != null && /^(earths?|terras?)[\s-]*$/.test(q);
+
+// "explainers", "explicativos": all of them, newest first.
+const ssExplainerWord = q => q != null && /^(explainers?|explicativos?)\s*$/.test(q);
 
 // Lower-case and strip accents, keeping the length so match offsets map back
 // onto the displayed (NFC) name.
@@ -134,15 +138,15 @@ function ssPlaces(q) {
   // a Nexus event too (Loki season 1, same year), so it is one row.
   const merged = {};
   SE.turns.forEach((ids, n) => {
-    if (!ids || !TURN_YEARS[n]) return;
+    if (!ids) return;
     const y = TURN_YEARS[n];
     const ev = ids.map(id => NEXUS[id]).find(x => x && x.year === y);
     if (ev) merged[ev.id] = true;
-    const names = ssAll('era.turn.' + n).concat(year(y), ssAll('suggest.turn').map(x => x.replace(/ · \{year\}/, '')), ev ? ssAll('nexus.label') : []);
+    const names = ssAll('era.turn.' + n).concat(y ? year(y) : [], ssAll('suggest.turn').map(x => x.replace(/ · \{year\}/, '')), ev ? ssAll('nexus.label') : []);
     const s = ssBest(names, q);
     if (s === null) return;
     const after = byStory.find(t => SE.eraOfTitle(t) >= n);
-    if (after) out.push({ kind: 'moment', key: 'm:t' + n, turn: n, nexus: ev ? ev.id : null, label: tr('era.turn.' + n), sub: tr(ev ? 'suggest.turnNexus' : 'suggest.turn', { year: y }), title: after, score: s, n: 0, ord: y * 10 + 1 });
+    if (after) out.push({ kind: 'moment', key: 'm:t' + n, turn: n, nexus: ev ? ev.id : null, label: tr('era.turn.' + n), sub: turnKindWith(tr, n, !!ev), title: after, score: s, n: 0, ord: (y || 9999) * 10 + 1 });
   });
   Object.values(NEXUS).forEach(ev => {
     if (merged[ev.id]) return;
@@ -222,9 +226,14 @@ function ssEarthAt(ex, id) {
 const ssGeneric = q => ['earth', 'terra'].some(w => w.indexOf(q.replace(/[\s-]+$/, '')) === 0);
 function ssExplainers(q) {
   const tr = window.MCU_I18N.tr, lang = ssLang(), out = [];
-  EXPLAINERS.forEach((ex, ord) => {
+  // Of two that fit a word as well ("tva"), the one with the question about it
+  // comes first; else the newest.
+  const topic = q && !ssEarthWord(q) ? askTopic(q) : null;
+  const lead = topic && SEARCH_QUESTIONS.find(x => x.id === QUESTION_TOPICS[topic][0]);
+  EXPLAINERS.forEach((ex, i) => {
+    const ord = lead && lead.explainer === ex.id ? -1 : i;
     const base = { kind: 'explainer', key: 'x:' + ex.id, id: ex.id, ex, label: ex.title[lang], n: 0, ord };
-    const s = ssBest([...Object.values(ex.title), ...(ex.findAs || [])], q);
+    const s = ssExplainerWord(q) ? 0 : ssBest([...Object.values(ex.title), ...(ex.findAs || [])], q);
     if (s !== null) { out.push({ ...base, score: s }); return; }
     // The kind's own word ("earth", "terra") finds every explainer that
     // covers Earths, the one covering most first, its second line saying how
@@ -747,7 +756,7 @@ function ssBuild(query, outsideAll = false, spoilersOpen = ssHeld, ask = true) {
   // after the titles that hold it: "iron man" still opens the film.
   const named = out.some(o => o.kind === 'character' && !o.hero);
   const late = !named && out.some(o => o.kind === 'title') ? out.filter(o => o.hero).sort(rank).slice(0, SS_LIMIT.character) : [];
-  const people = ['guide', 'explainer', 'actor', 'character'].flatMap(kind => out.filter(o => o.kind === kind && !(o.hero && late.length)).sort(rank).slice(0, SS_LIMIT[kind]));
+  const people = ['guide', 'explainer', 'actor', 'character'].flatMap(kind => out.filter(o => o.kind === kind && !(o.hero && late.length)).sort(rank).slice(0, kind === 'explainer' && ssExplainerWord(q) ? Infinity : SS_LIMIT[kind]));
   // The Explainers the characters found are in: below them, so Enter still
   // picks the character, or with the Explainers already found by name.
   const chars = people.filter(o => o.kind === 'character' && !(named && o.hero));

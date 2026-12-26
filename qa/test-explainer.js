@@ -51,7 +51,7 @@
 //   outside work below it, the Skip button goes to Beyond the MCU;
 // - seven era rows counting the catalog; the lanes, one per studio line with
 //   the MCU on top, the crossings in Rewatching only; a line's name opens its
-//   row in "All 73, line by line" (live action, then animated: 12 lines, 73
+//   row in "All 74, line by line" (live action, then animated: 12 lines, 74
 //   works); no complete guide banner on its own page, The Multiverse,
 //   explained's banner at its end; More explainers: Every Spider-Man and
 //   Every Earth, coming soon;
@@ -399,11 +399,11 @@ const SPOILERS = () => {
       // steps back one page, and "‹ Guides" always lands on Guides (Notion
       // "Explainers: ‹ Guides goes back to the previous Explainer", Batch 22).
       await page.locator('.ex-tile-open', { hasText: 'The Multiverse, explained' }).click(); await page.waitForTimeout(600);
-      await page.locator('.ex-more .ex-card-open', { hasText: 'Every Spider-Man' }).click(); await page.waitForTimeout(600);
+      await page.locator('.ex-more .ex-card-open', { hasText: 'Every Loki' }).click(); await page.waitForTimeout(600);
       await page.locator('.ex-more .ex-card-open', { hasText: 'The Multiverse, explained' }).click(); await page.waitForTimeout(600);
       await page.goBack(); await page.waitForTimeout(600);
       at = await page.evaluate(() => ({ path: location.pathname }));
-      if (at.path !== '/guides/' + SPIDER) errors.push(`desktop Back after two explainers: ${JSON.stringify(at)}`);
+      if (at.path !== '/guides/' + LOKI) errors.push(`desktop Back after two explainers: ${JSON.stringify(at)}`);
       await page.locator('.ex-hero button', { hasText: 'Guides' }).click(); await page.waitForTimeout(700);
       at = await page.evaluate(() => ({ path: location.pathname, ex: !!document.querySelector('.ex-page'), hero: !!document.querySelector('.g-hero') }));
       out.guidesFromSecond = at;
@@ -654,15 +654,15 @@ const SPOILERS = () => {
       const r = await page.evaluate(READ_GUIDE);
       out[label] = { ...r, lines: r.lines.length };
       if (r.h1 !== 'The complete guide to every Marvel film and series' || r.path !== '/guides/' + GUIDE) errors.push(`${label}: "${r.h1}" at ${r.path}`);
-      if (r.sky !== r.titles + 73 || r.skyMcu !== r.titles) errors.push(`${label}: skyline ${r.sky} posters (${r.skyMcu} MCU), expected ${r.titles} + 73`);
+      if (r.sky !== r.titles + 74 || r.skyMcu !== r.titles) errors.push(`${label}: skyline ${r.sky} posters (${r.skyMcu} MCU), expected ${r.titles} + 74`);
       if (r.skip !== 'Skip to Beyond the MCU' || r.spoilerCard) errors.push(`${label}: hero button "${r.skip}", Spoilers card ${r.spoilerCard}`);
       if (r.eras !== 7 || r.eraTotal !== r.titles) errors.push(`${label}: ${r.eras} era rows holding ${r.eraTotal} titles`);
       if (r.lanes !== 13) errors.push(`${label}: ${r.lanes} lane names, expected the MCU and 12 lines`);
       const crossings = mode === 'rewatch' ? 3 : 0;
       if (r.joins !== crossings || r.legend !== crossings) errors.push(`${label}: ${r.joins} joins and ${r.legend} legend lines in ${mode}, expected ${crossings}`);
       const total = r.lines.reduce((a, l) => a + Number(l.split(':')[1]), 0);
-      if (r.lines.length !== 12 || total !== 73 || r.lines[0] !== 'fox-x-men:13' || r.lines[11] !== 'marvel-animated:14') errors.push(`${label}: line rows ${r.lines.join()}`);
-      if (r.groups.join(' / ') !== 'Live action · 10 lines, 57 films and series / Animated films · 2 lines, 16 films') errors.push(`${label}: groups ${r.groups.join(' / ')}`);
+      if (r.lines.length !== 12 || total !== 74 || r.lines[0] !== 'fox-x-men:13' || r.lines[11] !== 'marvel-animated:15') errors.push(`${label}: line rows ${r.lines.join()}`);
+      if (r.groups.join(' / ') !== 'Live action · 10 lines, 57 films and series / Animated films · 2 lines, 17 films') errors.push(`${label}: groups ${r.groups.join(' / ')}`);
       if (r.guideBanner || !r.next) errors.push(`${label}: complete guide banner ${r.guideBanner}, Multiverse banner ${r.next}`);
       if (r.cards.join() !== 'marvels-earths,every-loki') errors.push(`${label}: More explainers ${r.cards.join()}`);
       if (mode === 'first' ? !(r.reveal && r.ch3First) : (r.reveal || r.ch3First)) errors.push(`${label}: chapter 3 first ${r.ch3First}, Show this chapter ${r.reveal}`);

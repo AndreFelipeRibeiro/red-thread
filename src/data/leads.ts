@@ -65,7 +65,7 @@ export const LEADS: Record<string, string[]> = {
   'marvel-zombies': ['kamala', 'yelena', 'shangchi'],
   'wonder-man': ['simon', 'trevor'],
   'daredevil-born-again-s2': ['matt', 'fisk'],
-  'brand-new-day': ['peter'],
+  'brand-new-day': ['peter', 'jean'],
   'visionquest': ['white-vision', 'tommy'],
   // Notion "Every official release", 2026-12-06.
   'i-am-groot': ['groot'],
@@ -76,7 +76,7 @@ export const LEADS: Record<string, string[]> = {
   'x-men': ['jean', 'cyclops', 'xavier'],
   'ghost-rider': ['ghost-rider'],
   'black-panther-3': ['toussaint', 'shuri'],
-  'friendly-spidey-s2': ['peter'],
+  'friendly-spidey-s2': ['peter', 'matt'],
   'doomsday': ['doom', 'thor', 'steve', 'sam'],
   'daredevil-born-again-s3': ['matt', 'fisk'],
   'secret-wars': ['doom', 'steve'],

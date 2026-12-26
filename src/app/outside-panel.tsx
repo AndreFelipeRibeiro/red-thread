@@ -20,7 +20,7 @@ import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import type { Title } from '../types/catalog';
-import { OUTSIDE_WORKS, OUTSIDE_CHARACTERS, OUTSIDE_EARTHS, type OutsideWork, type OutsideCharacter, type OutsideMeet } from '../data/outside-data';
+import { OUTSIDE_WORKS, OUTSIDE_CHARACTERS, OUTSIDE_EARTHS, MADE_FOR_MCU, type OutsideWork, type OutsideCharacter, type OutsideMeet } from '../data/outside-data';
 import { STUDIO_LINES, type Loc, type StudioLine } from '../data/explainers-data';
 import { thingPath, type AddressLang } from '../share-card/addresses';
 import { useSpoilers, SpoilerRow } from './spoilers';
@@ -107,7 +107,10 @@ function asTitle(w: OutsideWork): Title {
 // Where it meets the MCU: one row per MCU title
 // ---------------------------------------------------------------------------
 
-const KIND_ORDER: OutsideMeet['how'][] = ['earth', 'brought', 'in', 'out', 'echo'];
+const KIND_ORDER: OutsideMeet['how'][] = ['earth', 'brought', 'in', 'out', 'variant', 'echo'];
+
+/** The kinds that give the MCU title away: who turns up in it. */
+const givesAway = (k: OutsideMeet['how']) => k === 'in' || k === 'variant';
 
 type MeetRow = { title: Title; kinds: OutsideMeet['how'][]; earth: string | null; chars: string[]; mcuChars: string[] };
 
@@ -130,11 +133,11 @@ export function meetRows(w: OutsideWork): MeetRow[] {
 
 /** In First watch, before the MCU title is Seen: what of a row may stay. A
  *  crossing into the MCU title is its surprise (who turns up in it), so the
- *  "in" kind and every name go; that it becomes an Earth, carries the work
+ *  "in" and "variant" kinds and every name go; that it becomes an Earth, carries the work
  *  on, takes people from it or nods to it stays, as Andre kept X2's "Becomes
  *  an Earth" (2026-12-18). Null when nothing is left. */
 function firstWatchRow(r: MeetRow): MeetRow | null {
-  const kinds = r.kinds.filter((k) => k !== 'in');
+  const kinds = r.kinds.filter((k) => !givesAway(k));
   if (!kinds.length) return null;
   return { ...r, kinds, chars: [], mcuChars: [] };
 }
@@ -155,6 +158,7 @@ function meetNote(r: MeetRow, work: OutsideWork, open: boolean): string {
   if (r.kinds.indexOf('brought') !== -1) parts.push(who.length ? tr('outside.note.broughtWho', { title, names: listOf(who) }) : tr('outside.note.brought', { title, work: workName(work) }));
   if (r.kinds.indexOf('in') !== -1 && who.length) parts.push(tr('outside.note.in', { title, names: listOf(who), n: who.length }));
   if (r.kinds.indexOf('out') !== -1) parts.push(who.length && open ? tr('outside.note.outWho', { title, names: listOf(who), n: who.length }) : tr('outside.note.out', { title }));
+  if (r.kinds.indexOf('variant') !== -1 && who.length) parts.push(tr('outside.note.variant', { title, names: listOf(who) }));
   if (r.kinds.indexOf('echo') !== -1) parts.push(tr('outside.note.echo', { title }));
   return parts.join(' ');
 }
@@ -223,7 +227,7 @@ function MeetsSection({ work, onTitle }: { work: OutsideWork; onTitle: (id: stri
       <DetailSection id="meets" className="td-meets border-t pt-3" labelClass="p-0 text-label font-medium text-muted-foreground" bodyClass="pt-1.5"
         label={tr('outside.meets')}>
         {!rows.length ? (
-          <p className="o-separate m-0 text-body text-foreground">{tr('outside.separate')}</p>
+          <p className="o-separate m-0 text-body text-foreground">{MADE_FOR_MCU.has(work.id) ? tr('outsidePage.aboutTv', { title: workName(work) }) : tr('outside.separate')}</p>
         ) : (
           <ul className="m-0 flex list-none flex-col gap-1 p-0">
             {shown.map(({ row, note }) => <MeetRowView key={row.title.id} row={row} note={note} onTitle={onTitle}/>)}
@@ -452,15 +456,27 @@ function Portrait({ c, className = '' }: { c: OutsideCharacter; className?: stri
 // A character's panel
 // ---------------------------------------------------------------------------
 
-/** The MCU titles a character crosses into, from their works' meetings. */
+/** The MCU titles a character appears in, from their works' meetings: the
+ *  ones they cross into (or that carry them on), and the ones they come from. */
 export function charCrossings(c: OutsideCharacter): Title[] {
+  return [...charMcu(c, ['in', 'brought']), ...charOrigins(c)];
+}
+
+function charMcu(c: OutsideCharacter, hows: OutsideMeet['how'][]): Title[] {
   const ids = new Set<string>();
   c.works.forEach((wid) => {
     const w = OUTSIDE_WORK.get(wid);
-    if (w) w.meets.forEach((m) => { if (m.how === 'in' && (m.chars || []).indexOf(c.id) !== -1) ids.add(m.title); });
+    if (w) w.meets.forEach((m) => { if (hows.indexOf(m.how) !== -1 && (m.chars || []).indexOf(c.id) !== -1) ids.add(m.title); });
   });
   return [...ids].map(mcuTitle).filter((t): t is Title => !!t);
 }
+
+/** The MCU titles they come from (Agents of S.H.I.E.L.D.'s Coulson, from The
+ *  Avengers), but for one they also cross into (Tom Hardy's Eddie Brock). */
+const charOrigins = (c: OutsideCharacter): Title[] => {
+  const into = charMcu(c, ['in', 'brought']);
+  return charMcu(c, ['out']).filter((t) => into.indexOf(t) === -1);
+};
 
 type Appearance = { kind: 'work'; work: OutsideWork; date: string } | { kind: 'mcu'; title: Title; date: string };
 
@@ -475,6 +491,9 @@ export function OutsideCharBody({ id, surface, headingRef, headingId, nav }: {
   const crossings = charCrossings(c);
   const shownMcu = crossings.filter((t) => sp.open([t.id]));
   const heldMcu = crossings.filter((t) => !sp.open([t.id]));
+  const origins = charOrigins(c);
+  const shownFrom = shownMcu.filter((t) => origins.indexOf(t) !== -1);
+  const shownInto = shownMcu.filter((t) => origins.indexOf(t) === -1);
   const list: Appearance[] = [
     ...works.map((w) => ({ kind: 'work' as const, work: w, date: w.released })),
     ...shownMcu.map((t) => ({ kind: 'mcu' as const, title: t, date: String(t.release || '') })),
@@ -489,7 +508,8 @@ export function OutsideCharBody({ id, surface, headingRef, headingId, nav }: {
   // cross into only once it can't give that title away.
   const about = [
     first ? tr('outside.charAbout', { name: c.name, actor: c.actor, work: workName(first), line: lineName(first.line), year: first.year }) : '',
-    shownMcu.length ? tr('outside.charCrosses', { name: c.name, titles: listOf(shownMcu.map((t) => I.titleName(t))) }) : '',
+    shownFrom.length ? tr('outside.charFrom', { name: c.name, titles: listOf(shownFrom.map((t) => I.titleName(t))) }) : '',
+    shownInto.length ? tr('outside.charCrosses', { name: c.name, titles: listOf(shownInto.map((t) => I.titleName(t))) }) : '',
   ].filter(Boolean).join(' ');
   const counts = [tr('header.count', { n: total }), crossings.length ? tr('outside.inMcu', { n: crossings.length }) : null].filter(Boolean).join(' · ');
   const numCol = ['w-[1ch]', 'w-[2ch]', 'w-[3ch]'][Math.min(3, String(Math.max(1, list.length)).length) - 1];
@@ -736,12 +756,13 @@ function lineNote(r: LineMeet, title: Title, open: boolean): string {
     }
   }
   if (r.kinds.indexOf('out') !== -1) parts.push(tr('outside.rev.out', { title: name, works }));
+  if (open && r.kinds.indexOf('variant') !== -1 && who.length) parts.push(tr('outside.note.variant', { title: name, names: listOf(who) }));
   if (r.kinds.indexOf('echo') !== -1) parts.push(tr('outside.rev.echo', { title: name, works }));
   return parts.join(' ');
 }
 
 function LineMeetRow({ r, title, open }: { r: LineMeet; title: Title; open: boolean }) {
-  const kinds = open ? r.kinds : r.kinds.filter((k) => k !== 'in');
+  const kinds = open ? r.kinds : r.kinds.filter((k) => !givesAway(k));
   const shownRow = { ...r, kinds, chars: open ? r.chars : [], mcuChars: open ? r.mcuChars : [] };
   const count = r.works.length === r.all ? countWords(r.works) : tr('outside.rev.someOf', { n: r.works.length, all: countWords(lineWorks(r.line)) });
   const meta = [...kinds.map((k) => tr(k === 'earth' ? 'outside.rev.how.earth' : 'outside.how.' + k)), count].join(' · ');
@@ -772,7 +793,7 @@ function OutsideMcuSection({ title }: { title: Title }) {
   const rows = mcuOutsideLines(title.id);
   if (!rows.length) return null;
   const open = sp.open([title.id]);
-  const shown = rows.filter((r) => open || r.kinds.some((k) => k !== 'in'));
+  const shown = rows.filter((r) => open || r.kinds.some((k) => !givesAway(k)));
   const held = rows.length - shown.length;
   const works = new Set<OutsideWork>();
   rows.forEach((r) => r.works.forEach((w) => works.add(w)));

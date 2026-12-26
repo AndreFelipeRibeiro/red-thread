@@ -89,10 +89,16 @@ for (const kind of ['title', 'guide', 'char']) {
 // The pages within Guides that aren't guides (Notion "A multiverse explainer
 // guide"): Collections and each explainer have /guides/<id> addresses too,
 // with slugs written by hand. Their ids aren't in GUIDES, so keep them.
-const explainerIds = [...readFileSync(join(root, 'src/data/explainers-data.ts'), 'utf8').matchAll(/^\s*id: '([a-z0-9-]+)',/gm)].map((m) => m[1]);
+// The Explainers live in two files; each one's own id is the only one set two
+// spaces in. One without a slug is named, never dropped in silence.
+const explainerIds = ['explainers-data.ts', 'every-earth-data.ts'].flatMap((f) =>
+  [...readFileSync(join(root, 'src/data', f), 'utf8').matchAll(/^ {2}id: '([a-z0-9-]+)',$/gm)].map((m) => m[1]));
+const byHand = [];
 for (const id of ['collections', ...explainerIds]) {
-  if (old.guide && old.guide[id] && !out.guide[id]) out.guide[id] = old.guide[id];
+  if (old.guide && old.guide[id]) out.guide[id] = old.guide[id];
+  else byHand.push(id);
 }
+if (byHand.length) { console.error('pt-slugs: write a Portuguese address by hand, under "guide" in src/share-card/pt-slugs.ts, for ' + byHand.join(', ')); process.exit(1); }
 
 if (process.argv.includes('--check')) {
   if (missing.length) { console.error('pt-slugs: no Portuguese address yet for ' + missing.join(', ') + '. Run node tools/pt-slugs.mjs.'); process.exit(1); }

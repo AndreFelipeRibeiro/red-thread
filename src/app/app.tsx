@@ -4988,7 +4988,7 @@ function App() {
     // Another character or performer than the one pinned: the toast offers
     // the way back (leaveCharForSearch); the new pin replaces the old.
     const pickedName = item.kind === 'actor' ? item.label : item.actor;
-    const pickedSame = pickedName
+    const pickedSame = pickedName && item.kind === 'actor'
       ? pinnedActor === pickedName || (!pinnedActor && performers[pickedName] && performers[pickedName].chars.length === 1 && performers[pickedName].chars[0] === highlightedChar)
       : !pinnedActor && highlightedChar === chars[0];
     if (!guide && highlightedChar && !pickedSame) leaveCharForSearch({ unpin: false });
@@ -5004,7 +5004,10 @@ function App() {
     // 2026-12-07: with Thor pinned and Age of Ultron open, picking Thor kept
     // Age of Ultron).
     const actorName = item.kind === 'actor' ? item.label : item.actor;
-    if (actorName) { if (pinnedActor !== actorName) pinActor(actorName); }
+    // A character row stays that character, whatever else its performer plays:
+    // Tony Stark isn't Robert Downey Jr.'s Victor von Doom too.
+    if (actorName && item.kind === 'character') pinActor(actorName, item.id);
+    else if (actorName) { if (pinnedActor !== actorName) pinActor(actorName); }
     else if (pinnedActor || highlightedChar !== chars[0]) pinCharacter(chars[0]);
     else if (!isTouch) { setDrawerId(null); setDrawerSubject({ kind: 'char', id: chars[0] }); }
     // On Guides, which shows nothing of a pinned character, the pick opens
@@ -5357,20 +5360,24 @@ function App() {
   // tells the portrayals apart now.
   // Someone who plays SEVERAL characters still pins as themselves: their roles
   // are genuinely different people, and no single character's run covers them.
-  const pinActor = (name) => {
+  // `as`: the one character meant, when a character's own row was picked.
+  const pinActor = (name, as?: string) => {
     const p = performers[name];
     if (!p || !p.chars.length) return;
-    if (p.chars.length === 1) {
-      const ch = p.chars[0];
+    if (as || p.chars.length === 1) {
+      const ch = as || p.chars[0];
       // Only a recast performer needs a starting title, because they cover
       // part of the run and the stepper should open where their part begins.
       // Someone who played the whole run has no particular place to start, so
       // the stepper stays idle on the count, as it always has.
+      // Neither has the main performer whose first title opens the run: a voice
+      // elsewhere (Hudson Thames's Peter) doesn't make Tom Holland a late start.
       const total = charTitleTotals[ch] || 0;
-      const first = total && p.titles.size < total
-        ? window.TITLES.find(t => t.cast.indexOf(ch) !== -1 && window.MCU_credit(t, ch) === name)
-        : null;
-      pinSubject([ch], null, first && first.id);
+      const run = window.TITLES.filter(t => t.cast.indexOf(ch) !== -1);
+      const own = run.filter(t => window.MCU_credit(t, ch) === name);
+      const first = own.length < total ? own[0] : null;
+      const whole = first === run[0] && window.CHARACTERS[ch].actor === name;
+      pinSubject([ch], null, first && !whole ? first.id : null);
       return;
     }
     if (pinnedActor === name) { unpinCharacter(); return; }
@@ -7180,7 +7187,7 @@ function App() {
           const sagaN = b.phase ? (b.phase <= 3 ? 1 : b.phase <= 6 ? 2 : 3) : 0;
           const sagaFirst = sort === 'release' && !lensLayout && !!b.phase && !layout.bands.some(o => o.phase && o.phase < b.phase && (o.phase <= 3 ? 1 : o.phase <= 6 ? 2 : 3) === sagaN);
           const label = b.phase ? (sagaFirst ? `${tr('saga.' + sagaN)} · ${tr('phase.label', { n: b.phase })}` : tr('phase.label', { n: b.phase }))
-            : `${eraName(b.era)} · ${eraYears(b.era)}`;
+            : [eraName(b.era), eraYears(b.era)].filter(Boolean).join(' · ');
           // The lens's phase labels carry no count (Character lens, approved
           // 2026-12-07): the count is the phase's, not the lens's.
           const g = viewProgress && !lensLayout && (b.phase

@@ -229,7 +229,7 @@ export async function buildPreviews({ root, outDir }) {
   const entries = [...previewEntries(catalog, en, colors, SITE.replace(/^https:\/\//, ''), images, 'en'),
     ...outsidePreviewEntries(catalog, en, colors, SITE.replace(/^https:\/\//, ''), outsideImages, 'en')];
   const texts = merged(pageTexts(catalog, en, 'en'), outsidePageTexts(catalog, en, 'en'));
-  const data = merged(structuredData(SITE, catalog, en, 'en', awaiting), outsideStructuredData(SITE, catalog, en, 'en'));
+  const data = merged(structuredData(SITE, catalog, en, 'en', awaiting, EXPLAINERS), outsideStructuredData(SITE, catalog, en, 'en'));
   addOutsideToIndexes(texts, data, SITE, catalog, en, 'en');
   // The Portuguese pages (Notion "Findability 6"): Portuguese tables over the
   // English ones, as the app falls back key by key.
@@ -247,7 +247,7 @@ export async function buildPreviews({ root, outDir }) {
   const ptEntries = [...previewEntries(catalog, pt, colors, SITE.replace(/^https:\/\//, ''), images, 'pt-BR'),
     ...outsidePreviewEntries(catalog, pt, colors, SITE.replace(/^https:\/\//, ''), outsideImages, 'pt-BR')];
   const ptTexts = merged(pageTexts(catalog, pt, 'pt-BR'), outsidePageTexts(catalog, pt, 'pt-BR'));
-  const ptData = merged(structuredData(SITE, catalog, pt, 'pt-BR', awaiting), outsideStructuredData(SITE, catalog, pt, 'pt-BR'));
+  const ptData = merged(structuredData(SITE, catalog, pt, 'pt-BR', awaiting, EXPLAINERS), outsideStructuredData(SITE, catalog, pt, 'pt-BR'));
   addOutsideToIndexes(ptTexts, ptData, SITE, catalog, pt, 'pt-BR');
   /** Each page's fingerprint, by its address (Findability 17). */
   const hashes = new Map();

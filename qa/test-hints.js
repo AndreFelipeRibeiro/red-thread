@@ -157,7 +157,7 @@ const wait = (page) => page.waitForTimeout(1300);
       const r = h.getBoundingClientRect(), tr = tab.getBoundingClientRect();
       return { id: h.dataset.hint, text: h.textContent, above: r.bottom <= tr.top, inside: r.left >= 0 && r.right <= innerWidth && r.top >= 0 };
     });
-    expect(t && t.id === 'tabs' && /Guides are short watch lists/.test(t.text) && t.above && t.inside, `a phone should point at Guides once a title has been picked: ${JSON.stringify(t)}`);
+    expect(t && t.id === 'tabs' && /Guides has short watch lists/.test(t.text) && t.above && t.inside, `a phone should point at Guides once a title has been picked: ${JSON.stringify(t)}`);
     await page.locator('.m-tab[data-section="guides"]').tap(); await page.waitForTimeout(600);
     const done = out.tabsDone = await page.evaluate(() => JSON.parse(localStorage.getItem('mcu.hints.v1') || '{}').tabs === 1);
     expect(done, 'opening Guides should mark the tabs hint done');

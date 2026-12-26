@@ -13,7 +13,7 @@
 //
 // Pure: it knows nothing of React, the catalog or First watch.
 
-import { FILLER_WORDS, NOT_A_NAME, OPENING_SPELLINGS, OPENING_WORDS, PLAYS_WORDS, QUESTION_WORDS, type QuestionTopic, type QuestionWord, type SearchQuestion } from '../data/search-questions';
+import { EARTH_NUMBERS, FILLER_WORDS, NOT_A_NAME, OPENING_SPELLINGS, OPENING_WORDS, PLAYS_WORDS, QUESTION_WORDS, type QuestionTopic, type QuestionWord, type SearchQuestion } from '../data/search-questions';
 import { variants, withinOne } from './search-match';
 
 const set = (s: string): Set<string> => new Set(s.split(/\s+/).filter(Boolean));
@@ -67,6 +67,8 @@ export function askTopic(query: string): QuestionTopic | null {
     else if (!FILLER.has(w)) unknown++;
   });
   const said = (...list: string[]) => words.some(w => list.includes(w));
+  // "earth 65": a number too short to mean anything without the word.
+  if (words.some((w, i) => /^(earth|terra)$/.test(w) && EARTH_NUMBERS.includes(words[i + 1]))) has.add('earthNumber');
   // Everyday words ("order", "phase", "start") count only when the question
   // is about watching or Marvel, or says nothing else: "how do i track my
   // order" isn't about the MCU.

@@ -1,5 +1,5 @@
 // Marvel's films and series made outside the MCU, and the people in them:
-// the 73 works and 412 characters that Notion keeps in "Marvel on screen:
+// the 74 works and 424 characters that Notion keeps in "Marvel on screen:
 // Works" and "Marvel on screen: Characters" (the content pass of 2026-12-18,
 // checked against TMDB and a second source). Kept apart from the MCU catalog
 // in data.ts: nothing here is on the MCU timeline.
@@ -36,7 +36,7 @@ export type OutsideEarth = {
   nickname?: Loc;
   /** Where the number comes from, as the Earth entry says it. */
   numberLine: Loc;
-  named: 'on-screen' | 'official' | 'handbook' | 'wiki' | 'unconfirmed' | 'fan';
+  named: 'on-screen' | 'official' | 'handbook' | 'wiki' | 'unconfirmed' | 'fan' | 'none';
   tier: 'lane' | 'visited' | 'outside';
   /** Catalog titles the Earth gives away to a First watch visitor. */
   spoils?: string[];
@@ -47,9 +47,11 @@ export type OutsideEarth = {
  *  - in: its people come into the MCU title.
  *  - out: MCU people, or a scene, come into the work from the MCU title.
  *  - brought: the MCU carries it on in the title.
+ *  - variant: the MCU title has another version of its character, played by
+ *    the same performer (Anson Mount's Black Bolt), who doesn't cross over.
  *  - echo: a nod in the work to the MCU title, no crossing. */
 export type OutsideMeet = {
-  how: 'earth' | 'in' | 'out' | 'brought' | 'echo';
+  how: 'earth' | 'in' | 'out' | 'brought' | 'variant' | 'echo';
   /** A catalog title id. */
   title: string;
   earth?: string;
@@ -121,20 +123,21 @@ export type OutsideCharacter = {
 
 export const OUTSIDE_EARTHS: OutsideEarth[] = [
   { id: '96283', number: '96283', numberLine: { en: 'From Marvel’s reference books', 'pt-BR': 'Dos livros de referência da Marvel' }, named: 'handbook', tier: 'visited', spoils: ['no-way-home'] },
-  { id: '120703', number: '120703', numberLine: { en: 'Not said on screen; the name Marvel’s wiki and fans use', 'pt-BR': 'Não é dito na tela; o nome usado pela wiki da Marvel e pelos fãs' }, named: 'wiki', tier: 'visited', spoils: ['no-way-home'] },
-  { id: '688', number: '688', name: { en: 'Earth-688', 'pt-BR': 'Terra-688' }, nickname: { en: 'Sony’s Spider-Man Universe', 'pt-BR': 'O Universo Homem-Aranha da Sony' }, numberLine: { en: 'The name Marvel’s wiki and fans use', 'pt-BR': 'O nome usado pela wiki da Marvel e pelos fãs' }, named: 'unconfirmed', tier: 'outside' },
-  { id: '1610', number: '1610', name: { en: 'Earth-1610', 'pt-BR': 'Terra-1610' }, nickname: { en: 'Miles Morales’s Earth', 'pt-BR': 'A Terra de Miles Morales' }, numberLine: { en: 'The name Marvel’s wiki and fans use', 'pt-BR': 'O nome usado pela wiki da Marvel e pelos fãs' }, named: 'unconfirmed', tier: 'outside' },
-  { id: '65', number: '65', name: { en: 'Earth-65', 'pt-BR': 'Terra-65' }, nickname: { en: 'Gwen Stacy’s Earth', 'pt-BR': 'A Terra de Gwen Stacy' }, numberLine: { en: 'The name Marvel’s wiki and fans use', 'pt-BR': 'O nome usado pela wiki da Marvel e pelos fãs' }, named: 'unconfirmed', tier: 'outside' },
-  { id: '928', number: '928', name: { en: 'Earth-928', 'pt-BR': 'Terra-928' }, nickname: { en: 'Nueva York', 'pt-BR': 'Nueva York' }, numberLine: { en: 'The name Marvel’s wiki and fans use', 'pt-BR': 'O nome usado pela wiki da Marvel e pelos fãs' }, named: 'unconfirmed', tier: 'outside' },
-  { id: '138', number: '138', name: { en: 'Earth-138', 'pt-BR': 'Terra-138' }, nickname: { en: 'Spider-Punk’s London', 'pt-BR': 'A Londres do Homem-Aranha Punk' }, numberLine: { en: 'From the film’s makers', 'pt-BR': 'Dos criadores do filme' }, named: 'official', tier: 'outside' },
+  { id: '120703', number: '120703', numberLine: { en: 'Not said on screen; the name fan-run wikis use', 'pt-BR': 'Não é dito na tela; o nome usado pelas wikis de fãs' }, named: 'wiki', tier: 'visited', spoils: ['no-way-home'] },
+  { id: '688', number: '688', name: { en: 'Earth-688', 'pt-BR': 'Terra-688' }, nickname: { en: 'Sony’s Spider-Man Universe', 'pt-BR': 'O Universo Homem-Aranha da Sony' }, numberLine: { en: 'From the makers of Across the Spider-Verse', 'pt-BR': 'De quem fez Homem-Aranha: Através do Aranhaverso' }, named: 'official', tier: 'outside' },
+  { id: '1610', number: '1610', name: { en: 'Earth-1610', 'pt-BR': 'Terra-1610' }, nickname: { en: 'Miles Morales’s Earth', 'pt-BR': 'A Terra de Miles Morales' }, numberLine: { en: 'The name fan-run wikis use', 'pt-BR': 'O nome usado pelas wikis de fãs' }, named: 'unconfirmed', tier: 'outside' },
+  { id: '65', number: '65', name: { en: 'Earth-65', 'pt-BR': 'Terra-65' }, nickname: { en: 'Gwen Stacy’s Earth', 'pt-BR': 'A Terra de Gwen Stacy' }, numberLine: { en: 'The name fan-run wikis use', 'pt-BR': 'O nome usado pelas wikis de fãs' }, named: 'unconfirmed', tier: 'outside' },
+  { id: '928', number: '928', name: { en: 'Earth-928', 'pt-BR': 'Terra-928' }, nickname: { en: 'Nueva York', 'pt-BR': 'Nueva York' }, numberLine: { en: 'The name fan-run wikis use', 'pt-BR': 'O nome usado pelas wikis de fãs' }, named: 'unconfirmed', tier: 'outside' },
+  { id: '138', number: '138', name: { en: 'Earth-138', 'pt-BR': 'Terra-138' }, nickname: { en: 'Spider-Punk’s London', 'pt-BR': 'A Londres do Aranha-Punk' }, numberLine: { en: 'From the film’s makers', 'pt-BR': 'Dos criadores do filme' }, named: 'official', tier: 'outside' },
   { id: '616B', number: '616B', name: { en: 'Earth-616B', 'pt-BR': 'Terra-616B' }, nickname: { en: 'Peter B. Parker’s Earth', 'pt-BR': 'A Terra de Peter B. Parker' }, numberLine: { en: 'From the film’s makers', 'pt-BR': 'Dos criadores do filme' }, named: 'official', tier: 'outside' },
   { id: '50101', number: '50101', name: { en: 'Earth-50101', 'pt-BR': 'Terra-50101' }, nickname: { en: 'Mumbattan', 'pt-BR': 'Mumbattan' }, numberLine: { en: 'Said on screen in Across the Spider-Verse', 'pt-BR': 'Dito na tela em Através do Aranhaverso' }, named: 'on-screen', tier: 'outside' },
   { id: '10005', number: '10005', numberLine: { en: 'Said on screen in Deadpool & Wolverine', 'pt-BR': 'Dito na tela em Deadpool & Wolverine' }, named: 'on-screen', tier: 'lane', spoils: ['deadpool-3'] },
-  { id: '17040', number: '17040', name: { en: 'Earth-17040', 'pt-BR': 'Terra-17040' }, numberLine: { en: 'Not said on screen; the name Marvel’s wiki and fans use', 'pt-BR': 'Não é dito na tela; o nome usado pela wiki da Marvel e pelos fãs' }, named: 'wiki', tier: 'outside' },
-  { id: '17372', number: '17372', name: { en: 'Earth-17372', 'pt-BR': 'Terra-17372' }, numberLine: { en: 'Not said on screen; the name Marvel’s wiki and fans use', 'pt-BR': 'Não é dito na tela; o nome usado pela wiki da Marvel e pelos fãs' }, named: 'wiki', tier: 'outside' },
+  { id: '17040', number: '17040', name: { en: 'Earth-17040', 'pt-BR': 'Terra-17040' }, numberLine: { en: 'Not said on screen; the name fan-run wikis use', 'pt-BR': 'Não é dito na tela; o nome usado pelas wikis de fãs' }, named: 'wiki', tier: 'outside' },
+  { id: '17372', number: '17372', name: { en: 'Earth-17372', 'pt-BR': 'Terra-17372' }, numberLine: { en: 'Not said on screen; the name fan-run wikis use', 'pt-BR': 'Não é dito na tela; o nome usado pelas wikis de fãs' }, named: 'wiki', tier: 'outside' },
   { id: '121698', number: '121698', name: { en: 'Earth-121698', 'pt-BR': 'Terra-121698' }, nickname: { en: 'Fox’s first Fantastic Four', 'pt-BR': 'O primeiro Quarteto Fantástico da Fox' }, numberLine: { en: 'From Marvel’s reference books', 'pt-BR': 'Dos livros de referência da Marvel' }, named: 'handbook', tier: 'outside' },
-  { id: '15866', number: '15866', name: { en: 'Earth-15866', 'pt-BR': 'Terra-15866' }, nickname: { en: 'Fox’s 2015 Fantastic Four', 'pt-BR': 'O Quarteto Fantástico da Fox de 2015' }, numberLine: { en: 'Not said on screen; the name Marvel’s wiki and fans use', 'pt-BR': 'Não é dito na tela; o nome usado pela wiki da Marvel e pelos fãs' }, named: 'wiki', tier: 'outside' },
+  { id: '15866', number: '15866', name: { en: 'Earth-15866', 'pt-BR': 'Terra-15866' }, nickname: { en: 'Fox’s 2015 Fantastic Four', 'pt-BR': 'O Quarteto Fantástico da Fox de 2015' }, numberLine: { en: 'Not said on screen; the name fan-run wikis use', 'pt-BR': 'Não é dito na tela; o nome usado pelas wikis de fãs' }, named: 'wiki', tier: 'outside' },
   { id: '701306', number: '701306', name: { en: 'Earth-701306', 'pt-BR': 'Terra-701306' }, nickname: { en: 'Fox’s Daredevil and Elektra', 'pt-BR': 'O Demolidor e a Elektra da Fox' }, numberLine: { en: 'From Marvel’s reference books', 'pt-BR': 'Dos livros de referência da Marvel' }, named: 'handbook', tier: 'outside' },
+  { id: '62533', number: '62533', name: { en: 'Earth-62533', 'pt-BR': 'Terra-62533' }, nickname: { en: 'Spider-Noir’s 1930s New York', 'pt-BR': 'A Nova York dos anos 1930 de Spider-Noir' }, numberLine: { en: 'Not said on screen; the name fan-run wikis use', 'pt-BR': 'Não é dito na tela; o nome usado pelas wikis de fãs' }, named: 'wiki', tier: 'outside' },
   { id: '26320', number: '26320', name: { en: 'Earth-26320', 'pt-BR': 'Terra-26320' }, nickname: { en: 'New Line’s Blade', 'pt-BR': 'O Blade da New Line' }, numberLine: { en: 'From Marvel’s reference books', 'pt-BR': 'Dos livros de referência da Marvel' }, named: 'handbook', tier: 'outside' },
   { id: '58470', number: '58470', name: { en: 'Earth-58470', 'pt-BR': 'Terra-58470' }, numberLine: { en: 'From Marvel’s reference books', 'pt-BR': 'Dos livros de referência da Marvel' }, named: 'handbook', tier: 'outside' },
   { id: '58627', number: '58627', name: { en: 'Earth-58627', 'pt-BR': 'Terra-58627' }, numberLine: { en: 'From Marvel’s reference books', 'pt-BR': 'Dos livros de referência da Marvel' }, named: 'handbook', tier: 'outside' },
@@ -143,18 +146,23 @@ export const OUTSIDE_EARTHS: OutsideEarth[] = [
   { id: '58732', number: '58732', name: { en: 'Earth-58732', 'pt-BR': 'Terra-58732' }, nickname: { en: 'Thomas Jane’s Punisher', 'pt-BR': 'O Justiceiro de Thomas Jane' }, numberLine: { en: 'From Marvel’s reference books', 'pt-BR': 'Dos livros de referência da Marvel' }, named: 'handbook', tier: 'outside' },
   { id: '58460', number: '58460', name: { en: 'Earth-58460', 'pt-BR': 'Terra-58460' }, numberLine: { en: 'From Marvel’s reference books', 'pt-BR': 'Dos livros de referência da Marvel' }, named: 'handbook', tier: 'outside' },
   { id: '121347', number: '121347', name: { en: 'Earth-121347', 'pt-BR': 'Terra-121347' }, nickname: { en: 'Nicolas Cage’s Ghost Rider', 'pt-BR': 'O Motoqueiro Fantasma de Nicolas Cage' }, numberLine: { en: 'From Marvel’s reference books', 'pt-BR': 'Dos livros de referência da Marvel' }, named: 'handbook', tier: 'outside' },
-  { id: '47281', number: '47281', name: { en: 'Earth-47281', 'pt-BR': 'Terra-47281' }, numberLine: { en: 'Not said on screen; the name Marvel’s wiki and fans use', 'pt-BR': 'Não é dito na tela; o nome usado pela wiki da Marvel e pelos fãs' }, named: 'wiki', tier: 'outside' },
+  { id: '47281', number: '47281', name: { en: 'Earth-47281', 'pt-BR': 'Terra-47281' }, numberLine: { en: 'Not said on screen; the name fan-run wikis use', 'pt-BR': 'Não é dito na tela; o nome usado pelas wikis de fãs' }, named: 'wiki', tier: 'outside' },
   { id: '3488', number: '3488', name: { en: 'Earth-3488', 'pt-BR': 'Terra-3488' }, numberLine: { en: 'From Marvel’s reference books', 'pt-BR': 'Dos livros de referência da Marvel' }, named: 'handbook', tier: 'outside' },
   { id: '199673', number: '199673', name: { en: 'Earth-199673', 'pt-BR': 'Terra-199673' }, numberLine: { en: 'From Marvel’s reference books', 'pt-BR': 'Dos livros de referência da Marvel' }, named: 'handbook', tier: 'outside' },
   { id: '2772', number: '2772', name: { en: 'Earth-2772', 'pt-BR': 'Terra-2772' }, numberLine: { en: 'From Marvel’s reference books', 'pt-BR': 'Dos livros de referência da Marvel' }, named: 'handbook', tier: 'outside' },
   { id: '555326', number: '555326', name: { en: 'Earth-555326', 'pt-BR': 'Terra-555326' }, numberLine: { en: 'From Marvel’s reference books', 'pt-BR': 'Dos livros de referência da Marvel' }, named: 'handbook', tier: 'outside' },
   { id: '8096', number: '8096', name: { en: 'Earth-8096', 'pt-BR': 'Terra-8096' }, numberLine: { en: 'From Marvel’s reference books', 'pt-BR': 'Dos livros de referência da Marvel' }, named: 'handbook', tier: 'outside' },
-  { id: '10022', number: '10022', name: { en: 'Earth-10022', 'pt-BR': 'Terra-10022' }, numberLine: { en: 'Not said on screen; the name Marvel’s wiki and fans use', 'pt-BR': 'Não é dito na tela; o nome usado pela wiki da Marvel e pelos fãs' }, named: 'wiki', tier: 'outside' },
-  { id: '101001', number: '101001', name: { en: 'Earth-101001', 'pt-BR': 'Terra-101001' }, numberLine: { en: 'Not said on screen; the name Marvel’s wiki and fans use', 'pt-BR': 'Não é dito na tela; o nome usado pela wiki da Marvel e pelos fãs' }, named: 'wiki', tier: 'outside' },
+  { id: '10022', number: '10022', name: { en: 'Earth-10022', 'pt-BR': 'Terra-10022' }, numberLine: { en: 'Not said on screen; the name fan-run wikis use', 'pt-BR': 'Não é dito na tela; o nome usado pelas wikis de fãs' }, named: 'wiki', tier: 'outside' },
+  { id: '101001', number: '101001', name: { en: 'Earth-101001', 'pt-BR': 'Terra-101001' }, numberLine: { en: 'Not said on screen; the name fan-run wikis use', 'pt-BR': 'Não é dito na tela; o nome usado pelas wikis de fãs' }, named: 'wiki', tier: 'outside' },
   { id: 'heroes-united', name: { en: 'Heroes United’s Earth', 'pt-BR': 'A Terra de Heroes United' }, numberLine: { en: 'No number', 'pt-BR': 'Sem número' }, named: 'fan', tier: 'outside' },
+  { id: 'frost-fight', name: { en: 'Frost Fight’s Earth', 'pt-BR': 'A Terra de A Luta no Gelo' }, numberLine: { en: 'No number', 'pt-BR': 'Sem número' }, named: 'none', tier: 'outside' },
   { id: '12041', number: '12041', name: { en: 'Earth-12041', 'pt-BR': 'Terra-12041' }, numberLine: { en: 'From Marvel’s reference books', 'pt-BR': 'Dos livros de referência da Marvel' }, named: 'handbook', tier: 'outside' },
-  { id: '18878', number: '18878', name: { en: 'Earth-18878', 'pt-BR': 'Terra-18878' }, numberLine: { en: 'Not said on screen; the name Marvel’s wiki and fans use', 'pt-BR': 'Não é dito na tela; o nome usado pela wiki da Marvel e pelos fãs' }, named: 'wiki', tier: 'outside' },
+  { id: '18878', number: '18878', name: { en: 'Earth-18878', 'pt-BR': 'Terra-18878' }, numberLine: { en: 'Not said on screen; the name fan-run wikis use', 'pt-BR': 'Não é dito na tela; o nome usado pelas wikis de fãs' }, named: 'wiki', tier: 'outside' },
 ];
+
+/** Marvel Television's series made as part of the MCU, which Marvel hasn't
+ *  said still count (Andre, 2026-12-26). Helstrom was never one of them. */
+export const MADE_FOR_MCU: ReadonlySet<string> = new Set(['agents-of-shield', 'agent-carter', 'inhumans', 'runaways', 'cloak-and-dagger']);
 
 export const OUTSIDE_WORKS: OutsideWork[] = [
   // Sony's Spider-Man.
@@ -173,11 +181,11 @@ export const OUTSIDE_WORKS: OutsideWork[] = [
       en: 'Peter Parker is struggling to keep up with rent, classes and his double life as Spider-Man, and he keeps his distance from Mary Jane Watson to protect her. When a fusion experiment goes wrong, scientist Otto Octavius is left bonded to four mechanical arms and becomes Doctor Octopus.',
       'pt-BR': 'Peter Parker mal dá conta do aluguel, da faculdade e da vida dupla como Homem-Aranha, e mantém distância de Mary Jane Watson para protegê-la. Quando um experimento de fusão dá errado, o cientista Otto Octavius fica preso a quatro braços mecânicos e se torna o Doutor Octopus.',
     },
-    meets: [{ how: 'in', title: 'no-way-home', chars: ['peter-raimi', 'otto-octavius-molina'] }],
+    meets: [{ how: 'in', title: 'no-way-home', chars: ['peter-raimi', 'otto-octavius-molina', 'norman-osborn-dafoe'] }],
     cast: ['peter-raimi', 'mary-jane-watson-dunst', 'harry-osborn-franco', 'otto-octavius-molina', 'may-parker-harris', 'j-jonah-jameson-simmons', 'rosalie-octavius-murphy', 'norman-osborn-dafoe', 'ben-parker-robertson'],
   },
   {
-    id: 'spider-man-3', line: 'sony-spider-man', kind: 'film', tmdb: 559, name: { en: 'Spider-Man 3', 'pt-BR': 'Homem-Aranha 3' }, studio: 'Sony Pictures', year: 2007, poster: '/qFmwhVUoUSXjkKRmca5yGDEXBIj.jpg', released: '2007-05-03', runtime: 139, genres: ['Action', 'Adventure', 'Science Fiction'], earths: ['96283'], status: 'outside', returnsIn: ['no-way-home'],
+    id: 'spider-man-3', line: 'sony-spider-man', kind: 'film', tmdb: 559, name: { en: 'Spider-Man 3', 'pt-BR': 'Homem-Aranha 3' }, studio: 'Sony Pictures', year: 2007, poster: '/qFmwhVUoUSXjkKRmca5yGDEXBIj.jpg', released: '2007-05-04', runtime: 139, genres: ['Action', 'Adventure', 'Science Fiction'], earths: ['96283'], status: 'outside', returnsIn: ['no-way-home'],
     synopsis: {
       en: 'Peter Parker is happy as Spider-Man and plans to propose to Mary Jane Watson, but trouble builds: Harry Osborn wants revenge for his father, escaped convict Flint Marko becomes the Sandman, and an alien substance bonds to Peter\'s suit and brings out his darker side.',
       'pt-BR': 'Peter Parker vive uma boa fase como Homem-Aranha e pretende pedir Mary Jane Watson em casamento, mas os problemas se acumulam: Harry Osborn quer vingar o pai, o fugitivo Flint Marko vira o Homem-Areia e uma substância alienígena se une ao uniforme de Peter e desperta seu lado sombrio.',
@@ -205,12 +213,12 @@ export const OUTSIDE_WORKS: OutsideWork[] = [
   },
   // Sony's Spider-Man Universe.
   {
-    id: 'venom-2018', line: 'sony-spider-man-universe', kind: 'film', tmdb: 335983, name: { en: 'Venom', 'pt-BR': 'Venom' }, studio: 'Sony Pictures', year: 2018, poster: '/2uNW4WbgBXL25BAbXGLnLqX71Sw.jpg', released: '2018-10-05', runtime: 112, genres: ['Science Fiction', 'Action'], earths: ['688'], status: 'outside',
+    id: 'venom-2018', line: 'sony-spider-man-universe', kind: 'film', tmdb: 335983, name: { en: 'Venom', 'pt-BR': 'Venom' }, studio: 'Sony Pictures', year: 2018, poster: '/2uNW4WbgBXL25BAbXGLnLqX71Sw.jpg', released: '2018-10-05', runtime: 112, genres: ['Science Fiction', 'Action'], earths: ['688'], status: 'outside', returnsIn: ['no-way-home'],
     synopsis: {
       en: 'In San Francisco, reporter Eddie Brock loses his job and his fiancée, Anne Weying, after confronting Carlton Drake about deadly human trials at his Life Foundation. Digging deeper, Eddie bonds with an alien symbiote called Venom, which gives him great strength and a voice in his head.',
       'pt-BR': 'Em São Francisco, o repórter Eddie Brock perde o emprego e a noiva, Anne Weying, depois de confrontar Carlton Drake sobre testes mortais em humanos na Fundação Vida. Ao investigar mais a fundo, ele se une a um simbionte alienígena chamado Venom, que lhe dá uma força enorme e uma voz dentro da cabeça.',
     },
-    meets: [],
+    meets: [{ how: 'in', title: 'no-way-home', chars: ['eddie-brock-hardy'] }],
     cast: ['eddie-brock-hardy', 'anne-weying-williams', 'carlton-drake-ahmed', 'dr-dan-lewis-scott', 'dr-dora-skirth-slate', 'cletus-kasady-harrelson', 'mrs-chen-lu'],
   },
   {
@@ -259,10 +267,10 @@ export const OUTSIDE_WORKS: OutsideWork[] = [
     cast: ['sergei-kravinoff-taylor-johnson', 'calypso-ezili-debose', 'dmitri-kravinoff-hechinger', 'aleksei-sytsevich-nivola', 'the-foreigner-abbott', 'nikolai-kravinoff-crowe', 'semyon-chorney-kolokolnikov'],
   },
   {
-    id: 'spider-noir', line: 'sony-spider-man-universe', kind: 'series', tmdb: 220102, name: { en: 'Spider-Noir', 'pt-BR': 'Spider-Noir' }, studio: 'Sony Pictures Television', year: 2026, poster: '/oD8WSVqz84ZRfelkr7JPeJwR9Iv.jpg', released: '2026-05-25', lastAired: '2026-05-25', seasons: 1, episodes: 8, genres: ['Drama', 'Mystery', 'Crime'], earths: [], status: 'outside',
+    id: 'spider-noir', line: 'sony-spider-man-universe', kind: 'series', tmdb: 220102, name: { en: 'Spider-Noir', 'pt-BR': 'Spider-Noir' }, studio: 'Sony Pictures Television', year: 2026, poster: '/oD8WSVqz84ZRfelkr7JPeJwR9Iv.jpg', released: '2026-05-25', lastAired: '2026-05-25', seasons: 1, episodes: 8, genres: ['Drama', 'Mystery', 'Crime'], earths: ['62533'], status: 'outside',
     synopsis: {
       en: 'Ben Reilly is an aging, down-on-his-luck private investigator in 1930s New York who was once the city\'s only superhero, the Spider. When an unusual case drags him into the city\'s gangster underworld, he has to face that past and put on the mask again.',
-      'pt-BR': 'Na Nova York dos anos 1930, Ben Reilly é um detetive particular decadente que já foi o único super-herói da cidade, o Spider. Quando um caso fora do comum o arrasta para o submundo dos gângsteres, ele precisa encarar esse passado e voltar a vestir a máscara.',
+      'pt-BR': 'Na Nova York dos anos 1930, Ben Reilly é um detetive particular decadente que já foi o único super-herói da cidade, o Aranha. Quando um caso fora do comum o arrasta para o submundo dos gângsteres, ele precisa encarar esse passado e voltar a vestir a máscara.',
     },
     meets: [],
     cast: ['ben-reilly-cage', 'robbie-robertson-morris', 'cat-hardy-li', 'janet-ruiz-rodriguez', 'lonnie-lincoln-popoola', 'flint-marko-huston'],
@@ -275,7 +283,7 @@ export const OUTSIDE_WORKS: OutsideWork[] = [
       'pt-BR': 'Miles Morales, um adolescente do Brooklyn, está se adaptando a uma nova escola quando a picada de uma aranha radioativa lhe dá poderes como os do Homem-Aranha. Então o supercolisor do Rei do Crime abre passagem para outras dimensões, e Miles conhece Peter B. Parker, Gwen Stacy e outras versões do herói.',
     },
     meets: [],
-    cast: ['miles-morales-moore', 'peter-b-parker-johnson', 'gwen-stacy-steinfeld', 'aaron-davis-ali', 'jefferson-davis-henry', 'may-parker-tomlin', 'rio-morales-velez'],
+    cast: ['miles-morales-moore', 'peter-b-parker-johnson', 'gwen-stacy-steinfeld', 'aaron-davis-ali', 'jefferson-davis-henry', 'may-parker-tomlin', 'rio-morales-velez', 'wilson-fisk-schreiber'],
   },
   {
     id: 'across-the-spider-verse', line: 'sony-animation', kind: 'film', tmdb: 569094, name: { en: 'Spider-Man: Across the Spider-Verse', 'pt-BR': 'Homem-Aranha: Através do Aranhaverso' }, studio: 'Sony Pictures Animation', year: 2023, poster: '/8Vt6mWEReuy4Of61Lnj5Xj704m8.jpg', released: '2023-06-02', runtime: 140, genres: ['Animation', 'Action', 'Adventure', 'Science Fiction'], earths: ['1610', '65', '928', '138', '616B', '50101'], status: 'outside',
@@ -284,7 +292,7 @@ export const OUTSIDE_WORKS: OutsideWork[] = [
       'pt-BR': 'Miles Morales tenta equilibrar a vida de Homem-Aranha do Brooklyn com a escola e a família quando Gwen Stacy volta de sua dimensão. Ao segui-la pelo multiverso, ele encontra a Sociedade Aranha, uma equipe de heróis-aranha liderada por Miguel O\'Hara, enquanto um novo vilão, o Mancha, fica cada vez mais perigoso.',
     },
     meets: [{ how: 'echo', title: 'no-way-home' }, { how: 'echo', title: 'homecoming' }],
-    cast: ['miles-morales-moore', 'gwen-stacy-steinfeld', 'miguel-o-hara-isaac', 'jefferson-davis-henry', 'rio-morales-velez', 'peter-b-parker-johnson', 'aaron-davis-ali'],
+    cast: ['miles-morales-moore', 'gwen-stacy-steinfeld', 'miguel-o-hara-isaac', 'jefferson-davis-henry', 'rio-morales-velez', 'peter-b-parker-johnson', 'jonathan-ohnn-schwartzman', 'aaron-davis-ali'],
   },
   // Fox's X-Men.
   {
@@ -293,7 +301,7 @@ export const OUTSIDE_WORKS: OutsideWork[] = [
       en: 'Runaway teenager Marie, who calls herself Rogue, crosses paths with Logan, a loner known as Wolverine who has metal claws and a healing factor. Both are brought to Charles Xavier\'s school for mutants, where the X-Men are trying to stop Magneto and his Brotherhood as fear of mutants grows.',
       'pt-BR': 'A jovem Marie, que se apresenta como Vampira, foge de casa e cruza o caminho de Logan, o Wolverine, um andarilho com garras de metal e fator de cura. Os dois vão parar na escola de Charles Xavier para mutantes, onde os X-Men tentam deter Magneto e sua Irmandade enquanto cresce o medo dos mutantes.',
     },
-    meets: [{ how: 'earth', title: 'deadpool-3', earth: '10005' }, { how: 'in', title: 'deadpool-3', chars: ['victor-creed-mane'] }],
+    meets: [{ how: 'earth', title: 'deadpool-3', earth: '10005' }, { how: 'in', title: 'deadpool-3', chars: ['victor-creed-mane'] }, { how: 'in', title: 'doomsday', chars: ['charles-xavier-stewart', 'erik-lehnsherr-mckellen', 'scott-summers-marsden', 'raven-darkholme-romijn'] }, { how: 'variant', title: 'multiverse-madness', chars: ['charles-xavier-stewart'] }],
     cast: ['logan-jackman', 'charles-xavier-stewart', 'erik-lehnsherr-mckellen', 'jean-grey-janssen', 'scott-summers-marsden', 'ororo-munroe-berry', 'marie-paquin', 'victor-creed-mane', 'raven-darkholme-romijn'],
   },
   {
@@ -302,8 +310,8 @@ export const OUTSIDE_WORKS: OutsideWork[] = [
       en: 'After the teleporting mutant Nightcrawler attacks the President, military scientist William Stryker gets approval to raid Charles Xavier\'s school. As Stryker\'s plan comes into view, the X-Men are pushed into an uneasy alliance with Magneto and Mystique, and Logan finds that Stryker knows his past.',
       'pt-BR': 'Depois que o mutante teleportador Noturno ataca o presidente dos Estados Unidos, o cientista militar William Stryker recebe aval para invadir a escola de Charles Xavier. Diante da ameaça, os X-Men aceitam uma aliança incômoda com Magneto e Mística, e Logan descobre que Stryker conhece seu passado.',
     },
-    meets: [{ how: 'earth', title: 'deadpool-3', earth: '10005' }, { how: 'in', title: 'deadpool-3', chars: ['john-allerdyce-stanford'] }],
-    cast: ['charles-xavier-stewart', 'logan-jackman', 'erik-lehnsherr-mckellen', 'ororo-munroe-berry', 'jean-grey-janssen', 'scott-summers-marsden', 'raven-darkholme-romijn', 'kurt-wagner-cumming', 'john-allerdyce-stanford', 'marie-paquin'],
+    meets: [{ how: 'earth', title: 'deadpool-3', earth: '10005' }, { how: 'in', title: 'deadpool-3', chars: ['john-allerdyce-stanford'] }, { how: 'in', title: 'doomsday', chars: ['charles-xavier-stewart', 'erik-lehnsherr-mckellen', 'scott-summers-marsden', 'raven-darkholme-romijn', 'kurt-wagner-cumming'] }, { how: 'variant', title: 'multiverse-madness', chars: ['charles-xavier-stewart'] }],
+    cast: ['charles-xavier-stewart', 'logan-jackman', 'erik-lehnsherr-mckellen', 'ororo-munroe-berry', 'jean-grey-janssen', 'scott-summers-marsden', 'raven-darkholme-romijn', 'william-stryker-cox', 'kurt-wagner-cumming', 'john-allerdyce-stanford', 'marie-paquin'],
   },
   {
     id: 'x-men-last-stand', line: 'fox-x-men', kind: 'film', tmdb: 36668, name: { en: 'X-Men: The Last Stand', 'pt-BR': 'X-Men: O Confronto Final' }, studio: '20th Century Fox', year: 2006, poster: '/a2xicU8DpKtRizOHjQLC1JyCSRS.jpg', released: '2006-05-26', runtime: 104, genres: ['Adventure', 'Action', 'Science Fiction'], earths: ['10005'], status: 'brought-in', returnsIn: ['marvels', 'deadpool-3'],
@@ -311,7 +319,7 @@ export const OUTSIDE_WORKS: OutsideWork[] = [
       en: 'A company announces a cure that can switch off the mutant gene, and mutants are split over whether to take it. Magneto rebuilds his Brotherhood to fight what he sees as a weapon, while Charles Xavier and the X-Men try to keep the peace.',
       'pt-BR': 'Um laboratório anuncia uma cura capaz de suprimir o gene mutante, e os mutantes se dividem entre aceitá-la ou não. Magneto reconstrói sua Irmandade para combater o que vê como uma arma, enquanto Charles Xavier e os X-Men tentam manter a paz.',
     },
-    meets: [{ how: 'earth', title: 'deadpool-3', earth: '10005' }, { how: 'in', title: 'marvels', chars: ['hank-mccoy-grammer'] }, { how: 'in', title: 'deadpool-3', chars: ['john-allerdyce-stanford'] }],
+    meets: [{ how: 'earth', title: 'deadpool-3', earth: '10005' }, { how: 'in', title: 'marvels', chars: ['hank-mccoy-grammer'] }, { how: 'in', title: 'deadpool-3', chars: ['john-allerdyce-stanford'] }, { how: 'in', title: 'doomsday', chars: ['charles-xavier-stewart', 'erik-lehnsherr-mckellen', 'scott-summers-marsden', 'raven-darkholme-romijn', 'hank-mccoy-grammer'] }, { how: 'variant', title: 'multiverse-madness', chars: ['charles-xavier-stewart'] }],
     cast: ['logan-jackman', 'ororo-munroe-berry', 'erik-lehnsherr-mckellen', 'charles-xavier-stewart', 'jean-grey-janssen', 'marie-paquin', 'hank-mccoy-grammer', 'scott-summers-marsden', 'raven-darkholme-romijn', 'john-allerdyce-stanford'],
   },
   {
@@ -329,7 +337,7 @@ export const OUTSIDE_WORKS: OutsideWork[] = [
       en: 'In 1962, telepath Charles Xavier and Erik Lehnsherr, a Holocaust survivor who can control metal, join forces with the CIA to stop Sebastian Shaw, a mutant pushing the world toward nuclear war. Along with Raven and other young mutants, they form the first X-Men.',
       'pt-BR': 'Em 1962, o telepata Charles Xavier e Erik Lehnsherr, sobrevivente do Holocausto capaz de controlar metais, se juntam à CIA para deter Sebastian Shaw, um mutante que empurra o mundo para uma guerra nuclear. Ao lado de Raven e de outros jovens mutantes, eles formam os primeiros X-Men.',
     },
-    meets: [{ how: 'earth', title: 'deadpool-3', earth: '10005' }, { how: 'in', title: 'deadpool-3', chars: ['azazel-flemyng'] }],
+    meets: [{ how: 'earth', title: 'deadpool-3', earth: '10005' }],
     cast: ['charles-xavier-mcavoy', 'erik-lehnsherr-fassbender', 'raven-darkholme-lawrence', 'moira-mactaggert-byrne', 'sebastian-shaw-bacon', 'emma-frost-jones', 'hank-mccoy-hoult', 'azazel-flemyng'],
   },
   {
@@ -347,7 +355,7 @@ export const OUTSIDE_WORKS: OutsideWork[] = [
       en: 'In a future where robot Sentinels have hunted mutants nearly to extinction, the older Charles Xavier and Magneto send Logan\'s mind back to 1973. There he must convince a young, embittered Charles and an imprisoned Erik to help stop Mystique from an assassination that sets the war in motion.',
       'pt-BR': 'Num futuro em que robôs Sentinelas caçaram os mutantes quase até a extinção, os veteranos Charles Xavier e Magneto enviam a consciência de Logan de volta a 1973. Lá, ele precisa convencer um jovem e amargurado Charles e um Erik preso a impedir que Mística cometa o assassinato que dá início à guerra.',
     },
-    meets: [{ how: 'earth', title: 'deadpool-3', earth: '10005' }],
+    meets: [{ how: 'earth', title: 'deadpool-3', earth: '10005' }, { how: 'in', title: 'doomsday', chars: ['charles-xavier-stewart', 'erik-lehnsherr-mckellen'] }, { how: 'variant', title: 'multiverse-madness', chars: ['charles-xavier-stewart'] }],
     cast: ['logan-jackman', 'charles-xavier-mcavoy', 'erik-lehnsherr-fassbender', 'charles-xavier-stewart', 'erik-lehnsherr-mckellen', 'raven-darkholme-lawrence', 'ororo-munroe-berry', 'hank-mccoy-hoult', 'marie-paquin', 'peter-maximoff-peters'],
   },
   {
@@ -374,7 +382,7 @@ export const OUTSIDE_WORKS: OutsideWork[] = [
       en: 'In 2029, with mutants nearly gone, an aging Logan works as a limo driver and cares for an ailing Charles Xavier in a hideout across the Mexican border. His quiet life ends when he is asked to protect Laura, a young girl hunted by a powerful corporation.',
       'pt-BR': 'Em 2029, com os mutantes praticamente extintos, um Logan envelhecido trabalha como motorista de limusine e cuida de um Charles Xavier debilitado num esconderijo do lado mexicano da fronteira. A rotina acaba quando ele é chamado a proteger Laura, uma menina caçada por uma poderosa corporação.',
     },
-    meets: [{ how: 'earth', title: 'deadpool-3', earth: '10005' }, { how: 'in', title: 'deadpool-3', chars: ['laura-keen'] }],
+    meets: [{ how: 'earth', title: 'deadpool-3', earth: '10005' }, { how: 'in', title: 'deadpool-3', chars: ['laura-keen'] }, { how: 'in', title: 'doomsday', chars: ['charles-xavier-stewart'] }, { how: 'variant', title: 'multiverse-madness', chars: ['charles-xavier-stewart'] }],
     cast: ['logan-jackman', 'laura-keen', 'charles-xavier-stewart', 'gabriela-rodriguez', 'pierce-holbrook', 'caliban-merchant', 'dr-rice-grant'],
   },
   {
@@ -425,7 +433,7 @@ export const OUTSIDE_WORKS: OutsideWork[] = [
   },
   // Fox's Fantastic Four.
   {
-    id: 'fantastic-four-2005', line: 'fox-fantastic-four', kind: 'film', tmdb: 9738, name: { en: 'Fantastic Four', 'pt-BR': 'Quarteto Fantástico' }, studio: '20th Century Fox', year: 2005, poster: '/4YMcYEFS8sFuW3soP1HVmgR3cSm.jpg', released: '2005-07-08', runtime: 125, genres: ['Action', 'Fantasy', 'Science Fiction'], earths: ['121698'], status: 'outside', returnsIn: ['deadpool-3'],
+    id: 'fantastic-four-2005', line: 'fox-fantastic-four', kind: 'film', tmdb: 9738, name: { en: 'Fantastic Four', 'pt-BR': 'Quarteto Fantástico' }, studio: '20th Century Fox', year: 2005, poster: '/4YMcYEFS8sFuW3soP1HVmgR3cSm.jpg', released: '2005-07-08', runtime: 106, genres: ['Action', 'Fantasy', 'Science Fiction'], earths: ['121698'], status: 'outside', returnsIn: ['deadpool-3'],
     synopsis: {
       en: 'Scientist Reed Richards persuades industrialist Victor von Doom to let him study a cosmic storm from Victor\'s space station. When the storm arrives early, Reed, his friend Ben Grimm, his ex-girlfriend Sue Storm and her brother Johnny come home with strange new powers.',
       'pt-BR': 'O cientista Reed Richards convence o industrial Victor von Doom a deixá-lo estudar uma tempestade cósmica a bordo de sua estação espacial. Quando a tempestade chega antes do previsto, Reed, o amigo Ben Grimm, a ex-namorada Sue Storm e o irmão dela, Johnny, voltam à Terra com estranhos superpoderes.',
@@ -481,25 +489,25 @@ export const OUTSIDE_WORKS: OutsideWork[] = [
     cast: ['eric-brooks-snipes', 'karen-wright', 'deacon-frost-dorff', 'abraham-whistler-kristofferson', 'quinn-logue', 'dragonetti-kier', 'mercury-jover'],
   },
   {
-    id: 'blade-ii', line: 'new-line-blade', kind: 'film', tmdb: 36586, name: { en: 'Blade II', 'pt-BR': 'Blade II: O Caçador de Vampiros' }, studio: 'New Line Cinema', year: 2002, poster: '/wAn6VYamKbnOtfyTZ6arVtkMzDv.jpg', released: '2002-03-22', runtime: 117, genres: ['Fantasy', 'Horror', 'Action', 'Thriller'], earths: ['26320'], status: 'outside',
+    id: 'blade-ii', line: 'new-line-blade', kind: 'film', tmdb: 36586, name: { en: 'Blade II', 'pt-BR': 'Blade II: O Caçador de Vampiros' }, studio: 'New Line Cinema', year: 2002, poster: '/wAn6VYamKbnOtfyTZ6arVtkMzDv.jpg', released: '2002-03-22', runtime: 117, genres: ['Fantasy', 'Horror', 'Action', 'Thriller'], earths: ['26320'], status: 'outside', returnsIn: ['deadpool-3'],
     synopsis: {
       en: 'Blade\'s war on vampires takes a turn when a new breed of mutant creatures, the Reapers, starts feeding on vampires and humans alike. The vampire leaders offer a truce, and Blade reluctantly joins the Bloodpack, an elite vampire squad trained to kill him, to hunt the Reapers.',
-      'pt-BR': 'A guerra de Blade contra os vampiros muda de rumo quando uma nova raça de mutantes, os Ceifadores, começa a se alimentar de vampiros e humanos. Os líderes vampiros propõem uma trégua, e Blade aceita, a contragosto, se unir a um esquadrão de elite de vampiros treinado para matá-lo e caçar os Ceifadores.',
+      'pt-BR': 'A guerra de Blade contra os vampiros muda de rumo quando uma nova raça de mutantes, os Ceifadores, começa a se alimentar de vampiros e humanos. Os líderes vampiros propõem uma trégua, e Blade aceita, a contragosto, caçar os Ceifadores ao lado do Bloodpack, um esquadrão de elite de vampiros treinado para matá-lo.',
     },
-    meets: [],
+    meets: [{ how: 'in', title: 'deadpool-3', chars: ['eric-brooks-snipes'] }],
     cast: ['eric-brooks-snipes', 'abraham-whistler-kristofferson', 'scud-reedus', 'reinhardt-perlman', 'nyssa-varela', 'damaskinos-kretschmann', 'nomak-goss'],
   },
   {
-    id: 'blade-trinity', line: 'new-line-blade', kind: 'film', tmdb: 36648, name: { en: 'Blade: Trinity', 'pt-BR': 'Blade Trinity' }, studio: 'New Line Cinema', year: 2004, poster: '/6f7iXvPOnf83MaLB1JmPzUor1rr.jpg', released: '2004-12-08', runtime: 113, genres: ['Action', 'Horror', 'Science Fiction'], earths: ['26320'], status: 'outside',
+    id: 'blade-trinity', line: 'new-line-blade', kind: 'film', tmdb: 36648, name: { en: 'Blade: Trinity', 'pt-BR': 'Blade Trinity' }, studio: 'New Line Cinema', year: 2004, poster: '/6f7iXvPOnf83MaLB1JmPzUor1rr.jpg', released: '2004-12-08', runtime: 113, genres: ['Action', 'Horror', 'Science Fiction'], earths: ['26320'], status: 'outside', returnsIn: ['deadpool-3'],
     synopsis: {
       en: 'Framed by vampires for killing a human, Blade becomes a target for the FBI. He is rescued by the Nightstalkers, a band of human vampire hunters that includes Abigail Whistler and Hannibal King, just as the vampires awaken the first of their kind: Dracula.',
       'pt-BR': 'Acusado pelos vampiros de matar um humano, Blade vira alvo do FBI. Ele é resgatado pelos Nightstalkers, um grupo de caçadores de vampiros humanos que inclui Abigail Whistler e Hannibal King, no momento em que os vampiros despertam o primeiro de sua espécie: Drácula.',
     },
-    meets: [],
+    meets: [{ how: 'in', title: 'deadpool-3', chars: ['eric-brooks-snipes'] }],
     cast: ['eric-brooks-snipes', 'abigail-whistler-biel', 'hannibal-king-reynolds', 'abraham-whistler-kristofferson', 'drake-purcell', 'danica-talos-posey', 'sommerfield-lyonne'],
   },
   {
-    id: 'blade-the-series', line: 'new-line-blade', kind: 'series', tmdb: 4619, name: { en: 'Blade: The Series', 'pt-BR': 'Blade: A Série' }, studio: 'Spike', year: 2006, poster: '/e3pnvrKkwgX3GKI0vzgQ0igFt0l.jpg', released: '2006-06-28', lastAired: '2006-09-13', seasons: 1, episodes: 12, genres: ['Action', 'Adventure', 'Science Fiction', 'Fantasy', 'Drama', 'Mystery'], earths: ['26320'], status: 'outside',
+    id: 'blade-the-series', line: 'new-line-blade', kind: 'series', tmdb: 4619, name: { en: 'Blade: The Series', 'pt-BR': 'Blade: A Nova Geração' }, studio: 'Spike', year: 2006, poster: '/e3pnvrKkwgX3GKI0vzgQ0igFt0l.jpg', released: '2006-06-28', lastAired: '2006-09-13', seasons: 1, episodes: 12, genres: ['Action', 'Adventure', 'Science Fiction', 'Fantasy', 'Drama', 'Mystery'], earths: ['26320'], status: 'outside',
     synopsis: {
       en: 'Home from Iraq, army veteran Krista Starr looks into the death of her twin brother, Zack, in Detroit and finds a world of vampires behind it. Her search crosses paths with Blade, who is waging his own war against Marcus Van Sciver and the vampire House of Chthon.',
       'pt-BR': 'De volta do Iraque, a veterana do Exército Krista Starr investiga a morte do irmão gêmeo, Zack, em Detroit e descobre um mundo de vampiros por trás dela. A busca a coloca no caminho de Blade, que trava sua própria guerra contra Marcus Van Sciver e a Casa de Chthon.',
@@ -563,7 +571,7 @@ export const OUTSIDE_WORKS: OutsideWork[] = [
     cast: ['kyle-nevez', 'teri-taylor', 'schist-thompson', 'pete-horn-paratene', 'fraser-o-loughlin', 'rene-bastoni', 'mike-ploog-mammone'],
   },
   {
-    id: 'ghost-rider-2007', line: 'before-mcu', kind: 'film', tmdb: 1250, name: { en: 'Ghost Rider', 'pt-BR': 'Motoqueiro Fantasma' }, studio: 'Columbia Pictures', year: 2007, poster: '/4quwR1VwZouD0YF9AaD72kQAjxH.jpg', released: '2007-02-16', runtime: 114, genres: ['Thriller', 'Action', 'Fantasy'], earths: ['121347'], status: 'outside',
+    id: 'ghost-rider-2007', line: 'before-mcu', kind: 'film', tmdb: 1250, name: { en: 'Ghost Rider', 'pt-BR': 'Motoqueiro Fantasma' }, studio: 'Columbia Pictures', year: 2007, poster: '/4quwR1VwZouD0YF9AaD72kQAjxH.jpg', released: '2007-02-16', runtime: 110, genres: ['Thriller', 'Action', 'Fantasy'], earths: ['121347'], status: 'outside',
     synopsis: {
       en: 'As a teenager, stunt rider Johnny Blaze sold his soul to Mephistopheles to cure his father\'s cancer. Years later, now a famous daredevil, he is called to pay his debt: as the Ghost Rider, he must stop Mephistopheles\' son Blackheart from finding an old cursed contract.',
       'pt-BR': 'Na adolescência, o motociclista Johnny Blaze vendeu a alma a Mefisto para curar o câncer do pai. Anos depois, já famoso por suas acrobacias, ele é cobrado: como Motoqueiro Fantasma, precisa impedir que Coração Negro, filho de Mefisto, encontre um antigo contrato amaldiçoado.',
@@ -596,8 +604,8 @@ export const OUTSIDE_WORKS: OutsideWork[] = [
       en: 'With superhumans and aliens now public knowledge, Agent Phil Coulson assembles a small S.H.I.E.L.D. team: Melinda May, Grant Ward, Leo Fitz and Jemma Simmons. Joined by Skye, a hacker they recruit, they travel the world investigating strange new cases, many tied to a secretive program called Centipede.',
       'pt-BR': 'Com super-humanos e alienígenas agora conhecidos pelo público, o agente Phil Coulson monta uma pequena equipe da S.H.I.E.L.D. com Melinda May, Grant Ward, Leo Fitz e Jemma Simmons. Ao lado de Skye, uma hacker recrutada por eles, o grupo investiga casos estranhos pelo mundo, muitos ligados a um programa secreto chamado Centopeia.',
     },
-    meets: [{ how: 'out', title: 'avengers', chars: ['phil-coulson-gregg'], mcuChars: ['fury', 'hill', 'sif'] }],
-    cast: ['phil-coulson-gregg', 'daisy-johnson-bennet', 'jemma-simmons-henstridge', 'melinda-may-wen', 'alphonso-mack-mackenzie-simmons', 'leo-fitz-caestecker'],
+    meets: [{ how: 'out', title: 'avengers', chars: ['phil-coulson-gregg'], mcuChars: ['fury', 'hill'] }, { how: 'out', title: 'thor', mcuChars: ['sif'] }],
+    cast: ['phil-coulson-gregg', 'daisy-johnson-bennet', 'jemma-simmons-henstridge', 'melinda-may-wen', 'alphonso-mack-mackenzie-simmons', 'leo-fitz-caestecker', 'grant-ward-dalton'],
   },
   {
     id: 'agent-carter', line: 'marvel-tv', kind: 'series', tmdb: 61550, name: { en: 'Agent Carter', 'pt-BR': 'Agente Carter' }, studio: 'ABC', year: 2015, poster: '/7kqIsjjDMZA5GRMH5VCdQYZJqc6.jpg', released: '2015-01-06', lastAired: '2016-03-01', seasons: 2, episodes: 18, genres: ['Drama', 'Science Fiction', 'Fantasy'], earths: [], status: 'outside',
@@ -614,7 +622,7 @@ export const OUTSIDE_WORKS: OutsideWork[] = [
       en: 'On the Moon, in the hidden city of Attilan, the Inhuman royal family is overthrown in a coup led by Maximus, brother of King Black Bolt, whose voice can level buildings. Scattered across Hawaii, Black Bolt, Queen Medusa and their family fight to reunite and take back their home.',
       'pt-BR': 'Na Lua, na cidade secreta de Attilan, a família real dos Inumanos é derrubada por um golpe liderado por Maximus, irmão do rei Raio Negro, cuja voz é capaz de destruir prédios. Espalhados pelo Havaí, Raio Negro, a rainha Medusa e sua família lutam para se reencontrar e recuperar seu lar.',
     },
-    meets: [],
+    meets: [{ how: 'variant', title: 'multiverse-madness', chars: ['blackagar-boltagon-mount'] }],
     cast: ['blackagar-boltagon-mount', 'medusalith-amaquelin-swan', 'maximus-boltagon-rheon', 'crystalia-amaquelin-cornish', 'karnak-mander-azur-leung', 'gorgon-petragon-ikwuakor'],
   },
   {
@@ -809,13 +817,22 @@ export const OUTSIDE_WORKS: OutsideWork[] = [
     cast: ['tony-stark-pasdar', 'captain-america-smith', 'the-hulk-tatasciore', 'jarvis-kaye', 'taskmaster-brown', 'dr-cruler-baker'],
   },
   {
-    id: 'hulk-where-monsters-dwell', line: 'marvel-animated', kind: 'film', tmdb: 422153, name: { en: 'Hulk: Where Monsters Dwell', 'pt-BR': 'Hulk: Onde os Monstros Habitam' }, studio: 'Marvel Animation', year: 2016, poster: '/udUnSnQKzYddDpU6WNdTMB5XVEE.jpg', released: '2016-10-21', runtime: 75, genres: ['Action', 'Animation', 'Fantasy', 'Science Fiction'], earths: ['12041'], status: 'outside',
+    id: 'frost-fight', line: 'marvel-animated', kind: 'film', tmdb: 372631, name: { en: 'Marvel Super Hero Adventures: Frost Fight!', 'pt-BR': 'Aventuras dos Super-Heróis da Marvel: A Luta no Gelo' }, studio: 'Marvel Animation', year: 2015, poster: '/h7pgMFwnx2dhSZypbBYdoVCV1eT.jpg', released: '2015-12-15', runtime: 73, genres: ['Animation', 'Fantasy', 'Action', 'Science Fiction', 'Family'], earths: ['frost-fight'], status: 'outside',
+    synopsis: {
+      en: 'As the holidays approach, Loki and the frost giant Ymir set out to steal Santa Claus\'s power and conquer the world. Iron Man, Captain America, Thor, the Hulk and their young recruit Reptil have to find the mysterious Santa first, while Rocket Raccoon and Groot are hunting him too.',
+      'pt-BR': 'Perto do Natal, Loki e o gigante de gelo Ymir planejam roubar o poder do Papai Noel e conquistar o mundo. Homem de Ferro, Capitão América, Thor, Hulk e o jovem recruta Reptil precisam encontrar o misterioso Papai Noel primeiro, enquanto Rocket Raccoon e Groot também estão atrás dele.',
+    },
+    meets: [],
+    cast: ['captain-america-mercer', 'thor-willingham', 'the-hulk-tatasciore-2', 'loki-baker', 'captain-marvel-delisle', 'reptil-del-rio', 'tony-stark-wingert'],
+  },
+  {
+    id: 'hulk-where-monsters-dwell', line: 'marvel-animated', kind: 'film', tmdb: 422153, name: { en: 'Hulk: Where Monsters Dwell', 'pt-BR': 'O Incrível Hulk: Onde os Monstros Habitam' }, studio: 'Marvel Animation', year: 2016, poster: '/udUnSnQKzYddDpU6WNdTMB5XVEE.jpg', released: '2016-10-21', runtime: 75, genres: ['Action', 'Animation', 'Fantasy', 'Science Fiction'], earths: ['12041'], status: 'outside',
     synopsis: {
       en: 'On Halloween night in New York, teenagers trapped in their dreams are turning into the monsters they fear. Doctor Strange calls on the Hulk to enter the Dream Dimension and confront Nightmare, while a S.H.I.E.L.D. unit of monsters guards their bodies and contains the chaos.',
       'pt-BR': 'Na noite do Dia das Bruxas em Nova York, adolescentes presos em seus sonhos se transformam nos monstros que temem. O Doutor Estranho convoca o Hulk para entrar na Dimensão dos Sonhos e enfrentar o Pesadelo, enquanto uma unidade de monstros da S.H.I.E.L.D. protege seus corpos e contém o caos.',
     },
     meets: [],
-    cast: ['hulk-tatasciore-2-2', 'doctor-strange-o-brien', 'bruce-banner-burch', 'warwolf-bosco', 'nina-price-zanni', 'zombie-jasper-sitwell-vaughn'],
+    cast: ['hulk-tatasciore-2-2', 'doctor-strange-o-brien', 'bruce-banner-burch', 'warwolf-bosco', 'nina-price-zanni', 'zombie-jasper-sitwell-vaughn', 'nightmare-waterson'],
   },
   {
     id: 'marvel-rising-secret-warriors', line: 'marvel-animated', kind: 'film', tmdb: 491633, name: { en: 'Marvel Rising: Secret Warriors', 'pt-BR': 'Marvel Rising: Guerreiros Secretos' }, studio: 'Marvel Animation', year: 2018, poster: '/rXmc4jvDBU04Wp8r5JMWy3HbhB3.jpg', released: '2018-09-30', runtime: 80, genres: ['Family', 'Animation', 'Action', 'Comedy', 'Science Fiction', 'Adventure'], earths: ['18878'], status: 'outside',
@@ -1002,7 +1019,9 @@ export const OUTSIDE_CHARACTERS: OutsideCharacter[] = [
   { id: 'jefferson-davis-henry', name: 'Jefferson Davis', actor: 'Brian Tyree Henry', tmdbPerson: 226366, portrait: '/2MsJh0bpyzwvOUnXOltHp3j85Pb.jpg', line: 'sony-animation', works: ['into-the-spider-verse', 'across-the-spider-verse'] },
   { id: 'may-parker-tomlin', name: 'May Parker', actor: 'Lily Tomlin', tmdbPerson: 10437, portrait: '/eoFMSqRykiaXMGCiz7Kxehfqy1W.jpg', line: 'sony-animation', works: ['into-the-spider-verse'] },
   { id: 'miguel-o-hara-isaac', name: 'Miguel O\'Hara', aka: { en: 'Spider-Man 2099', 'pt-BR': 'Homem-Aranha 2099' }, actor: 'Oscar Isaac', tmdbPerson: 25072, portrait: '/dW5U5yrIIPmMjRThR9KT2xH6nTz.jpg', line: 'sony-animation', works: ['across-the-spider-verse'] },
+  { id: 'jonathan-ohnn-schwartzman', name: 'Jonathan Ohnn', aka: { en: 'The Spot', 'pt-BR': 'Mancha' }, actor: 'Jason Schwartzman', tmdbPerson: 17881, portrait: '/gCjMdmW1DiPAClHVl4zHEIffIsE.jpg', line: 'sony-animation', works: ['across-the-spider-verse'] },
   { id: 'rio-morales-velez', name: 'Rio Morales', actor: 'Luna Lauren Vélez', tmdbPerson: 141610, portrait: '/sMCBQuPULvbTg7NN5qKGtbqIori.jpg', line: 'sony-animation', works: ['into-the-spider-verse', 'across-the-spider-verse'] },
+  { id: 'wilson-fisk-schreiber', name: 'Wilson Fisk', aka: { en: 'Kingpin', 'pt-BR': 'Rei do Crime' }, actor: 'Liev Schreiber', tmdbPerson: 23626, portrait: '/26G7QjSb5ZazgWb9XB2X6SwcILQ.jpg', line: 'sony-animation', works: ['into-the-spider-verse'], identity: 'fisk' },
   // New Line's Blade.
   { id: 'eric-brooks-snipes', name: 'Eric Brooks', aka: { en: 'Blade', 'pt-BR': 'Blade' }, actor: 'Wesley Snipes', tmdbPerson: 10814, portrait: '/oOjRfYKQOBS6XsRyXaZktmSQBph.jpg', line: 'new-line-blade', works: ['blade-1998', 'blade-ii', 'blade-trinity'], crosses: true },
   { id: 'karen-wright', name: 'Karen', actor: 'N\'Bushe Wright', tmdbPerson: 10824, portrait: '/jSXuSko6tZQ69LfJEMmNLiXEOS8.jpg', line: 'new-line-blade', works: ['blade-1998'] },
@@ -1033,6 +1052,7 @@ export const OUTSIDE_CHARACTERS: OutsideCharacter[] = [
   { id: 'jemma-simmons-henstridge', name: 'Jemma Simmons', actor: 'Elizabeth Henstridge', tmdbPerson: 1223886, portrait: '/ohoSW1kYL3GMlFgGWuLEC1IzjmE.jpg', line: 'marvel-tv', works: ['agents-of-shield'] },
   { id: 'melinda-may-wen', name: 'Melinda May', actor: 'Ming-Na Wen', tmdbPerson: 21702, portrait: '/eqCzFF83It56cUdjpskzvg8jgq.jpg', line: 'marvel-tv', works: ['agents-of-shield'] },
   { id: 'leo-fitz-caestecker', name: 'Leo Fitz', actor: 'Iain De Caestecker', tmdbPerson: 956764, portrait: '/1xYV3gY412Sy2f5LE2gi5is0GaV.jpg', line: 'marvel-tv', works: ['agents-of-shield'] },
+  { id: 'grant-ward-dalton', name: 'Grant Ward', actor: 'Brett Dalton', tmdbPerson: 1181302, portrait: '/tetrTHW9QZoQRiuzPQa5JETQCJv.jpg', line: 'marvel-tv', works: ['agents-of-shield'] },
   { id: 'alphonso-mack-mackenzie-simmons', name: 'Alphonso \'Mack\' Mackenzie', actor: 'Henry Simmons', tmdbPerson: 67913, portrait: '/mnjj5br0CGvYVdHrERhRHulLUfU.jpg', line: 'marvel-tv', works: ['agents-of-shield'] },
   { id: 'peggy', name: 'Peggy Carter', actor: 'Hayley Atwell', tmdbPerson: 39459, portrait: '/nFgUcsA4j2NnMRLLtOLPahSXtPo.jpg', line: 'marvel-tv', works: ['agent-carter'], identity: 'peggy', mcu: 'peggy', same: 'same', crosses: true },
   { id: 'edwin-jarvis-d-arcy', name: 'Edwin Jarvis', actor: 'James D\'Arcy', tmdbPerson: 19655, portrait: '/6CInTvBeLwXLx2id9TgaULaVEO4.jpg', line: 'marvel-tv', works: ['agent-carter'], crosses: true },
@@ -1129,7 +1149,7 @@ export const OUTSIDE_CHARACTERS: OutsideCharacter[] = [
   { id: 'frank-castle-sr-scheider', name: 'Frank Castle, Sr.', actor: 'Roy Scheider', tmdbPerson: 6355, portrait: '/yyZ0DwUz3qAelJIUGVoOktGgMIh.jpg', line: 'before-mcu', works: ['the-punisher-2004'] },
   { id: 'livia-saint-harring', name: 'Livia Saint', actor: 'Laura Harring', tmdbPerson: 15007, portrait: '/6g64N2VsADTPRDsKcJDO2ayGQUt.jpg', line: 'before-mcu', works: ['the-punisher-2004'] },
   { id: 'specker-dave-foster', name: 'Specker Dave', actor: 'Ben Foster', tmdbPerson: 11107, portrait: '/p5FlM9OOStD9I0Nm3GGlhaiAC5r.jpg', line: 'before-mcu', works: ['the-punisher-2004'] },
-  { id: 'maria-castle-mathis', name: 'Maria  Castle', actor: 'Samantha Mathis', tmdbPerson: 20767, portrait: '/7J7gvH1uRqfPAPlg7b35rrxSbLB.jpg', line: 'before-mcu', works: ['the-punisher-2004'] },
+  { id: 'maria-castle-mathis', name: 'Maria Castle', actor: 'Samantha Mathis', tmdbPerson: 20767, portrait: '/7J7gvH1uRqfPAPlg7b35rrxSbLB.jpg', line: 'before-mcu', works: ['the-punisher-2004'] },
   { id: 'kyle-nevez', name: 'Kyle', actor: 'Matthew Le Nevez', tmdbPerson: 75488, portrait: '/barpilioX3UdOoHCq4NQgTGz9QF.jpg', line: 'before-mcu', works: ['man-thing'] },
   { id: 'teri-taylor', name: 'Teri', actor: 'Rachael Taylor', tmdbPerson: 19538, portrait: '/9K3u4xM3fnyzulvqT0cVg8s2mKt.jpg', line: 'before-mcu', works: ['man-thing'] },
   { id: 'schist-thompson', name: 'Schist', actor: 'Jack Thompson', tmdbPerson: 12536, portrait: '/GeyiTMB48UEGo2cpCAbxrNZ6vj.jpg', line: 'before-mcu', works: ['man-thing'] },
@@ -1228,17 +1248,25 @@ export const OUTSIDE_CHARACTERS: OutsideCharacter[] = [
   { id: 'tony-stark-pasdar', name: 'Tony Stark', aka: { en: 'Iron Man', 'pt-BR': 'Homem de Ferro' }, actor: 'Adrian Pasdar', tmdbPerson: 17304, portrait: '/4KdM69ljovbLumGoVe8ct9s6GJm.jpg', line: 'marvel-animated', works: ['iron-man-hulk-heroes-united', 'iron-man-captain-america-heroes-united'], identity: 'tony' },
   { id: 'the-hulk-tatasciore', name: 'The Hulk', actor: 'Fred Tatasciore', tmdbPerson: 60279, portrait: '/8YCIAGSWcxeTmPfOWMtVjLSwGOH.jpg', line: 'marvel-animated', works: ['iron-man-hulk-heroes-united', 'iron-man-captain-america-heroes-united'], identity: 'bruce' },
   { id: 'dr-cruler-baker', name: 'Dr. Cruler', aka: { en: 'Zzzax', 'pt-BR': 'Zzzax' }, actor: 'Dee Bradley Baker', tmdbPerson: 23680, portrait: '/9oFnToDZWp0I484s7Ua1EzNQQ2m.jpg', line: 'marvel-animated', works: ['iron-man-hulk-heroes-united', 'iron-man-captain-america-heroes-united'] },
-  { id: 'dr-fump-downes', name: 'Dr. Fump', aka: { en: 'Abomination', 'pt-BR': 'Abominável' }, actor: 'Robin Atkin Downes', tmdbPerson: 130081, portrait: '/qb4xPIJGiKyiQ2MhSDQzFWxN0jS.jpg', line: 'marvel-animated', works: ['iron-man-hulk-heroes-united'] },
+  { id: 'dr-fump-downes', name: 'Dr. Fump', actor: 'Robin Atkin Downes', tmdbPerson: 130081, portrait: '/qb4xPIJGiKyiQ2MhSDQzFWxN0jS.jpg', line: 'marvel-animated', works: ['iron-man-hulk-heroes-united'] },
   { id: 'jarvis-kaye', name: 'Jarvis', actor: 'David Kaye', tmdbPerson: 84490, portrait: '/izxtFSio5twcVA1oJWPvobxpcZj.jpg', line: 'marvel-animated', works: ['iron-man-hulk-heroes-united', 'iron-man-captain-america-heroes-united'] },
   { id: 'the-red-skull-o-brien', name: 'The Red Skull', actor: 'Liam O\'Brien', tmdbPerson: 89966, portrait: '/ko7Bba6fQEaAbVFAp1kQHTzuYCp.jpg', line: 'marvel-animated', works: ['iron-man-hulk-heroes-united'] },
   { id: 'captain-america-smith', name: 'Captain America', actor: 'Roger Craig Smith', tmdbPerson: 75038, portrait: '/6oE356GbRHAf91Llw7LDpvsAf5L.jpg', line: 'marvel-animated', works: ['iron-man-captain-america-heroes-united'], identity: 'steve' },
   { id: 'taskmaster-brown', name: 'Taskmaster', actor: 'Clancy Brown', tmdbPerson: 6574, portrait: '/1JeBRNG7VS7r64V9lOvej9bZXW5.jpg', line: 'marvel-animated', works: ['iron-man-captain-america-heroes-united'] },
+  { id: 'captain-america-mercer', name: 'Captain America', actor: 'Matthew Mercer', tmdbPerson: 556275, portrait: '/fe1S317253vfMuNuIDjhp9vtNSs.jpg', line: 'marvel-animated', works: ['frost-fight'], identity: 'steve' },
+  { id: 'thor-willingham', name: 'Thor', actor: 'Travis Willingham', tmdbPerson: 1221888, portrait: '/clvP30k6cUMf4hukRQqZD3k9z4S.jpg', line: 'marvel-animated', works: ['frost-fight'], identity: 'thor' },
+  { id: 'the-hulk-tatasciore-2', name: 'The Hulk', actor: 'Fred Tatasciore', tmdbPerson: 60279, portrait: '/8YCIAGSWcxeTmPfOWMtVjLSwGOH.jpg', line: 'marvel-animated', works: ['frost-fight'], identity: 'bruce' },
+  { id: 'loki-baker', name: 'Loki', actor: 'Troy Baker', tmdbPerson: 963818, portrait: '/mppX8pDkwNvx3dJzclwcGkngEb3.jpg', line: 'marvel-animated', works: ['frost-fight'], identity: 'loki' },
+  { id: 'captain-marvel-delisle', name: 'Captain Marvel', actor: 'Grey DeLisle', tmdbPerson: 15761, portrait: '/anib3yRL9GyUvTkYNHWxQPlXLUH.jpg', line: 'marvel-animated', works: ['frost-fight'], identity: 'carol' },
+  { id: 'reptil-del-rio', name: 'Reptil', actor: 'Antony Del Rio', tmdbPerson: 1112043, line: 'marvel-animated', works: ['frost-fight'] },
+  { id: 'tony-stark-wingert', name: 'Tony Stark', aka: { en: 'Iron Man', 'pt-BR': 'Homem de Ferro' }, actor: 'Mick Wingert', tmdbPerson: 971877, portrait: '/2Apga68BihekhCSPHNk5pXqC5Gq.jpg', line: 'marvel-animated', works: ['frost-fight'], identity: 'tony' },
   { id: 'hulk-tatasciore-2-2', name: 'Hulk', actor: 'Fred Tatasciore', tmdbPerson: 60279, portrait: '/8YCIAGSWcxeTmPfOWMtVjLSwGOH.jpg', line: 'marvel-animated', works: ['hulk-where-monsters-dwell'], identity: 'bruce' },
   { id: 'doctor-strange-o-brien', name: 'Doctor Strange', actor: 'Liam O\'Brien', tmdbPerson: 89966, portrait: '/ko7Bba6fQEaAbVFAp1kQHTzuYCp.jpg', line: 'marvel-animated', works: ['hulk-where-monsters-dwell'], identity: 'strange' },
   { id: 'bruce-banner-burch', name: 'Bruce Banner', actor: 'Jesse Burch', tmdbPerson: 1214389, portrait: '/6H8a2ulXIDnwfjHdSKz2cJYt8y3.jpg', line: 'marvel-animated', works: ['hulk-where-monsters-dwell'], identity: 'bruce' },
   { id: 'warwolf-bosco', name: 'Warwolf', actor: 'Edward Bosco', tmdbPerson: 1697431, portrait: '/bdeYwiVuyStWiKRztvq0zixMbcU.jpg', line: 'marvel-animated', works: ['hulk-where-monsters-dwell'] },
   { id: 'nina-price-zanni', name: 'Nina Price', actor: 'Chiara Zanni', tmdbPerson: 33053, portrait: '/dq1rqHIpRV9F5guFupyxglIix4a.jpg', line: 'marvel-animated', works: ['hulk-where-monsters-dwell'] },
   { id: 'zombie-jasper-sitwell-vaughn', name: 'Zombie Jasper Sitwell', actor: 'Mike Vaughn', tmdbPerson: 1464399, portrait: '/dos8n3mIUphmxFUOgyZQPzJ4i1N.jpg', line: 'marvel-animated', works: ['hulk-where-monsters-dwell'] },
+  { id: 'nightmare-waterson', name: 'Nightmare', actor: 'Matthew Waterson', tmdbPerson: 1662744, portrait: '/eqL4KlMVQrL5yZrF1YDXKz5gHIj.jpg', line: 'marvel-animated', works: ['hulk-where-monsters-dwell'] },
   { id: 'carol-danvers-raver', name: 'Carol Danvers', aka: { en: 'Captain Marvel', 'pt-BR': 'Capitã Marvel' }, actor: 'Kim Raver', tmdbPerson: 17836, portrait: '/o9OYkG0b48125tim78ebyGeC4lO.jpg', line: 'marvel-animated', works: ['marvel-rising-secret-warriors'], identity: 'carol' },
   { id: 'daisy-johnson-bennet-2', name: 'Daisy Johnson', aka: { en: 'Quake', 'pt-BR': 'Tremor' }, actor: 'Chloe Bennet', tmdbPerson: 1181303, portrait: '/xVBralOFNCG3sXTcrd4d0wgaB42.jpg', line: 'marvel-animated', works: ['marvel-rising-secret-warriors'] },
   { id: 'doreen-green-vayntrub', name: 'Doreen Green', aka: { en: 'Squirrel Girl', 'pt-BR': 'Garota Esquilo' }, actor: 'Milana Vayntrub', tmdbPerson: 1454946, portrait: '/i5Cou9ExwTZvRRtl79V75CsI7oC.jpg', line: 'marvel-animated', works: ['marvel-rising-secret-warriors'] },
@@ -1248,8 +1276,9 @@ export const OUTSIDE_CHARACTERS: OutsideCharacter[] = [
   // Fox's X-Men.
   { id: 'victor-creed-mane', name: 'Victor Creed', aka: { en: 'Sabretooth', 'pt-BR': 'Dentes-de-Sabre' }, actor: 'Tyler Mane', tmdbPerson: 9832, portrait: '/3M8oXR5bBsnOJX29SGrQ1vx9L7R.jpg', line: 'fox-x-men', works: ['x-men-2000'], crosses: true },
   { id: 'kurt-wagner-cumming', name: 'Kurt Wagner', aka: { en: 'Nightcrawler', 'pt-BR': 'Noturno' }, actor: 'Alan Cumming', tmdbPerson: 10697, portrait: '/axil8ufunARfqyU4ceZNh36fkVQ.jpg', line: 'fox-x-men', works: ['x2'], identity: 'nightcrawler', mcu: 'nightcrawler', same: 'unconfirmed', crosses: true },
+  { id: 'william-stryker-cox', name: 'William Stryker', actor: 'Brian Cox', tmdbPerson: 1248, portrait: '/scSjbFCTRngXlkJRoKptM5kQGw7.jpg', line: 'fox-x-men', works: ['x2'] },
   { id: 'john-allerdyce-stanford', name: 'John Allerdyce', aka: { en: 'Pyro', 'pt-BR': 'Pyro' }, actor: 'Aaron Stanford', tmdbPerson: 11022, portrait: '/xt2c0vdTb6UmSFq6fl09iCcIFve.jpg', line: 'fox-x-men', works: ['x2', 'x-men-last-stand'], crosses: true },
-  { id: 'azazel-flemyng', name: 'Azazel', actor: 'Jason Flemyng', tmdbPerson: 973, portrait: '/nYl0180ACnLzVlGbaAfuPtdGr9K.jpg', line: 'fox-x-men', works: ['x-men-first-class'], crosses: true },
+  { id: 'azazel-flemyng', name: 'Azazel', actor: 'Jason Flemyng', tmdbPerson: 973, portrait: '/nYl0180ACnLzVlGbaAfuPtdGr9K.jpg', line: 'fox-x-men', works: ['x-men-first-class'] },
   { id: 'piotr-rasputin-kapicic', name: 'Piotr Rasputin', aka: { en: 'Colossus', 'pt-BR': 'Colossus' }, actor: 'Stefan Kapičić', tmdbPerson: 80507, portrait: '/6qHO7ckiyjLNOmW0v5RZj1MpLBj.jpg', line: 'fox-x-men', works: ['deadpool-2016', 'deadpool-2'], crosses: true },
   { id: 'dopinder-soni', name: 'Dopinder', actor: 'Karan Soni', tmdbPerson: 1109702, portrait: '/t3eNrzRKy3wTVCUiEp002UXbjxX.jpg', line: 'fox-x-men', works: ['deadpool-2016', 'deadpool-2'], crosses: true },
   { id: 'yukio-kutsuna', name: 'Yukio', actor: 'Shioli Kutsuna', tmdbPerson: 230660, portrait: '/5EdMbcRIemzLszjEr36Ic0Obmdb.jpg', line: 'fox-x-men', works: ['deadpool-2'], crosses: true },

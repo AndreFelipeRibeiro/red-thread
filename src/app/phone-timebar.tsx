@@ -594,7 +594,7 @@ export function PhoneTimeBar({ titles, places, lanes, window: win, rows, lane, y
   if (window.MCU_storyEras && rest >= 96) {
     const eraOf = window.MCU_storyEras.eraOf(titles), starts = window.MCU_storyEras.starts;
     let last = -1;
-    titles.forEach((t, i) => { const e = eraOf[t.id]; if (e !== last) { marks.push({ key: 'e' + e, x: restX(fOf(i)), text: e === 0 ? tr('era.before', { year: starts[0] }) : String(starts[e - 1]), year: false }); last = e; } });
+    titles.forEach((t, i) => { const e = eraOf[t.id]; if (e !== last && (e === 0 || starts[e - 1] !== null)) { marks.push({ key: 'e' + e, x: restX(fOf(i)), text: e === 0 ? tr('era.before', { year: starts[0] }) : String(starts[e - 1]), year: false }); last = e; } });
   }
   const markRefs = React.useRef<(HTMLSpanElement | null)[]>([]);
   const [hiddenMarks, setHiddenMarks] = React.useState<string>('');

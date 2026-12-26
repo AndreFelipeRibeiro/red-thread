@@ -21,6 +21,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import type { Title } from '../types/catalog';
 import { PosterSeal } from './nexus';
+import { editionStreams, editionKey } from './editions';
 
 const I18N = () => window.MCU_I18N;
 const tr = (key: string, vars?: Record<string, unknown>) => window.MCU_I18N.tr(key, vars);
@@ -348,7 +349,7 @@ export function PhoneRow({ t, rank, ranked, lead, story = false, seen, watch, cu
                 of the separator (Notion "Reality marks across the app"). */}
             <window.RealityTag title={t} className="m-lreality"/>
             {/* Another cut on streaming (Endgame's Encore), kept small. */}
-            {t.editions && t.editions[0] && <>{dot}<span className="m-ledition">{tr('edition.tag', { name: t.editions[0].name[I.lang] || t.editions[0].name.en, service: t.editions[0].service })}</span></>}
+            {t.editions && t.editions[0] && editionStreams(t.editions[0], window.MCU_region.get()) && <>{dot}<span className="m-ledition">{tr(editionKey('edition.tag', t.editions[0]), { name: t.editions[0].name[I.lang] || t.editions[0].name.en, service: t.editions[0].service })}</span></>}
             <ReleaseBadge title={t} className="m-lrelease ml-1.5"/>
           </div>
           <CharMark mark={mark} title={t} size={18} className={cn('m-lmark mt-1 text-muted-foreground', XS)}/>

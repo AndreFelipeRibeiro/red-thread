@@ -89,7 +89,9 @@ const go = async page => { await page.goto(URL); await settle(page); };
   if (!rows.some(r => /Mark Ruffalo/.test(r))) errors.push('no Mark Ruffalo row for Bruce Banner');
   if (!rows.some(r => /Edward Norton/.test(r))) errors.push('no Edward Norton row for Bruce Banner');
   const tony = R.suggest.tony.filter(r => /Tony Stark/.test(r));
-  if (tony.length !== 1) errors.push(`Tony Stark offered ${tony.length} rows, expected 1`);
+  // Mick Wingert voices him in What If…? and Friendly Neighborhood Spider-Man.
+  if (tony.length !== 2) errors.push(`Tony Stark offered ${tony.length} rows, expected 2`);
+  if (!tony.some(r => /Mick Wingert/.test(r))) errors.push('no Mick Wingert row for Tony Stark');
 
   // Picking a performer row keeps the character's whole run in the stepper and
   // starts on that performer's title. Scoping to the performer would cut

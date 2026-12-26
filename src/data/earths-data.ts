@@ -8,7 +8,8 @@
 //   people from them (data.ts CROSSINGS), so the titles come from there.
 // - Earth-1127 is only ever seen on a screen: a new TVA scene in the Encore
 //   cut of Avengers: Endgame shows it beside Earth-10005 (Andre's screenshot,
-//   2026-12-13). Nothing more is known about it, so nothing more is said.
+//   2026-12-13). Casey says the two are about to collide and are at war;
+//   the scene doesn't say who lives there.
 //
 // Names come from the locales (reality.<id>; the Sacred Timeline's number from
 // lanes.sub.616). `number` makes every spelling of it match: 1127, E1127,

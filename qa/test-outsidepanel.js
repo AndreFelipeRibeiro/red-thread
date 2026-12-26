@@ -132,7 +132,8 @@ const READ_WORK = () => {
     {
       const { ctx, page, errors: e } = await open(browser, DESK, { url: 'titles/x2', mode: 'rewatch' });
       const w = await page.evaluate(READ_WORK);
-      if (!w || !w.meets[0] || !/Becomes an Earth · Crosses in/.test(w.meets[0].text) || !/Pyro/.test(w.meets[0].text)) errors.push(`x2 rewatching: ${JSON.stringify(w && w.meets)}`);
+      const dp = w && w.meets.find(m => m.title === 'deadpool-3'), mom = w && w.meets.find(m => m.title === 'multiverse-madness');
+      if (!dp || !/Becomes an Earth · Crosses in/.test(dp.text) || !/Pyro/.test(dp.text) || !mom || !/Another version of Professor X/.test(mom.text) || w.meets.map(m => m.title).sort().join() !== 'deadpool-3,doomsday,multiverse-madness') errors.push(`x2 rewatching: ${JSON.stringify(w && w.meets)}`);
       errors.push(...e.map(x => 'x2 rewatch console: ' + x));
       await ctx.close();
     }
@@ -159,7 +160,7 @@ const READ_WORK = () => {
         })(),
       }));
       out['dp3' + mode] = r;
-      if (!/Outside the MCU · 4 studio lines · 18 films/.test(r.label || '')) errors.push(`dp3 ${mode}: label "${r.label}"`);
+      if (!/Outside the MCU · 4 studio lines · 20 films/.test(r.label || '')) errors.push(`dp3 ${mode}: label "${r.label}"`);
       if (mode === 'first' && (r.lines.join() !== 'fox-x-men' || !/3 more studio lines/.test(r.held || ''))) errors.push(`dp3 first: ${JSON.stringify(r)}`);
       if (mode === 'first') {
         const k = r.look;

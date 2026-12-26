@@ -172,7 +172,7 @@ const along = (page, id) => page.evaluate((id) => {
       return { text: c.textContent, inside: r.left >= 0 && r.right <= innerWidth && r.bottom <= bar.getBoundingClientRect().top };
     });
     const tp = out['tap' + width];
-    expect(tp && /Toque para seguir/.test(tp.text) && /Um Loki de 2012 escapa com o Tesserato/.test(tp.text) && /A AVT dá esse nome a ele em Loki \\(2021\\)/.test(tp.text) && tp.inside, width + ': a tap opens the card above the time bar: ' + JSON.stringify(tp));
+    expect(tp && /Toque para seguir/.test(tp.text) && /Um Loki de 2012 escapa com o Tesseract/.test(tp.text) && /A AVT dá esse nome a ele em Loki \\(2021\\)/.test(tp.text) && tp.inside, width + ': a tap opens the card above the time bar: ' + JSON.stringify(tp));
     await page.click('.nexus-tap-card'); await page.waitForTimeout(1500);
     out['tapGo' + width] = await page.evaluate(() => { const r = document.querySelector('.canvas .card[data-id="loki-s1"]').getBoundingClientRect(); return { mid: Math.round((r.left + r.right) / 2), w: innerWidth, open: !!document.querySelector('.nexus-tap-card') }; });
     const tg = out['tapGo' + width];

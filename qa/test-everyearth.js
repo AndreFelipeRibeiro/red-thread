@@ -133,7 +133,7 @@ const checks = {
         if (r.raw.length) errors.push(`${label}: raw text ${r.raw.join()}`);
         if (r.overflow || r.past.length) errors.push(`${label}: runs past the edge: ${r.past.slice(0, 4).join(' | ')}`);
         if (r.empty) errors.push(`${label}: ${r.empty} pictures without a file`);
-        if (r.rows !== 17) errors.push(`${label}: ${r.rows} stand-alone rows`);
+        if (r.rows !== 18) errors.push(`${label}: ${r.rows} stand-alone rows`);
         errors.push(...e.map(x => `${label} console: ${x}`));
         await ctx.close();
       }

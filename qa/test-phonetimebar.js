@@ -90,7 +90,7 @@ eval(head + `
       if (!s0.win || !s0.year) fails.push(key + 'no in-view window or year');
       if (s0.yearBox && (s0.yearBox.left < 16 * k - 1 || s0.yearBox.right > w - 16 * k + 1)) fails.push(key + 'the year runs past the 16 margin: ' + JSON.stringify(s0.yearBox));
       if (!s0.doom) fails.push(key + 'no Doomsday');
-      if (short ? s0.eras.length : (s0.eras.length < 3 || !/\\d{4}/.test(s0.eras[0]))) fails.push(key + (short ? 'a short phone has no eras row: ' : 'the eras along the bottom: ') + JSON.stringify(s0.eras));
+      if (short ? s0.eras.length : (s0.eras.length < 2 || !/\\d{4}/.test(s0.eras[0]))) fails.push(key + (short ? 'a short phone has no eras row: ' : 'the eras along the bottom: ') + JSON.stringify(s0.eras));
       if (s0.names.length) fails.push(key + 'lane names show at rest: ' + JSON.stringify(s0.names));
       if (s0.sliders.length !== 2) fails.push(key + 'two sliders for screen readers expected: ' + JSON.stringify(s0.sliders));
       // Drag the window onto a dot and let go there: that title lands in the

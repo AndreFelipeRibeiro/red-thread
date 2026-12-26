@@ -3,6 +3,7 @@ const base = require('fs').readFileSync(__dirname + '/test-jit2.js', 'utf8');
 const head = base.slice(0, base.indexOf('(async () => {'));
 eval(head + `
 const ART = "Object.defineProperty(window, 'MEDIA', { configurable: true, set(v) { v.posters = {}; this.__m = v; }, get() { return this.__m; } });";
+const ALL_COUNT = new RegExp('^' + require('./load-catalog').loadCatalog().TITLES.length + ' ');
 (async () => {
   await new Promise(r => server.listen(QA_PORT, r));
   const browser = await chromium.launch();
@@ -56,6 +57,8 @@ const ART = "Object.defineProperty(window, 'MEDIA', { configurable: true, set(v)
     ['Earth-65', 'Explainers', 'A comprehensive guide to Marvel’s Earths | Explainer · matches Earth-65'],
     ['earth 65', 'Outside the MCU', 'Earth-65 | Gwen Stacy’s Earth'],
     ['Terra-65', 'Explainers', 'A comprehensive guide to Marvel’s Earths | Explainer · matches Earth-65'],
+    ['explainers', 'Explainers', 'The Multiverse, explained | Explainer'],
+    ['explicativos', 'Explainers', 'Every Loki in the MCU | Explainer'],
     ['928', 'Explainers', 'A comprehensive guide to Marvel’s Earths | Explainer · matches Earth-928'],
   ]) {
     const list = await ask(q);
@@ -76,7 +79,7 @@ const ART = "Object.defineProperty(window, 'MEDIA', { configurable: true, set(v)
   const neutral = (l, what) => {
     if (l.value || l.open) errors.push(what + ': the box or the list stayed: ' + JSON.stringify(l));
     if (l.selected || l.drawer || l.url.indexOf('/titles/') !== -1) errors.push(what + ': a title was selected or opened: ' + JSON.stringify(l));
-    if (l.url.indexOf('phase=') !== -1 || !/^72 /.test(l.count)) errors.push(what + ': the canvas is filtered: ' + JSON.stringify(l));
+    if (l.url.indexOf('phase=') !== -1 || !ALL_COUNT.test(l.count)) errors.push(what + ': the canvas is filtered: ' + JSON.stringify(l));
   };
   out.landings = {};
   for (const [q, kind, card, what] of [
@@ -127,14 +130,14 @@ const ART = "Object.defineProperty(window, 'MEDIA', { configurable: true, set(v)
   const typed = () => page.evaluate(() => ({ count: (document.querySelector('.ctx-count') || {}).textContent || '', chips: [...document.querySelectorAll('.ctx-chip')].map(c => c.textContent).join(' / '), empty: (document.querySelector('.spatial-empty-t') || {}).textContent || '', open: document.querySelectorAll('.ss-pop').length, cards: document.querySelectorAll('.card').length }));
   out.typing = {};
   out.typing.iron = (await ask('iron'), await page.waitForTimeout(600), await typed());
-  if (/^72 /.test(out.typing.iron.count) || out.typing.iron.empty) errors.push('typing "iron" did not filter the canvas to its titles: ' + JSON.stringify(out.typing.iron));
+  if (ALL_COUNT.test(out.typing.iron.count) || out.typing.iron.empty) errors.push('typing "iron" did not filter the canvas to its titles: ' + JSON.stringify(out.typing.iron));
   for (const q of ['earth', 'blip', '10005']) {
     await ask(q); await page.waitForTimeout(600);
     const open = out.typing[q] = await typed();
     await box.press('Escape'); await page.waitForTimeout(300);
     const closed = out.typing[q + ' closed'] = await typed();
     for (const [st, when] of [[open, 'with the list open'], [closed, 'after the list closed']]) {
-      if (!/^72 /.test(st.count) || st.chips.indexOf(q) !== -1 || st.empty) errors.push('typing "' + q + '" changed the canvas ' + when + ': ' + JSON.stringify(st));
+      if (!ALL_COUNT.test(st.count) || st.chips.indexOf(q) !== -1 || st.empty) errors.push('typing "' + q + '" changed the canvas ' + when + ': ' + JSON.stringify(st));
     }
   }
   out.typing.xyzzy = (await ask('xyzzy'), await page.waitForTimeout(600), await typed());
@@ -179,8 +182,8 @@ const ART = "Object.defineProperty(window, 'MEDIA', { configurable: true, set(v)
   // alone, nothing at all says so.
   const ptTyped = async (q) => { await page.locator('.search-wrap input').fill(''); await page.locator('.search-wrap input').type(q); await page.waitForTimeout(600); return page.evaluate(() => ({ count: (document.querySelector('.ctx-count') || {}).textContent || '', empty: (document.querySelector('.spatial-empty-t') || {}).textContent || '' })); };
   out.ptTyping = { ferro: await ptTyped('ferro'), terra: await ptTyped('terra'), xyzzy: await ptTyped('xyzzy') };
-  if (/^72 /.test(out.ptTyping.ferro.count)) errors.push('pt: typing "ferro" did not filter the canvas: ' + JSON.stringify(out.ptTyping.ferro));
-  if (!/^72 /.test(out.ptTyping.terra.count) || out.ptTyping.terra.empty) errors.push('pt: typing "terra" changed the canvas: ' + JSON.stringify(out.ptTyping.terra));
+  if (ALL_COUNT.test(out.ptTyping.ferro.count)) errors.push('pt: typing "ferro" did not filter the canvas: ' + JSON.stringify(out.ptTyping.ferro));
+  if (!ALL_COUNT.test(out.ptTyping.terra.count) || out.ptTyping.terra.empty) errors.push('pt: typing "terra" changed the canvas: ' + JSON.stringify(out.ptTyping.terra));
   if (out.ptTyping.xyzzy.empty !== 'Nada encontrado para \u201cxyzzy\u201d') errors.push('pt: typing "xyzzy" did not say nothing matches: ' + JSON.stringify(out.ptTyping.xyzzy));
   await page.locator('.search-wrap input').fill('');
   // The landings in Portuguese, from a selected title.

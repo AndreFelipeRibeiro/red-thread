@@ -33,7 +33,7 @@ import {
   LANE_POSTERS, LINE_JOINS, COMING_SOON, type ComingSoon, type Profile, chapterSpoils,
 } from '@/data/explainers-data';
 import type { ExplainerStop, ExplainerChapter } from '@/data/explainers-data';
-import { TURN_YEARS } from '@/data/eras-data';
+import { TURN_YEARS, turnLabelWith } from '@/data/eras-data';
 import { useSpoilers, SpoilerCard } from './spoilers';
 import { VideoSnippet } from './snippet';
 import { snippetById } from '@/data/snippets-data';
@@ -376,7 +376,7 @@ function Branch({ earth, small }: { earth: string; small?: boolean }) {
 function EraSpine({ ex, phone }: { ex: Explainer; phone: boolean }) {
   const E = window.MCU_storyEras;
   const eras = E.eras.map((_, i) => ({ name: E.name(i), years: E.years(i) }));
-  const turns = TURN_YEARS.map((year, i) => (i ? tr('era.turnLabel', { name: tr('era.turn.' + i), year }) : ''));
+  const turns = TURN_YEARS.map((_, i) => (i ? turnLabelWith(tr, i) : ''));
   // First watch: a note that gives a title away reads its noteFirst.
   const sp = useSpoilers();
   const notes = ex.spineNotes.map(n => ({ ...n, note: sp.pick(n.note, n.noteFirst, n.spoils) }));
@@ -797,7 +797,7 @@ function EraRows({ phone, h }: { phone: boolean; h: ExplainerHandlers }) {
       <h3 id="ex-eras-title" className={cn(EYEBROW, 'pb-1')}>{tr('explainer.erasTitle', { n: byEra.length, works: tr('explainer.filmsSeries', { n: window.TITLES.length }) })}</h3>
       {byEra.map((titles, i) => {
         const seen = titles.filter(t => isSeen(t.id)).length;
-        const meta = [tr('explainer.titlesCount', { n: titles.length }), E.years(i), tr('explainer.seenOf', { seen, n: titles.length })].join(' · ');
+        const meta = [tr('explainer.titlesCount', { n: titles.length }), E.years(i), tr('explainer.seenOf', { seen, n: titles.length })].filter(Boolean).join(' · ');
         return (
           <AccordionRow key={i} id={String(i)} kind="era" name={E.name(i)} meta={meta} thumbs={titles.map(t => t.id)}
             open={open === i} onToggle={() => setOpen(open === i ? null : i)} phone={phone}>

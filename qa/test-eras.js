@@ -32,11 +32,11 @@ const prefs = (sort, view) => "localStorage.setItem('mcu.prefs.v1', JSON.stringi
     expect(out.data.blip.join() === 'endgame', 'The Blip holds Avengers: Endgame alone: ' + out.data.blip.join());
     expect(out.data.loki === 5 && out.data.falcon === 4, 'Loki season 1 opens The Multiverse, after The Falcon and the Winter Soldier: ' + out.data.loki + ', ' + out.data.falcon);
     expect(out.data.secretWars === 5 && out.data.xmen === 6, 'After Secret Wars starts after Secret Wars: ' + out.data.secretWars + ', ' + out.data.xmen);
-    expect(out.data.years.join('|') === 'Before 2012|2012–2015|2016–2018|2018–2023|2023–2024|2024–2027|2028 on', 'era years: ' + out.data.years.join('|'));
+    expect(out.data.years.join('|') === 'Before 2012|2012–2015|2016–2018|2018–2023|2023–2024|2024 on|', 'era years: ' + out.data.years.join('|'));
     // The desktop list in Story order: one heading per era, years beneath.
     out.list = await page.evaluate(() => [...document.querySelectorAll('.dl-group')].map(g => ({ name: (g.querySelector('.dl-group-label') || {}).textContent, years: (g.querySelector('.dl-group-years') || {}).textContent || null })));
     expect(out.list.map(g => g.name).join('|') === ERAS_EN.join('|'), 'Story order is grouped by era: ' + out.list.map(g => g.name).join('|'));
-    expect(out.list.every(g => g.years), 'every era heading has its years');
+    expect(out.list.every((g, i) => !!g.years === (i < out.list.length - 1)), 'every era heading but After Secret Wars has its years');
     expect(!pe.length, 'console errors (list): ' + pe.join(' | '));
     await ctx.close();
   }

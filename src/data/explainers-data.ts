@@ -64,7 +64,7 @@ export const STUDIO_LINES: { id: StudioLine; name: Loc; studio: Loc; animated?: 
   { id: 'sony-spider-man', name: { en: 'Sony’s Spider-Man', 'pt-BR': 'O Homem-Aranha da Sony' }, studio: { en: 'Sony Pictures', 'pt-BR': 'Sony Pictures' } },
   { id: 'sony-spider-man-universe', name: { en: 'Sony’s Spider-Man Universe', 'pt-BR': 'O Universo Homem-Aranha da Sony' }, studio: { en: 'Sony Pictures', 'pt-BR': 'Sony Pictures' } },
   { id: 'new-line-blade', name: { en: 'New Line’s Blade', 'pt-BR': 'O Blade da New Line' }, studio: { en: 'New Line Cinema and Spike', 'pt-BR': 'New Line Cinema e Spike' } },
-  { id: 'before-mcu', name: { en: 'Before the MCU', 'pt-BR': 'Antes do MCU' }, studio: { en: 'Universal, Lionsgate, Sony and others', 'pt-BR': 'Universal, Lionsgate, Sony e outros' } },
+  { id: 'before-mcu', name: { en: 'Other studios', 'pt-BR': 'Outros estúdios' }, studio: { en: 'Universal, Lionsgate, Sony and others', 'pt-BR': 'Universal, Lionsgate, Sony e outros' } },
   { id: 'marvel-tv', name: { en: 'Marvel Television', 'pt-BR': 'Marvel Television' }, studio: { en: 'ABC, Hulu and Freeform', 'pt-BR': 'ABC, Hulu e Freeform' } },
   { id: 'netflix-defenders', name: { en: 'Netflix’s Defenders', 'pt-BR': 'Os Defensores da Netflix' }, studio: { en: 'Netflix', 'pt-BR': 'Netflix' } },
   { id: 'sony-animation', name: { en: 'Spider-Verse', 'pt-BR': 'Aranhaverso' }, studio: { en: 'Sony Pictures Animation', 'pt-BR': 'Sony Pictures Animation' }, animated: true },
@@ -258,7 +258,7 @@ export type ExplainerBlock =
   /** Chapter 4's studio line rows: the films, and how the count line names
    *  their lines ("3 studio lines", or "3 Sony lines" in Every Spider-Man). */
   | { outside: OutsideFilm[]; lines?: 'studio' | 'sony';
-      /** The complete guide's "All 73, line by line": its heading, and the
+      /** The complete guide's "All 74, line by line": its heading, and the
        *  rows split into live action, then animated. */
       grouped?: true }
   | { stops: ExplainerStop[] }
@@ -377,7 +377,7 @@ export const OUTSIDE_MCU: OutsideFilm[] = OUTSIDE_WORKS;
 
 export const MULTIVERSE: Explainer = {
   id: 'multiverse-explained',
-  more: ['every-loki', 'every-spider-man'],
+  more: ['marvels-earths', 'every-loki'],
   published: '2026-12-14',
   minutes: 8,
   title: { en: 'The Multiverse, explained', 'pt-BR': 'O Multiverso, explicado' },
@@ -393,8 +393,8 @@ export const MULTIVERSE: Explainer = {
   },
   dekSpoils: [],
   promo: {
-    en: 'Every way the story could have gone, and the six Earths the MCU visits.',
-    'pt-BR': 'Cada caminho que a história poderia ter seguido, e as seis Terras que o MCU visita.',
+    en: 'Every way the story could have gone, and the six Earths the MCU follows.',
+    'pt-BR': 'Cada caminho que a história poderia ter seguido, e as seis Terras que o MCU acompanha.',
   },
   promoSpoils: [],
   art: ['loki-s1', 'multiverse-madness', 'deadpool-3'],
@@ -410,20 +410,20 @@ export const MULTIVERSE: Explainer = {
     { earth: '616', note: { en: 'Earth-616. Every era runs here.', 'pt-BR': 'Terra-616. Todas as eras passam por aqui.' }, spoils: [] },
     { earth: 'tva', note: { en: 'The TVA, outside the flow of time. Loki starts here.', 'pt-BR': 'A AVT, fora do fluxo do tempo. Loki começa aqui.' }, spoils: [] },
     { earth: 'whatif', note: { en: 'Branches the Watcher observes, each from one change.', 'pt-BR': 'Ramificações que o Vigia observa, cada uma a partir de uma mudança.' }, spoils: [] },
-    { earth: '828', note: { en: 'The Fantastic Four’s Earth, met in Thunderbolts*.', 'pt-BR': 'A Terra do Quarteto Fantástico, vista em Thunderbolts*.' }, spoils: ['thunderbolts'],
+    { earth: '828', note: { en: 'The Fantastic Four’s Earth. Their ship arrives in Thunderbolts*.', 'pt-BR': 'A Terra do Quarteto Fantástico. A nave deles chega em *Os Novos Vingadores.' }, spoils: ['thunderbolts'],
       noteFirst: { en: 'The Fantastic Four’s Earth, a retro-futurist 1960s.', 'pt-BR': 'A Terra do Quarteto Fantástico, uns anos 1960 retrofuturistas.' } },
     { earth: '10005', note: { en: 'The Fox X-Men’s Earth, in Deadpool & Wolverine.', 'pt-BR': 'A Terra dos X-Men da Fox, em Deadpool & Wolverine.' }, spoils: [] },
     { earth: '86445', note: { en: 'Animated. Norman Osborn mentors Peter Parker.', 'pt-BR': 'Animada. Norman Osborn é o mentor de Peter Parker.' }, spoils: [] },
     { earth: '838', visited: true, note: { en: 'Visited in Doctor Strange in the Multiverse of Madness.', 'pt-BR': 'Visitada em Doutor Estranho no Multiverso da Loucura.' }, spoils: [] },
-    { earth: '96283', visited: true, note: { en: 'Tobey Maguire’s Spider-Man, in No Way Home.', 'pt-BR': 'O Homem-Aranha de Tobey Maguire, em Sem Volta Para Casa.' }, spoils: ['no-way-home'],
-      noteFirst: { en: 'Another Earth, reached in No Way Home.', 'pt-BR': 'Outra Terra, alcançada em Sem Volta Para Casa.' } },
+    { earth: '96283', visited: true, note: { en: 'Tobey Maguire’s Spider-Man, in No Way Home.', 'pt-BR': 'O Homem-Aranha de Tobey Maguire, em Sem Volta para Casa.' }, spoils: ['no-way-home'],
+      noteFirst: { en: 'Another Earth. People from it turn up in No Way Home.', 'pt-BR': 'Outra Terra. Gente de lá aparece em Sem Volta para Casa.' } },
     { earth: '120703', visited: true, note: { en: 'Andrew Garfield’s Spider-Man, in the same film.', 'pt-BR': 'O Homem-Aranha de Andrew Garfield, no mesmo filme.' }, spoils: ['no-way-home'],
-      noteFirst: { en: 'One more Earth, reached in the same film.', 'pt-BR': 'Mais uma Terra, alcançada no mesmo filme.' } },
+      noteFirst: { en: 'One more Earth, in the same film.', 'pt-BR': 'Mais uma Terra, no mesmo filme.' } },
   ],
   sagas: [
     { en: 'The Infinity Saga · Phases 1–3 · 2008–2019', 'pt-BR': 'A Saga do Infinito · Fases 1–3 · 2008–2019' },
     { en: 'The Multiverse Saga · Phases 4–6 · 2021–2027', 'pt-BR': 'A Saga do Multiverso · Fases 4–6 · 2021–2027' },
-    { en: 'After Secret Wars · 2028 on', 'pt-BR': 'Depois de Guerras Secretas · 2028 em diante' },
+    { en: 'After Secret Wars', 'pt-BR': 'Depois de Guerras Secretas' },
   ],
   chapters: [
     {
@@ -452,8 +452,8 @@ export const MULTIVERSE: Explainer = {
         { aside: {
           title: { en: 'A note on numbers', 'pt-BR': 'Uma nota sobre os números' },
           body: {
-            en: 'The number names the whole universe, not only the planet. Marvel’s reference books long called the movie universe Earth-199999. Doctor Strange in the Multiverse of Madness names it Earth-616 on screen, so this explainer does too. Earths that are never numbered on screen keep the number Marvel’s reference material gives them.',
-            'pt-BR': 'O número dá nome ao universo inteiro, não só ao planeta. Os livros de referência da Marvel chamaram por muito tempo o universo dos filmes de Terra-199999. Doutor Estranho no Multiverso da Loucura o chama de Terra-616 na tela, e este explicativo também. As Terras que nunca recebem um número na tela ficam com o número que o material de referência da Marvel lhes dá.',
+            en: 'The number names the whole universe, not only the planet. Marvel’s reference books long called the movie universe Earth-199999. Doctor Strange in the Multiverse of Madness names it Earth-616 on screen, so this explainer does too. Earths that are never numbered on screen keep the number Marvel’s books or fan-run lists give them.',
+            'pt-BR': 'O número dá nome ao universo inteiro, não só ao planeta. Os livros de referência da Marvel chamaram por muito tempo o universo dos filmes de Terra-199999. Doutor Estranho no Multiverso da Loucura o chama de Terra-616 na tela, e este explicativo também. As Terras que nunca recebem um número na tela ficam com o número que os livros da Marvel ou as listas de fãs lhes dão.',
           },
         }, spoils: [] },
         // Follows from how Loki explains branches; no source states it, so it says "can".
@@ -477,8 +477,8 @@ export const MULTIVERSE: Explainer = {
       },
       blocks: [
         { p: {
-          en: 'The MCU’s 72 films and shows, released and coming, are set on six Earths. Nearly all of them happen on one, the Sacred Timeline. The other five each have a story or two of their own.',
-          'pt-BR': 'Os 72 filmes e séries do MCU, lançados e por vir, se passam em seis Terras. Quase todos acontecem em uma só, a Linha do Tempo Sagrada. As outras cinco têm, cada uma, uma ou duas histórias próprias.',
+          en: 'The MCU’s 72 films and shows, released and coming, are set on six Earths. Nearly all of them happen on one, the Sacred Timeline. The other five share the remaining ten. Two of the six are special cases: the TVA is outside time, and What If…? is many Earths.',
+          'pt-BR': 'Os 72 filmes e séries do MCU, lançados e por vir, se passam em seis Terras. Quase todos acontecem em uma só, a Linha do Tempo Sagrada. As outras cinco dividem os dez restantes. Duas das seis são casos especiais: a AVT fica fora do tempo, e What If…? são muitas Terras.',
         } },
         { entries: [
           {
@@ -524,7 +524,7 @@ export const MULTIVERSE: Explainer = {
             studio: { en: 'Marvel Studios', 'pt-BR': 'Marvel Studios' },
             blurb: {
               en: 'The Fantastic Four’s Earth, a retro-futurist 1960s outside the Sacred Timeline. A post-credits scene in Thunderbolts* shows their ship arriving at Earth-616.',
-              'pt-BR': 'A Terra do Quarteto Fantástico, uns anos 1960 retrofuturistas fora da Linha do Tempo Sagrada. Uma cena pós-créditos de Thunderbolts* mostra a nave deles chegando à Terra-616.',
+              'pt-BR': 'A Terra do Quarteto Fantástico, uns anos 1960 retrofuturistas fora da Linha do Tempo Sagrada. Uma cena pós-créditos de *Os Novos Vingadores mostra a nave deles chegando à Terra-616.',
             },
             chars: ['reed', 'sue', 'johnny', 'ben'],
             posters: ['fantastic-four'],
@@ -545,14 +545,14 @@ export const MULTIVERSE: Explainer = {
               en: 'The Earth of Fox’s X-Men films, named on screen in Deadpool & Wolverine. A rogue TVA agent wants to speed up its end, and Wade Wilson goes as far as the Void to save it. In the Encore cut of Avengers: Endgame, a TVA screen shows red lines between it and Earth-1127.',
               'pt-BR': 'A Terra dos filmes dos X-Men da Fox, nomeada na tela em Deadpool & Wolverine. Um agente rebelde da AVT quer apressar o fim dela, e Wade Wilson vai até o Vazio para salvá-la. Na versão Encore de Vingadores: Ultimato, uma tela da AVT mostra linhas vermelhas entre ela e a Terra-1127.',
             },
-            chars: ['deadpool', 'wolverine', 'happy', 'gambit'],
+            chars: ['deadpool', 'wolverine', 'gambit'],
             posters: ['deadpool-3'],
             spoils: ['deadpool-3', 'endgame'],
             blurbFirst: {
               en: 'The Earth of Fox’s X-Men films, named on screen in Deadpool & Wolverine, where the TVA comes for Wade Wilson.',
               'pt-BR': 'A Terra dos filmes dos X-Men da Fox, nomeada na tela em Deadpool & Wolverine, onde a AVT vem buscar Wade Wilson.',
             },
-            // Happy and Gambit are cameos.
+            // Gambit is a cameo.
             charsFirst: ['deadpool', 'wolverine'],
           },
           {
@@ -575,13 +575,13 @@ export const MULTIVERSE: Explainer = {
       // Encore cut's TVA screen.
       spoils: ['multiverse-madness', 'marvels', 'no-way-home', 'endgame'],
       summaryFirst: {
-        en: 'A few more Earths turn up only inside other stories, when MCU characters visit them or people from them cross over, and one is only ever seen on a TVA screen.',
-        'pt-BR': 'Mais algumas Terras só aparecem dentro de outras histórias, quando personagens do MCU as visitam ou gente de lá atravessa, e uma só é vista numa tela da AVT.',
+        en: 'A few more Earths turn up only inside other stories, when MCU characters visit them or people from them cross over, and some are only seen on a TVA screen.',
+        'pt-BR': 'Mais algumas Terras só aparecem dentro de outras histórias, quando personagens do MCU as visitam ou gente de lá atravessa, e algumas só são vistas numa tela da AVT.',
       },
       blocks: [
         { p: {
-          en: 'Some Earths only turn up inside another Earth’s story. MCU characters spend part of a film there, or people from there come to the Sacred Timeline. One is only ever seen on a TVA screen. No film or show is set on them.',
-          'pt-BR': 'Algumas Terras só aparecem dentro da história de outra Terra. Personagens do MCU passam parte de um filme nelas, ou pessoas de lá vêm para a Linha do Tempo Sagrada. Uma só é vista numa tela da AVT. Nenhum filme ou série se passa nelas.',
+          en: 'Some Earths only turn up inside another Earth’s story. MCU characters spend part of a film there, or people from there come to the Sacred Timeline. Some are only seen on a TVA screen. No MCU film or show is set on them.',
+          'pt-BR': 'Algumas Terras só aparecem dentro da história de outra Terra. Personagens do MCU passam parte de um filme nelas, ou pessoas de lá vêm para a Linha do Tempo Sagrada. Algumas só são vistas numa tela da AVT. Nenhum filme ou série do MCU se passa nelas.',
         } },
         { groups: [
           {
@@ -623,20 +623,20 @@ export const MULTIVERSE: Explainer = {
             // Who the visitors are is the spoiler, so First watch shows the
             // group's heading and this line only.
             spoils: ['no-way-home'],
-            subFirst: { en: 'No Way Home brings visitors from other Earths onto the Sacred Timeline. Who they are is the film’s to tell.', 'pt-BR': 'Sem Volta Para Casa traz visitantes de outras Terras para a Linha do Tempo Sagrada. Quem eles são, o filme conta.' },
+            subFirst: { en: 'No Way Home brings visitors from other Earths onto the Sacred Timeline. Who they are is the film’s to tell.', 'pt-BR': 'Sem Volta para Casa traz visitantes de outras Terras para a Linha do Tempo Sagrada. Quem eles são, o filme conta.' },
             items: [
               {
                 earth: '96283', how: 'visitors', seenIn: 'no-way-home', chars: ['peter-raimi'],
                 blurb: {
                   en: 'Tobey Maguire’s Spider-Man. He crosses into No Way Home along with his old enemies Doctor Octopus, the Green Goblin and Sandman.',
-                  'pt-BR': 'O Homem-Aranha de Tobey Maguire. Ele atravessa para Sem Volta Para Casa junto com seus velhos inimigos Doutor Octopus, Duende Verde e Homem-Areia.',
+                  'pt-BR': 'O Homem-Aranha de Tobey Maguire. Ele atravessa para Sem Volta para Casa junto com seus velhos inimigos Doutor Octopus, Duende Verde e Homem-Areia.',
                 },
               },
               {
                 earth: '120703', how: 'visitors', seenIn: 'no-way-home', chars: ['peter-webb'],
                 blurb: {
                   en: 'Andrew Garfield’s Spider-Man, also pulled into No Way Home, with Electro and the Lizard.',
-                  'pt-BR': 'O Homem-Aranha de Andrew Garfield, também puxado para Sem Volta Para Casa, com Electro e o Lagarto.',
+                  'pt-BR': 'O Homem-Aranha de Andrew Garfield, também puxado para Sem Volta para Casa, com Electro e o Lagarto.',
                 },
               },
             ],
@@ -676,8 +676,8 @@ export const MULTIVERSE: Explainer = {
         // "Three" is typed: the studio lines the filter below keeps (ship-batch,
         // "Counts in copy").
         { p: {
-          en: 'Marvel characters also star in films and series other studios made, each with its own continuity. Three of those studio lines come up in this explainer. They aren’t part of the MCU.',
-          'pt-BR': 'Personagens da Marvel também estrelam filmes e séries feitos por outros estúdios, cada um com sua própria continuidade. Três dessas linhas de estúdio aparecem neste explicativo. Elas não fazem parte do MCU.',
+          en: 'Marvel characters also star in films and series other studios made. Three of those studio lines come up in this explainer. They aren’t part of the MCU.',
+          'pt-BR': 'Personagens da Marvel também estrelam filmes e séries feitos por outros estúdios. Três dessas linhas de estúdio aparecem neste explicativo. Elas não fazem parte do MCU.',
         } },
         // Only the lines this explainer names. Blade, Daredevil, Elektra and
         // Fantastic Four (2005) would point at Deadpool & Wolverine's cameos
@@ -699,7 +699,7 @@ export const MULTIVERSE: Explainer = {
           { title: 'what-if', why: { en: 'The branches, one moment at a time.', 'pt-BR': 'As ramificações, um momento de cada vez.' }, spoils: [] },
           { title: 'no-way-home', why: { en: 'Two other Spider-Men come to visit.', 'pt-BR': 'Dois outros Homens-Aranha vêm visitar.' },
             whyFirst: { en: 'Peter asks Doctor Strange for help, and other universes answer.', 'pt-BR': 'Peter pede ajuda ao Doutor Estranho, e outros universos respondem.' }, spoils: ['no-way-home'] },
-          { title: 'multiverse-madness', why: { en: 'Strange walks into Earth-838.', 'pt-BR': 'Estranho entra na Terra-838.' }, spoils: [] },
+          { title: 'multiverse-madness', why: { en: 'Strange walks into Earth-838.', 'pt-BR': 'Strange entra na Terra-838.' }, spoils: [] },
         ] },
       ],
     },
@@ -765,11 +765,11 @@ export const SPIDER_MAN: Explainer = {
       { name: 'Andrew Garfield', earth: '120703', card: 'card-garfield.jpg', role: 'visitor', spoils: ['no-way-home'] },
     ],
     held: {
-      name: { en: 'Two more', 'pt-BR': 'Mais dois' },
+      name: { en: 'More to come', 'pt-BR': 'Tem mais' },
       note: { en: 'Hidden in First watch', 'pt-BR': 'Ocultos no Primeira vez' },
       body: {
-        en: 'Two more Peters arrive in Spider-Man: No Way Home. They show up here once you’ve seen it.',
-        'pt-BR': 'Mais dois Peters chegam em Homem-Aranha: Sem Volta para Casa. Eles aparecem aqui depois que você assistir.',
+        en: 'Shown here once you’ve seen Spider-Man: No Way Home.',
+        'pt-BR': 'Aparece aqui depois que você assistir a Homem-Aranha: Sem Volta para Casa.',
       },
     },
   },
@@ -799,13 +799,13 @@ export const SPIDER_MAN: Explainer = {
         { aside: {
           title: { en: 'A note on names and numbers', 'pt-BR': 'Uma nota sobre nomes e números' },
           body: {
-            en: 'All five are called Peter Parker on screen, so this explainer tells them apart by the actor who plays them, or by their Earth. Only Earth-616 is numbered on screen, in Doctor Strange in the Multiverse of Madness. The other Earths keep the numbers Marvel’s reference material gives them, as in The Multiverse, explained.',
-            'pt-BR': 'Os cinco se chamam Peter Parker na tela, então este explicativo os diferencia pelo ator que os interpreta, ou pela Terra deles. Só a Terra-616 recebe um número na tela, em Doutor Estranho no Multiverso da Loucura. As outras Terras ficam com os números que o material de referência da Marvel lhes dá, como em O Multiverso, explicado.',
+            en: 'All five are called Peter Parker on screen, so this explainer tells them apart by the actor who plays them, or by their Earth. Only Earth-616 has its number said on screen, in Spider-Man: Far From Home and Doctor Strange in the Multiverse of Madness. The other Earths keep the numbers Marvel’s books or fan-run lists give them, as in The Multiverse, explained.',
+            'pt-BR': 'Os cinco se chamam Peter Parker na tela, então este explicativo os diferencia pelo ator que os interpreta, ou pela Terra deles. Só a Terra-616 tem o número dito na tela, em Homem-Aranha: Longe de Casa e Doutor Estranho no Multiverso da Loucura. As outras Terras ficam com os números que os livros da Marvel ou as listas de fãs lhes dão, como em O Multiverso, explicado.',
           },
           // "All five" counts No Way Home's visitors.
           bodyFirst: {
-            en: 'Every Peter here is called Peter Parker on screen, so this explainer tells them apart by the actor who plays them, or by their Earth. Only Earth-616 is numbered on screen, in Doctor Strange in the Multiverse of Madness. The other Earths keep the numbers Marvel’s reference material gives them, as in The Multiverse, explained.',
-            'pt-BR': 'Todos os Peters daqui se chamam Peter Parker na tela, então este explicativo os diferencia pelo ator que os interpreta, ou pela Terra deles. Só a Terra-616 recebe um número na tela, em Doutor Estranho no Multiverso da Loucura. As outras Terras ficam com os números que o material de referência da Marvel lhes dá, como em O Multiverso, explicado.',
+            en: 'Every Peter here is called Peter Parker on screen, so this explainer tells them apart by the actor who plays them, or by their Earth. Only Earth-616 has its number said on screen, in Spider-Man: Far From Home and Doctor Strange in the Multiverse of Madness. The other Earths keep the numbers Marvel’s books or fan-run lists give them, as in The Multiverse, explained.',
+            'pt-BR': 'Todos os Peters daqui se chamam Peter Parker na tela, então este explicativo os diferencia pelo ator que os interpreta, ou pela Terra deles. Só a Terra-616 tem o número dito na tela, em Homem-Aranha: Longe de Casa e Doutor Estranho no Multiverso da Loucura. As outras Terras ficam com os números que os livros da Marvel ou as listas de fãs lhes dão, como em O Multiverso, explicado.',
           },
         }, spoils: ['no-way-home'] },
       ],
@@ -850,7 +850,7 @@ export const SPIDER_MAN: Explainer = {
             studio: { en: 'Marvel Studios Animation', 'pt-BR': 'Marvel Studios Animation' },
             blurb: {
               en: 'In one branch of What If…?, a virus turns most of the Avengers into zombies, and Peter is one of the few heroes still standing. Marvel Zombies goes back to that world, and to him, years later.',
-              'pt-BR': 'Numa ramificação de What If…?, um vírus transforma a maioria dos Vingadores em zumbis, e Peter é um dos poucos heróis que continuam de pé. Marvel Zombies volta a esse mundo, e a ele, anos depois.',
+              'pt-BR': 'Numa ramificação de What If…?, um vírus transforma a maioria dos Vingadores em zumbis, e Peter é um dos poucos heróis que continuam de pé. Marvel Zumbis volta a esse mundo, e a ele, anos depois.',
             },
             chars: ['peter', 'scott', 'hope', 'kamala'],
             posters: ['what-if', 'marvel-zombies'],
@@ -860,7 +860,7 @@ export const SPIDER_MAN: Explainer = {
             spoils: ['what-if'],
             blurbFirst: {
               en: 'In one branch of What If…?, a virus spreads through the Avengers and turns heroes into zombies, and Peter is caught in the middle of it. Marvel Zombies goes back to that world years later.',
-              'pt-BR': 'Numa ramificação de What If…?, um vírus se espalha entre os Vingadores e transforma heróis em zumbis, e Peter fica no meio disso. Marvel Zombies volta a esse mundo anos depois.',
+              'pt-BR': 'Numa ramificação de What If…?, um vírus se espalha entre os Vingadores e transforma heróis em zumbis, e Peter fica no meio disso. Marvel Zumbis volta a esse mundo anos depois.',
             },
           },
           {
@@ -868,8 +868,8 @@ export const SPIDER_MAN: Explainer = {
             name: { en: 'The Peter of Earth-86445', 'pt-BR': 'O Peter da Terra-86445' },
             studio: { en: 'Marvel Studios Animation', 'pt-BR': 'Marvel Studios Animation' },
             blurb: {
-              en: 'An animated Earth where Norman Osborn, not Tony Stark, mentors Peter Parker. Your Friendly Neighborhood Spider-Man follows his first year: a new school, new friends, an internship at Oscorp and his first fights, from Doctor Strange on day one to Daredevil. Season 2 arrives January 13, 2027.',
-              'pt-BR': 'Uma Terra animada em que Norman Osborn, e não Tony Stark, orienta Peter Parker. Seu Amigão da Vizinhança: Homem-Aranha acompanha o primeiro ano dele: escola nova, amigos novos, um estágio na Oscorp e as primeiras lutas, do Doutor Estranho no primeiro dia ao Demolidor. A segunda temporada chega em 13 de janeiro de 2027.',
+              en: 'An animated Earth where Norman Osborn, not Tony Stark, mentors Peter Parker. Your Friendly Neighborhood Spider-Man follows his first year: a new school, new friends, an internship at Oscorp and his first fights. He crosses paths with Doctor Strange on day one, and later with Daredevil. Season 2 arrives January 13, 2027.',
+              'pt-BR': 'Uma Terra animada em que Norman Osborn, e não Tony Stark, orienta Peter Parker. Seu Amigão da Vizinhança: Homem-Aranha acompanha o primeiro ano dele: escola nova, amigos novos, um estágio na Oscorp e as primeiras lutas. Ele cruza com o Doutor Estranho no primeiro dia e, mais tarde, com o Demolidor. A segunda temporada chega em 13 de janeiro de 2027.',
             },
             chars: ['peter', 'strange', 'matt'],
             posters: ['friendly-spidey', 'friendly-spidey-s2'],
@@ -882,7 +882,7 @@ export const SPIDER_MAN: Explainer = {
           title: { en: 'One voice, two Peters', 'pt-BR': 'Uma voz, dois Peters' },
           body: {
             en: 'Hudson Thames voices both animated Peter Parkers, in What If…?, Marvel Zombies and Your Friendly Neighborhood Spider-Man. They are still two different people: the zombie hunter lives in a branch of the What If…? multiverse, and the Peter of Earth-86445 has an Earth of his own.',
-            'pt-BR': 'Hudson Thames dá voz aos dois Peter Parkers animados, em What If…?, Marvel Zombies e Seu Amigão da Vizinhança: Homem-Aranha. Ainda assim, são duas pessoas diferentes: o caçador de zumbis vive numa ramificação do multiverso de What If…?, e o Peter da Terra-86445 tem uma Terra só dele.',
+            'pt-BR': 'Hudson Thames dá voz aos dois Peter Parkers animados, em What If…?, Marvel Zumbis e Seu Amigão da Vizinhança: Homem-Aranha. Ainda assim, são duas pessoas diferentes: o caçador de zumbis vive numa ramificação do multiverso de What If…?, e o Peter da Terra-86445 tem uma Terra só dele.',
           },
           // Voicing Peter in Marvel Zombies says he survives What If…?.
           bodyFirst: {
@@ -945,8 +945,8 @@ export const SPIDER_MAN: Explainer = {
           'pt-BR': 'O MCU, o Universo Cinematográfico Marvel, é a história compartilhada que a Marvel Studios começou com Homem de Ferro em 2008: os filmes e as séries do Disney+ que seguem uma só continuidade.',
         } },
         { p: {
-          en: 'Sony’s other Spider-Man films each keep their own continuity, and none of them is part of the MCU.',
-          'pt-BR': 'Os outros filmes do Homem-Aranha da Sony mantêm cada um a sua própria continuidade, e nenhum deles faz parte do MCU.',
+          en: 'Sony’s other Spider-Man films tell their own stories, and none of them is part of the MCU.',
+          'pt-BR': 'Os outros filmes do Homem-Aranha da Sony contam as próprias histórias, e nenhum deles faz parte do MCU.',
         } },
         // Sony's three Spider-Man lines: live action, the Spider-Man Universe
         // and the animated films (🚧 33, Round 5).
@@ -959,8 +959,8 @@ export const SPIDER_MAN: Explainer = {
       spoils: [],
       blocks: [
         { p: {
-          en: 'Four films and shows introduce every Spider-Man the MCU follows. Watch them in this order and you’re ready for Season 2. For Tom Holland’s whole story, the Spider-Man guide has all seven of his films.',
-          'pt-BR': 'Quatro filmes e séries apresentam todos os Homens-Aranha que o MCU acompanha. Assista nesta ordem e você estará pronto para a segunda temporada. Para a história inteira de Tom Holland, o guia do Homem-Aranha tem os sete filmes dele.',
+          en: 'Start with these four films and shows: Tom Holland’s Peter first, then the Peter of Earth-86445. Watch them in this order and you’re ready for Season 2. For Tom Holland’s whole story, the Spider-Man guide has all seven of his films.',
+          'pt-BR': 'Comece por estes quatro filmes e séries: primeiro o Peter de Tom Holland, depois o Peter da Terra-86445. Assista nesta ordem e você estará pronto para a segunda temporada. Para a história inteira de Tom Holland, o guia do Homem-Aranha tem os sete filmes dele.',
         } },
         { stops: [
           { title: 'homecoming', why: { en: 'Tom Holland’s Peter, in his first film of his own.', 'pt-BR': 'O Peter de Tom Holland, no primeiro filme só dele.' }, spoils: [] },
@@ -978,7 +978,7 @@ export const SPIDER_MAN: Explainer = {
 /** The complete guide to every Marvel film and series (Notion "The Complete
  *  Guide: build", the approved board "✅ The Complete Guide", 1130:37112): the
  *  MCU first, then every studio line outside it. Its counts are typed from the
- *  catalog (72) and Marvel on screen: Works (73 in 12 lines, 2026-12-17):
+ *  catalog (72) and Marvel on screen: Works (74 in 12 lines, 2026-12-17):
  *  recheck them whenever either changes. */
 export const COMPLETE: Explainer = {
   // Renamed from complete-guide before anyone used it (Andre, 2026-12-17:
@@ -990,18 +990,18 @@ export const COMPLETE: Explainer = {
   minutes: 5,
   title: { en: 'The complete guide to every Marvel film and series', 'pt-BR': 'O guia completo de todos os filmes e séries da Marvel' },
   intro: {
-    en: 'Every Marvel film and series in one place: the MCU’s 72 titles first, then 73 more from 12 other studio lines, each with its own continuity.',
-    'pt-BR': 'Todos os filmes e séries da Marvel em um só lugar: primeiro os 72 títulos do MCU, depois mais 73 de 12 outras linhas de estúdio, cada uma com sua própria continuidade.',
+    en: 'Every Marvel film and series in one place: the MCU’s 72 titles first, then 74 more from 12 other studio lines.',
+    'pt-BR': 'Todos os filmes e séries da Marvel em um só lugar: primeiro os 72 títulos do MCU, depois mais 74 de 12 outras linhas de estúdio.',
   },
   introSpoils: [],
   dek: {
-    en: 'The MCU’s 72 titles first, then 73 more from 12 other studio lines.',
-    'pt-BR': 'Primeiro os 72 títulos do MCU, depois mais 73 de 12 outras linhas de estúdio.',
+    en: 'The MCU’s 72 titles first, then 74 more from 12 other studio lines.',
+    'pt-BR': 'Primeiro os 72 títulos do MCU, depois mais 74 de 12 outras linhas de estúdio.',
   },
   dekSpoils: [],
   promo: {
-    en: 'Every Marvel film and series in one place: the MCU’s 72 titles first, then 73 more from 12 other studio lines, each with its own continuity.',
-    'pt-BR': 'Todos os filmes e séries da Marvel em um só lugar: primeiro os 72 títulos do MCU, depois mais 73 de 12 outras linhas de estúdio, cada uma com sua própria continuidade.',
+    en: 'Every Marvel film and series in one place: the MCU’s 72 titles first, then 74 more from 12 other studio lines.',
+    'pt-BR': 'Todos os filmes e séries da Marvel em um só lugar: primeiro os 72 títulos do MCU, depois mais 74 de 12 outras linhas de estúdio.',
   },
   promoSpoils: [],
   art: ['iron-man', 'x-men-2000', 'spider-man-2002'],
@@ -1016,12 +1016,12 @@ export const COMPLETE: Explainer = {
       spoils: [],
       blocks: [
         { p: {
-          en: 'The MCU, the Marvel Cinematic Universe, is the shared story Marvel Studios began with Iron Man in 2008. It has 72 films and series so far, counting the ones announced through 2028, and they all build on one another.',
-          'pt-BR': 'O MCU, o Universo Cinematográfico Marvel, é a história compartilhada que o Marvel Studios começou com Homem de Ferro em 2008. São 72 filmes e séries até agora, contando os anunciados até 2028, e todos se apoiam uns nos outros.',
+          en: 'The MCU, the Marvel Cinematic Universe, is the shared story Marvel Studios began with Iron Man in 2008. Red Thread counts 72 films and series so far, including the ones dated through 2028, and they all build on one another.',
+          'pt-BR': 'O MCU, o Universo Cinematográfico Marvel, é a história compartilhada que a Marvel Studios começou com Homem de Ferro em 2008. O Red Thread conta 72 filmes e séries até agora, incluindo os que já têm data até 2028, e todos se apoiam uns nos outros.',
         } },
         { p: {
-          en: 'It began with Iron Man, not Spider-Man or the X-Men, because in the 1990s Marvel had licensed the film rights to many of its best-known characters to other studios: Spider-Man to Sony, the X-Men and the Fantastic Four to Fox, Blade to New Line. Those studios kept their characters to themselves, so Marvel Studios started with the heroes it still held.',
-          'pt-BR': 'Começou com Homem de Ferro, e não com o Homem-Aranha ou os X-Men, porque nos anos 1990 a Marvel tinha licenciado os direitos de cinema de muitos dos seus personagens mais conhecidos para outros estúdios: o Homem-Aranha para a Sony, os X-Men e o Quarteto Fantástico para a Fox, Blade para a New Line. Esses estúdios guardavam os personagens para si, então o Marvel Studios começou com os heróis que ainda tinha.',
+          en: 'It began with Iron Man, not Spider-Man or the X-Men, because in the 1990s Marvel had licensed the film rights to many of its best-known characters to other studios: Spider-Man to Sony, the X-Men and the Fantastic Four to Fox, Blade to New Line. Those studios kept their characters to themselves, so Marvel Studios started with heroes it still held or had won back, Iron Man among them.',
+          'pt-BR': 'Começou com Homem de Ferro, e não com o Homem-Aranha ou os X-Men, porque nos anos 1990 a Marvel tinha licenciado os direitos de cinema de muitos dos seus personagens mais conhecidos para outros estúdios: o Homem-Aranha para a Sony, os X-Men e o Quarteto Fantástico para a Fox, Blade para a New Line. Esses estúdios guardavam os personagens para si, então a Marvel Studios começou com heróis que ainda tinha ou que havia recuperado, entre eles o Homem de Ferro.',
         } },
         { p: {
           en: 'Over time, Marvel brought many of them back. Sony agreed in 2015 to share Spider-Man, Disney bought Fox’s film and TV studios in 2019, and the characters from Netflix’s series came back to Marvel after their shows ended. Each deal opened the door to crossovers, and to stories with more characters in them.',
@@ -1051,12 +1051,12 @@ export const COMPLETE: Explainer = {
       spoils: [],
       blocks: [
         { p: {
-          en: 'Marvel characters were on screen long before 2008, and they still are outside the MCU. Twelve other studio lines have made 73 films and series since 1986, from New Line’s Blade to Sony’s Spider-Verse.',
-          'pt-BR': 'Os personagens da Marvel estavam nas telas muito antes de 2008, e continuam fora do MCU. Doze outras linhas de estúdio fizeram 73 filmes e séries desde 1986, do Blade da New Line ao Aranhaverso da Sony.',
+          en: 'Marvel characters were on screen long before 2008, and they still are outside the MCU. Twelve other studio lines have made 74 films and series since 1986, from New Line’s Blade to Sony’s Spider-Verse. It leaves out animated series and shorts made outside the MCU, and TV from before 2000.',
+          'pt-BR': 'Os personagens da Marvel estavam nas telas muito antes de 2008, e continuam fora do MCU. Doze outras linhas de estúdio fizeram 74 filmes e séries desde 1986, do Blade da New Line ao Aranhaverso da Sony. Ficam de fora as séries animadas e os curtas feitos fora do MCU, e a TV anterior a 2000.',
         } },
         { p: {
-          en: 'Each line keeps its own continuity, so any of them can be watched on its own. None of them count toward your progress, and they can’t be marked Seen on our site.',
-          'pt-BR': 'Cada linha tem sua própria continuidade, então qualquer uma pode ser vista por conta própria. Nenhuma delas conta no seu progresso, e elas não podem ser marcadas como Visto no site.',
+          en: 'You can watch any of these lines without the others, though one line can hold more than one story. None of them count toward your progress, and they can’t be marked Seen on our site.',
+          'pt-BR': 'Você pode ver qualquer uma dessas linhas sem as outras, embora uma mesma linha possa ter mais de uma história. Nenhuma delas conta no seu progresso, e elas não podem ser marcadas como Visto no site.',
         } },
         { lanes: true, spoils: ['no-way-home', 'deadpool-3'] },
         { outside: OUTSIDE_MCU, grouped: true },
@@ -1066,29 +1066,33 @@ export const COMPLETE: Explainer = {
       title: { en: 'Where the lines meet the MCU', 'pt-BR': 'Onde as linhas encontram o MCU' },
       // Which lines cross, and where, is part of the story (the approved
       // First watch frame); Born Again carrying on Netflix's Daredevil is
-      // its premise.
-      spoils: ['no-way-home', 'deadpool-3'],
+      // its premise. Homecoming for the Vulture, who turns up in Morbius.
+      spoils: ['no-way-home', 'deadpool-3', 'homecoming'],
       summaryFirst: {
-        en: 'A few of these lines cross into the MCU years later. Which ones, and where, is part of the story, so this chapter waits for Rewatching. The story keeps going: Avengers: Doomsday opened on December 18, 2026, and Avengers: Secret Wars comes out on December 17, 2027.',
-        'pt-BR': 'Algumas dessas linhas cruzam com o MCU anos depois. Quais, e onde, faz parte da história, então este capítulo espera pelo Revendo. A história continua: Vingadores: Doutor Destino estreou em 17 de dezembro de 2026, e Vingadores: Guerras Secretas estreia em 17 de dezembro de 2027.',
+        en: 'Several of these lines cross into the MCU years later. Which ones, and where, is part of the story, so this chapter waits for Rewatching. The story keeps going: Avengers: Doomsday opened on December 18, 2026, and Avengers: Secret Wars comes out on December 17, 2027.',
+        'pt-BR': 'Várias dessas linhas cruzam com o MCU anos depois. Quais, e onde, faz parte da história, então este capítulo espera pelo Revendo. A história continua: Vingadores: Doutor Destino estreou em 17 de dezembro de 2026, e Vingadores: Guerras Secretas estreia em 16 de dezembro de 2027.',
       },
       reveal: true,
       blocks: [
         { p: {
-          en: 'Most of these lines never touch the MCU. Three do, years after their own films.',
-          'pt-BR': 'A maioria dessas linhas nunca toca o MCU. Três tocam, anos depois dos seus próprios filmes.',
+          en: 'Several of these lines meet the MCU, some of them years after their own films. The three biggest meetings come first.',
+          'pt-BR': 'Várias dessas linhas encontram o MCU, algumas delas anos depois dos próprios filmes. Os três encontros maiores vêm primeiro.',
         } },
         { p: {
           en: 'Fox’s X-Men join the MCU in Deadpool & Wolverine, in 2024, from their own Earth, Earth-10005. Netflix’s Daredevil and the Punisher carry on in Daredevil: Born Again, in 2025. And two of Sony’s Spider-Men visit the MCU in Spider-Man: No Way Home, in 2021.',
           'pt-BR': 'Os X-Men da Fox entram no MCU em Deadpool & Wolverine, em 2024, vindos da sua própria Terra, a Terra-10005. O Demolidor e o Justiceiro da Netflix continuam em Demolidor: Renascido, em 2025. E dois dos Homens-Aranha da Sony visitam o MCU em Homem-Aranha: Sem Volta para Casa, em 2021.',
         } },
         { p: {
-          en: 'Their own films stay outside the MCU. The MCU titles they cross into count like any other.',
-          'pt-BR': 'Os filmes deles continuam fora do MCU. Os títulos do MCU em que eles aparecem contam como qualquer outro.',
+          en: 'Deadpool & Wolverine also brings back heroes from three smaller lines: Wesley Snipes’s Blade, Jennifer Garner’s Elektra, and Chris Evans’s Johnny Storm. Venom’s visit is an accident. The spell in No Way Home pulls Eddie Brock into the MCU, then sends him home. In Morbius, the Vulture from Spider-Man: Homecoming goes the other way and ends up in Sony’s world.',
+          'pt-BR': 'Deadpool & Wolverine também traz de volta heróis de três linhas menores: o Blade de Wesley Snipes, a Elektra de Jennifer Garner e o Johnny Storm de Chris Evans. A visita de Venom é um acidente. O feitiço de Sem Volta para Casa puxa Eddie Brock para o MCU e depois o manda de volta. Em Morbius, o Abutre de Homem-Aranha: De Volta ao Lar faz o caminho inverso e vai parar no mundo da Sony.',
+        } },
+        { p: {
+          en: 'Their own films and series stay outside the MCU. The MCU titles they cross into count like any other.',
+          'pt-BR': 'Os filmes e séries deles continuam fora do MCU. Os títulos do MCU em que eles aparecem contam como qualquer outro.',
         } },
         { p: {
           en: 'And there’s more. Avengers: Doomsday, out since December 18, 2026, brings back Fox’s X-Men: Professor X, Magneto, Beast, Nightcrawler, Mystique and Cyclops, alongside the Avengers and the Fantastic Four. Avengers: Secret Wars follows on December 17, 2027, and closes the Multiverse Saga.',
-          'pt-BR': 'E tem mais. Vingadores: Doutor Destino, que estreou em 17 de dezembro de 2026, traz de volta os X-Men da Fox: Professor X, Magneto, Fera, Noturno, Mística e Ciclope, ao lado dos Vingadores e do Quarteto Fantástico. Vingadores: Guerras Secretas vem em seguida, em 17 de dezembro de 2027, e fecha a Saga do Multiverso.',
+          'pt-BR': 'E tem mais. Vingadores: Doutor Destino, que estreou em 17 de dezembro de 2026, traz de volta os X-Men da Fox: Professor X, Magneto, Fera, Noturno, Mística e Ciclope, ao lado dos Vingadores e do Quarteto Fantástico. Vingadores: Guerras Secretas vem em seguida, em 16 de dezembro de 2027, e fecha a Saga do Multiverso.',
         } },
         { p: {
           en: 'Forty years after Howard the Duck, more of Marvel’s characters share one story than ever before.',
@@ -1276,8 +1280,8 @@ export const LOKI: Explainer = {
           { id: 'tva', picture: 'loki-tva.jpg', earth: 'tva', name: LOKI_NAMES.tva, by: HIDDLESTON,
             spoils: ['endgame', 'loki-s1'],
             text: {
-              en: 'He takes the Tesseract, lands in the Gobi Desert and is arrested by the TVA within minutes. Agent Mobius shows him the life he would have had, including his own death. Then he asks for his help, because another Loki is attacking the agency.',
-              'pt-BR': 'Ele pega o Tesseract, vai parar no Deserto de Gobi e é preso pela AVT em poucos minutos. O agente Mobius mostra a vida que ele teria tido, inclusive a própria morte. Depois pede sua ajuda, porque outro Loki está atacando a agência.',
+              en: 'He takes the Tesseract, lands in the Gobi Desert and is arrested by the TVA within minutes. Agent Mobius shows him parts of the life he would have had. Loki watches the rest alone, up to his own death. Then Mobius asks for his help, because another Loki is attacking the agency.',
+              'pt-BR': 'Ele pega o Tesseract, vai parar no Deserto de Gobi e é preso pela AVT em poucos minutos. O agente Mobius mostra partes da vida que ele teria tido. Loki assiste ao resto sozinho, até a própria morte. Depois Mobius pede sua ajuda, porque outro Loki está atacando a agência.',
             },
             textFirst: {
               en: 'The TVA (Time Variance Authority), an agency that polices time, arrests him and puts him on trial. Agent Mobius thinks he could help with a case.',
@@ -1427,8 +1431,8 @@ export const LOKI: Explainer = {
       },
       blocks: [
         { p: {
-          en: 'Take Odin out of one decision and Thor grows up an only child. That leaves a whole other life for Loki. What If…? tells the stories of three Lokis like that. None of them is ever pruned, so none of them ends up in the Void.',
-          'pt-BR': 'Mude uma única decisão de Odin, e Thor cresce como filho único. Sobra para Loki uma vida totalmente diferente. What If…? conta a história de três Lokis assim. Nenhum deles é podado, então nenhum vai parar no Vazio.',
+          en: 'Change one of Odin’s decisions and Thor grows up an only child. That leaves a whole other life for Loki. What If…? follows three Lokis whose lives went another way. None of them is ever pruned, so none of them ends up in the Void.',
+          'pt-BR': 'Mude uma única decisão de Odin, e Thor cresce como filho único. Sobra para Loki uma vida totalmente diferente. What If…? acompanha três Lokis cuja vida tomou outro rumo. Nenhum deles é podado, então nenhum vai parar no Vazio.',
         } },
         { profiles: [
           { id: 'ruler', picture: 'loki-ruler.jpg', earth: 'whatif', name: LOKI_NAMES.ruler, by: HIDDLESTON_VOICE,
@@ -1553,7 +1557,7 @@ export const EXPLAINER_PROMO: { on: boolean; id: string } = { on: false, id: 'mu
  *  "Explainers' Outside the MCU: related studio line rows and the complete
  *  guide banner"). Its button opens the complete guide (COMPLETE, above);
  *  the guide's own page doesn't show it. The outside counts are typed from
- *  Marvel on screen: Works (73 works in 12 studio lines, 2026-12-17):
+ *  Marvel on screen: Works (74 works in 12 studio lines, 2026-12-17):
  *  recheck them whenever Works changes. The MCU's count is the catalog's. */
 export const COMPLETE_GUIDE: {
   on: boolean; id: string; outside: number; lines: number;

@@ -167,6 +167,12 @@ for (const lang of LANGS) for (const [text, lead] of SAVED[lang]) {
   if (got !== lead) need('Broken', `saved question “${text}” leads to ${got || 'nothing'}, not ${lead} (qa/search-questions.json)`);
 }
 
+// Every numbered Earth on the Earths page answers "What is Earth-N?".
+for (const n of NOW.Q.EARTH_NUMBERS) for (const text of [`What is Earth-${n}?`, `O que é a Terra-${n}?`]) {
+  const got = read(text, false)[0];
+  if (!byId.has(got)) need('Broken', `“${text}” leads to ${got || 'nothing'}`);
+}
+
 // ---- 2 and 3. Better matches, and changed answers ------------------------------
 const fits = [], older = [], changed = [];
 let ref = null;

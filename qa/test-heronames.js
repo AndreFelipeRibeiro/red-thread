@@ -74,7 +74,7 @@ const MODE = m => "localStorage.setItem('mcu.spoilers.v1', '" + m + "');";
     const film = x.iron.indexOf('title:Iron Man'), tony = x.iron.indexOf('character:Tony Stark');
     if (film === -1 || tony < film) errors.push('"iron man": Tony Stark is not after the film: ' + x.iron.join(', '));
     if (!/^3 of /.test(x.ironCount)) errors.push('"iron man": the page shows ' + x.ironCount + ', not its three films');
-    x.thor = (await ask(page, 'thor')).filter(r => r.startsWith('character:')); same('"thor" characters', x.thor, ['character:Thor']);
+    x.thor = (await ask(page, 'thor')).filter(r => r.startsWith('character:')); same('"thor" characters', [...new Set(x.thor)], ['character:Thor']); // one row per performer
     x.plays = await ask(page, 'who plays iron man'); same('"who plays iron man" first', x.plays[0], 'character:Tony Stark');
     errors.push(...e.map(m => 'first watch: ' + m)); await ctx.close();
     return x;

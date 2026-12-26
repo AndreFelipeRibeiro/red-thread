@@ -223,8 +223,8 @@ titles (cinema or Disney+ Brasil). Checked 2026-10-25.
   Disney+ catalog): Capitão América: Admirável Mundo Novo, Quarteto Fantástico:
   Primeiros Passos, Homem-Aranha: Um Novo Dia, Vingadores: Doomsday, Vingadores:
   Guerras Secretas, Coração de Ferro, Olhos de Wakanda, Demolidor: Renascido.
-- Judgment calls: Agatha All Along uses the Disney+ catalog title "Foi Sempre a
-  Agatha"; the pre-release "Agatha Desde Sempre" is kept as a search alias.
+- Judgment calls: Agatha All Along used the title "Foi Sempre a Agatha" until
+  2026-12-26; it is "Agatha Desde Sempre", with the old one a search alias.
   Wonder Man is "Magnum" in Brazil. Your Friendly Neighborhood Spider-Man is
   "Seu Amigão da Vizinhança: Homem-Aranha" ("Seu Amigável Vizinho Homem-Aranha"
   kept as an alias). Untranslated originals stay as released (WandaVision,
@@ -310,7 +310,7 @@ Worth noting for the recast sweep: a voice recast in an animated title counts
 exactly like a live-action one here, and animated series are where most of the
 remaining uncorrected cases are likely to be.
 
-No other recasts were audited. The catalogue holds several characters who have
+No other recasts were audited then (the sweep came on 2026-12-26, below). The catalogue holds several characters who have
 been recast or voiced by more than one performer elsewhere in the MCU; only the
 cases named in the ticket, plus the rest of William Hurt's run, were corrected.
 A full sweep is a separate piece of work.
@@ -540,7 +540,7 @@ series read "Not published" and fall outside the budget filter's bands.
 
 Kept or replaced with a reported total for that series:
 
-- Secret Invasion: **$211.6M** final cost (six episodes), reported by Forbes
+- Secret Invasion (removed 2026-12-26, see below): **$211.6M** final cost (six episodes), reported by Forbes
   from Disney's public UK filings ([summary](https://comicbookmovie.com/tv/marvel/secret-invasion/marvel-studios-secret-invasion-reportedly-has-a-jaw-dropping-budget-a204393)).
 - Echo: **$40M** for five episodes, reported by Forbes ([summary](https://comicbookmovie.com/tv/marvel/echo/echos-budget-sets-a-surprising-marvel-studios-record-cinematographer-shares-potential-season-2-update-a209137)).
 
@@ -813,3 +813,30 @@ Notion "Avengers: Doomsday is out". Sources per fact are in
   75% next to 3 critic reviews. Three reviews can't make 75%, so it is most
   likely the audience score, and it stays out. The Punisher: One Last Kill's
   IMDb rating still can't be read.
+
+## The fact-check — 2026-12-26
+
+Every title, guide, Explainer and work outside the MCU was checked, in both
+languages (Notion "Audit: what we found, and what happens next"). Andre
+approved the picks ("Yes to all"). What changed in the catalog:
+
+- **Recasts**: 19 credits corrected, mostly voices in What If…?, Marvel Zombies
+  and Your Friendly Neighborhood Spider-Man, whose Peter is Hudson Thames.
+- **Casts**: the leads and small roles that were missing, from Riri in Marvel
+  Zombies to Matt Murdock in Spider-Man Season 2. Brand New Day's Jean Grey is
+  in `castSpoils`: First watch shows her once the film is Seen.
+- **Story order**: Iron Man 2 comes before The Incredible Hulk, as on Disney+.
+- **Budgets, one basis**: press estimates only, labeled as estimates. Age of
+  Ultron $365M → **$250M** and Guardians of the Galaxy $195.9M → **$170M**
+  (Box Office Mojo); The Marvels $274.8M → **$220M**
+  ([Variety](https://variety.com/2023/film/box-office/box-office-the-marvels-opening-day-second-lowest-1235787894/)).
+  Secret Invasion's only figure came from filings, so it reads "Not published".
+- **Eras**: The Multiverse is "2024 on", and After Secret Wars has no year,
+  until Marvel gives one.
+- **Another cut**: Brand New Day's extended cut, with a streaming line that
+  shows only in the US and only from December 29, 2026 (`streamsIn`).
+- **Outside the MCU**: Marvel Super Hero Adventures: Frost Fight! added (74
+  works, 424 characters), a new link kind, `variant` ("Another version of"),
+  and the links to the MCU that were missing or wrong.
+- **Not proven, so not claimed**: that 1610, 65 and 928 can be read on screen.
+  The clips we have don't show the frames.

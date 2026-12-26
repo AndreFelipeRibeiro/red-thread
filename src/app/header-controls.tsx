@@ -26,6 +26,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { InfoIcon } from 'lucide-react';
 import { VideoSnippet } from './snippet';
 import { TURN_SNIPPETS } from '../data/snippets-data';
+import { turnLabelWith } from '../data/eras-data';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSeparator, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const tr = (key: string, vars?: Record<string, unknown>) => window.MCU_I18N.tr(key, vars);
@@ -343,7 +344,7 @@ export function RealityCard({ id }: { id: string }) {
  *  what happened, its titles and who's in them. `n` is the turn (era.turn.N,
  *  between era N-1 and era N). A moment with official footage gets its Video
  *  Snippet above (Notion "Video Snippets", approved 2026-12-14). */
-export function TurnCard({ n, year }: { n: number; year: number }) {
+export function TurnCard({ n }: { n: number }) {
   const I18N = window.MCU_I18N;
   const ids = (window.MCU_storyEras.turns[n] || []);
   const titles = ids.map((id) => (window.TITLES as import('../types/catalog').Title[]).find((t) => t.id === id)).filter(Boolean) as import('../types/catalog').Title[];
@@ -372,7 +373,7 @@ export function TurnCard({ n, year }: { n: number; year: number }) {
       </span>
       <span className="flex min-w-0 flex-col gap-1.5">
         <span className="flex items-center gap-2 text-label font-semibold text-foreground">
-          <span className="size-2 rounded-full bg-foreground"/>{tr('era.turnLabel', { name: tr('era.turn.' + n), year })}
+          <span className="size-2 rounded-full bg-foreground"/>{turnLabelWith(tr, n)}
         </span>
         <span className="text-label leading-[1.4] text-foreground/85">{tr('era.turnAbout.' + n)}</span>
         <span className="text-caption leading-[1.4] text-muted-foreground">{tr('filters.where.titles', { list: titles.map((t) => I18N.titleName(t)).join(', ') })}</span>
