@@ -227,15 +227,17 @@ relative to `qa/`, and build it yourself first:
   and a guide keep their own stepping; a wrapped-to row is never under the
   meter or column headers, in Release and By Phase at 1280 and 1440px;
   reduced motion; the Portuguese announcement),
-  `test-promo` (guide promotion and resume, with the date fixed: Doomsday's
-  guide on 2026-11-01, the animated series on 2026-12-20, the evergreen guide
-  on 2027-02-01; once per guide; never on a first visit, after a link, for a
-  completed guide or in an automated browser; Tomorrow on the last day and
-  none on release day; the started state with checks, the next stop, the
-  meter and Continue; Escape, Not now and phone Back; Start opens and
+  `test-promo` (the welcome-back pop-up and resume, with the date fixed:
+  Doomsday's guide on 2026-11-01, in the last week, the day before, and once
+  while it is in theaters, then the animated series, the evergreen guide on
+  2027-02-01; a followed guide after the release news and before any new
+  one, once a week and three times in all; one release a day, other guides once; never on a first visit,
+  after a link, for a finished guide or in an automated browser; the started
+  state with its seen stops, the next one and Continue; Up next and its ring
+  only after it closes; Escape, Not now and phone Back; Start opens and
   remembers the guide, the home page reopens it, a link wins without
-  forgetting, closing or finishing forgets it; cover labels never overlap at
-  320, 390 and desktop widths, in English and Portuguese),
+  forgetting, closing or finishing forgets it; stops never overlap and
+  nothing spills at 320, 390 and desktop widths, in English and Portuguese),
   `test-home` (the logo is a link home: from a search with filters, the
   Watchlist tab and a bulk selection in the List, a pinned character with
   details in Spatial (mid-glide, by keyboard), a followed guide, and phone

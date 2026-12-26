@@ -2504,6 +2504,13 @@ function App() {
   // so a reload brings it back. It leaves Up next itself alone, so the list
   // still marks its row.
   const [cardHidden, setCardHidden] = useState(false);
+  // The welcome-back pop-up (below, "Coming back to a guide"). Up next, its
+  // ring and its row wait until it closes (Andre, 2026-12-25: "Up next should
+  // only appear once the modal is dismissed"), and so do the moments before it
+  // opens, so nothing shows and then hides. `promoDue` ends as soon as the
+  // visit turns out to have no pop-up. The camera still opens on Up next.
+  const [promo, setPromo] = useState(null);
+  const [promoDue, setPromoDue] = useState(() => !!window.MCU_RETURNING && !window.MCU_WELCOME && !navigator.webdriver);
   // Following and unfollowing re-pick the guide in focus.
   const [followedV, bumpFollowed] = useState(0);
   useEffect(() => (window.MCU_GUIDE && window.MCU_GUIDE.onFollowed ? window.MCU_GUIDE.onFollowed(() => bumpFollowed(v => v + 1)) : undefined), []);
@@ -4865,6 +4872,7 @@ function App() {
     setDrawerId(id);
     if (isTouch ? viewMode === 'spatial' : desktopView === 'spatial') setSelectedId(id);
   };
+  const upNextHeld = promoDue || !!promo;
   const upNext = upNextData && {
     ...upNextData,
     onOpen: openUpNext,
@@ -4887,7 +4895,7 @@ function App() {
     const r = window.MCU_nextUp(row, statusOf, { ordered: true });
     return r.kind === 'next' ? r.title.id : null;
   }, [threadLine, guide, relatedIds, positions, collectionStates, collectionReady]);
-  const upNextCardId = threadLine && !guide ? threadUpId
+  const upNextCardId = upNextHeld ? null : threadLine && !guide ? threadUpId
     : upNextId && (guide || !cardHidden) ? upNextId : null;
   deskGuideRef.current = !isTouch && !!guide;
   upNextFrameRef.current = isTouch && !guide && upNextId
@@ -4905,7 +4913,7 @@ function App() {
   const upAnnouncer = <div className="story-sr" aria-live="polite">{upAnnounce}</div>;
   // Up next is a row in the compact card, which stands down while a title is
   // selected on Connections.
-  const upNextInMeter = !guide && !!upNext && upNext.result.kind === 'next';
+  const upNextInMeter = !upNextHeld && !guide && !!upNext && upNext.result.kind === 'next';
   // The compact card, the same card in the same place on Connections and in
   // Titles: top right on desktop, docked above the bottom bar on phones
   // (Notion "Titles 4/5"), in the compact layout an open guide's card shares
@@ -5944,7 +5952,7 @@ function App() {
   // filter in the address) reopens the guide being followed, once the
   // collection has settled: a guide finished meanwhile is forgotten instead.
   // Otherwise a returning visitor may be offered one guide (GuidePromo; which
-  // one is MCU_GUIDE.promotion's rule), each only once per device. Never on a
+  // one, and how often, is MCU_GUIDE.promotion's rule). Never on a
   // first visit, after a link, with a guide open, or while anything else
   // (welcome, picker, sign-in reminder) is on screen.
   // It waits for `settled`, not `ready`: ready can arrive with this device's
@@ -5959,13 +5967,15 @@ function App() {
   const [explainersAtLoad] = useState(() => window.location.hash === '#explainers');
   const urlLinked = !!(urlAtLoad.title || urlAtLoad.char || urlAtLoad.guide || urlAtLoad.phase
     || urlAtLoad.type || urlAtLoad.budget || urlAtLoad.release || urlAtLoad.reality || explainersAtLoad);
-  const [promo, setPromo] = useState(null);
   const homeStartRef = useRef(false);
   const guideIdNowRef = useRef(guideId);
   guideIdNowRef.current = guideId;
   useEffect(() => {
     if (homeStartRef.current || !collectionSettled) return undefined;
     homeStartRef.current = true;
+    // Whatever this visit opens on, Up next stops waiting; a pop-up on its way
+    // (below) holds it again in the same update.
+    setPromoDue(false);
     if (urlLinked || guideId || !window.MCU_GUIDE) return undefined;
     // A visit that opens on the welcome belongs to it: the remembered guide
     // doesn't reopen under the welcome and its tour, which end with a guide
@@ -5980,7 +5990,10 @@ function App() {
     // Automated browsers (crawlers, link previews, the QA checks) are never
     // offered one; qa/test-promo.js clears the flag to test it.
     if (!window.MCU_RETURNING || welcome || navigator.webdriver) return undefined;
+    if (!G.promotion(statusOf, window.todayISO())) return undefined;
+    setPromoDue(true);
     setTimeout(() => {
+      setPromoDue(false);
       if (guideIdNowRef.current) return;
       if (document.querySelector('.m-sheet, .about-dialog, [aria-modal="true"], .g-pop, .mcu-confetti')) return;
       const pick = G.promotion(statusOfRef.current, window.todayISO());
@@ -5993,7 +6006,7 @@ function App() {
   // Signing in (or a sync landing) while a guide is offered: if it turns out
   // finished, offer the next pick instead, or close it when there is none.
   useEffect(() => {
-    if (!promo || promo.caughtUp || !collectionSettled || !window.MCU_GUIDE) return;
+    if (!promo || !collectionSettled || !window.MCU_GUIDE) return;
     const G = window.MCU_GUIDE;
     if (!G.finished(promo.guide, statusOf)) return;
     const pick = G.promotion(statusOf, window.todayISO());
@@ -6295,16 +6308,14 @@ function App() {
   useEffect(() => { if (tour) setTourHoldsTabs(true); }, [tour]);
   useEffect(() => { if (!tour && drawerId) setTourHoldsTabs(false); }, [drawerId, tour]);
   // The finish's guide (Notion "Welcome: offer to start the Doomsday
-  // guide"): the promotion's pick while it is a guide to start (not a
-  // caught-up moment). Starting it counts as its promotion (no promo card on
-  // top), follows it and opens it; Mark what you've seen still nudges later,
+  // guide"): the promotion's pick for the tour. Starting it counts as its
+  // promotion (no promo card on top), follows it and opens it; Mark what you've seen still nudges later,
   // as for any guide start. Picked again when the titles change (a signed-in
   // collection landing while the finish is up), so the card never offers a
   // guide already finished and always names the guide it opens.
   const welcomeGuide = useMemo(() => {
     if (tour !== 'finish' || !window.MCU_GUIDE) return null;
-    const pick = window.MCU_GUIDE.promotion(statusOf, window.todayISO());
-    return pick && pick.guide && !pick.caughtUp ? pick : null;
+    return window.MCU_GUIDE.promotion(statusOf, window.todayISO(), { tour: true });
   }, [tour, collectionStates, collectionSettled]);
   const startWelcomeGuide = () => {
     if (!welcomeGuide) return;
@@ -7664,7 +7675,7 @@ function App() {
               onBack={() => closeGuide()} onPick={(id) => openGuide(id)} onConnections={() => goSection('explore')}/>
           )}
           {!guide && guidesPage && viewMode !== 'spatial' && <window.GuidesPage inMain onPick={(id) => openGuide(id)} {...guidesPageProps}/>}
-          {!guide && !guidesPage && viewMode === 'list' && <window.MobileList upNext={upNext} groupProgress={groupProgress} markWatch={collectionFilter !== 'watchlist'} header={narrowed ? contextSummary('line') : null} currentId={highlightedChar ? stepId : null} titles={visible} sort={sort} sortDir={sortDir} onSelect={onCardTap} charMarks={charMarks} search={pageSearch} empty={listEmpty} orderKey={flipKey} flipPaused={sheet === 'filters'}/>}
+          {!guide && !guidesPage && viewMode === 'list' && <window.MobileList upNext={upNextHeld ? null : upNext} groupProgress={groupProgress} markWatch={collectionFilter !== 'watchlist'} header={narrowed ? contextSummary('line') : null} currentId={highlightedChar ? stepId : null} titles={visible} sort={sort} sortDir={sortDir} onSelect={onCardTap} charMarks={charMarks} search={pageSearch} empty={listEmpty} orderKey={flipKey} flipPaused={sheet === 'filters'}/>}
           {viewMode === 'spatial' && (
             <div className={S.M_SPATIAL_WRAP}>
               {canvasEl}
@@ -7677,7 +7688,7 @@ function App() {
           {guide ? viewMode === 'spatial' && (
             <window.GuidePill guide={guide} stepIndex={stepIndex} stepCount={stepStops}
               current={stepIndex >= 0 ? stepList[stepIndex] : null}
-              next={upNext && upNext.result && upNext.result.kind === 'next' ? upNext.result.title : null}
+              next={!upNextHeld && upNext && upNext.result && upNext.result.kind === 'next' ? upNext.result.title : null}
               onOpenNext={(id) => upNext && upNext.onOpen(id)} onSeenNext={seenNextStop}
               onPrev={() => stepBy(-1)} onNext={() => stepBy(1)} onJump={(id) => stepTo(id)} onClose={closeGuide}
               grabber={<Grabber label={tr('guide.sheetOpen', { name: window.MCU_GUIDE.name(guide) })} onOpen={() => setPhoneFold('guide')}/>}/>
@@ -7829,7 +7840,7 @@ function App() {
         : desktopView === 'list' && guidesPage
         ? <window.GuidesPage onPick={(id) => openGuide(id)} {...guidesPageProps}/>
         : desktopView === 'list'
-        ? <window.DesktopList upNext={upNext} titles={visible} floatingCard={charCard ? charCard(true) : compactCard && compactCard(true)}
+        ? <window.DesktopList upNext={upNextHeld ? null : upNext} titles={visible} floatingCard={charCard ? charCard(true) : compactCard && compactCard(true)}
             myList={{ collection: collectionFilter, setCollection: setCollectionFilter,
               filters: { phaseFilter, setPhaseFilter, typeFilter, setTypeFilter, budgetFilter, setBudgetFilter, releaseFilter, setReleaseFilter, realityFilter, setRealityFilter } }}
             groupProgress={groupProgress} sort={sort} sortDir={sortDir} setSort={changeSort} setSortDir={setSortDir}

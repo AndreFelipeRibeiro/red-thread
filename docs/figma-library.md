@@ -82,9 +82,9 @@ surface uses them, so they have no Figma counterpart until one does.
 | Spatial card (Seen × Release × Ring: None, Up next, Guide stop, Selected (2026-11-27: the selected title at its own size, a border, ring and glow in its reality's color (the phase's until 2026-11-30); the app draws no enlarged copy); one selected look since 2026-11-30: Guide stop is Selected's 1px border, 1px ring and glow in `guide-current`, and the stepper's current title takes it in the character's color (not a variant); the Multiverse's cards show "Name +N" and three faces in place of the year from 42% up (Realities Round 8); rings are token-bound spread shadows standing in for the code's outlines; Char mark and Year switches: a picked or searched character's Char mark takes the year line's place, so the card keeps its height, V5 Batch 26; the phase dot's visibility is bound to Year, so a Char mark line has no phase dot, 2026-11-28, Batch 34; Type switch and Type label: "· Series" / "· Special" after the year, 2026-12-07; Story year switch: the hourglass and the story year in Story order, used with Year off, 2026-12-13, example `839:734` beside the set) | `14:59` | `src/app/spatial-card.tsx` `SpatialCard`, `CardMark`, `CardText` |
 | Mini card (Size = Laptop, Large; nested Poster, exposed): a title's whole 2:3 poster with no bar, in the overview below 40% zoom, sized to the screen (Notion "Connections: zoom levels", Round 5, 2026-11-29); Laptop 44 × 66 and Large 58 × 87 with seven phase lines, 2026-12-07 | `381:775` | `spatial-chrome.tsx` `PhaseLine` (`.mini-card`) |
 | Score chip (IMDb, RT) | `24:25` | `src/app/list-parts.tsx` `ScoreChip` |
-| Phase badge (1–6): retired 2026-11-30, in Cards & posters' Retired section (phases have no color; no replacement) | `24:44` | none (`PhaseBadge` removed) |
+| Phase badge (1–6): retired 2026-11-30, in Cards & posters' Retired section (phases have no color; no replacement); named "Retired / Phase badge", kept because the Social Media file still uses it | `24:44` | none (`PhaseBadge` removed) |
 | Poster (Title: one variant per catalog title id, 72 (8 added 2026-12-07, Every official release); on the Posters page, 168 × 252, live TMDB posters at w500 over the poster's own color, checked 2026-11-19) | `100:696` | `src/app/poster.tsx` `PosterArt`; paths in `src/data/media-data.ts` |
-| Outside poster (Title: one variant per work id in Notion's "Marvel on screen: Works", 73 in 12 studio lines; in Cards & posters' Outside poster section, 168 × 252, live TMDB posters at w342 over a dark backdrop, read 2026-12-17; not a link). Replaces the gray stand-in "Poster outside the catalog" (`850:988`, Guides & Up next), which stays until every instance is swapped (2026-12-17) | `979:844` | `src/app/explainer.tsx` `OutsideRows`, `GuideBanner` (plain `<img>`); paths in `OUTSIDE_MCU`, `src/data/explainers-data.ts` |
+| Outside poster (Title: one variant per work id in Notion's "Marvel on screen: Works", 73 in 12 studio lines; in Cards & posters' Outside poster section, 168 × 252, live TMDB posters at w342 over a dark backdrop, read 2026-12-17; not a link). Its gray stand-in, "Poster outside the catalog", was deleted on 2026-12-26 | `979:844` | `src/app/explainer.tsx` `OutsideRows`, `GuideBanner` (plain `<img>`); paths in `OUTSIDE_MCU`, `src/data/explainers-data.ts` |
 | Outside poster card (Poster: instance swap from Outside poster; Title, Studio and year): one work outside the MCU in an explainer's open studio line, a nested Outside poster in the Rounded poster treatment (radius-md, muted, 1 px inside edge in border), then the title (text-caption, Semi Bold, foreground) and "Studio · year" (text-caption, muted-foreground), 8 apart (spacing-2); 158 wide on desktop, 108 on phones, poster at 2:3; not a link (2026-12-17) | `983:1293` | `src/app/explainer.tsx` `OutsideRows` (`.ex-outside`) |
 | List row (Seen × Up next; Up next is the row with the brand tint and the Up next pill; a Char mark switch shows the Char mark under the caption, V5 Batch 26); a Reality switch, the reality mark after the meta line (2026-11-29); a Nexus switch, the 16px Nexus seal in the poster corner (2026-12-12) | `16:61` | `src/app/desktop-list.tsx` (row), `status-actions.tsx` (buttons) |
 | List header | `16:82` | `desktop-list.tsx` `DlSortHeader` |
@@ -135,7 +135,7 @@ surface uses them, so they have no Figma counterpart until one does.
 | Guide continue card | `21:67` | `guides-ui.tsx` (Continue shelf) |
 | Guide card (State: Following, Not followed, Complete); a Realities switch, "crosses 4 realities" (2026-11-29) | `147:696` | `guides-ui.tsx` (guide shelves) |
 | Spoiler mode switch (State: Ask, First watch, Rewatching × Size: Default 36, Large 44): First watch or Rewatching; before an answer two outline buttons, after it a radio track (`switch-track`) with the chosen option a raised `segment-on` pill (Notion "Spoilers: a first-watch mode…", 2026-12-17) | `929:1121` | `src/app/spoilers.tsx` `ModeSwitch` |
-| Spoiler card (Kind: Guide, Explainer × State: Ask, First watch, Rewatching, Seen): the Spoilers card right of a guide's or explainer's title, naming the unseen titles as links; `muted` fill, `border` edge (2026-12-17); its copy sits on a 160% line height and, on a desktop explainer, the card's top is level with the Back link (2026-12-21) | `930:1190` | `spoilers.tsx` `SpoilerCard`; placed in `guides-ui.tsx` `GuideHeader` and `explainer.tsx` `ExplainerPage` |
+| Spoiler card (Kind: Guide, Explainer × State: Ask, First watch, Rewatching, Seen): the Spoilers card right of a guide's or explainer's title, naming the unseen titles as links; `muted` fill, `border` edge (2026-12-17); its copy sits on a 160% line height and, on a desktop explainer, the card's top is level with the title when it fits, and a taller card ends with the intro (2026-12-25; it was level with the Back link) | `930:1190` | `spoilers.tsx` `SpoilerCard`; placed in `guides-ui.tsx` `GuideHeader` and `explainer.tsx` `ExplainerPage` |
 | Spoiler row (Mode: First watch, Rewatching): the phone guide's one quiet row, with Change opening a sheet of the card's copy and the switch (2026-12-17) | `931:1184` | `spoilers.tsx` `SpoilerRow` |
 | Earth entry (Size: Desktop, Phone × Portrait: No, Yes): an Earth with films and shows in an explainer; Portrait=Yes adds a round picture beside the heading, 88 px (72 on phones), ringed 2 px inside in the Earth color, and a Pictured line (2026-12-17, Every Spider-Man actor photos; published) | `851:1097` | `explainer.tsx` `EarthEntryBlock`, `Face` |
 | Earth glimpse (Portrait: No, Yes): an Earth with no films or shows of its own; Portrait=Yes adds a 64 px picture beside the how line and name (a set since 2026-12-17; the old component is Portrait=No, so instances stay linked) | `951:1292` | `explainer.tsx` `Glimpse` |
@@ -168,6 +168,7 @@ surface uses them, so they have no Figma counterpart until one does.
 | Earth preview (Name, Line, Count, Link, Show count): the card over an Earth’s name in every explainer, compact, picked by Andre 2026-12-25 (2026-12-25, Every Earth) | `1114:1681` | `earth-card.tsx` |
 | Start here stop (Size; Number, Name, Why) (2026-12-23, Every Earth) | `1110:1962` | `explainer-earths.tsx` the stops block |
 | Explainer tile (State: Rest, Hover × Cover: Poster, Four posters × Size: Desktop, Phone; Phone has Rest only): an explainer on the Guides page's Explainers shelf, its cover (one poster or picture, or two by two posters from different studios), the reading time and the day it was published, the title and the dek (date, Cover and Size added 2026-12-21; published 2026-12-21) | `887:1010` | `explainer.tsx` `ExplainerTile`, `CoverArt` |
+| Explainer cover (Title: earths-cover, loki-original, loki-tva; the property takes the picture's file name): the pictures an Explainer uses in place of a poster, on its tile and card; 168 × 252 like Poster, so it can take a Poster's place (2026-12-26) | `1152:1760` | `explainer.tsx` `CoverArt`, `src/assets/portraits` |
 | Picker poster (Seen) | `23:13` | `src/app/picker.tsx` |
 | Picker dialog | `23:43` | `picker.tsx` |
 | Phone app bar (Sort, then Filters, since 2026-11-29; a set since 2026-12-01, State: Default, Guides, Search open, Filter on; the old component is its Default variant, so App Screens' instances stay linked. Since 2026-12-02 its description gives Sort's fit steps: on a 375px phone a shorter word, Story, RT, Estreia, before the label is dropped; not drawn) | `473:961` (Default `34:662`) | `src/app/phone-header.tsx` `MobileTopBar` |
@@ -188,8 +189,7 @@ surface uses them, so they have no Figma counterpart until one does.
 | Search suggestions | `41:773` | `search-suggest.tsx` (the list) |
 | Search suggestions, questions; nothing found; best match and questions; questions about titles; questions about characters (V7 Batch 6) | `1080:1019`, `1080:1079`, `1090:1059`, `1090:1133`, `1090:1180` | `search-suggest.tsx` (the list while someone types a question) |
 | Character card (Device = Desktop; phones draw the Dock card, and the Phone variants were retired 2026-12-08 to Lists & rows' Retired section); a Realities switch, "in 3 realities" and the title's reality under it (2026-11-29); no ⋯ since Character lens (2026-12-07); a Nexus switch, the 16px Nexus seal at the poster's bottom left (2026-12-12) | `81:729` | `src/app/char-card.tsx` `CharCard` (the pinned character's floating card; B.WIDGET, B.W_* in `banners.tsx`) |
-| Retired / Character banner, Retired / Character pill | `42:655`, `43:656` | Replaced by the Character card (2026-11-18); kept until the Screens file no longer uses them |
-| Retired / Character card · Phone, Retired / Character card · Phone, grabber | `81:728`, `550:1431` | Replaced by the Dock card (Kind = Character, Character condensed) on 2026-12-08; App Screens no longer uses them |
+| Retired / Character card · Phone, Retired / Character card · Phone, grabber | `81:728`, `550:1431` | Replaced by the Dock card (Kind = Character, Character condensed) on 2026-12-08; App Screens no longer uses them; kept because old Explorations pages do |
 | Nexus row (Kind: Event, Lane note × Device): Details' "Nexus event" row, 14px under the synopsis, "Leads to Loki ›" (Nexus events, 2026-12-12); the Details panel and sheet show it with their Nexus switch | `790:905` | `src/app/nexus.tsx` `NexusRow` (in `title-details.tsx`) |
 | Thread stop | `44:632` | `title-details.tsx` `ThreadView` row (also the rows of `TrailView`) |
 | Thread view (the drawer's close × at the top right, since 2026-11-29) | `44:650` | `title-details.tsx` `ThreadView` |
@@ -215,10 +215,10 @@ surface uses them, so they have no Figma counterpart until one does.
 | First visit welcome (Device: Desktop dialog, Phone sheet; the Welcome drawing, the descriptor, Show me around, Skip; Notion "First visit", 2026-11-27) | `300:1309` | `src/app/about.tsx` (the first visit's welcome) in `ModalDialog` or `Sheet` |
 | Tour card (Device: Desktop, Phone × Step: 1–5; × in the corner, the step's drawing (Desktop only), kicker, title, body, progress dashes, Back and Next → or Finish) | `300:2756` | `src/app/first-visit.tsx` `TourCard` |
 | First visit finish (Device: Desktop panel of three cards, Phone sheet of three rows: Doomsday guide, Mark what you've seen, Explore) | `302:3598` | `src/app/first-visit.tsx` `TourFinish` |
+| Welcome-back pop-up (Device: Desktop dialog, Phone sheet × State: Upcoming release, In theaters now, Guide picked for you, Guide in progress, Release tomorrow; a Dark outline switch, on in Dark only; the phone bar's color comes from the poster, so it's a plain fill; Notion "Welcome-back pop-up", 2026-12-26) | `1137:4506` | `src/app/guides-ui.tsx` `GuidePromo` in `ModalDialog` (desktop) or `Sheet` (phones); the bar's color, `src/lib/poster-tint.ts` |
+| Pop-up stop (Seen: No, Yes): one small poster in the pop-up's row of stops, 44 px wide (34 with 12 stops, 38 on phones); the poster is a nested Poster | `1137:3783` | `guides-ui.tsx` `PromoStops` |
 | Spotlight (size the instance to the control; `spotlight-dim` outside, 2px brand ring) | `300:868` | `src/app/first-visit.tsx` `Spotlight` |
 | Illustration (Drawing: Welcome, Look around, Pick, Follow, Sort, Track, Guide, Mark seen, Explore, Take the tour, What's new, Share; Illustrations page; `paper` under locked `ink`, pinned to Light) | `293:2004` | `src/assets/first-visit/*.svg`, drawn by `src/app/first-visit.tsx` (`Drawing`) |
-| Retired: Welcome dialog (2026-11-19, replaced by About dialog) | `65:796` | — |
-| Retired: About dialog · Welcome (2026-11-27; the old first-visit welcome, About dialog's Kind = Welcome, replaced by First visit welcome) | `320:3653` | — |
 
 Icons: the Icons page, one component per entry in `tools/figma/icons.js`.
 
@@ -266,7 +266,7 @@ explainer's rounds have their own page under the `EXPLAINERS` divider
 | Connections with a title open (desktop) | `16:6270` | `16:6661` |
 | Connections, the lens: The Avengers selected (desktop; the lanes filtered to its connections, the Context chip, lit lines from the selection, Details open; Notion "Connections: a selected title filters the lanes to its connections", approved 2026-12-06, not built yet) | `379:18094` | `379:18592` |
 | Connections overview at 15% (desktop; Phase lines with every title as a Mini card, Notion "Connections: zoom levels", 2026-11-29; the zoom isn't in the address, so it's compared by hand) | `227:14074` | `227:14323` |
-| Guides (desktop) | `17:2384` | `17:2624` |
+| Guides (desktop, before Explainers; replaced by "Guides with Explainers" and moved to an Archive page on 2026-12-26) | `17:2384` | `17:2624` |
 | Guide page, Thor (desktop) | `17:2641` | `17:2876` |
 | Guide page, Thor, complete (desktop; every stop seen) | `77:7009` | `77:7439` |
 | Guide page, Before Doomsday (desktop; event guide, 7 of 8, Where it leads on the right) | `82:7456` | `97:7866` |
@@ -321,6 +321,10 @@ explainer's rounds have their own page under the `EXPLAINERS` divider
 | First visit · 5 Keep track (phone) | `259:8286` | `259:9292` |
 | About (phone; the About sheet) | `160:20065` | `160:21118` |
 | First visit · 6 Finish (phone; the finish sheet) | `151:18407` | `151:19871` |
+| Welcome back · Upcoming release (desktop; the Welcome-back pop-up over The Multiverse, no Up next behind it; compared by hand, since the app shows it once) | `778:66237` | `778:66885` |
+| Welcome back · Guide picked for you (desktop) | `778:67497` | `778:68158` |
+| Welcome back · Upcoming release (phone; the pop-up as a sheet over Titles) | `778:68787` | `778:69190` |
+| Welcome back · Guide picked for you (phone) | `778:69555` | `778:69971` |
 
 Posters are the app's TMDB posters: the library's **Poster** component set
 (`100:696`, the Poster section of Cards & posters) has one per catalog title, so a screen or an
@@ -395,11 +399,14 @@ The rules are the `promote-design` skill (`.claude/skills/promote-design/SKILL.m
   older copy of the library on Update all (2026-11-19, the Spatial cards in
   App Screens lost their posters that way).
 - **Retired:** a gray section at the bottom of the page, "Retired · not for
-  new designs". Today it holds the Character banner and Character pill
-  (Lists & rows), both replaced by the Character card on 2026-11-18, and
-  the old Welcome dialog (Dialogs & sheets), replaced by About dialog on
-  2026-11-19. Shipped proposals go to an "Archive · shipped proposals"
-  section beside it.
+  new designs". A retired part stays while any of our Figma files uses it and
+  is deleted after that. Check by walking every page of the other files:
+  counting instances from the library misses some. On 2026-12-26 five were
+  deleted (the old Welcome dialog, About dialog · Welcome, Character banner,
+  Character pill, Poster outside the catalog) and four stayed, because older
+  files use them: Phase badge, icon/sparkles and the two phone Character
+  cards. Shipped proposals go to an "Archive · shipped proposals" section
+  beside it.
 - **Releases and history** (2026-11-25): every publish is a named release,
   logged on the **Changelog** page of the Design System (`255:647`) and of App
   Screens (`126:9547`) and in [design-system-changelog.md](design-system-changelog.md),

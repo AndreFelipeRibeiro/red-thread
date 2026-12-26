@@ -1,18 +1,14 @@
-// A long title never overflows the guide promo's Continue button (Notion
-// "Guide promo: a long title must never overflow the Continue button",
-// 2026-11-23: "Continue: Shang-Chi and the Legend of the Ten Rings" ran past
-// both edges of the button on a phone). At 320 and 390px phones and on
-// desktop, in English and Portuguese:
-// - the promo as offered (Before Doomsday, Shang-Chi next: its first three
-//   stops seen) fits;
-// - then the real button is given the Continue label of every title in the
-//   catalog, at full length (the promo shortens "Name: Subtitle" titles, so
-//   the full name is the worst case), plus one unbreakable 60-letter word:
-//   nothing shows outside the button, and the button never spills out of the
-//   sheet or dialog (a label too long for three lines ends in an ellipsis);
-// - the label as the promo really shows it (MCU_GUIDE.coverName, the short
-//   name) fits whole, in three lines at most, for every title;
-// - every other button in the promo fits its own label.
+// A long title never overflows the welcome-back pop-up (first Notion "Guide
+// promo: a long title must never overflow the Continue button", 2026-11-23:
+// "Continue: Shang-Chi and the Legend of the Ten Rings" ran past both edges of
+// the button on a phone). Since Explorations 43, A · v3 (2026-12-25) the button
+// reads just "Continue"; the names are the heading and the "Next: …" line. At
+// 320 and 390px phones and on desktop, in English and Portuguese:
+// - the pop-up as offered (Before Doomsday, Shang-Chi next: its first three
+//   stops seen) fits, its buttons whole;
+// - then the heading and the Next line are given every title in the catalog,
+//   and one unbreakable 60-letter word: nothing runs past the pop-up's padding
+//   or under the ×, nothing is cut, and the actions stay below the text.
 // Every failed expectation lands in `errors`, which is what regress.sh gates on.
 const QA_PORT = +process.env.PORT || 8248; // regress/quick give each check its own port
 const { chromium } = require('playwright');
@@ -55,54 +51,41 @@ async function open(browser, opts, lang) {
   await page.clock.setFixedTime(new Date('2026-11-22T12:00:00'));
   await page.goto(URL);
   await appReady(page);
-  await page.waitForSelector('.gp .gp-go-label', { timeout: 8000 });
+  await page.waitForSelector('.gp .gp-go', { timeout: 8000 });
   await page.waitForTimeout(400);
   return { ctx, page, errors };
 }
 
-// Gives the real Continue button each label in turn and measures it.
+// Gives the heading and the Next line each title in turn and measures them.
 const measure = () => {
   const I = window.MCU_I18N;
-  const go = document.querySelector('.gp .gp-go');
-  const label = go.querySelector('.gp-go-label');
-  const frame = go.closest('[role="dialog"]').getBoundingClientRect();
-  const lineH = parseFloat(getComputedStyle(label).lineHeight);
-  const fit = (text) => {
-    label.textContent = text;
-    const b = go.getBoundingClientRect();
-    const l = label.getBoundingClientRect();
-    const clamped = label.scrollHeight > label.clientHeight + 1;
-    const out = [];
-    // A cut label's ellipsis sits in the clipped overflow; only what shows counts.
-    if (!clamped && label.scrollWidth > label.clientWidth + 1) out.push(`label ${label.scrollWidth}px wide in ${label.clientWidth}px`);
-    if (l.left < b.left - 0.5 || l.right > b.right + 0.5 || l.top < b.top - 0.5 || l.bottom > b.bottom + 0.5) out.push('label outside its button');
-    if (b.left < frame.left - 0.5 || b.right > frame.right + 0.5) out.push(`button ${Math.round(b.left)}–${Math.round(b.right)} outside ${Math.round(frame.left)}–${Math.round(frame.right)}`);
-    const lines = Math.round(l.height / lineH);
-    if (lines > 3) out.push(`${lines} lines`);
-    return { out, lines, clamped };
+  const gp = document.querySelector('.gp'), dialog = gp.closest('[role="dialog"]');
+  const h = gp.querySelector('.gp-h'), meta = gp.querySelector('.gp-meta'), foot = gp.querySelector('.gp-foot');
+  const x = dialog.querySelector('.about-x, .m-sheet-x');
+  const before = { next: meta.innerText, go: gp.querySelector('.gp-go').textContent };
+  // The text's own box, so a line that runs past its paragraph counts.
+  const textBox = (el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect(); };
+  const fit = (el) => {
+    const f = dialog.getBoundingClientRect(), t = textBox(el), c = x.getBoundingClientRect(), out = [];
+    if (t.left < f.left + 15 || t.right > f.right - 15) out.push(`${Math.round(t.left)}–${Math.round(t.right)} outside ${Math.round(f.left)}–${Math.round(f.right)}`);
+    if (t.right > c.left && t.top < c.bottom && t.bottom > c.top) out.push('under the ×');
+    if (t.bottom > foot.getBoundingClientRect().top + 0.5) out.push('over the buttons');
+    if (getComputedStyle(el).overflow !== 'visible') out.push('cut off');
+    return out;
   };
-  const before = { text: label.textContent, ...fit(label.textContent) };
-  const all = Array.isArray(window.TITLES) ? window.TITLES : Object.values(window.TITLES);
-  const bad = []; let wrapped = 0; const clamped = []; let longest = '';
-  for (const t of all) {
-    const full = fit(I.tr('guide.continue', { title: I.titleName(t) }));
-    if (full.out.length) bad.push('full name of ' + I.titleName(t) + ': ' + full.out.join(', '));
-    const text = I.tr('guide.continue', { title: window.MCU_GUIDE.coverName(t, true) });
-    const r = fit(text);
-    if (text.length > longest.length) longest = text;
-    if (r.lines > 1) wrapped++;
-    if (r.clamped) clamped.push(text);
-    if (r.out.length) bad.push(text + ': ' + r.out.join(', '));
+  const bad = [...fit(h), ...fit(meta)].map(m => 'as offered: ' + m);
+  const names = (Array.isArray(window.TITLES) ? window.TITLES : Object.values(window.TITLES)).map(t => I.titleName(t));
+  const keepH = h.innerHTML, keepM = meta.innerHTML;
+  let tallest = 0;
+  for (const n of [...names, 'W'.repeat(60)]) {
+    h.textContent = n; meta.textContent = I.tr('guide.dockNext', { title: n });
+    fit(h).forEach(m => bad.push(`heading "${n}": ${m}`));
+    fit(meta).forEach(m => bad.push(`next "${n}": ${m}`));
+    if (n[0] !== 'W' || n.length < 60) tallest = Math.max(tallest, Math.round(textBox(h).height / parseFloat(getComputedStyle(h).lineHeight)));
   }
-  const word = fit(I.tr('guide.continue', { title: 'W'.repeat(60) }));
-  if (word.out.length) bad.push('60-letter word: ' + word.out.join(', '));
-  const start = fit(I.tr('guide.promoStart'));
-  if (start.out.length) bad.push('Start: ' + start.out.join(', '));
-  label.textContent = before.text;
-  // Every other button in the promo fits its own label.
-  const others = [...go.closest('[role="dialog"]').querySelectorAll('button')].filter(x => x !== go && x.offsetParent)
-    .filter(x => x.scrollWidth > x.clientWidth + 1).map(x => (x.textContent || x.getAttribute('aria-label')).trim());
-  return { before, titles: all.length, wrapped, clamped, bad, others, longest };
+  h.innerHTML = keepH; meta.innerHTML = keepM;
+  const others = [...dialog.querySelectorAll('button')].filter(b => b.offsetParent && b.scrollWidth > b.clientWidth + 1 && !b.matches('.m-grab')).map(b => (b.textContent || b.getAttribute('aria-label')).trim());
+  return { before, titles: names.length, tallest, bad, others };
 };
 
 (async () => {
@@ -116,12 +99,11 @@ const measure = () => {
         const label = size + '-' + lang;
         const { ctx, page, errors: e } = await open(browser, opts, lang);
         const r = await page.evaluate(measure);
-        out[label] = { offered: r.before.text, lines: r.before.lines, titles: r.titles, wrapped: r.wrapped, longest: r.longest };
-        if (!/Shang-Chi/.test(r.before.text)) errors.push(`${label}: the promo offered "${r.before.text}", not Shang-Chi next`);
-        if (r.before.out.length) errors.push(`${label}: the offered label: ${r.before.out.join(', ')}`);
+        out[label] = { offered: r.before, titles: r.titles, tallest: r.tallest };
+        if (!/Shang-Chi/.test(r.before.next)) errors.push(`${label}: the pop-up offered "${r.before.next}", not Shang-Chi next`);
+        if (!/^Continu(e|ar)$/.test(r.before.go)) errors.push(`${label}: the button reads "${r.before.go}"`);
         if (r.titles < 50) errors.push(`${label}: only ${r.titles} titles in the catalog`);
         r.bad.forEach(b => errors.push(`${label}: ${b}`));
-        if (r.clamped.length) errors.push(`${label}: too long for three lines: ${r.clamped.join(' | ')}`);
         r.others.forEach(b => errors.push(`${label}: button "${b}" overflows`));
         errors.push(...e.map(x => label + ' console: ' + x));
         await ctx.close();

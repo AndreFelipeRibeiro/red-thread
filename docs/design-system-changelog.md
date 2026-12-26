@@ -23,6 +23,59 @@ Those entries are rebuilt from CHANGELOG.md, the git history of
 Notion tickets. To see one of those states in Figma, open the file's version
 history (File → Show version history) at the entry's date.
 
+## DS · 2026-12-26 · Library and screens cleanup
+
+Published by Andre together with "Welcome-back pop-up follow-up" below, checked 2026-12-26: Explainer cover reads Current and loads in App Screens. Nothing in the app changes. Andre approved all 14 choices in chat ("Yes to all 14"). Both files have a version named "Before the cleanup · 2026-12-26" to go back to.
+
+- **What changed** in the library:
+  - New component **Explainer cover** (`1152:1760`, on **Guides & Up next**, code `CoverArt` in `src/app/explainer.tsx`): the pictures an Explainer uses in place of a poster.
+  - Deleted, unused in every file: Welcome dialog (`65:796`), About dialog · Welcome (`320:3653`), Character banner (`42:655`), Character pill (`43:656`), Poster outside the catalog (`850:988`).
+  - Kept and named "Retired / …", because older files use them: Phase badge (`24:44`), icon/sparkles (`117:850`), Character card · Phone (`81:728`) and its grabber version (`550:1431`).
+  - The cover page's buttons and cards are library instances again, so their text is readable in Light and Dark.
+- **App Screens**, brought back in line with the app: Before Doomsday has its 12 stops (`82:7456`, `97:7866`); Captain America: Civil War's panel and phone sheet; X2 and Deadpool & Wolverine; The Multiverse Saga filter (`19:4050`, `19:4138`); Thor's line, and Skip and Share below the chart in the complete guide (`694:29346`, `694:29856`); phone top bars without counts where the app has none.
+  - Marvel on screen banners use Outside poster, and Explainer tiles and cards use Explainer cover, in place of pictures pasted over a poster.
+  - The Guides page from before Explainers (`17:2384`, `17:2624`) moved to its own Archive page (`795:39561`).
+  - 136 hidden leftover layers removed.
+- **Ticket:** Notion "Figma: tidy the Design System and App Screens files".
+
+## Screens · 2026-12-26 · The Multiverse, explained: what an Earth is
+
+App Screens only, so there is nothing to publish.
+
+- **What changed:** chapter 1 of The Multiverse, explained. The pull quote says what an Earth is, "A note on numbers" has a new first sentence, and a second aside, "Why some Earths look so alike", follows it. Desktop `580:26465` (Light) and `584:27208` (Dark), Phone `585:18027` and `586:18858`.
+- **Ticket:** Notion "The Multiverse, explained: say clearly what an Earth is, and how branches drift apart" (V7 Batch 7). Wording approved by Andre in chat, 2026-12-26.
+
+## DS · 2026-12-26 · Welcome-back pop-up follow-up
+
+Published by Andre, checked 2026-12-26: Welcome-back pop-up and Pop-up stop read Current. Corrects the release below, found by comparing the new App Screens frames with the app. The design is the same (Explorations page 43, v3), and nothing in the app changes.
+
+- **What changed** (on **Dialogs & sheets**):
+  - **Welcome-back pop-up** (`1137:4506`): the five Phone states are drawn at the phone's text size (112.5%), like the other phone sheets, so they are 38 to 72 px taller, and the × is text. The title's letter spacing matches the app on Desktop and Phone.
+  - The Retired and Archive sections moved down again to make room. Nothing retired.
+- **App Screens:** the eight frames of the release below took the update: Phone at the new size, Desktop with the new title spacing. Measured against the app on Phone, within 1 px.
+- **Ticket:** Notion "Welcome-back pop-up" (V7).
+
+## DS · 2026-12-26 · Welcome-back pop-up
+
+Published by Andre, checked 2026-12-26: Welcome-back pop-up and Pop-up stop read Current. Promotes Explorations page 43 "Welcome-back pop-up", v3 (`1477:17206`), approved by Andre in chat, 2026-12-25 ("Approve v3"), as built and reviewed the same day ("Looks right").
+
+- **What changed** (all on **Dialogs & sheets**, code in `src/app/guides-ui.tsx`):
+  - New component **Welcome-back pop-up** (`1137:4506`, `GuidePromo`): Desktop dialog and Phone sheet, each as Upcoming release, In theaters now, Guide picked for you, Guide in progress and Release tomorrow. A Dark outline switch adds the thin border it has in Dark.
+  - New component **Pop-up stop** (`1137:3783`, `PromoStops`): the small poster in its row of stops, seen or not.
+  - The Retired and Archive sections moved down to make room. Nothing retired.
+- **App Screens:** `Screens · 2026-12-26 · Welcome-back pop-up`. New in Welcome flow, Light and Dark: Welcome back · Upcoming release, Desktop (`778:66237`, `778:66885`) and Phone (`778:68787`, `778:69190`); Welcome back · Guide picked for you, Desktop (`778:67497`, `778:68158`) and Phone (`778:69555`, `778:69971`). The Phone page's sections to the right moved over to make room.
+- **Ticket:** Notion "Welcome-back pop-up" (V7).
+
+## DS · 2026-12-25 · Spoilers box position
+
+Published by Andre, checked 2026-12-26: Spoiler card reads Current. Only a description changed, so nothing looks different in the library. Andre picked option C in chat ("Build option C").
+
+- **What changed** (on **Guides & Up next**, code in `src/app/explainer.tsx` `ExplainerPage`):
+  - **Spoiler card** (`930:1190`): its description gives the new place on a desktop Explainer: level with the title when it fits, otherwise ending with the intro, and never above the Back link. It was level with the Back link (2026-12-21). The component itself doesn't change, and neither do phones.
+  - Nothing retired.
+- **App Screens:** `Screens · 2026-12-25 · Spoilers box level with the title`. Every Spider-Man in the MCU, Desktop (`626:27825` Light, `626:28385` Dark), Every Loki in the MCU, Desktop (`734:31290`, `734:32605`), and A comprehensive guide to Marvel's Earths, Desktop (`759:35192`, `763:37213`). The Multiverse, explained (`580:26465`, `584:27208`) stays as it was, since its card is taller than the heading.
+- **Ticket:** Notion "Explainers: line up the Spoilers box with the title when it fits" (V7 Batch 7).
+
 ## DS · 2026-12-25 · Every Earth follow-up
 
 Published by Andre, checked 2026-12-25: every Every Earth component reads Current. Finishes the 2026-12-23 release below.

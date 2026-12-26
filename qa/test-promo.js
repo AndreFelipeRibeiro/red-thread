@@ -1,21 +1,24 @@
 // Guide promotion and resuming a guide (V3 Tasks, "Promote guide: Coming
 // soon"), with the date fixed by Playwright's clock:
-// - a returning visitor is offered one guide: the one leading to a release in
-//   the next 60 days (Doomsday on 2026-11-01, the animated series on
-//   2026-12-20), once a day until release day and no other guide meanwhile,
-//   else the evergreen guide (2027-02-01); other guides once per guide per
-//   device; never on a first visit, after a link or for a completed guide;
-// - Option C: countdown, numbered covers, the dated tile, Start or Continue;
-//   Not now, ×, Escape and phone Back close it; labels never overlap at 320,
-//   390 and desktop widths, in English and Portuguese;
+// - a returning visitor is offered one guide: the one whose film is in
+//   theaters, once (Doomsday on 2026-12-20); else the one leading to a release
+//   in the next 60 days, at three moments (the first visit, the last week, the
+//   day before), at most one release a day and no other guide meanwhile; else
+//   the followed guide in focus, at most once a week and three times in all,
+//   with no new guide suggested meanwhile; else the evergreen guide
+//   (2027-02-01); other guides once per guide per device;
+//   never on a first visit, after a link or for a finished guide;
+// - Explorations 43, A · v3 (Andre, 2026-12-25): the release's poster (or the
+//   guide's first four), the day line, the name, the guide's words, every stop
+//   side by side without overlapping, Start or Continue; Not now, ×, Escape
+//   and phone Back close it; nothing spills at 320, 390 and desktop widths, in
+//   English and Portuguese;
+// - Up next, its ring and its red row wait until the pop-up closes, and show at
+//   once on a visit without one;
 // - a finished guide is never offered: titles seen after ready (a session
-//   restoring) count, a guide finished while on screen is swapped for the
-//   next, the unfinished guide closest to finished comes after the evergreen
-//   one; finishing the guide for a release in the next 60 days earns the
-//   caught-up moment for that release even with other guides unfinished, and
-//   with every guide finished it shows too, however far off the release (or
-//   with none); once per release (countdown, confetti, Share; Escape and Back
-//   close it);
+//   restoring) count, a guide finished while on screen gives way to the next,
+//   the unfinished guide closest to finished comes after the evergreen one,
+//   and with every guide finished there is no pop-up;
 // - the guide a person opens is reopened on the home page, forgotten when they
 //   close it or finish it, and a link in the address wins without forgetting;
 // - a link to the Explainers shelf (/guides#explainers) is such a link: no
@@ -110,33 +113,47 @@ const promoState = (page) => page.evaluate(() => {
   const d = document.querySelector('.gp');
   const box = d && d.closest('[role="dialog"]');
   const lab = box && document.getElementById(box.getAttribute('aria-labelledby'));
-  const desc = box && document.getElementById(box.getAttribute('aria-describedby'));
+  // The day line, read through the dialog's description, which also names the
+  // guide's words; a missing id reads as null and fails.
+  const desc = box ? (box.getAttribute('aria-describedby') || '').split(' ').map(id => document.getElementById(id)) : [];
   return d ? {
-    guide: lab ? lab.textContent : null,
-    countdown: desc ? desc.textContent : null,
-    covers: d.querySelectorAll('.gp-st:not(.dest):not(.more)').length,
-    more: (d.querySelector('.gp-st.more .gp-p') || {}).textContent || null,
-    dest: (d.querySelector('.gp-st.dest .story-sr') || {}).textContent || null,
+    title: lab ? lab.textContent : null,
+    guide: d.querySelector('.gp-b').textContent,
+    meta: d.querySelector('.gp-meta').innerText,
+    countdown: desc.length === 2 && desc.every(Boolean) ? desc[0].textContent : null,
+    covers: d.querySelectorAll('.gp-st').length,
+    pictures: d.querySelectorAll('.gp-pic > *').length,
     go: d.querySelector('.gp-go').textContent,
-    meter: !!d.querySelector('.gp-meter'),
     done: d.querySelectorAll('.gp-n.done').length,
-    cur: d.querySelectorAll('.gp-n.cur').length,
-    stripName: (d.querySelector('.gp-strip') || {}).getAttribute ? d.querySelector('.gp-strip').getAttribute('aria-label') : null,
+    stripName: d.querySelector('.gp-strip').getAttribute('aria-label'),
   } : null;
 });
 const guideOpen = (page) => page.evaluate(() => {
   const b = document.querySelector('.guide-banner b, .g-pill .gp-name, .g-pill b');
   return { banner: !!document.querySelector('.guide-banner, .g-pill, .g-scroll'), url: new URLSearchParams((location.search + ((p) => ({ titles: 'title', guides: 'guide', characters: 'char' })[p[1]] && p[2] ? (location.search ? '&' : '?') + ({ titles: 'title', guides: 'guide', characters: 'char' })[p[1]] + '=' + p[2] : ({ titles: 'list', guides: 'guides' })[p[1]] && !p[2] ? (location.search ? '&' : '?') + 'view=' + ({ titles: 'list', guides: 'guides' })[p[1]] : '')(location.pathname.split('/')))).get('guide'), kept: localStorage.getItem('mcu.guide.v1'), name: b ? b.textContent : null };
 });
-const labelsOverlap = (page) => page.evaluate(() => {
-  const labels = [...document.querySelectorAll('.gp .gp-t')];
+// The stops' boxes, and anything of the pop-up's that spills sideways.
+const layout = (page) => page.evaluate(() => {
+  const box = document.querySelector('.gp').closest('[role="dialog"]').getBoundingClientRect();
+  const st = [...document.querySelectorAll('.gp .gp-st')].map(e => e.getBoundingClientRect());
   const bad = [];
-  labels.forEach((a, i) => labels.slice(i + 1).forEach(b => {
-    const x = a.getBoundingClientRect(), y = b.getBoundingClientRect();
-    if (x.right > y.left + 0.5 && x.left < y.right - 0.5 && x.bottom > y.top + 0.5 && x.top < y.bottom - 0.5) bad.push(a.textContent + ' / ' + b.textContent);
+  st.forEach((x, i) => st.slice(i + 1).forEach((y, j) => {
+    if (x.right > y.left + 0.5 && x.left < y.right - 0.5 && x.bottom > y.top + 0.5 && x.top < y.bottom - 0.5) bad.push(`stops ${i + 1} and ${i + j + 2} overlap`);
   }));
-  const lines = labels.map(l => Math.round(l.getBoundingClientRect().height / parseFloat(getComputedStyle(l).lineHeight)));
-  return { bad, maxLines: Math.max(0, ...lines), wide: document.documentElement.scrollWidth > innerWidth };
+  for (const e of document.querySelectorAll('.gp .gp-st, .gp .gp-h, .gp .gp-h *, .gp .gp-b, .gp .gp-meta, .gp .gp-meta *, .gp .gp-foot button')) {
+    const r = e.getBoundingClientRect();
+    if (r.width && (r.left < box.left + 15 || r.right > box.right - 15)) bad.push(`${e.className || e.tagName} spills`);
+    if (e.tagName === 'BUTTON' && e.scrollWidth > e.clientWidth + 1) bad.push(`button "${e.textContent}" overflows`);
+  }
+  // The approved shadow, the library's lighter one: the dialog's own shadow-lg
+  // outranked it once, and nothing else showed the difference.
+  const probe = document.body.appendChild(document.createElement('i'));
+  probe.style.boxShadow = 'var(--elevation-float)';
+  const want = getComputedStyle(probe).boxShadow;
+  probe.remove();
+  const got = getComputedStyle(document.querySelector('.gp').closest('[role="dialog"]')).boxShadow;
+  if (want === 'none' || !got.endsWith(want)) bad.push(`shadow is ${got.slice(-90)}, expected ${want}`);
+  return { bad, rows: new Set(st.map(r => Math.round(r.top))).size, wide: document.documentElement.scrollWidth > innerWidth };
 });
 
 (async () => {
@@ -147,66 +164,83 @@ const labelsOverlap = (page) => page.evaluate(() => {
   const expect = (ok, msg) => { if (!ok) errors.push(msg); };
 
   // ---- Which guide, by date ------------------------------------------------
-  for (const [date, want, days] of [['2026-11-01', 'Catch up before Avengers: Doomsday', 47], ['2026-12-20', 'The animated series', 24], ['2027-02-01', 'The Infinity Saga essentials', null]]) {
+  await Promise.all([
+    ['2026-11-01', 'Avengers: Doomsday', 'Catch up before Avengers: Doomsday', 'December 18 · in 47 days', 1],
+    ['2026-12-20', 'Avengers: Doomsday', 'Catch up before Avengers: Doomsday', 'In theaters now', 1],
+    ['2027-02-01', 'The Infinity Saga essentials', 'The twelve films that carry the story from Iron Man to Endgame.', 'Guide · the classic path', 4]].map(async ([date, title, guide, line, pictures]) => {
     const { ctx, page, errors: e } = await ctxPage(browser, DESK, date);
     await seed(page, storage());
     await page.goto(URL); await settle(page);
     const p = await promoState(page);
     out['date_' + date] = p;
-    expect(p && p.guide === want, `${date}: promoted ${p && p.guide}, expected ${want}`);
-    if (days) expect(p && p.countdown && p.countdown.startsWith(days + ' days'), `${date}: countdown "${p && p.countdown}"`);
-    else expect(p && !p.dest, `${date}: the evergreen guide has a destination tile`);
-    expect(p && p.stripName === 'Stops', `${date}: the strip is not a list named Stops`);
+    expect(p && p.title === title && p.guide === guide, `${date}: promoted ${p && p.title} / ${p && p.guide}, expected ${title}`);
+    expect(p && p.countdown === line, `${date}: the day line reads "${p && p.countdown}"`);
+    expect(p && p.pictures === pictures, `${date}: ${p && p.pictures} posters in the picture, expected ${pictures}`);
+    expect(p && p.stripName === 'Stops' && p.covers === 12, `${date}: ${p && p.covers} stops in a list named ${p && p.stripName}`);
+    expect(p && p.go === 'Start the guide' && /^12 stops · about /.test(p.meta), `${date}: "${p && p.go}", "${p && p.meta}"`);
     errors.push(...e);
     await ctx.close();
-  }
+  }));
 
-  // ---- Once a day in the lead-up, once per guide after it; Start opens and
-  // remembers it; resume; close forgets ---------------------------------------
-  {
+  // ---- Three moments in the lead-up, once per guide after it; Start opens and
+  // remembers it; resume; close forgets ; three visitors side by side ----------
+  const moments = async () => {
     const { ctx, page, errors: e } = await ctxPage(browser, DESK, '2026-11-01');
     const day = (d) => page.clock.setFixedTime(new Date(d + 'T12:00:00'));
     await seed(page, storage());
     await page.goto(URL); await settle(page);
     let p = await promoState(page);
-    expect(p && p.dest && /December 18, in 47 days/.test(p.dest), `doomsday tile reads "${p && p.dest}"`);
-    // Twelve stops since 2026-11-23: four covers and a "+8" tile, then the date.
-    expect(p && p.covers === 4 && p.more === '+8', `doomsday: ${p && p.covers} covers and "${p && p.more}", expected 4 and +8`);
     // Escape closes it (one layer). The same day nothing else is offered.
     await page.keyboard.press('Escape'); await page.waitForTimeout(400);
     expect(!(await promoState(page)), 'Escape did not close the promotion');
-    await page.reload(); await settle(page);
-    p = await promoState(page);
-    out.sameDay = p && p.guide;
-    expect(!p, `same day in the lead-up: promoted ${p && p.guide}, expected nothing`);
-    // The next day, Doomsday's guide again (the day's key replaces the old one).
-    await day('2026-11-02');
-    await page.reload(); await settle(page);
-    p = await promoState(page);
-    out.nextDay = p && p.guide;
-    expect(p && p.guide === 'Catch up before Avengers: Doomsday', `next day in the lead-up: promoted ${p && p.guide}, expected Doomsday's guide`);
+    // The first visit, the last week and the day before; quiet in between.
+    for (const [d, want] of [['2026-11-01', false], ['2026-11-02', false], ['2026-12-10', false], ['2026-12-11', true], ['2026-12-11', false], ['2026-12-15', false], ['2026-12-17', true], ['2026-12-17', false],
+      // In theaters: once. The series due January 13 waits a day for its turn.
+      ['2026-12-18', true], ['2026-12-18', false]]) {
+      await day(d);
+      await page.reload(); await settle(page);
+      p = await promoState(page);
+      expect(want ? p && p.title === 'Avengers: Doomsday' : !p, `${d}: promoted ${p && p.title}, expected ${want ? 'Doomsday' : 'nothing'}`);
+      if (p) await later(page);
+    }
     const keys = await page.evaluate(() => localStorage.getItem('mcu.promoted.v1'));
-    expect(keys === '["before-doomsday@2026-11-02"]', `promoted memory after two days: ${keys}`);
-    await later(page);
+    expect(keys === '["before-doomsday@theaters","day@2026-12-18"]', `promoted memory: ${keys}`);
+    await day('2026-12-19');
+    await page.reload(); await settle(page);
+    p = await promoState(page);
+    expect(p && p.title === 'Your Friendly Neighborhood Spider-Man Season 2' && p.guide === 'The animated series gets you ready' && p.countdown === 'January 13 · in 25 days', `the day after: ${JSON.stringify(p)}`);
+    if (p) await later(page);
+    errors.push(...e);
+    await ctx.close();
+  };
+  const inTurn = async () => {
+    const { ctx, page, errors: e } = await ctxPage(browser, DESK, '2027-02-01');
+    await seed(page, storage());
+    await page.goto(URL);
+    let p;
     // After the lead-up: the evergreen guide, then the other unfinished
     // guides, closest to finished first, each once, then nothing.
-    await day('2027-02-01');
     const offered = [];
     const total = await page.evaluate(() => window.GUIDES.length);
     for (let visit = 1; visit <= total + 1; visit++) {
-      await page.reload(); await settle(page);
+      if (visit > 1) await page.reload();
+      await settle(page);
       p = await promoState(page);
       if (!p) break;
-      if (visit === 1) expect(p.guide === 'The Infinity Saga essentials', `after the lead-up: promoted ${p.guide}, expected the evergreen guide`);
-      expect(offered.indexOf(p.guide) === -1, `visit ${visit}: offered ${p.guide} again`);
-      offered.push(p.guide);
+      if (visit === 1) expect(p.title === 'The Infinity Saga essentials', `after the lead-up: promoted ${p.title}, expected the evergreen guide`);
+      expect(offered.indexOf(p.title) === -1, `visit ${visit}: offered ${p.title} again`);
+      offered.push(p.title);
       await later(page);
     }
     out.offeredInTurn = offered;
     expect(offered.length === total, `offered ${offered.length} of ${total} guides before stopping: ${offered.join(' | ')}`);
     await page.reload(); await settle(page);
     expect(!(await promoState(page)), 'promoted again although every guide was offered');
-    await day('2026-11-01');
+    errors.push(...e);
+    await ctx.close();
+  };
+  const startAndResume = async () => {
+    const { ctx, page, errors: e } = await ctxPage(browser, DESK, '2026-11-01');
     // Start from a fresh device: opens the guide, remembers it, reopens it.
     await seed(page, storage());
     await page.goto(URL); await settle(page);
@@ -236,7 +270,8 @@ const labelsOverlap = (page) => page.evaluate(() => {
     expect(!g.url, `the closed guide came back: ${JSON.stringify(g)}`);
     errors.push(...e);
     await ctx.close();
-  }
+  };
+  await Promise.all([moments(), inTurn(), startAndResume()]);
 
   // ---- Never on a first visit, after a link, or for a completed guide ------
   {
@@ -248,21 +283,11 @@ const labelsOverlap = (page) => page.evaluate(() => {
     await seed(page, storage());
     await page.goto(URL + '?title=iron-man'); await settle(page);
     expect(!(await promoState(page)), 'promoted on a visit that started from a ?title= link');
-    // Doomsday's guide finished, the others not (Andre's account, 2026-11-02):
-    // the caught-up moment for Doomsday, once, then the evergreen guide.
-    await seed(page, storage({ seen: DOOM_ESS, extra: { 'mcu.celebrations.v1': 'off' } }));
+    // Doomsday's guide finished, the others not: straight to the evergreen one.
+    await seed(page, storage({ seen: DOOM_ESS }));
     await page.goto(URL); await settle(page);
-    let p = await promoState(page);
-    const ready = await page.evaluate(() => {
-      const d = document.querySelector('.gp.caught');
-      return d && { body: d.querySelector('.gp-b').textContent, share: (d.querySelector('.gp-share') || {}).getAttribute ? d.querySelector('.gp-share').getAttribute('aria-label') : null };
-    });
-    out.readyMoment = ready;
-    expect(ready && ready.body === "You've seen everything you need before Avengers: Doomsday.", `with Doomsday's guide complete: ${JSON.stringify(ready || p)}`);
-    expect(ready && ready.share === 'Share that you finished this guide', `ready moment's Share label: ${ready && ready.share}`);
-    await page.reload(); await settle(page);
-    p = await promoState(page);
-    expect(p && p.guide === 'The Infinity Saga essentials', `after the ready moment, promoted ${p && p.guide}`);
+    const p = await promoState(page);
+    expect(p && p.title === 'The Infinity Saga essentials', `with Doomsday's guide complete: promoted ${p && p.title}`);
     // A completed remembered guide is forgotten rather than reopened.
     await seed(page, storage({ seen: DOOM_ESS, extra: { 'mcu.guide.v1': 'before-doomsday', 'mcu.promoted.v1': '["infinity-saga"]' } }));
     await page.goto(URL); await settle(page);
@@ -272,15 +297,15 @@ const labelsOverlap = (page) => page.evaluate(() => {
     await ctx.close();
   }
 
-  // ---- Started guide: checks, the next stop, the meter, Continue ------------
+  // ---- Started guide: the seen stops, the next one, Continue -----------------
   {
     const { ctx, page, errors: e } = await ctxPage(browser, PHONE, '2026-11-01');
     await seed(page, storage({ seen: ['infinity-war', 'endgame'] }));
     await page.goto(URL); await settle(page);
     const p = await promoState(page);
     out.startedPromo = p;
-    expect(p && p.done === 2 && p.cur === 1 && p.meter, `started: ${JSON.stringify(p)}`);
-    expect(p && p.go === 'Continue: Loki', `started button reads "${p && p.go}"`);
+    expect(p && p.done === 2 && p.meta === '2/12 seen\nNext: Loki', `started: ${JSON.stringify(p)}`);
+    expect(p && p.go === 'Continue', `started button reads "${p && p.go}"`);
     // Phone Back closes it.
     await page.goBack(); await page.waitForTimeout(600);
     expect(!(await promoState(page)), 'phone Back did not close the promotion');
@@ -288,37 +313,124 @@ const labelsOverlap = (page) => page.evaluate(() => {
     await ctx.close();
   }
 
+  // ---- A guide already followed comes before any new one, after release news --
+  // (Andre, 2026-12-26: "Yes, fix it"). Both languages, side by side.
+  const follows = (...ids) => ({ 'mcu.guidesFollowed.v1': JSON.stringify(ids.map((id, i) => ({ id, at: 1000 + i }))) });
+  const promoted = (page) => page.evaluate(() => localStorage.getItem('mcu.promoted.v1'));
+  await Promise.all([['en', DESK, 'Pick up where you left off', 'Continue', 'Next: '], ['pt-BR', PHONE, 'Continue de onde parou', 'Continuar', 'Próximo: ']]
+    .flatMap(c => ['reminders', 'which', 'release'].map(part => [...c, part])).map(async ([lang, opts, line, go, nextWord, part]) => {
+    const { ctx, page, errors: e } = await ctxPage(browser, opts, '2027-02-01');
+    const name = (id) => page.evaluate((g) => window.MCU_GUIDE.name(window.MCU_GUIDE.get(g)), id);
+    const visit = async (date, set) => {
+      await page.clock.setFixedTime(new Date(date + 'T12:00:00'));
+      if (set) await seed(page, storage({ lang, ...set }));
+      await page.goto(URL); await settle(page);
+      return promoState(page);
+    };
+    const say = (what, p) => `${lang}, ${what}: ${JSON.stringify(p && { title: p.title, line: p.countdown, meta: p.meta, go: p.go })}`;
+    let p;
+    if (part === 'reminders') {
+    // No release due: the followed guide, its progress and its next title.
+    p = await visit('2027-02-01', { seen: ['homecoming'], extra: follows('spider-man') });
+    out['followed_' + lang] = p;
+    const want = await page.evaluate(() => {
+      const G = window.MCU_GUIDE, g = G.get('spider-man'), st = (id) => (id === 'homecoming' ? 'seen' : 'none');
+      return { seen: G.progress(g, st).ess.seen, n: G.stops(g, false).length, next: window.MCU_I18N.titleName(G.next(g, false, st).title) };
+    });
+    expect(want.seen === 1, `${lang}: the seeded title is not a stop of the followed guide`);
+    expect(p && p.title === await name('spider-man') && p.countdown === line && p.go === go && p.done === 1 && p.pictures === 4
+      && p.meta.includes(`${want.seen}/${want.n}`) && p.meta.includes(nextWord + want.next), say('followed, no release due', p));
+    if (p) { const o = await layout(page); expect(!o.bad.length && !o.wide, `${lang}, followed: ${o.bad.join(', ')}`); await later(page); }
+    // Once a week, three times in all, and no new guide in between or after.
+    for (const [d, shows] of [['2027-02-01', false], ['2027-02-07', false], ['2027-02-08', true], ['2027-02-15', true], ['2027-02-22', false], ['2027-03-22', false]]) {
+      p = await visit(d);
+      expect(shows ? p && p.countdown === line : !p, say(d + (shows ? ', expected the followed guide' : ', expected nothing'), p));
+      if (p) await later(page);
+    }
+    expect(await promoted(page) === '["again:spider-man:3:2027-02-15"]', `${lang}: reminders remembered as ${await promoted(page)}`);
+    }
+    if (part === 'which') {
+    // Started with nothing seen yet: still its next title, and Continue opens it.
+    p = await visit('2027-02-01', { extra: follows('spider-man') });
+    expect(p && p.countdown === line && p.go === go && p.done === 0 && /^0\/\d+ /.test(p.meta) && p.meta.includes(nextWord), say('followed, nothing seen', p));
+    // The first visit's finish keeps its own pick, whatever is followed.
+    const tour = await page.evaluate(() => { const r = window.MCU_GUIDE.promotion(() => 'none', '2027-02-01', { tour: true }); return r && r.guide.id + ' ' + !!r.started; });
+    expect(tour === 'infinity-saga false', `${lang}: the first visit's finish offers ${tour}`);
+    if (p) { await page.locator('.gp-go').click(); await page.waitForTimeout(800); const g = await guideOpen(page); expect(g.kept === 'spider-man' && !(await promoState(page)), `${lang}: Continue did not open the followed guide: ${JSON.stringify(g)}`); }
+    // Two followed: the most recent one; finished, the other.
+    p = await visit('2027-02-01', { extra: follows('infinity-saga', 'spider-man') });
+    expect(p && p.title === await name('spider-man') && p.countdown === line, say('two followed', p));
+    const all = await page.evaluate(() => window.MCU_GUIDE.stops(window.MCU_GUIDE.get('spider-man'), false).map(s => s.id));
+    p = await visit('2027-02-01', { seen: all, extra: follows('infinity-saga', 'spider-man') });
+    expect(p && p.title === await name('infinity-saga') && p.countdown === line, say('two followed, the recent one finished', p));
+    // The only followed guide finished: a new guide, as before.
+    p = await visit('2027-02-01', { seen: all, extra: follows('spider-man') });
+    expect(p && p.title === await name('infinity-saga') && p.countdown !== line, say('followed guide finished', p));
+    }
+    // A release due: its news first, and nothing else on its quiet days,
+    // whether another guide or the release's own is the one followed.
+    if (part === 'release') for (const id of ['spider-man', 'before-doomsday']) {
+      p = await visit('2026-11-01', { extra: follows(id) });
+      expect(p && p.title === (lang === 'en' ? 'Avengers: Doomsday' : 'Vingadores: Doutor Destino') && p.countdown !== line, say('release due, following ' + id, p));
+      if (p) await later(page);
+      p = await visit('2026-11-02');
+      expect(!p, say('the day after the release news, following ' + id, p));
+    }
+    errors.push(...e.map(x => lang + ', followed: ' + x));
+    await ctx.close();
+  }));
+
   // ---- The last day reads Tomorrow; release day ends it ----------------------
-  for (const [date, want] of [['2026-12-17', 'Tomorrow'], ['2026-12-18', null]]) {
+  await Promise.all([['2026-12-17', 'Tomorrow · December 18'], ['2026-12-18', 'In theaters now'], ['2027-01-17', 'Guide · picked for you']].map(async ([date, want]) => {
     const { ctx, page, errors: e } = await ctxPage(browser, PHONE, date);
     await seed(page, storage({ extra: { 'mcu.promoted.v1': '["infinity-saga"]' } }));
     await page.goto(URL); await settle(page);
     const p = await promoState(page);
-    if (want) expect(p && p.countdown && p.countdown.startsWith(want), `${date}: countdown "${p && p.countdown}"`);
-    else expect(!p || p.guide !== 'Catch up before Avengers: Doomsday', `${date}: Doomsday still promoted on release day`);
+    expect(p && p.countdown === want, `${date}: the day line reads "${p && p.countdown}", expected "${want}"`);
     errors.push(...e);
     await ctx.close();
-  }
+  }));
 
-  // ---- Labels never overlap: 320, 390 and desktop, English and Portuguese --
-  for (const [label, opts, lang, date] of [
-    ['320-en', P320, 'en', '2026-11-01'], ['390-en', PHONE, 'en', '2026-11-01'], ['390-pt', PHONE, 'pt-BR', '2026-11-01'],
-    ['desk-en', DESK, 'en', '2026-11-01'], ['desk-pt', DESK, 'pt-BR', '2026-12-20'], ['320-pt-anim', P320, 'pt-BR', '2026-12-20'],
-  ]) {
+  // ---- Up next waits until the pop-up closes, and shows at once without one --
+  await Promise.all([['desktop', DESK], ['phone', PHONE]].map(async ([kind, opts]) => {
+    const { ctx, page, errors: e } = await ctxPage(browser, opts, '2026-11-01');
+    await seed(page, storage({ seen: ['iron-man'], extra: { 'mcu.celebrations.v1': 'off' } }));
+    // Counted on every frame from the start, so a flash before it opens fails.
+    await page.addInitScript(() => { window.__early = 0; const look = () => { if (document.querySelector('.up-next') && !window.__closed) window.__early++; requestAnimationFrame(look); }; look(); });
+    await page.goto(URL); await settle(page);
+    expect(!!(await promoState(page)), kind + ': no promotion to hold Up next');
+    expect(await page.evaluate(() => window.__early) === 0, kind + ': Up next showed before the pop-up closed');
+    await page.evaluate(() => { window.__closed = true; });
+    await later(page);
+    expect(await page.waitForSelector('.up-next', { timeout: 3000 }).then(() => true, () => false), kind + ': Up next did not appear once the pop-up closed');
+    // The same day: no pop-up, so nothing to wait for.
+    await page.reload(); await require('./ready').appReady(page, 0);
+    expect(await page.waitForSelector('.up-next', { state: 'attached', timeout: 3000 }).then(() => true, () => false), kind + ': no Up next on a visit without a pop-up');
+    errors.push(...e.map(x => kind + ': ' + x));
+    await ctx.close();
+  }));
+
+  // ---- Nothing overlaps or spills: 320, 390 and desktop, both languages ------
+  await Promise.all([
+    ['320-en', P320, 'en', '2026-11-01', 2], ['390-pt', PHONE, 'pt-BR', '2026-11-01', 2], ['desk-en', DESK, 'en', '2026-11-01', 1],
+    ['desk-pt-anim', DESK, 'pt-BR', '2027-01-10', 1], ['320-pt-anim', P320, 'pt-BR', '2027-01-10', 1], ['390-picked', PHONE, 'en', '2027-02-01', 2],
+  ].map(async ([label, opts, lang, date, rows]) => {
     const { ctx, page, errors: e } = await ctxPage(browser, opts, date);
-    await seed(page, storage({ lang }));
+    await seed(page, storage({ lang, seen: ['what-if'], extra: { 'mcu.promoted.v1': '["before-doomsday@theaters"]' } }));
     await page.goto(URL); await settle(page);
     const p = await promoState(page);
-    const o = await labelsOverlap(page);
-    out['labels_' + label] = o;
     expect(!!p, `${label}: no promotion`);
-    expect(!o.bad.length, `${label}: cover labels overlap: ${o.bad.join(', ')}`);
-    expect(o.maxLines <= (opts === DESK ? 2 : 1), `${label}: a cover label takes ${o.maxLines} lines`);
-    expect(!o.wide, `${label}: the page scrolls sideways`);
-    if (lang === 'pt-BR' && p) expect(/^Começar o guia$|^Continuar/.test(p.go), `${label}: button reads "${p.go}"`);
-    errors.push(...e);
+    if (p) {
+      const o = await layout(page);
+      out['layout_' + label] = o;
+      expect(!o.bad.length, `${label}: ${o.bad.join(', ')}`);
+      expect(o.rows === rows, `${label}: the stops take ${o.rows} rows, expected ${rows}`);
+      expect(!o.wide, `${label}: the page scrolls sideways`);
+      if (lang === 'pt-BR') expect(/^(Começar o guia|Continuar)$/.test(p.go), `${label}: button reads "${p.go}"`);
+    }
+    errors.push(...e.map(x => label + ': ' + x));
     await ctx.close();
-  }
+  }));
 
   // ---- A finished guide is never offered (Notion V4 Tasks, "Don't promote a
   // guide that the user has already finished") ---------------------------------
@@ -334,8 +446,8 @@ const labelsOverlap = (page) => page.evaluate(() => {
     await markSeen(page, DOOM_ESS);
     await page.waitForTimeout(2200);
     const p = await promoState(page);
-    out.lateArrival = p && p.guide;
-    expect(p && p.guide === "You're all caught up", `titles seen after ready: showed ${p && p.guide}, expected the caught-up moment for Doomsday`);
+    out.lateArrival = p && p.title;
+    expect(p && p.title === 'The Infinity Saga essentials', `titles seen after ready: showed ${p && p.title}, expected the evergreen guide`);
     errors.push(...e);
     await ctx.close();
   }
@@ -348,8 +460,8 @@ const labelsOverlap = (page) => page.evaluate(() => {
     expect(p && p.guide === 'Catch up before Avengers: Doomsday', `swap: first promoted ${p && p.guide}`);
     await markSeen(page, DOOM_ESS); await page.waitForTimeout(500);
     p = await promoState(page);
-    out.swapped = p && p.guide;
-    expect(p && p.guide === "You're all caught up", `finished while shown: now ${p && p.guide}, expected the caught-up moment for Doomsday`);
+    out.swapped = p && p.title;
+    expect(p && p.title === 'The Infinity Saga essentials', `finished while shown: now ${p && p.title}, expected the evergreen guide`);
     errors.push(...e);
     await ctx.close();
   }
@@ -370,79 +482,27 @@ const labelsOverlap = (page) => page.evaluate(() => {
       const open = G.all().filter(g => !g.evergreen && !G.finished(g, statusOf));
       const got = open.find(g => G.name(g) === name);
       return { min: Math.min(...open.map(g => G.remaining(g, statusOf))), got: got ? G.remaining(got, statusOf) : null };
-    }, p && p.guide);
-    out.closest = { guide: p && p.guide, ...left };
-    expect(p && left.got != null && left.got === left.min, `closest to finished: promoted ${p && p.guide} (${left.got} left), the fewest is ${left.min}`);
+    }, p && p.title);
+    out.closest = { guide: p && p.title, ...left };
+    expect(p && left.got != null && left.got === left.min, `closest to finished: promoted ${p && p.title} (${left.got} left), the fewest is ${left.min}`);
     expect(p && p.countdown === 'Guide · picked for you', `closest to finished: band reads "${p && p.countdown}"`);
     errors.push(...e);
     await ctx.close();
   }
-  // Every guide finished: the caught-up moment, once per release, with the
-  // countdown to Doomsday, confetti and Share; Escape closes it and focus
-  // returns; phones close it with Back; Portuguese.
-  for (const [label, opts, lang] of [['desk-en', DESK, 'en'], ['phone-pt', PHONE, 'pt-BR']]) {
-    const { ctx, page, errors: e } = await ctxPage(browser, opts, '2026-11-01');
-    await seed(page, storage({ lang }));
-    await page.goto(URL); await require('./ready').appReady(page, 0);
-    const all = await page.evaluate(() => [...new Set(window.GUIDES.flatMap(g => g.stops.filter(s => s.weight === 'essential').map(s => s.id)))]);
-    await seed(page, storage({ lang, seen: all }));
-    await page.goto(URL); await require('./ready').appReady(page, 0);
-    const confetti = await page.waitForSelector('.mcu-confetti', { timeout: 4000 }).then(() => true, () => false);
-    await page.waitForTimeout(800);
-    const c = await page.evaluate(() => {
-      const d = document.querySelector('.gp.caught');
-      return d ? {
-        h: d.querySelector('.gp-h').textContent, band: d.querySelector('.gp-cd').textContent,
-        done: d.querySelectorAll('.gp-n.done').length, covers: d.querySelectorAll('.gp-st:not(.dest):not(.more)').length,
-        dest: !!d.querySelector('.gp-st.dest'), share: !!d.querySelector('.gp-share'), key: localStorage.getItem('mcu.promoted.v1'),
-        body: d.querySelector('.gp-b').textContent,
-      } : null;
-    });
-    out['caughtUp_' + label] = { ...c, confetti };
-    const h = lang === 'en' ? "You're all caught up" : 'Você está em dia';
-    expect(c && c.h === h, `${label}: caught-up heading "${c && c.h}"`);
-    // Brazil's release day is a day earlier (Notion "Findability 6").
-    expect(c && (lang === 'en' ? /^47 / : /^46 /).test(c.band), `${label}: caught-up countdown "${c && c.band}"`);
-    expect(c && c.covers > 0 && c.done === c.covers && c.dest, `${label}: the featured guide is not shown complete with its destination: ${JSON.stringify(c)}`);
-    expect(c && c.share, `${label}: no Share button`);
-    expect(c && /caught-up:doomsday/.test(c.key || ''), `${label}: not remembered per release: ${c && c.key}`);
-    const body = lang === 'en' ? "You've seen everything you need before Avengers: Doomsday." : 'Você já viu tudo o que precisa antes de Vingadores: Doutor Destino.';
-    expect(c && c.body === body, `${label}: caught-up body "${c && c.body}"`);
-    expect(confetti, `${label}: no confetti`);
-    if (opts === DESK) {
-      await page.keyboard.press('Escape'); await page.waitForTimeout(400);
-    } else {
-      await page.goBack(); await page.waitForTimeout(600);
-    }
-    expect(!(await page.$('.gp.caught')), `${label}: ${opts === DESK ? 'Escape' : 'Back'} did not close the caught-up moment`);
-    await page.reload(); await settle(page);
-    expect(!(await page.$('.gp')), `${label}: the caught-up moment came back on the next visit`);
-    errors.push(...e);
-    await ctx.close();
-  }
-
-  // Every guide finished with no guide's release in the next 60 days: the
-  // caught-up moment still comes, naming the next release, or none.
-  // Since Guides 4/4, "Before Secret Wars" dates the next release in 2027;
-  // since "Every official release" (2026-12-06), Black Panther prepares for
-  // Black Panther 3 (2028-12-15). The no-release case is after that, the
-  // last release a guide prepares for.
-  for (const [date, want] of [['2026-10-01', "You've finished every guide. Get ready for Avengers: Doomsday."],
-                              ['2027-02-01', "You've finished every guide. Get ready for Avengers: Secret Wars."],
-                              ['2028-01-15', "You've finished every guide. Get ready for Black Panther 3."],
-                              ['2029-01-15', "You've finished every guide. We'll have a new one for the next release."]]) {
+  // Every guide finished: no pop-up, and nothing to celebrate over the page.
+  await Promise.all(['2026-11-01', '2026-12-20', '2029-01-15'].map(async (date) => {
     const { ctx, page, errors: e } = await ctxPage(browser, DESK, date);
     await seed(page, storage());
     await page.goto(URL); await require('./ready').appReady(page, 0);
     const all = await page.evaluate(() => [...new Set(window.GUIDES.flatMap(g => g.stops.filter(s => s.weight === 'essential').map(s => s.id)))]);
-    await seed(page, storage({ seen: all, extra: { 'mcu.celebrations.v1': 'off' } }));
+    await seed(page, storage({ seen: all }));
     await page.goto(URL); await settle(page);
-    const body = await page.evaluate(() => { const b = document.querySelector('.gp.caught .gp-b'); return b && b.textContent; });
-    out['allDone_' + date] = body;
-    expect(body === want, `every guide finished on ${date}: "${body}"`);
+    const p = await promoState(page);
+    expect(!p, `every guide finished on ${date}: promoted ${p && p.title}`);
+    expect(!(await page.$('.mcu-confetti')), `every guide finished on ${date}: confetti`);
     errors.push(...e);
     await ctx.close();
-  }
+  }));
 
   // ---- A link to the Explainers shelf is a shared link -----------------------
   // /guides#explainers keeps a returning visitor on the shelf: no promotion

@@ -125,7 +125,9 @@ const POSTER_WIDTHS = [92, 154, 185, 342];
 // A real poster when media metadata has one and it loads; otherwise (no
 // address, or the image fails) the Monogram above. The box takes the poster's
 // colour while the image loads.
-function PosterArt({ title }: { title: Title }) {
+// `large`: the poster is shown big (the welcome-back pop-up), so the browser
+// may pick TMDB's wider files too.
+function PosterArt({ title, large = false }: { title: Title; large?: boolean }) {
   const media = window.MEDIA;
   const local = media && media.local_posters && media.local_posters[title.id];
   const path = media && media.posters && media.posters[title.id];
@@ -143,7 +145,7 @@ function PosterArt({ title }: { title: Title }) {
     // media data built: a bundled or local poster keeps its single file.
     const tmdb = !local && path && media.poster_base.endsWith('/w342') && url === media.poster_base + path;
     const srcSet = tmdb
-      ? POSTER_WIDTHS.map((w) => `${media.poster_base.slice(0, -4)}w${w}${path} ${w}w`).join(', ')
+      ? (large ? [...POSTER_WIDTHS, 500, 780] : POSTER_WIDTHS).map((w) => `${media.poster_base.slice(0, -4)}w${w}${path} ${w}w`).join(', ')
       : undefined;
     return (
       <div className="poster-image-wrap" style={{width:'100%', height:'100%', position:'relative', background:`color-mix(in oklab, ${posterColor(title)} 35%, #121214)`}}>
@@ -215,4 +217,4 @@ window.performerPortrait = performerPortrait;
 // implementations rather than a second, drifting copy of their signatures
 // (src/types/globals.d.ts). The window publication above stays: it is what
 // every reader and 15 of the QA checks still use. docs/V4-PLAN.md §5.3.
-export { PosterArt, Portrait, castPortrait, performerPortrait, monogram };
+export { PosterArt, posterColor, Portrait, castPortrait, performerPortrait, monogram };

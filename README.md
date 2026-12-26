@@ -412,14 +412,16 @@ It is switched on in the Vercel project's Analytics tab.
   opens on the next stop,
   and `?guide=` shares it. The guide you are following reopens when you come
   back to the home page (until you close or finish it). Returning visitors
-  are offered one guide they haven't finished: the one leading to the soonest
-  release in the next 60 days (Avengers: Doomsday now), with a countdown,
-  once a day until release day and no other guide meanwhile; else The
-  Infinity Saga essentials, else the unfinished guide closest to done, each
-  once per device. Finishing the guide for a release in the next 60 days
-  earns a "caught up" moment for it (confetti, the countdown, Share) before
-  any other guide is offered; someone who has finished every guide gets it
-  too, for the next release. Once per release. The choice waits for a
+  are offered one guide they haven't finished, in a pop-up led by the poster
+  of the release it prepares for: the one whose film is in theaters, once;
+  else the one leading to the soonest release in the next 60 days, up to three
+  times (the first visit in those 60 days, one in the last week, one the day
+  before; at most one release a day and no other guide meanwhile); else the
+  guide you follow that leads the Guides page ("Pick up where you left off"),
+  at most once a week and three times in all, with no new guide suggested
+  while it is unfinished; else The Infinity Saga essentials, else the
+  unfinished guide closest to done, each once per device. A finished guide is never offered. Up next and its ring
+  wait until the pop-up closes. The choice waits for a
   signed-in account's titles to load.
   Search suggests guides by name, a character
   with a guide offers "See the curated path", and a title's details list the
