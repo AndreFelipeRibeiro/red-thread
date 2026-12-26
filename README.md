@@ -670,12 +670,14 @@ It is switched on in the Vercel project's Analytics tab.
   text search or with a character pinned.
 - About Red Thread (account menu footer on desktop, account sheet on phones,
   and Settings, for guests too): what the app is, beside the welcome's
-  drawing; three rows, each with its own drawing: Take the tour again (closes
-  About and starts the first-visit tour), What's new (opened in place) and
-  Share Red Thread; then credits (the sources, the TMDB notice and the
-  fan-project line). First-time visitors get the first-visit welcome instead
+  picture; two rows, each with its own picture: What's new (opened in place)
+  and Share Red Thread; then credits (the sources, the TMDB notice and the
+  fan-project line). First-time visitors get the first-visit welcome instead,
+  with the logo in white on a picture that plays as a silent 8-second loop
+  (a still with Reduce motion or the browser's data saver on) and two
+  buttons, Explore connections and Browse Guides and Explainers
   (a browser with no saved preferences, language, collection or sign-in); to
-  see it again, use Settings › Show the welcome tour again, a private window,
+  see it again, use Settings › Show the welcome again, a private window,
   or add `?welcome` to the URL.
 - Search suggestions: from two letters, a list under the search box previews
   matching actors, characters and titles (names in every language). Picking a

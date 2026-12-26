@@ -23,6 +23,30 @@ Those entries are rebuilt from CHANGELOG.md, the git history of
 Notion tickets. To see one of those states in Figma, open the file's version
 history (File → Show version history) at the entry's date.
 
+## DS · 2026-12-26 · New illustrations
+
+Waiting for Andre to publish. The version "Before the new illustrations · 2026-12-26" is the library before it.
+
+- **What changed:**
+  - **Illustration** (`293:2004`): the 12 ink drawings are replaced by the approved red night-sky pictures, and **About** is new (`1163:727`). Each is one image that covers its slot, the same in Light and Dark.
+  - **First visit welcome** (`300:1309`): the picture runs to the top edge, with the logo, × and handle in white on it.
+  - **Tour card** (`300:2756`), **First visit finish** (`302:3598`) and **About dialog** (`119:1765`): the pictures fill their frames.
+- **App Screens:** takes the update after the publish.
+- **Ticket:** Notion "New illustrations: build the approved set and the looping welcome video", V7 Batch 7.
+
+## Screens · 2026-12-26 · Site audit text
+
+Text and order only, so there is no Design System release.
+
+- **What changed:** App Screens, Desktop and Phone, Light and Dark, wherever
+  the audit's new wording shows: the five Explainers, Guides · with
+  Explainers, Before Doomsday's stops and The Avengers' plot. The Multiverse
+  map says "2024 on" and gives no years after Secret Wars. Maps in Story
+  order show Iron Man 2 before The Incredible Hulk; lists by release date
+  are unchanged. Counts are 74 titles outside the MCU and 146 in all.
+- **Ticket:** "Site audit fixes: facts, credits, Portuguese, and checks that
+  keep them current" (V7 Batch 7).
+
 ## DS · 2026-12-26 · Library and screens cleanup
 
 Published by Andre together with "Welcome-back pop-up follow-up" below, checked 2026-12-26: Explainer cover reads Current and loads in App Screens. Nothing in the app changes. Andre approved all 14 choices in chat ("Yes to all 14"). Both files have a version named "Before the cleanup · 2026-12-26" to go back to.

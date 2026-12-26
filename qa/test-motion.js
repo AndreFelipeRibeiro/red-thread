@@ -185,6 +185,62 @@ const scaleOf = (page) => page.evaluate(() => { const c = document.querySelector
     await ctx.close();
   }
 
+  // ---- The first visit: the bird's-eye waits behind the welcome ---------
+  // (Andre, 2026-12-26: "The page should stay on the birdeye view until you
+  // dismiss this window, for about a second or so".) A key in the welcome
+  // doesn't end it. Explore connections rests the view a second and then
+  // zooms in; Browse Guides and Explainers opens Guides, where nothing is left
+  // waiting to move the camera, and Connections then opens framed as usual.
+  await Promise.all(['explore', 'guides'].map(async (way) => {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    await ctx.addInitScript('window.MCU_FORCE_INTRO = true;');
+    const page = await ctx.newPage(); const pe = []; page.on('pageerror', e => pe.push(e.message));
+    await page.goto(URL, { waitUntil: 'commit' });
+    await page.waitForSelector('.welcome-start', { timeout: 30000 });
+    await page.waitForFunction(() => document.documentElement.classList.contains('intro-quiet') && !document.documentElement.classList.contains('intro-build'), null, { timeout: 30000 });
+    await page.keyboard.press('Shift');
+    await page.waitForTimeout(6000); // past the hold and the fallback a returning visit has
+    const behind = { scale: await scaleOf(page), quiet: await page.evaluate(() => document.documentElement.classList.contains('intro-quiet')) };
+    expect(behind.scale < 0.5 && behind.quiet, `first visit (${way}): the bird's-eye stays while the welcome is up`, behind);
+    // Timed in the page, so a busy computer doesn't change the answer.
+    await page.evaluate(() => {
+      const at = window.__at = {};
+      const k = () => { const c = document.querySelector('.canvas'); return c ? new DOMMatrix(getComputedStyle(c).transform).a : 0; }, from = k();
+      const f = () => {
+        const now = performance.now();
+        if (!at.closed && !document.querySelector('.welcome-start')) at.closed = now;
+        if (at.closed && !at.moved && k() > from * 1.05) at.moved = now;
+        requestAnimationFrame(f);
+      };
+      f();
+    });
+    if (way === 'guides') {
+      await page.click('.welcome-guides');
+      await page.waitForSelector('.g-page', { timeout: 5000 }).catch(() => {});
+      await page.waitForTimeout(3500); // past the second's rest and the zoom
+      const there = await page.evaluate(() => ({ guides: !!document.querySelector('.g-page'), canvas: !!document.querySelector('.canvas'), moved: !!window.__at.moved, cls: document.documentElement.className }));
+      await page.keyboard.press('1'); await page.waitForSelector('.canvas .card', { timeout: 5000 }).catch(() => {});
+      await page.waitForTimeout(500);
+      const back = await scaleOf(page); await page.waitForTimeout(2500);
+      const still = await scaleOf(page);
+      (out.welcomeHold = out.welcomeHold || {})[way] = { ...there, back, still };
+      expect(there.guides && !there.canvas && !there.moved && !/intro-quiet|eras-quiet/.test(there.cls), 'first visit (guides): lands on Guides, with no zoom and nothing held back', there);
+      expect(back > 0.8 && Math.abs(still - back) < 0.01, 'first visit (guides): Connections then opens at the reading zoom, and stays', { back, still });
+      errors.push(...pe.map(e => `welcome ${way} page: ` + e));
+      await ctx.close();
+      return;
+    }
+    await page.click('.welcome-start');
+    await page.waitForFunction(() => window.__at.moved, null, { timeout: 15000 }).catch(() => {});
+    await page.waitForTimeout(2600);
+    const at = await page.evaluate(() => window.__at), scale = await scaleOf(page);
+    const rest = Math.round(at.moved - at.closed);
+    (out.welcomeHold = out.welcomeHold || {})[way] = { rest, scale };
+    expect(rest >= 900 && scale > 0.8, `first visit (${way}): the view rests about a second after the welcome closes, then zooms in`, { rest, scale });
+    errors.push(...pe.map(e => `welcome ${way} page: ` + e));
+    await ctx.close();
+  }));
+
   // ---- A key ends the landing at once ------------------------------------
   {
     const { ctx, page, errors: pe } = await ctxPage(browser, DESKTOP, 'window.MCU_FORCE_INTRO = true;');

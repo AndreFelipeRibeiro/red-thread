@@ -207,7 +207,7 @@ relative to `qa/`, and build it yourself first:
   to the guide" reopens the guide at the same stop; on the ring a pick
   selects the new title; phone toast above the bottom bar; Portuguese),
   `test-picker` ("What have you seen?": a new guest opens it from the
-  welcome; released titles only, by phase in release order; Select all /
+  account menu; released titles only, by phase in release order; Select all /
   Clear, picks, the live count, Space and Enter on a poster; saving marks
   exactly the picks with one toast, no confirmation even over 20, at most one
   burst, and Undo clears them; the sign-in reminder shows once afterwards;

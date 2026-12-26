@@ -140,8 +140,14 @@ const readWord = (sel) => {
       // (Notion "First visit", 2026-11-27).
       await page.waitForSelector('.welcome-head .logo-mark', { timeout: 4000 }).catch(() => {});
       await page.waitForTimeout(1000); // the welcome rises in after a beat
-      checkMark(theme + ' welcome', await page.evaluate(read, '.welcome-head .logo-mark'), 17, 32);
-      checkWord(theme + ' welcome word', await page.evaluate(readWord, '.welcome-head .logo-word'), 150, 28, theme);
+      // On the welcome's picture both are white, in Light and Dark (Notion
+      // "New illustrations", 2026-12-26).
+      const m = await page.evaluate(read, '.welcome-head .logo-mark'), wd = await page.evaluate(readWord, '.welcome-head .logo-word');
+      out[theme + ' welcome'] = { mark: m, word: wd };
+      const white = (c) => c === 'rgb(255, 255, 255)';
+      expect(m && /svg/.test(m.mask) && white(m.bg) && m.w === 17 && m.h === 32 && m.hidden === 'true', theme + ' welcome: the mark, white on the picture: ' + JSON.stringify(m));
+      expect(wd && /logo-wordmark/.test(wd.mask) && white(wd.bg) && wd.w === 150 && wd.h === 28 && wd.hidden === 'true', theme + ' welcome: the wordmark, white on the picture: ' + JSON.stringify(wd));
+      if (m) masks.add(m.mask);
       brands[theme] = out[theme + ' toolbar'] && out[theme + ' toolbar'].brand;
       await ctx.close();
     }

@@ -34,7 +34,8 @@ the Portuguese "Quero ver" by Andre on 2026-11-16.
 | Go from a title to its place on the canvas | See connections | Ver conexões | Show in Explore, Open in Spatial |
 | The button under a selected title's ring that draws its lines to the outer circles, and puts them away again (Notion "Connections: a capped ring", 2026-11-29) | +N more · Show fewer | +N outros · Mostrar menos | Show all, See more, Expand |
 | A phase's line in the canvas's overview below 40% zoom: "Phase 3", then "11 titles · 2016–2019", over every title's poster; its button reads "Zoom in to its titles" to a screen reader (Notion "Connections: zoom levels", Round 5, 2026-11-29). In docs and Figma: the overview, Phase line, Mini card | 6 titles · 2008–2012 · Zoom in to its titles | 6 títulos · 2008–2012 · Aproximar para ver os títulos | Cluster, group, stack |
-| The first visit's five steps on one card (Notion "First visit", 2026-11-27) | the tour; Show me around; Skip tour | o tour; Fazer o tour; Pular tour | walkthrough, onboarding, tutorial |
+| The first visit's welcome and its two buttons (Notion "Welcome: two ways in (Connections, Guides and Explainers) and no tour", 2026-12-26; `welcome.explore`, `welcome.guides`, `settings.showWelcome`) | the welcome; Explore connections; Browse Guides and Explainers; Show the welcome again | as boas-vindas; Explorar conexões; Ver guias e explicativos; Mostrar as boas-vindas de novo | Show me around, Skip, I'll explore, welcome tour |
+| The first visit's five steps on one card (Notion "First visit", 2026-11-27; off since 2026-12-26) | the tour; Show me around; Skip tour | o tour; Fazer o tour; Pular tour | walkthrough, onboarding, tutorial |
 
 ## A title and the collection
 
