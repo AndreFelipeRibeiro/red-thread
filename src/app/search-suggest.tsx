@@ -53,6 +53,11 @@ const ssEarthWord = q => q != null && /^(earths?|terras?)[\s-]*$/.test(q);
 // "explainers", "explicativos": all of them, newest first.
 const ssExplainerWord = q => q != null && /^(explainers?|explicativos?)\s*$/.test(q);
 
+// "guides", "collections", "guias", "coleções": every guide, as the
+// Collections page has them (site audit, 2026-12-26: "collections" found
+// nothing). `q` has no accents by now.
+const ssGuideWord = q => q != null && /^(guides?|guias?|collections?|colecao|colecoes)\s*$/.test(q);
+
 // Lower-case and strip accents, keeping the length so match offsets map back
 // onto the displayed (NFC) name.
 const ssFold = s => window.MCU_I18N.fold(s);
@@ -380,7 +385,7 @@ function ssIndex(q, spoilersOpen = ssHeld) {
   // "aranha"); picking one opens it.
   (window.GUIDES || []).forEach(g => {
     const names = [].concat(Object.values(g.name || {}), Object.values(g.short || {}));
-    const s = ssBest(names, q);
+    const s = ssGuideWord(q) ? 0 : ssBest(names, q);
     if (s !== null) out.push({ kind: 'guide', key: 'g:' + g.id, id: g.id, guide: g, label: window.MCU_GUIDE.name(g), score: s, n: 0 });
   });
   Object.values(actors).forEach(a => {
@@ -756,7 +761,7 @@ function ssBuild(query, outsideAll = false, spoilersOpen = ssHeld, ask = true) {
   // after the titles that hold it: "iron man" still opens the film.
   const named = out.some(o => o.kind === 'character' && !o.hero);
   const late = !named && out.some(o => o.kind === 'title') ? out.filter(o => o.hero).sort(rank).slice(0, SS_LIMIT.character) : [];
-  const people = ['guide', 'explainer', 'actor', 'character'].flatMap(kind => out.filter(o => o.kind === kind && !(o.hero && late.length)).sort(rank).slice(0, kind === 'explainer' && ssExplainerWord(q) ? Infinity : SS_LIMIT[kind]));
+  const people = ['guide', 'explainer', 'actor', 'character'].flatMap(kind => out.filter(o => o.kind === kind && !(o.hero && late.length)).sort(rank).slice(0, (kind === 'explainer' && ssExplainerWord(q)) || (kind === 'guide' && ssGuideWord(q)) ? Infinity : SS_LIMIT[kind]));
   // The Explainers the characters found are in: below them, so Enter still
   // picks the character, or with the Explainers already found by name.
   const chars = people.filter(o => o.kind === 'character' && !(named && o.hero));

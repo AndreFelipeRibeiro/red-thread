@@ -23,6 +23,7 @@ import { Button } from '@/components/ui/button';
 import { NEAR_MIN, compact, matchText } from '@/lib/search-match';
 import { heroNames } from '@/data/hero-names';
 import { useSpoilers } from './spoilers';
+import { SafetyNet } from './safety-net';
 
 // Red Thread — the app shell and the floating (Spatial) canvas layout
 
@@ -1484,11 +1485,32 @@ const INTRO_KEY = 'mcu.multiverse.intro';
 // it, a returning visit and a reload too (Andre, 2026-12-13). `started` is
 // set once the posters it shows have loaded (a build waits for them under
 // the startup screen); `queue` holds what waits for that moment.
-const LANDING = { mode: null, t0: 0, started: false, queue: [], reveal: () => {}, done: () => {} };
+const LANDING = { mode: null, t0: 0, started: false, queue: [], reveal: () => {}, done: () => {}, sharpen: () => {} };
 // When the bird's-eye has fully built, from the landing's start: the Nexus
 // badges, the last of its one-after-another fades, are in (index.css,
 // intro-build). The hold counts from here, so the whole view rests.
 const introBuilt = () => 1900 + window.MCU_MOTION.ms.base;
+// The bird's-eye draws every poster about 15px wide, but the browser picks a
+// file by the card's own width (168px) and can't see the zoom, so the home
+// page downloaded 3 to 5.6 MB of full posters for it (site audit, 2026-12-26).
+// They load small instead. `sharpen(view)` asks for the full ones: at once for
+// the cards the camera is heading to, for the rest as they come near.
+const farPosters = (vp: HTMLElement) => {
+  const imgs = (Array.from(vp.querySelectorAll('.canvas .card img.poster-img[srcset]')) as HTMLImageElement[]).filter(img => !img.complete);
+  imgs.forEach(img => { img.sizes = '46px'; });
+  let done = !imgs.length;
+  return (near: (card: HTMLElement) => boolean) => {
+    if (done) return;
+    done = true;
+    const full = (img: HTMLImageElement) => { if (img.isConnected) img.sizes = 'auto, 342px'; };
+    const rest = imgs.filter(img => { const card = img.closest('.card') as HTMLElement | null; if (card && near(card)) { full(img); return false; } return true; });
+    // Once the camera has landed: before that, every card is still on screen.
+    setTimeout(() => {
+      const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); full(e.target as HTMLImageElement); } }), { root: vp, rootMargin: '50%' });
+      rest.forEach(img => { if (img.isConnected) io.observe(img); });
+    }, ZOOM_GLIDE_MS + 200);
+  };
+};
 const onLanding = (fn) => { if (LANDING.started) fn(); else LANDING.queue.push(fn); };
 // The era dividers and the shaded era stripes stay away through a
 // bird's-eye (eras-quiet) and come in once the camera has zoomed in: the
@@ -5586,6 +5608,8 @@ function App() {
       // settled on "reduce the birdseye to 1.75s during startup"), then glides in to Up next as before. The clock starts when the landing does, once the posters
       // on screen have loaded.
       LANDING.mode = 'intro';
+      const sharpen = farPosters(viewportRef.current);
+      LANDING.sharpen = () => sharpen(() => false);
       const k = 0.94, cx = rect.width / 2, cy = top + room / 2;
       setView({ scale: sc * k, x: cx - (cx - bird.x) * k, y: cy - (cy - bird.y) * k });
       lensFlightRef.current = -1; // reserved: nothing else frames meanwhile
@@ -5596,6 +5620,15 @@ function App() {
         if (waited) LANDING.done();
         // (Something opened as the welcome closed: the camera is its own.)
         if (!waited || !(drawerIdRef.current || selectedIdRef.current)) resetViewRef.current({ glide: true });
+        // Where that glide ends (resetView keeps it): full posters for the
+        // cards there, and a little around it, while the camera travels.
+        const to = lastResetViewRef.current;
+        sharpen(card => {
+          const at = to && positionsRef.current[card.dataset.id || ''];
+          if (!at) return false;
+          const x = to.x + at.x * to.scale, y = to.y + at.y * to.scale, m = 200;
+          return x + CARD_W * to.scale > -m && x < rect.width + m && y + CARD_H * to.scale > -m && y < rect.height + m;
+        });
         // The era dividers and stripes come in as the camera lands; the
         // era names, turning points and Up next a beat later (Andre,
         // 2026-12-13).
@@ -5874,7 +5907,7 @@ function App() {
       ended = true;
       LANDING.reveal(); // what the intro held back fades in now
       root.classList.remove('landing-nav', 'intro-build');
-      if (mode === 'intro') stopGlide();
+      if (mode === 'intro') { stopGlide(); LANDING.sharpen(); }
       begin();
       off();
     };
@@ -7979,10 +8012,12 @@ function App() {
 // Account wraps collection: from Phase 3 the collection needs to know who is
 // signed in before it can decide what to load.
 ReactDOM.createRoot(document.getElementById('root')).render(
-  <window.AccountProvider>
-    <window.PreferencesSync/>
-    <window.CollectionProvider><App/></window.CollectionProvider>
-  </window.AccountProvider>
+  <SafetyNet>
+    <window.AccountProvider>
+      <window.PreferencesSync/>
+      <window.CollectionProvider><App/></window.CollectionProvider>
+    </window.AccountProvider>
+  </SafetyNet>
 );
 
 // Exported so the shared `window` surface can be typed from the real

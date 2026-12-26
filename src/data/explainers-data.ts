@@ -38,7 +38,7 @@
 //   - The hero's intro, dek and promo each have `…Spoils`, and a `…First`
 //     version where that isn't empty.
 //   - A stop has `spoils`, and `whyFirst` where they aren't empty.
-//   - `explainerSpoils()` gathers them all: the list the spoiler notice names.
+//   - `chapterSpoils()` gathers what the chapters give away.
 // Every chapter is tagged, the outside-the-MCU ones included (facts only,
 // `spoils: []`). src/app/explainer.tsx reads
 // the First watch fields through useSpoilers() (src/app/spoilers.tsx).
@@ -235,8 +235,11 @@ export type Profile = {
   spoils: string[];
 };
 
+/** The part of a paragraph that names a guide, and the guide it opens. */
+export type GuideLink = { guide: string; text: Loc };
+
 export type ExplainerBlock =
-  | { p: Loc }
+  | { p: Loc; link?: GuideLink }
   /** A Video Snippet by its id (snippets-data.ts), with a line under it. In
    *  First watch it stays out until every title in `needs` is Seen. */
   | { clip: string; caption: Loc; needs: string[] }
@@ -1497,7 +1500,7 @@ export const LOKI: Explainer = {
         { p: {
           en: 'Three titles take you from the original Loki to the Lokis of the Void. The Loki guide has the full path, seven titles in order.',
           'pt-BR': 'Três títulos levam você do Loki original aos Lokis do Vazio. O guia do Loki tem o caminho completo, sete títulos em ordem.',
-        } },
+        }, link: { guide: 'loki', text: { en: 'Loki guide', 'pt-BR': 'guia do Loki' } } },
         { stops: [
           { title: 'avengers', why: { en: 'Loki attacks New York and loses.', 'pt-BR': 'Loki ataca Nova York e perde.' },
             whyFirst: { en: 'Loki attacks New York with an army.', 'pt-BR': 'Loki ataca Nova York com um exército.' }, spoils: ['infinity-war'] },
@@ -1528,15 +1531,6 @@ export const COMING_SOON: ComingSoon[] = [];
 // The Guides shelf's order (the approved board: the complete guide first).
 
 export const explainerById = (id: string) => EXPLAINERS.find((e) => e.id === id) || null;
-
-/** Every title an explainer gives away, in order of first
- *  mention: what its spoiler notice names (Notion "Spoilers: a first-watch
- *  mode…"; the notice is approved as the first piece to ship). */
-export const explainerSpoils = (ex: Explainer): string[] => {
-  const all = [...ex.introSpoils, ...ex.dekSpoils, ...ex.promoSpoils];
-  all.push(...chapterSpoils(ex));
-  return [...new Set(all)];
-};
 
 /** What an explainer's chapters give away: the chapters themselves, their
  *  stops, and every block that is held back or says its own. */

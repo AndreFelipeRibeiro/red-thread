@@ -126,11 +126,11 @@ export const EARTH_PREVIEWS: Record<string, Loc> = {
 };
 
 export const EARTH_TILES: EarthTile[] = [
-  { id: '616', earth: '616', n: '616', name: t('The Sacred Timeline', 'A Linha do Tempo Sagrada'), picture: '616.jpg', focus: '38% 50%' },
-  { id: 'tva', earth: 'tva', n: 'TVA', name: t('Outside time', 'Fora do tempo'), picture: 'tva.jpg', focus: '50% 50%' },
-  { id: 'whatif', earth: 'whatif', n: 'What If…?', word: true, name: t('The branches', 'As ramificações'), picture: 'whatif.jpg', focus: '68% 50%' },
-  { id: '828', earth: '828', n: '828', name: t('The Fantastic Four', 'O Quarteto Fantástico'), picture: '828.jpg', focus: '59% 50%' },
-  { id: '10005', earth: '10005', n: '10005', name: t('Fox’s X-Men', 'Os X-Men da Fox'), picture: '10005.jpg', focus: '38% 50%' },
+  { id: '616', earth: '616', n: '616', name: t('The Sacred Timeline', 'A Linha do Tempo Sagrada'), picture: '616-tile.jpg', focus: '38% 50%' },
+  { id: 'tva', earth: 'tva', n: 'TVA', name: t('Outside time', 'Fora do tempo'), picture: 'tva-tile.jpg', focus: '50% 50%' },
+  { id: 'whatif', earth: 'whatif', n: 'What If…?', word: true, name: t('The branches', 'As ramificações'), picture: 'whatif-tile.jpg', focus: '68% 50%' },
+  { id: '828', earth: '828', n: '828', name: t('The Fantastic Four', 'O Quarteto Fantástico'), picture: '828-tile.jpg', focus: '59% 50%' },
+  { id: '10005', earth: '10005', n: '10005', name: t('Fox’s X-Men', 'Os X-Men da Fox'), picture: '10005-tile.jpg', focus: '38% 50%' },
   { id: '86445', earth: '86445', n: '86445', name: t('Friendly Neighborhood', 'Amigão da Vizinhança'), picture: '86445-tile.jpg', focus: '50% 50%' },
 ];
 

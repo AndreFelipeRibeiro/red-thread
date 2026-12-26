@@ -19,6 +19,14 @@
   const codes = () => Object.keys(LOCALES);
   const meta = (code) => (LOCALES[code] && LOCALES[code].meta) || {};
   const tag = (code) => meta(code).htmlLang || code;
+  // Building a formatter is slow and the canvas asks for the same few on every
+  // camera step, so each is built once.
+  const kept = {};
+  const formatter = (Kind, name, code, options) => {
+    const key = name + '|' + code + '|' + JSON.stringify(options || {});
+    return kept[key] || (kept[key] = new Kind(code, options));
+  };
+  const dates = (code, options) => formatter(Intl.DateTimeFormat, 'date', code, options);
 
   // 'pt', 'pt-PT' or 'pt-BR' all map to the pt-BR catalog via meta.match.
   function matchTag(value) {
@@ -97,7 +105,7 @@
     if (v && typeof v === 'object') {
       const n = vars && typeof vars.n === 'number' ? vars.n : 0;
       let form = 'other';
-      try { form = new Intl.PluralRules(tag(lang)).select(n); } catch (e) { /* default */ }
+      try { form = formatter(Intl.PluralRules, 'plural', tag(lang)).select(n); } catch (e) { /* default */ }
       // Portuguese counts a real 0 as plural ("0 títulos"), the usual
       // Brazilian form; Intl puts it with 1 (Notion "Filters and sorting:
       // audit every combination", Q5, Andre, 2026-12-15).
@@ -182,12 +190,12 @@
       // month alone keeps its full name ("março de 2027").
       const when = new Date(y, (m || 1) - 1, d || 1);
       if (day && meta(lang).releaseDateStyle === 'short') {
-        const parts = new Intl.DateTimeFormat(tag(lang), { year: 'numeric', month: 'short', day: 'numeric' }).formatToParts(when);
+        const parts = dates(tag(lang), { year: 'numeric', month: 'short', day: 'numeric' }).formatToParts(when);
         const part = (type) => (parts.find((p) => p.type === type) || { value: '' }).value;
         const month = part('month');
         date = [part('day'), month.charAt(0).toLocaleUpperCase(tag(lang)) + month.slice(1), part('year')].join(' ');
       } else {
-        date = new Intl.DateTimeFormat(tag(lang), day
+        date = dates(tag(lang), day
           ? { year: 'numeric', month: 'long', day: 'numeric' }
           : { year: 'numeric', month: 'long' }).format(when);
       }
