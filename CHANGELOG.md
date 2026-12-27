@@ -17,6 +17,27 @@ separate product releases. The merge checkpoint is included explicitly.
 
 V7 started on 2026-12-20 (Andre: "everything related to beyond the MCU as well as the explainers should be tagged as v7"). `version/7.0` was cut from the V6 tip, `fdbde89`, and V7 batches count from 1. That work began under V6, and those entries keep their V6 headings: the Explainers and the Guides page with Collections (V6 Batches 16, 17, 18, 20, 21 and 22), First watch and Rewatching and the X-Men list (Batch 19), and Outside the MCU (Batch 23). Notion lists those tickets as Version V7. `version/6.0` is frozen at Batch 14 with Batch 15 (Video Snippets and turning points) re-applied, tagged `v6-final`, at `red-thread-v6.vercel.app`.
 
+## V7 Batch 9 — A faster first visit on phones, clearer dead ends, and a shorter rulebook
+
+Recorded: 2026-12-27 17:39 EST (-0500). Pushed to `version/7.0` (V7 staging) at 17:37 on 2026-12-27, [9ab2584](https://github.com/AndreFelipeRibeiro/red-thread/commit/9ab2584). Andre: "Ship Batch 9" (staging and the merge to `main`). Merged to `main` (production) at 17:38 as [8ca0aad](https://github.com/AndreFelipeRibeiro/red-thread/commit/8ca0aad), the tested tree. IndexNow: no page address changed, so nothing was sent.
+
+- **A faster first visit on phones** ([4aeee34](https://github.com/AndreFelipeRibeiro/red-thread/commit/4aeee34)): the Explainers, everything outside the MCU and the typed search questions are a second download, asked for once the page is up, or at once by a page about one of them. Portuguese loads only for people reading in it. The Marvel's Earths tiles are half the size. On a simulated mid-range phone, home goes from 6.5 to 5.7 seconds and a title page from 4.5 to 3.7; the Portuguese home gains about 0.5; Marvel's Earths and pages outside the MCU gain little or nothing. Notion "Speed: the first visit on a mid-range phone".
+- **A wrong address says so** ([4c4f955](https://github.com/AndreFelipeRibeiro/red-thread/commit/4c4f955)): a message in both languages, with buttons to Guides and Titles. In First watch, each hidden row and chapter has its own "Show it" or "Show this chapter" button, for this visit. On phones, "Marked as seen" no longer covers Sign in, and the welcome shows only on Connections. Notion "Five small choices from the site critique: wrong addresses, hidden sections, the welcome".
+- **Pages outside the MCU keep their address and title** ([c9e233c](https://github.com/AndreFelipeRibeiro/red-thread/commit/c9e233c)): on a phone they added `?view=list` to their own address, and everywhere they took the home page's title. Google had filed 903 of them as redirects. Notion "Findability 22: pages outside the MCU keep their address and title on phones (Google's "Page with redirect")".
+- **A shorter rulebook** ([9ab2584](https://github.com/AndreFelipeRibeiro/red-thread/commit/9ab2584)): `AGENTS.md` and `docs/HANDOFF.md` go from about 8,800 words to 2,900. The backlog rules are in `docs/BACKLOG.md` and the old texts whole in `docs/history/`. The nine slowest checks run in parts, the smoke test opens the page addresses `middleware.ts` answers, and every push checks the dates and counts in our text. A weekly task on Andre's Mac reports dates about to pass. Notion "How we work: a shorter hand-over page and rulebook, and a daily check for passed dates".
+
+**Figma gate**
+- "DS · 2026-12-27 · Wrong address and Show it": published by Andre on 2026-12-27; all 219 components read Current.
+- App Screens: the wrong-address screens, "Show this chapter" on two Explainers, and X2's cast.
+- Counts in copy: `tools/release-check.cjs --copy` and `tools/question-check.cjs` are clean.
+
+- Verified:
+  - Full regression on a frozen copy, JOBS=6, 20m 17s: 153 of 154 check runs clean. `test-camera` stopped after 5 s without an answer, on a busy Mac; run alone, unchanged, it is clean twice.
+  - Each commit type-checks by itself.
+  - V7 staging and production after the deploys: the smoke tests are clean, and on both, X2's address and title on a phone and a desktop in both languages, a wrong address in both languages, "Show it" on Every Loki, the second download and the Marvel's Earths pictures were tried.
+- Not checked: a real iPhone or Android phone, Safari, or loading times on a real network.
+- After this: Andre presses Validate fix for "Page with redirect" in Search Console.
+
 ## V7 Batch 8 — Explainers linked across the site, a lighter first load, and saved progress that survives two tabs
 
 Recorded: 2026-12-26 12:41 EST (-0500). Pushed to `version/7.0` (V7 staging) at 12:37 on 2026-12-26, [b0b1b2e](https://github.com/AndreFelipeRibeiro/red-thread/commit/b0b1b2e). Andre: "Once the Explainers link is done let's ship Batch 8" (staging and the merge to main), then "I've published it" for the Figma release. Merged to `main` (production) at 12:39 on 2026-12-26, [a33822f](https://github.com/AndreFelipeRibeiro/red-thread/commit/a33822f); production's smoke test is clean, and IndexNow accepted 100 new or changed addresses.
