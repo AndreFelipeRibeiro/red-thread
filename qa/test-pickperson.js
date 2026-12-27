@@ -150,7 +150,10 @@ const subjects = []
   await go(page);
 
   const noSuggestion = [], noWidget = [], wrongCount = [];
-  for (const s of subjects) {
+  // Split in the full run, to stay clear of the runner's 300 s cap (PART,
+  // qa/checks.json); without PART, all of it.
+  const half = +process.env.PART || 0;
+  for (const s of half ? subjects.filter((_, i) => i % 2 === half - 1) : subjects) {
     // Stop at the first page error rather than reporting it 160 times over.
     if (errors.length) { R.stoppedAfter = R.checked; break; }
     if (!(await page.$('.search-wrap input'))) { R.stoppedAfter = R.checked; R.searchGone = true; break; }

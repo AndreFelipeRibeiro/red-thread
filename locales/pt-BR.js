@@ -391,6 +391,8 @@ window.MCU_LOCALES['pt-BR'] = {
     'empty.sub': 'Tente limpar um filtro ou a busca.',
     'empty.clearBoth': 'Limpar busca e filtros',
     'empty.query': 'Nada encontrado para “{q}”',
+    'lost.title': 'Não encontramos essa página',
+    'lost.text': 'O endereço pode ser antigo ou ter um erro de digitação. Você pode procurar em Guias ou Títulos.',
     'boot.loading': 'Carregando…',
     'boot.slow': 'Ainda carregando. Está demorando mais que o normal.',
     'boot.failed': 'Não foi possível iniciar o Red Thread. Verifique sua conexão e tente novamente.',

@@ -5,6 +5,8 @@ description: 'Log a Red Thread session: the recap in chat and the purple Google 
 
 # Log a session: the recap and the calendar event
 
+`<current>` is the version docs/HANDOFF.md names.
+
 Moved verbatim from AGENTS.md ("Recap after each approval"), 2026-11-21. When each track's event is made, what a session is and how to avoid overlaps: [docs/WORKFLOW.md](../../../docs/WORKFLOW.md), "Logging by track".
 
 When the user approves and closes a ticket or batch, reply with a recap they
@@ -15,7 +17,7 @@ exists to avoid.
 
 Title line, then one bullet per ticket:
 
-> **Red Thread V6 – Batch <n> (<a few keywords>)**
+> **Red Thread V<current> – Batch <n> (<a few keywords>)**
 >
 > - **Accent search:** search matches with or without accents ("Capitao" finds "Capitão").
 > - **Workflow playbook:** one written loop from idea to production: nine stages, four tracks, who approves what.
@@ -47,7 +49,7 @@ event follows the same rules, whichever agent makes it (Andre, 2026-11-15):
 
 - **Colour: purple**, Google Calendar `colorId` `"3"` (Grape). Every Red
   Thread work event is purple.
-- **Title:** the title line above, without the bold: `Red Thread V6 – Batch
+- **Title:** the title line above, without the bold: `Red Thread V<current> – Batch
   <n> (<a few keywords>)`, or a named session such as `Red Thread V5 – First
   release (…)`. Sessions with no batch (Design, Marketing, Notion-only Ops)
   take their track's title from [docs/WORKFLOW.md](../../../docs/WORKFLOW.md),

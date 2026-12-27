@@ -34,6 +34,9 @@ const TOL = 4;
   const browser = await chromium.launch();
   const errors = [];
   const out = { sizes: {} };
+  // Split in the full run, to stay clear of the runner's 300 s cap (PART,
+  // qa/checks.json); without PART, all of it.
+  const part = (name) => !process.env.PART || process.env.PART === name;
   // Where the selected card's center sits against the middle of the room left
   // of the details panel, once the ring's cards have landed.
   const offCenter = (page, id) => page.evaluate((id) => {
@@ -43,7 +46,7 @@ const TOL = 4;
     const c = document.querySelector('.card[data-id="' + id + '"]').getBoundingClientRect();
     return { dx: Math.round(c.left + c.width / 2 - (vp.left + right) / 2), dy: Math.round(c.top + c.height / 2 - (vp.top + vp.bottom) / 2) };
   }, id);
-  for (const [w, h] of [[1440, 900], [1180, 720]]) {
+  for (const [w, h] of [[1440, 900], [1180, 720]].filter(([w]) => part(w === 1440 ? 'every' : 'rest'))) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h } });
     await ctx.addInitScript(NOWELCOME);
     const page = await ctx.newPage();
@@ -87,7 +90,7 @@ const TOL = 4;
   // camera never drops under the ring's own fit (45% at the least) on the
   // way, and The Avengers ends in the middle of the room left of the panel.
   out.cold = {};
-  for (const [w, h] of [[1856, 1060], [1440, 900], [1024, 768]]) {
+  if (part('rest')) for (const [w, h] of [[1856, 1060], [1440, 900], [1024, 768]]) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h } });
     await ctx.addInitScript(NOWELCOME + ' window.MCU_FORCE_INTRO = true;');
     const page = await ctx.newPage();

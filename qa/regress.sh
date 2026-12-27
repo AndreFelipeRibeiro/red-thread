@@ -7,9 +7,9 @@
 # run exits non-zero when there is any. At the end: the total time and the ten
 # slowest checks.
 #
-#   bash qa/regress.sh            8 at a time (JOBS=8), about 9 minutes
-#                                 (10 on a new tree, which builds first)
-#   JOBS=6 bash qa/regress.sh     on a busy machine, about 13 minutes
+#   JOBS=6 bash qa/regress.sh     6 at a time, 16 to 20 minutes: what the
+#                                 ship-batch skill uses, on a frozen copy
+#   bash qa/regress.sh            8 at a time, only on an idle machine
 #   JOBS=1 bash qa/regress.sh     one at a time, as before
 #   QA_VERBOSE=1 bash qa/regress.sh   also prints the tail of a failing check
 #

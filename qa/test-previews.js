@@ -62,7 +62,10 @@
 //     llms-full.txt and the Complete Guide's page list them.
 //   - Findability 20: no page, home, index, guide, title or character, in
 //     English or Portuguese, on a phone or a desktop, for a first-time visitor,
-//     has its path changed (pushState or replaceState) while the app starts.
+//     has its address changed, path or query (pushState or replaceState),
+//     while the app starts, and one about a single thing keeps its own <title>; a title and a
+//     character outside the MCU included (Google filed 903 of those as
+//     "Page with redirect": a phone added ?view=list and the home page's title).
 // Every failed expectation lands in `errors`, which is what regress.sh gates on.
 const QA_PORT = +process.env.PORT || 8304;
 const { chromium } = require('playwright');
@@ -107,6 +110,7 @@ const jpgSize = (file) => {
   return null;
 };
 const meta = (html, prop) => { const m = html.match(new RegExp(`<meta (?:property|name)="${prop}" content="([^"]*)"`)); return m ? m[1] : null; };
+const unescapeHtml = (t) => t.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
 const canonical = (html) => { const m = html.match(/<link rel="canonical" href="([^"]*)"/); return m ? m[1] : null; };
 const stripMeta = (html) => html
   .replace(/<meta (?:property="og:[a-z:]+"|name="(?:description|twitter:[a-z:]+)") content="[^"]*"\/>/g, '')
@@ -340,7 +344,10 @@ const tagErrors = (html, label, url) => {
           if (/Marvel Cinematic Universe"/.test(JSON.stringify(g))) errors.push(`${label}: its structured data claims the Marvel Cinematic Universe`);
           const noImage = filmsWithoutImage(g);
           if (noImage.length) errors.push(`${label}: structured data lists ${noImage.length} title(s) with no image`);
-          if (!pt && stripMeta(html) !== base) errors.push(`${label}: the page differs from index.html beyond its preview tags, title and text`);
+          // A page the second download holds asks for it early (test-later).
+          const early = html.match(/<link rel="modulepreload" crossorigin href="\/assets\/later-[\w-]+\.js">/g) || [];
+          if (early.length !== 1) errors.push(`${label}: asks early for the second download ${early.length} times, not once`);
+          if (!pt && stripMeta(html).replace(early[0], '') !== base) errors.push(`${label}: the page differs from index.html beyond its preview tags, title and text`);
           if (pt) continue;
           // Links in: a work links its cast (the MCU's own people at their
           // catalog page) and the MCU titles it meets, each behind a label.
@@ -867,7 +874,9 @@ const tagErrors = (html, label, url) => {
     // for a first-time visitor (nothing saved, as a crawler). Every
     // history.pushState and replaceState is recorded from the first script on;
     // one that names another path is what Google reported as "Page with
-    // redirect" for the Portuguese pages.
+    // redirect" for the Portuguese pages, and one that only adds a query is
+    // what it reported for the pages outside the MCU. A page about one thing
+    // has to end with its own <title>, which search engines read after the scripts.
     const PAGES = [
       ['/', 'index.html'], ['/pt', 'og/pt/home.html'],
       ['/guides', 'og/index/guides.html'], ['/pt/guias', 'og/pt/index/guides.html'],
@@ -875,6 +884,8 @@ const tagErrors = (html, label, url) => {
       ['/characters', 'og/index/characters.html'], ['/pt/personagens', 'og/pt/index/characters.html'],
       ['/titles/iron-man', 'og/title/iron-man.html'], ['/pt/titulos/' + PT_SLUGS.title['iron-man'], 'og/pt/title/' + PT_SLUGS.title['iron-man'] + '.html'],
       ['/characters/namor', 'og/char/namor.html'], ['/pt/personagens/' + PT_SLUGS.char.namor, 'og/pt/char/' + PT_SLUGS.char.namor + '.html'],
+      ['/titles/x2', 'og/title/x2.html'], ['/pt/titulos/' + PT_SLUGS.title.x2, 'og/pt/title/' + PT_SLUGS.title.x2 + '.html'],
+      ['/characters/laura-keen', 'og/char/laura-keen.html'], ['/pt/personagens/' + PT_SLUGS.char['laura-keen'], 'og/pt/char/' + PT_SLUGS.char['laura-keen'] + '.html'],
       ['/guides/before-doomsday', 'og/guide/before-doomsday.html'], ['/pt/guias/' + PT_SLUGS.guide['before-doomsday'], 'og/pt/guide/' + PT_SLUGS.guide['before-doomsday'] + '.html'],
     ];
     const DEVICES = {
@@ -885,7 +896,7 @@ const tagErrors = (html, label, url) => {
       const log = window.__mcuAddressLog = [];
       for (const k of ['pushState', 'replaceState']) {
         const f = history[k].bind(history);
-        history[k] = (st, t, u) => { if (u != null) log.push(k + ' ' + new URL(u, location.href).pathname); return f(st, t, u); };
+        history[k] = (st, t, u) => { if (u != null) { const to = new URL(u, location.href); log.push(k + ' ' + to.pathname + to.search); } return f(st, t, u); };
       }
     })();`;
     out.bootAddress = {};
@@ -906,10 +917,14 @@ const tagErrors = (html, label, url) => {
         await page.goto(URL_BASE + where.slice(1));
         await require('./ready').appReady(page, 300);
         await page.waitForTimeout(1200);
-        const r = await page.evaluate(() => ({ path: location.pathname, writes: window.__mcuAddressLog || [] }));
+        const r = await page.evaluate(() => ({ at: location.pathname + location.search, title: document.title, writes: window.__mcuAddressLog || [] }));
         const moved = r.writes.filter(w => w.split(' ')[1] !== where);
         out.bootAddress[device + ' ' + where] = moved.length ? moved : 'kept';
-        expect(r.path === where && !moved.length, `boot address (${device}): ${where} ended on ${r.path} after ${JSON.stringify(r.writes)}`);
+        expect(r.at === where && !moved.length, `boot address (${device}): ${where} ended on ${r.at} after ${JSON.stringify(r.writes)}`);
+        // The home page and the indexes word their two titles differently.
+        const oneThing = /^\/(pt\/)?(titles|titulos|characters|personagens|guides|guias)\/[^/]+$/.test(where);
+        const own = unescapeHtml((/<title>([^<]*)<\/title>/.exec(body.toString('utf8')) || [])[1] || '');
+        expect(!oneThing || r.title === own, `boot title (${device}): ${where} ended as "${r.title}", its page says "${own}"`);
         await ctx.close();
       }
     }

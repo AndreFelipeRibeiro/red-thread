@@ -37,7 +37,7 @@ import { matchText } from '@/lib/search-match';
 import { thingPath } from '../share-card/addresses';
 import { AnyPoster, EarthTag, HeldPeople, PullQuote, earthTitles, keepHyphens, openOutsideWork, outsideWork, scrollToPart, titleById, withEarths, type ExplainerHandlers } from './explainer';
 import { VideoSnippet } from './snippet';
-import { useSpoilers } from './spoilers';
+import { useSpoilers, ShowHere, ShownTitles } from './spoilers';
 import { realityBg } from './title-details';
 
 const tr = (key: string, vars?: Record<string, unknown>) => window.MCU_I18N.tr(key, vars);
@@ -50,7 +50,7 @@ const FRAME = 'relative block overflow-hidden rounded-[14px] bg-muted shadow-car
 /** The dark foot under a number set on a picture. */
 const SHADE = 'pointer-events-none absolute inset-x-0 bottom-0 h-3/5 bg-linear-to-t from-(--on-image-ground) to-transparent';
 
-const FILES = import.meta.glob<string>('../assets/earths/*.jpg', { eager: true, query: '?url', import: 'default' });
+const FILES = import.meta.glob<string>('../assets/earths/*.{jpg,webp}', { eager: true, query: '?url', import: 'default' });
 /** The URL of a picture in src/assets/earths/, by its file name. */
 export const earthPicture = (file: string): string => FILES['../assets/earths/' + file] || '';
 
@@ -690,7 +690,7 @@ function EarthsBlockView({ b, phone, h, fold, onShow }: { b: ExplainerBlock; pho
   }
   if ('heldRows' in b) {
     const held = b.heldRows.filter(r => !sp.open(r.needs));
-    return held.length ? <div className={cn('ex-held-rows flex flex-col', column)}>{held.map((r, i) => <HeldPeople key={i} name={loc(r.name)} note={loc(r.note)}/>)}</div> : null;
+    return held.length ? <div className={cn('ex-held-rows flex flex-col', column)}>{held.map((r, i) => <HeldPeople key={r.needs.join() + i} name={loc(r.name)} note={loc(r.note)} needs={r.needs}/>)}</div> : null;
   }
   if ('stops' in b) {
     return (
@@ -762,10 +762,16 @@ function Chapter({ c, i, phone, h, fold, onShow }: { c: ExplainerChapter; i: num
 
 // ---- In this explainer ------------------------------------------------------
 
+/** What each chapter was asked to show ("Show it"), for the lists of places
+ *  outside the chapters. */
+export const ShownInChapters = React.createContext<Record<number, string[]>>({});
+
 /** The places of a chapter that can be named now. */
 function useOpenPlaces(fold: boolean) {
   const sp = useSpoilers();
-  return (c: ExplainerChapter): ChapterPlace[] => chapterPlaces(c.blocks).filter(p => sp.open(p.needs) && (p.at !== '1438' || fold));
+  const shownIn = React.useContext(ShownInChapters);
+  const open = (needs: string[] | undefined, i: number) => sp.open(needs) || needs!.every(t => !sp.unseen([t]).length || (shownIn[i] || []).includes(t));
+  return (c: ExplainerChapter, i: number): ChapterPlace[] => chapterPlaces(c.blocks).filter(p => open(p.needs, i) && (p.at !== '1438' || fold));
 }
 const countOf = (c: ExplainerChapter) => {
   const n = chapterPlaces(c.blocks).length;
@@ -797,7 +803,7 @@ function Contents({ ex, phone, fold }: { ex: Explainer; phone: boolean; fold: bo
       <ol className="m-0 list-none border-t p-0">
         {ex.chapters.map((c, i) => {
           const count = countOf(c);
-          const places = placesOf(c);
+          const places = placesOf(c, i);
           const on = open.includes(i);
           const list = 'ex-contents-list-' + (i + 1);
           return (
@@ -825,11 +831,17 @@ function Contents({ ex, phone, fold }: { ex: Explainer; phone: boolean; fold: bo
   );
 }
 
-export function EarthsArticle({ ex, phone, h, fold, onShow }: { ex: Explainer; phone: boolean; h: ExplainerHandlers; fold: boolean; onShow: () => void }) {
+const NONE: readonly string[] = [];
+
+export function EarthsArticle({ ex, phone, h, fold, onShow, shownIn, showIn }: { ex: Explainer; phone: boolean; h: ExplainerHandlers; fold: boolean; onShow: () => void; shownIn: Record<number, string[]>; showIn: (i: number, ids: string[]) => void }) {
   return (
     <article className={cn('ex-article ex-earths flex w-full flex-col', phone ? 'pt-3 pb-14' : 'pt-6 pb-24')}>
-      <Contents ex={ex} phone={phone} fold={fold}/>
-      {ex.chapters.map((c, i) => <Chapter key={i} c={c} i={i} phone={phone} h={h} fold={fold} onShow={onShow}/>)}
+      <ShownInChapters.Provider value={shownIn}><Contents ex={ex} phone={phone} fold={fold}/></ShownInChapters.Provider>
+      {ex.chapters.map((c, i) => (
+        <ShowHere.Provider key={i} value={ids => showIn(i, ids)}><ShownTitles.Provider value={shownIn[i] || NONE}>
+          <Chapter c={c} i={i} phone={phone} h={h} fold={fold} onShow={onShow}/>
+        </ShownTitles.Provider></ShowHere.Provider>
+      ))}
     </article>
   );
 }
@@ -927,7 +939,7 @@ function EarthsTab({ ex, fold, onGo }: { ex: Explainer; fold: boolean; onGo: (at
   const finds = useFinds();
   const [query, setQuery] = React.useState('');
   const q = query.trim();
-  const all = ex.chapters.map(c => ({ title: loc(c.title), places: placesOf(c) }));
+  const all = ex.chapters.map((c, i) => ({ title: loc(c.title), places: placesOf(c, i) }));
   const search = (near: boolean) => all.map(c => (matchText(c.title, q) ? c
     : { ...c, places: c.places.filter(p => finds(p).some(x => matchText(x, q, near))) }));
   const some = (list: typeof all) => list.some(c => c.places.length > 0);

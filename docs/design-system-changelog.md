@@ -24,6 +24,30 @@ Those entries are rebuilt from CHANGELOG.md, the git history of
 Notion tickets. To see one of those states in Figma, open the file's version
 history (File → Show version history) at the entry's date.
 
+## DS · 2026-12-27 · Wrong address and Show it
+
+Published by Andre, checked 2026-12-27: all 219 components read Current.
+
+- **What changed:**
+  - **Wrong address** (`1197:1580`, Device: Desktop, Phone) is new, in its own
+    section on Dialogs & sheets: the message for an address that isn't a page.
+  - **Held row, Show it** (`1197:1943`, Size: Desktop, Phone) is new, in
+    Outside the MCU rows: what an Explainer holds back in First watch, with
+    its button. The Held row inside is an exposed instance.
+  - **Cast row, outside the MCU** (`1197:1945`; Name, Also known as, Has other
+    name, Actor) is new, beside Cast row: the cast of a work such as X2.
+  - **Details panel** (`19:104`) and **Details sheet** (`37:801`) say
+    Estimated budget by default, as the app does.
+- **App Screens:** "Show this chapter" is already on The Multiverse, explained
+  and Every Spider-Man in the MCU, desktop and phone, Light and Dark
+  (Changelog row `819:58634`; it uses the published Button). After the
+  publish (row "Wrong address and X2's cast"): Wrong address is new, desktop
+  (`821:35276`, `821:35663`) and phone (`821:59320`, `821:59489`), and X2's
+  screens show First watch as the site does, with the cast.
+- **Ticket:** Notion "Five small choices from the site critique: wrong
+  addresses, hidden sections, the welcome" (V7 Batch 9) and "Figma: tidy the
+  Design System and App Screens files".
+
 ## DS · 2026-12-26 · Explainer row
 
 Published by Andre, checked 2026-12-26: all 216 components read Current.

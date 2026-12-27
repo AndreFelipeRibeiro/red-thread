@@ -8,7 +8,7 @@
 import { FirstHint, MCU_HINTS, useHintsVersion } from './hints'
 import { TOUR_ON, TOUR_TITLE, TOUR_CHANGE_MS } from './first-visit';
 import { CharCard, CharPanel } from './char-card';
-import { OutsideBody, isOutside, outsideLabel, outsideTouches } from './outside-panel';
+import { loadLater, onLater } from '@/lib/later';
 import { Grabber, UnfoldSheet } from './unfold-sheet';
 import { openDetail } from './title-details';
 import { MCU_KEYS, ShortcutsDialog, SORT_BY_KEY, SORT_KEY_ALIASES, SECTION_BY_KEY, STATUS_BY_KEY, keyIsTaken } from './shortcuts';
@@ -16,7 +16,7 @@ import React from 'react';
 import * as B from './banners';
 import * as S from './shell';
 import ReactDOM from 'react-dom/client';
-import { addressFor, homePath, parseThingPath, stateParams } from '@/share-card/addresses';
+import { addressFor, homePath, isKnownPath, parseThingPath, stateParams } from '@/share-card/addresses';
 import { LEADS } from '@/data/leads';
 import { STORY_ERAS, STORY_TURNS, ERA_STARTS, storyYear, eraStartOrders as eraStartsFrom, eraAt, eraYearsWith } from '@/data/eras-data';
 import { Button } from '@/components/ui/button';
@@ -28,6 +28,12 @@ import { SafetyNet } from './safety-net';
 // Red Thread — the app shell and the floating (Spatial) canvas layout
 
 const { useState, useEffect, useMemo, useRef, useLayoutEffect, useCallback } = React;
+
+// Outside the MCU comes with the second download (src/lib/later.ts). Nothing
+// opens one of its panels before then: a page about one waits for it to start
+// (needsLater), and every row that opens one arrives with it.
+let OutsideBody = () => null, isOutside = (_kind, _id) => false, outsideLabel = (_s) => '', outsidePageName = (_s) => null, outsideTouches = (_s) => [];
+onLater(m => { ({ OutsideBody, isOutside, outsideLabel, outsidePageName, outsideTouches } = m); });
 
 // Phases have no color (Notion "Neutral phases: color means reality,
 // everywhere", Andre, 2026-11-30): they keep their names and numbers, and
@@ -1636,6 +1642,20 @@ function readURLState() {
   return out;
 }
 
+// Whether the page at this address is one the second download holds: an
+// Explainer, or a work, person or studio line outside the MCU. By what it
+// isn't, since the names themselves are in that download: a mistyped address
+// waits too, and then gets the wrong-address message. A link to the Explainers
+// shelf waits so it can scroll there.
+function needsLater() {
+  if (window.location.hash === '#explainers') return true;
+  let q;
+  try { q = stateParams(window.location.pathname, window.location.search); } catch (e) { return false; }
+  const t = q.get('title'), c = q.get('char'), g = q.get('guide');
+  return q.has('line') || !!(t && !window.TITLES.some(x => x.id === t)) || !!(c && !window.CHARACTERS[c])
+    || !!(g && g !== 'collections' && !(window.GUIDES || []).some(x => x.id === g));
+}
+
 // Writes the given state into the address without adding a history entry.
 // history.state is passed through untouched: it carries the phone sheets'
 // token (mobile.jsx sheetHistory), and replacing it would break their Back.
@@ -1789,6 +1809,12 @@ function App() {
   useEffect(() => { if (settingsOpen) setSettingsShown(true); }, [settingsOpen]);
   // First visit: the same About content as a one-time welcome (about.jsx).
   const [welcome, setWelcome] = useState(() => !!window.MCU_WELCOME);
+  // The page was opened at an address nothing answers: no such path, or a
+  // title, guide or character that isn't here.
+  const [lost, setLost] = useState(() => {
+    const p = window.location.pathname;
+    return !isKnownPath(p) || (!!parseThingPath(p) && !['title', 'char', 'outside', 'guide', 'guidesSub'].some(k => urlAtLoad[k]));
+  });
   // The tour, off since 2026-12-26 (TOUR_ON): steps 1…5, then 'finish' (see
   // the first visit's tour below).
   const [tour, setTour] = useState(null);
@@ -2534,7 +2560,7 @@ function App() {
   // opens, so nothing shows and then hides. `promoDue` ends as soon as the
   // visit turns out to have no pop-up. The camera still opens on Up next.
   const [promo, setPromo] = useState(null);
-  const [promoDue, setPromoDue] = useState(() => !!window.MCU_RETURNING && !window.MCU_WELCOME && !navigator.webdriver);
+  const [promoDue, setPromoDue] = useState(() => !!window.MCU_RETURNING && !window.MCU_WELCOME && !lost && !navigator.webdriver);
   // Following and unfollowing re-pick the guide in focus.
   const [followedV, bumpFollowed] = useState(0);
   useEffect(() => (window.MCU_GUIDE && window.MCU_GUIDE.onFollowed ? window.MCU_GUIDE.onFollowed(() => bumpFollowed(v => v + 1)) : undefined), []);
@@ -6007,8 +6033,14 @@ function App() {
   // fails (boot.js shows its own screen then).
   useEffect(() => {
     if (!collectionReady) return undefined;
-    const id = requestAnimationFrame(() => { document.documentElement.dataset.ready = '1'; });
-    return () => cancelAnimationFrame(id);
+    // With the second download, so a check finds everything in place; without
+    // it, if it can't be had.
+    let id = 0, off = false;
+    const ready = () => { if (!off) id = requestAnimationFrame(() => { document.documentElement.dataset.ready = '1'; }); };
+    // Asked for once the startup screen has gone, so neither holds up the
+    // posters that screen waits for.
+    onLanding(() => { Promise.allSettled([loadLater(), I18N.loadAll()]).then(ready); });
+    return () => { off = true; cancelAnimationFrame(id); };
   }, [collectionReady]);
   // The first visit's welcome waits for the map to be drawn and a beat more,
   // so its fade-in plays on a settled page instead of during the first,
@@ -6072,7 +6104,7 @@ function App() {
     if (kept) G.forget(kept);
     // Automated browsers (crawlers, link previews, the QA checks) are never
     // offered one; qa/test-promo.js clears the flag to test it.
-    if (!window.MCU_RETURNING || welcome || navigator.webdriver) return undefined;
+    if (!window.MCU_RETURNING || welcome || lost || navigator.webdriver) return undefined;
     if (!G.promotion(statusOf, window.todayISO())) return undefined;
     setPromoDue(true);
     setTimeout(() => {
@@ -6103,7 +6135,7 @@ function App() {
   // visitor came for what it shows). Each is marked done by its action below.
   const hintsV = useHintsVersion();
   const landedOnLinkRef = useRef(['guide', 'title', 'char'].some(k => stateParams(window.location.pathname, window.location.search).has(k)));
-  const hintOverlay = welcome || introResting || !!tour || !!sheet || !!phoneFold || aboutOpen || settingsOpen || pickerOpen || !!promo || keysOpen;
+  const hintOverlay = welcome || lost || introResting || !!tour || !!sheet || !!phoneFold || aboutOpen || settingsOpen || pickerOpen || !!promo || keysOpen;
   const hintId = useMemo(() => {
     if (!MCU_HINTS.enabled() || hintOverlay || !spatialShown) return null;
     const open = (id) => !MCU_HINTS.isDone(id);
@@ -6206,6 +6238,13 @@ function App() {
     }
     setWelcome(false);
     goSection('guides');
+  };
+  // The wrong-address message closes onto the page behind it, whose own
+  // address takes the wrong one's place.
+  const leaveLost = (next) => {
+    setLost(false);
+    if (next && next !== section) goSection(next);
+    setTimeout(() => writeURLState(urlLatest.current.urlParams()), 0);
   };
   // To the finish: the card and the dim fade out where they are, then the
   // finish rises (rather than the dim cutting out under it).
@@ -6436,6 +6475,9 @@ function App() {
   // details and the step lives in stepId.
   const urlChar = highlightedChar && !pinnedActor ? highlightedChar : null;
   const urlTitle = urlChar ? (stepId || drawerId) : drawerId;
+  // What an open outside panel puts in the address: the work or person it is
+  // about, or, for a studio line's thread, what the thread was opened from.
+  const urlOutside = outsideNow && !urlTitle && !urlChar ? (outsideNow.kind === 'line' ? outsideNow.from : outsideNow) : null;
   const urlParams = () => {
     const p = {};
     const view = section === 'guides' && !guideId ? 'guides' : isTouch ? viewMode : desktopView;
@@ -6444,8 +6486,9 @@ function App() {
     // /titles as the app starts, which search engines crawling as a phone
     // would read as a redirect otherwise; Notion "Findability 20"). On a
     // phone, an address about a title, a guide or a character opens on
-    // Titles, so there it is Connections that is written.
-    if (view !== (isTouch && (urlTitle || urlChar || guideId) ? 'list' : 'spatial')) p.view = view;
+    // Titles, one outside the MCU included (linkedThing above), so there it is
+    // Connections that is written.
+    if (view !== (isTouch && (urlTitle || urlChar || outsideNow || guideId) ? 'list' : 'spatial')) p.view = view;
     if (sort !== defaultSort()) p.sort = sort;
     if (sortDir !== DEFAULT_SORT_DIR[sort]) p.order = sortDir;
     if (phaseFilter !== 'all') p.phase = phaseFilter;
@@ -6459,9 +6502,8 @@ function App() {
     // (/titles/x2, /characters/laura-keen); a studio line's thread keeps the
     // address of the work it was opened from.
     if (outsideNow && !urlTitle && !urlChar) {
-      const at = outsideNow.kind === 'line' ? outsideNow.from : outsideNow;
-      if (at && (at.kind === 'work' || at.kind === 'mcu')) p.title = at.id;
-      else if (at && at.kind === 'char') p.char = at.id;
+      if (urlOutside && (urlOutside.kind === 'work' || urlOutside.kind === 'mcu')) p.title = urlOutside.id;
+      else if (urlOutside && urlOutside.kind === 'char') p.char = urlOutside.id;
       if (outsideNow.kind === 'line') p.line = outsideNow.id;
     }
     if (guideId) p.guide = guideId;
@@ -6651,11 +6693,14 @@ function App() {
   // that run scripts read this one; with nothing open it is the home page's.
   useEffect(() => {
     let name = null;
-    const t = urlTitle ? window.TITLES.find(x => x.id === urlTitle) : null;
+    const titleId = urlTitle || (urlOutside && urlOutside.kind === 'mcu' ? urlOutside.id : null);
+    const t = titleId ? window.TITLES.find(x => x.id === titleId) : null;
     // A title's: where it fits (Findability 19), as its page's own <title>.
     if (t) name = tr('fits.pageName', { title: I18N.titleName(t), year: t.year });
+    else if (urlOutside && urlOutside.kind === 'work') name = outsidePageName(urlOutside);
     else if (guide) name = window.MCU_GUIDE.name(guide);
     else if (urlChar) name = I18N.charName(urlChar);
+    else if (urlOutside && urlOutside.kind === 'char') name = outsidePageName(urlOutside);
     // The index addresses (Findability 4) name their section, as their pages'
     // own <title> does: /guides, and /titles where the list is asked for.
     else if (section === 'guides' && guidesSub === 'collections') name = tr('guide.collections');
@@ -6663,7 +6708,7 @@ function App() {
     else if (section === 'guides') name = tr('page.guidesName');
     else if (!isTouch && desktopView === 'list') name = tr('page.titlesName');
     document.title = name ? tr('og.pageTitle', { name, app: tr('app.name') }) : tr('page.homeTitle');
-  }, [urlTitle, urlChar, guide, lang, section, isTouch, desktopView, guidesSub]);
+  }, [urlTitle, urlChar, urlOutside && urlOutside.kind + ':' + urlOutside.id, guide, lang, section, isTouch, desktopView, guidesSub]);
   // Back and Forward restore the title and the character, never the filters:
   // closing the phone filter sheet is itself a step back in history, and
   // restoring filters there would undo the choices just made in it. A step
@@ -7863,6 +7908,7 @@ function App() {
         <window.SignInNudge touch/>
         <window.BulkConfirm touch/>
         {welcome && welcomeReady && !sheet && !drawerTitle && !pickerOpen && <window.AboutSheet welcome onExplore={welcomeExplore} onGuides={welcomeGuides} onClose={() => setWelcome(false)}/>}
+        {lost && <window.WrongAddress touch onGuides={() => leaveLost('guides')} onTitles={() => leaveLost('mylist')} onClose={() => leaveLost()}/>}
         {tourStep && <window.TourCard step={tourStep} touch paused={tourPaused} count={window.TITLES.length} onNext={nextTour} onBack={backTour} onGo={goTour} byAction={tourByAction} leaving={tourLeaving} onSkip={skipTour}/>}
         {tour === 'finish' && !pickerOpen && <window.TourFinish touch guide={welcomeGuide} onGuide={startWelcomeGuide} onPick={tourPick} onClose={() => setTour(null)}/>}
         {pickerOpen && <window.SeenPicker touch onClose={() => setPickerOpen(false)}/>}
@@ -8005,6 +8051,7 @@ function App() {
       <window.BulkConfirm touch={false}/>
       {(aboutOpen || (welcome && welcomeReady)) && !pickerOpen && <window.AboutDialog welcome={welcome && !aboutOpen} onExplore={welcomeExplore} onGuides={welcomeGuides} onTour={TOUR_ON ? startTour : undefined}
         onClose={() => { setAboutOpen(false); setWelcome(false); }}/>}
+      {lost && <window.WrongAddress onGuides={() => leaveLost('guides')} onTitles={() => leaveLost('mylist')} onClose={() => leaveLost()}/>}
       {tourStep && <window.TourCard step={tourStep} touch={false} paused={tourPaused} count={window.TITLES.length} onNext={nextTour} onBack={backTour} onGo={goTour} byAction={tourByAction} leaving={tourLeaving} onSkip={skipTour}/>}
       {tour === 'finish' && !pickerOpen && <window.TourFinish touch={false} guide={welcomeGuide} onGuide={startWelcomeGuide} onPick={tourPick} onClose={() => setTour(null)}/>}
       {pickerOpen && <window.SeenPicker touch={false} onClose={() => setPickerOpen(false)}/>}
@@ -8029,7 +8076,7 @@ function App() {
 
 // Account wraps collection: from Phase 3 the collection needs to know who is
 // signed in before it can decide what to load.
-ReactDOM.createRoot(document.getElementById('root')).render(
+const start = () => ReactDOM.createRoot(document.getElementById('root')).render(
   <SafetyNet>
     <window.AccountProvider>
       <window.PreferencesSync/>
@@ -8037,6 +8084,10 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     </window.AccountProvider>
   </SafetyNet>
 );
+// A page in the second download starts with it; without it there's nothing to
+// show, so the error goes up and boot.js puts its message and Reload button.
+if (needsLater()) loadLater().then(start, e => { setTimeout(() => { throw e; }); });
+else start();
 
 // Exported so the shared `window` surface can be typed from the real
 // implementations rather than a second, drifting copy of their signatures

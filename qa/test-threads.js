@@ -66,6 +66,10 @@ const lit = (prime, ch) => {
   const browser = await chromium.launch();
   const errors = [];
   const out = { hovers: 0, pins: 0 };
+  // Four parts in the full run, to stay clear of the runner's 300 s cap
+  // (PART=default, variants-1, variants-2 or pins, qa/checks.json); without
+  // PART, all of it.
+  const part = (name) => !process.env.PART || process.env.PART === name;
   const ctx = await browser.newContext(DESK);
   await ctx.addInitScript(NOWELCOME);
   const page = await ctx.newPage();
@@ -113,9 +117,9 @@ const lit = (prime, ch) => {
   };
 
   // Every character, hovered, in the default view.
-  for (const t of plan.cover) { await go('?title=' + t.id); await hoverAll('default ' + t.id); }
+  if (part('default')) for (const t of plan.cover) { await go('?title=' + t.id); await hoverAll('default ' + t.id); }
   // With a phase filter, and with the title selected, for the titles with variants.
-  for (const id of plan.variantTitles) {
+  for (const id of plan.variantTitles.filter((_, i) => part('variants-' + (i % 2 + 1)))) {
     const ph = plan.cover.find(x => x.id === id) ? plan.cover.find(x => x.id === id).phase : null;
     const phase = ph || await page.evaluate((i) => window.TITLES.find(t => t.id === i).phase, id);
     await go('?phase=' + phase + '&title=' + id); await hoverAll('phase ' + phase + ' ' + id);
@@ -126,6 +130,7 @@ const lit = (prime, ch) => {
     await hoverAll('selected ' + id);
   }
 
+  if (part('pins')) {
   // Pinning each character that has variants.
   for (const c of plan.varied) {
     await go('?title=' + plan.home[c]);
@@ -213,6 +218,8 @@ const lit = (prime, ch) => {
       if (!pv.lit || pv.glow || pv.dots) errors.push('the pair view\'s lines should be lit and plain: ' + JSON.stringify(pv));
       if (pv.widths.join() !== LINE_PX) errors.push('the pair view\'s lines should all be ' + LINE_PX + 'px: ' + JSON.stringify(pv.widths));
     }
+  }
+
   }
 
   console.log(JSON.stringify({ ...out, errors }, null, 1));

@@ -46,6 +46,15 @@ pointed inside AGENTS.md now point here or to the skill that took the step.
   from there. That is deliberate — it is also the surface 15 QA checks read
   (docs/V4-PLAN.md §5.3). Replacing it with real imports is a later ticket, not
   something to do in passing.
+- **Two downloads** (Notion "Speed: the first visit on a mid-range phone",
+  2026-12-27). The app is `main-*.js`; the Explainers, everything outside the
+  MCU and the typed search questions are `later-*.js` (`src/app/later.ts`),
+  asked for once the page has drawn, or at once by a page that is about one of
+  them. Code in the first reaches the second through `onLater`, `useLater` or
+  a slot like `src/app/explainer-slot.tsx`, never an import: one import puts
+  it all back. `qa/test-later.js` holds the first download under a limit;
+  raise it on purpose, with a reason. Portuguese (`locales/pt-BR.js`) comes
+  with the page only for someone reading in it.
 - `index.html` still loads four things as plain classic scripts, each for its
   own reason, listed in `LEGACY` in `vite.config.js`: `boot.js` and
   `locales/*.js` + `i18n.js` (the startup screen has to speak the visitor's
@@ -581,6 +590,9 @@ Moved verbatim from AGENTS.md ("Branches, deploys and approvals"). Each shipped 
   - `version/6.0` (tag `v6-final`), frozen at the V7 split (2026-12-20):
     Batch 14 plus Batch 15 (Video Snippets and turning points), before the
     Explainers and Beyond the MCU; `https://red-thread-v6.vercel.app/`.
+  - `version/5.0`, frozen at `c40db5e`, the V6 release's staging commit
+    (2026-12-03), preview
+    `https://red-thread-git-version-50-afr-bfcd.vercel.app/`.
   - `version/4.0` (tag `v4-final`), preview
     `https://red-thread-git-version-40-afr-bfcd.vercel.app/`.
   - `version/3.0` (tag `v3-final`), preview

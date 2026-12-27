@@ -46,7 +46,7 @@ Reconcile catches whatever slipped through.
 | Design approved | Andre's sign-off; the ticket's **Figma** field holds the exact frame (`node-id` link) and the body names the approved version | Notion ticket | Andre sets it | **Design approved** |
 | Library | The design as a component, variant or property in the Design System, then in the App Screens frames that show it; Andre publishes; each changed asset reads Current | Figma Design System, App Screens | Publish checked; the ticket's "Figma: library + App Screens updated" item is ticked | Design approved |
 | Build | Code that follows the library and tokens (when the design changed a variable, the Figma ⇄ code check brings it into the code first); the ticket's QA check; Awaiting review with what was verified, and a before and after when the change shows in the app (see "Before and after") | `red-thread-wip`, uncommitted | Andre approves that revision | Awaiting review, then **Ship approved** |
-| Ship | A commit, the batch pushed to V5 staging after the Figma gate (library and App Screens updated and published, each changed asset Current, tokens in sync), regression and smoke test, Andre's review on staging, the merge to `main` with his approval | GitHub, Vercel | Pushed (staging) or merged (production) | Ship approved |
+| Ship | A commit, the batch pushed to staging after the Figma gate (library and App Screens updated and published, each changed asset Current, tokens in sync), regression and smoke test, Andre's review on staging, the merge to `main` with his approval | GitHub, Vercel | Pushed (staging) or merged (production) | Ship approved |
 | Reconcile | The Figma ⇄ code check's report (tokens, components and App Screens), each difference fixed or ticketed; explorations archived on their own page (every earlier round inside Iterations, a named version, a `Shipped` note naming the choice; the page keeps its number and ✅) | Figma, Notion | Nothing drifts that isn't ticketed | — |
 | Log | The CHANGELOG entry, the ticket closed (Completed, ✅, Completed on, Completion order, commits), the calendar event, the recap in chat | Repo, Notion, Google Calendar | Done | Completed |
 
@@ -325,7 +325,7 @@ tickets that change the repo. Design and Marketing tickets never take a
 Batch, and neither do Notion-only Ops tickets. They have their own
 definitions of done, so design work is never held to a release's timing.
 
-The rest of the batch rule stands (AGENTS.md, "Backlog workflow"). The
+The rest of the batch rule stands ([BACKLOG.md](BACKLOG.md)). The
 current batch is the one after the highest Batch on a Completed ticket of
 this version, counting only that version's own batches (the `close-ticket`
 skill, "Choosing the Batch").
@@ -343,28 +343,12 @@ feature's place in the page text, `llms.txt`/`llms-full.txt`, links and the
 sitemap. After the merge, Andre gets the addresses to request in Google
 Search Console (the `ship-batch` skill, "Major features"; Andre, 2026-12-14).
 
-### V5 and V6 side by side
+### Several sessions at once
 
-History, kept because AGENTS.md and older tickets point here. From
-2026-11-30 (Andre: "Flag, one branch (for now, later on I'd like to have a
-dedicated v6 environment.")) until the split, Realities and everything built
-on it were **V6** and lived in V5's branch, `version/5.0`, behind a
-build-time switch: off on V5 staging and, until the V6 release, in
-production; on in the `version/6.0` preview and locally. The V6 release
-(Batch 38, 2026-12-02, tagged `v6.0`) turned it on in production. After the
-split it was deleted with V5's code paths (Notion "After the split", V6
-Batch 3), so the app has one behavior, V6's, on every build, and the
-regression runs once.
-
-- **Two orchestrators** (Andre, 2026-11-30): the V5 orchestrator session
-  ran V5's tickets and sessions; the V6 orchestrator ran V6's, and V6
-  sessions reported to it. Until the split, the V5 orchestrator also did what
-  both shared: the push, the `version/6.0` mirror, merges to `main`, and
-  these rules. Since the split (2026-12-03, Andre: "V6 orchestrator"), the V6
-  orchestrator does all of it: pushes, merges to `main`, tags and these
-  rules. V6 Batch 1 was the V5 orchestrator's last push. At the V7 split
-  (2026-12-20) the V7 orchestrator took over the same role; V7 Batch 1
-  (formerly V6 Batch 24) was the V6 orchestrator's last push.
+- **One orchestrator** for the current version (docs/HANDOFF.md names the
+  version): it files and routes the tickets, sets the file hand-offs, and does
+  every push, merge to `main` and tag, and these rules. Other sessions report
+  to it.
 - **One session per feature, idea to build** (Andre, 2026-12-07: "each
   sub thread handles it's design explorations, DS/library/App screen/build"):
   the session that explores a feature also does its library and App Screens
@@ -375,15 +359,9 @@ regression runs once.
 - **One owner per set of files:** sessions share the `red-thread-wip`
   worktree, so a session says which files it holds, and no other session
   edits them until that session commits.
-- **The split** (done 2026-12-03, Andre: "nothing should be shipped to V5
-  any longer"; `version/5.0` is frozen at `c40db5e`, and V6 Batch 1 was the
-  first push to `version/6.0` alone): `version/6.0` became the working
-  branch (and the folder switched to it), and V6 batches start at Batch 1.
-  Until then `version/6.0` mirrored `version/5.0` (a fast-forward at every
-  push), batches were numbered on V5's line with the V6 tickets marked in
-  the recap (`Red Thread V5 – Batch 37 (Findability 21; V6: Reality
-  marks)`), and a V6 ticket was done only once the V5 build still looked and
-  worked as before.
+
+How V5 and V6 ran side by side, and the splits, are in
+[history/V5-V6-side-by-side.md](history/V5-V6-side-by-side.md).
 
 ### Logging by track
 
@@ -395,10 +373,10 @@ moment it's made.
 
 | Track | Event title | Made when | Ticket closes |
 | --- | --- | --- | --- |
-| Development, and Ops in the repo | `Red Thread V6 – Batch <n> (<keywords>)` | the batch is pushed (the `ship-batch` skill) | at the push, with its commit |
-| Design | `Red Thread V5 – Design (<keywords>)` | Andre approves the session's ticket | at his approval: no commit |
-| Marketing | `Red Thread V5 – Marketing (<keywords>)` | Andre approves the session's ticket | at his approval: no commit |
-| Ops, Notion-only | `Red Thread V5 – Ops (<keywords>)` | Andre approves the session's ticket | at his approval: no commit |
+| Development, and Ops in the repo | `Red Thread V<current> – Batch <n> (<keywords>)` | the batch is pushed (the `ship-batch` skill) | at the push, with its commit |
+| Design | `Red Thread V<current> – Design (<keywords>)` | Andre approves the session's ticket | at his approval: no commit |
+| Marketing | `Red Thread V<current> – Marketing (<keywords>)` | Andre approves the session's ticket | at his approval: no commit |
+| Ops, Notion-only | `Red Thread V<current> – Ops (<keywords>)` | Andre approves the session's ticket | at his approval: no commit |
 
 - **A session** is one sitting of work, from its first message or action to
   its approval, push or last handoff. A sitting that works on several
@@ -478,9 +456,10 @@ Rows marked "to confirm" are filled in once each surface has been checked.
 A step a surface can't do goes to one that can, and the ticket says who
 holds it.
 
-Claude and Codex take turns in one worktree. Uncommitted changes are the
-hand-off point, and the Notion claim says who holds which ticket
-(AGENTS.md, "Working with another agent").
+Claude's and Codex's sessions share one worktree, each with its own files.
+Uncommitted changes are the hand-off point, and the Notion claim says who
+holds which ticket
+(AGENTS.md, "Several agents at once").
 
 ## Design system releases
 
@@ -569,8 +548,8 @@ changed the library has its release logged.
 | Social media and link previews | Figma [Red Thread – Social Media and OG link preview](https://www.figma.com/design/K08JKKD172ulOhUobzWFMb) (formerly "Launch carousel") | The launch carousel, captures, mockups, "OG · Link previews" |
 | Promo videos | Figma [Red Thread – Promo Videos](https://www.figma.com/design/OwiXe60JUJ6SK2GngrU89l); the `promo-video/` folder beside the repo | Storyboards and frames; captures, scripts and renders |
 | Before V4 | Figma [Red Thread – Before (V4)](https://www.figma.com/design/iDkkTvrXqP08Kxrs3XMfVf) | The pre-V5 screens with audit notes; history |
-| Code | GitHub `AndreFelipeRibeiro/red-thread`: `red-thread-wip` (`version/7.0`, staging, since the V7 split on 2026-12-20; `version/6.0` is frozen at `v6-final` and `version/5.0` at `c40db5e`, "V5 and V6 side by side"), `red-thread-live` (`main`, production, V7's code since 2026-12-20) | The app, its docs, the QA checks |
-| Rules and context | [AGENTS.md](../AGENTS.md) (the core), [STANDARDS.md](STANDARDS.md), the skills in `.claude/skills/`, this file, [HANDOFF.md](HANDOFF.md), [decisions.md](decisions.md), [glossary.md](glossary.md) | How to do each step; why things are as they are |
+| Code | GitHub `AndreFelipeRibeiro/red-thread`: `red-thread-wip` (`version/7.0`, staging, since the V7 split on 2026-12-20; `version/6.0` is frozen at `v6-final` and `version/5.0` at `c40db5e`, STANDARDS.md, "Released versions"), `red-thread-live` (`main`, production, V7's code since 2026-12-20) | The app, its docs, the QA checks |
+| Rules and context | [AGENTS.md](../AGENTS.md) (the core), [BACKLOG.md](BACKLOG.md), [STANDARDS.md](STANDARDS.md), the skills in `.claude/skills/`, this file, [HANDOFF.md](HANDOFF.md), [decisions.md](decisions.md), [glossary.md](glossary.md) | How to do each step; why things are as they are |
 | Release history | [CHANGELOG.md](../CHANGELOG.md) | Every committed change, with real times |
 | Design system history | [design-system-changelog.md](design-system-changelog.md), and the Changelog page of the Design System and of App Screens | Every Design System release and App Screens change, back to the first library (2026-11-17) |
 | Time log | Google Calendar, Personal (fronted by Notion Calendar) | One purple event per session |

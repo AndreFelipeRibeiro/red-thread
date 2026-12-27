@@ -27,6 +27,10 @@ eval(head + `
   const out = {}, fails = [];
   const URL0 = 'http://127.0.0.1:' + QA_PORT + '/';
   const SIZES = [[390, 844], [375, 667]];
+  // Split by language in the full run, to stay clear of the runner's 300 s cap
+  // (PART=en or pt-BR, qa/checks.json); what isn't about a language runs with
+  // English, and without PART it all runs.
+  const LANGS = process.env.PART ? [process.env.PART] : ['en', 'pt-BR'], EN = LANGS.includes('en');
   // A finger on the bar: down, held or moved, up. Coordinates in the bar's box.
   const finger = (page, steps) => page.evaluate(async (steps) => {
     const bar = document.querySelector('.p-timebar');
@@ -64,7 +68,7 @@ eval(head + `
     return [...document.querySelectorAll('.canvas [data-id]')].map(e => { const b = e.getBoundingClientRect(); return { id: e.dataset.id, x: b.left - vp.left, y: b.top - vp.top }; })
       .filter(c => c.x > -40 && c.x < 60 && c.y > 0 && c.y < vp.height);
   });
-  for (const lang of ['en', 'pt-BR']) {
+  for (const lang of LANGS) {
     for (const [w, h] of SIZES) {
       const key = lang + ' ' + w + 'x' + h + ': ';
       // A card at a lane's landing place: its top just under the count pill
@@ -422,7 +426,7 @@ eval(head + `
   // its height and top, never a transform (Andre, 2026-12-07, filmed on a
   // phone: "the year jumps around", "a grey line above moving across the
   // white area").
-  for (const [w, h] of SIZES) {
+  for (const [w, h] of EN ? SIZES : []) {
     const key = 'tremble ' + w + 'x' + h + ': ';
     const { ctx, page } = await ctxPage(browser, { viewport: { width: w, height: h }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, SEED);
     await page.goto(URL0 + '?view=spatial&sort=chrono'); await require('./ready').appReady(page); await page.waitForTimeout(1200);
@@ -467,7 +471,7 @@ eval(head + `
   // tab bar is covered whole; the count pill fades; the app bar's second row
   // folds away; the canvas is at 85% of its zoom while held, its landing line
   // still on screen, and back to it all after letting go.
-  for (const lang of ['en', 'pt-BR']) for (const [w, h] of [[430, 932], ...SIZES]) {
+  for (const lang of LANGS) for (const [w, h] of [[430, 932], ...SIZES]) {
     const key = 'room ' + lang + ' ' + w + 'x' + h + ': ';
     const { ctx, page, errors } = await ctxPage(browser, { viewport: { width: w, height: h }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, SEED + "localStorage.setItem('mcu.lang.v1','" + lang + "');");
     await page.goto(URL0 + '?view=spatial&sort=chrono'); await require('./ready').appReady(page); await page.waitForTimeout(1200);
@@ -567,7 +571,7 @@ eval(head + `
     if (r.cardMoved > 1 || r.tabOp < 0.95 || r.row0 !== r.row1) fails.push(key + 'the docked card, the tab buttons and the app bar row should stay: ' + JSON.stringify(r));
     if (!(r.dragDx < -10)) fails.push(key + 'the bar should still drag the canvas on through the story: ' + JSON.stringify(r));
   };
-  for (const lang of ['en', 'pt-BR']) for (const [w, h] of [[430, 932], ...SIZES]) {
+  for (const lang of LANGS) for (const [w, h] of [[430, 932], ...SIZES]) {
     const key = 'character ' + lang + ' ' + w + 'x' + h + ': ';
     const { ctx, page, errors } = await ctxPage(browser, { viewport: { width: w, height: h }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, SEED + "localStorage.setItem('mcu.lang.v1','" + lang + "');");
     await page.goto(URL0 + 'titles/far-from-home?view=spatial&char=peter'); await require('./ready').appReady(page); await page.waitForTimeout(1500);
@@ -579,7 +583,7 @@ eval(head + `
     await ctx.close();
   }
   // A guide: the same, if the guide shows the bar at all (it may not).
-  for (const [w, h] of SIZES) {
+  for (const [w, h] of EN ? SIZES : []) {
     const key = 'guide ' + w + 'x' + h + ': ';
     const { ctx, page, errors } = await ctxPage(browser, { viewport: { width: w, height: h }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, SEED);
     await page.goto(URL0 + 'guides/before-doomsday?view=spatial'); await require('./ready').appReady(page); await page.waitForTimeout(1500);
@@ -597,7 +601,7 @@ eval(head + `
   // the edge is the other case Andre named; on a phone the window is
   // narrower than the snap's reach, so a dot near it snaps (centered) before
   // the settle would: recorded as cutReach.
-  for (const lang of ['en', 'pt-BR']) for (const [w, h] of SIZES) {
+  for (const lang of LANGS) for (const [w, h] of SIZES) {
     const key = 'settle ' + lang + ' ' + w + 'x' + h + ': ';
     const { ctx, page, errors } = await ctxPage(browser, { viewport: { width: w, height: h }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, SEED + "localStorage.setItem('mcu.lang.v1','" + lang + "');");
     await page.goto(URL0 + '?view=spatial&sort=chrono'); await require('./ready').appReady(page); await page.waitForTimeout(1200);

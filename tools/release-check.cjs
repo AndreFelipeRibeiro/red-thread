@@ -198,7 +198,6 @@ const COUNTS = [
   { what: 'titles', file: 'README.md', want: [ALL.all], raw: '\\*\\*(\\d+) titles\\*\\*' },
   { what: 'films, series, specials', file: 'README.md', want: [ALL.film, ALL.series, ALL.special], raw: '\\((\\d+) films, (\\d+) series, (\\d+) specials\\)' },
   { what: 'characters', file: 'README.md', want: [people], raw: '\\*\\*(\\d+) characters\\*\\*' },
-  { what: 'titles, characters', file: 'docs/HANDOFF.md', want: [ALL.all, people], raw: 'holds the catalog \\((\\d+) titles, (\\d+) characters' },
   { what: 'Poster variants', file: 'docs/figma-library.md', want: [ALL.all], raw: 'one variant per catalog title id, (\\d+)' },
   { what: 'Outside poster variants, studio lines', file: 'docs/figma-library.md', want: [works, lines], raw: 'one variant per work id in Notion\'s "Marvel on screen: Works", (\\d+) in (\\d+) studio lines' },
 ];

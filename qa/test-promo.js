@@ -162,6 +162,11 @@ const layout = (page) => page.evaluate(() => {
   const out = {};
   const errors = [];
   const expect = (ok, msg) => { if (!ok) errors.push(msg); };
+  // Two parts in the full run, to stay clear of the runner's 300 s cap (PART=
+  // when or who, qa/checks.json); without PART, all of it.
+  const part = (name) => !process.env.PART || process.env.PART === name;
+
+  if (part('when')) {
 
   // ---- Which guide, by date ------------------------------------------------
   await Promise.all([
@@ -273,6 +278,8 @@ const layout = (page) => page.evaluate(() => {
   };
   await Promise.all([moments(), inTurn(), startAndResume()]);
 
+  }
+  if (part('who')) {
   // ---- Never on a first visit, after a link, or for a completed guide ------
   {
     const { ctx, page, errors: e } = await ctxPage(browser, DESK, '2026-11-01');
@@ -553,6 +560,8 @@ const layout = (page) => page.evaluate(() => {
     await page.goto(URL); await settle(page);
     expect(!(await promoState(page)), 'an automated browser (navigator.webdriver) was offered a promotion');
     await ctx.close();
+  }
+
   }
 
   out.errors = errors;

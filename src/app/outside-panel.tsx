@@ -361,6 +361,14 @@ export function outsideLabel(s: OutsideFrom): string {
   return lineName(s.id);
 }
 
+/** What an outside work's or person's own page calls itself, for the tab
+ *  title: the same words as its built page (src/share-card/outside-pages.ts). */
+export function outsidePageName(s: OutsideFrom): string | null {
+  if (s.kind === 'work') { const w = OUTSIDE_WORK.get(s.id); return w ? tr('outsidePage.pageName', { title: workName(w), year: w.year }) : null; }
+  if (s.kind === 'char') { const c = OUTSIDE_CHAR.get(s.id); return c ? tr('outsidePage.charPageName', { name: c.name, actor: c.actor }) : null; }
+  return null;
+}
+
 // ---------------------------------------------------------------------------
 // A work's panel
 // ---------------------------------------------------------------------------
