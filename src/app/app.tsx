@@ -8,7 +8,7 @@
 import { FirstHint, MCU_HINTS, useHintsVersion } from './hints'
 import { TOUR_ON, TOUR_TITLE, TOUR_CHANGE_MS } from './first-visit';
 import { CharCard, CharPanel } from './char-card';
-import { OutsideBody, isOutside, outsideLabel, outsideTouches } from './outside-panel';
+import { OutsideBody, isOutside, outsideLabel, outsidePageName, outsideTouches } from './outside-panel';
 import { Grabber, UnfoldSheet } from './unfold-sheet';
 import { openDetail } from './title-details';
 import { MCU_KEYS, ShortcutsDialog, SORT_BY_KEY, SORT_KEY_ALIASES, SECTION_BY_KEY, STATUS_BY_KEY, keyIsTaken } from './shortcuts';
@@ -6436,6 +6436,9 @@ function App() {
   // details and the step lives in stepId.
   const urlChar = highlightedChar && !pinnedActor ? highlightedChar : null;
   const urlTitle = urlChar ? (stepId || drawerId) : drawerId;
+  // What an open outside panel puts in the address: the work or person it is
+  // about, or, for a studio line's thread, what the thread was opened from.
+  const urlOutside = outsideNow && !urlTitle && !urlChar ? (outsideNow.kind === 'line' ? outsideNow.from : outsideNow) : null;
   const urlParams = () => {
     const p = {};
     const view = section === 'guides' && !guideId ? 'guides' : isTouch ? viewMode : desktopView;
@@ -6444,8 +6447,9 @@ function App() {
     // /titles as the app starts, which search engines crawling as a phone
     // would read as a redirect otherwise; Notion "Findability 20"). On a
     // phone, an address about a title, a guide or a character opens on
-    // Titles, so there it is Connections that is written.
-    if (view !== (isTouch && (urlTitle || urlChar || guideId) ? 'list' : 'spatial')) p.view = view;
+    // Titles, one outside the MCU included (linkedThing above), so there it is
+    // Connections that is written.
+    if (view !== (isTouch && (urlTitle || urlChar || outsideNow || guideId) ? 'list' : 'spatial')) p.view = view;
     if (sort !== defaultSort()) p.sort = sort;
     if (sortDir !== DEFAULT_SORT_DIR[sort]) p.order = sortDir;
     if (phaseFilter !== 'all') p.phase = phaseFilter;
@@ -6459,9 +6463,8 @@ function App() {
     // (/titles/x2, /characters/laura-keen); a studio line's thread keeps the
     // address of the work it was opened from.
     if (outsideNow && !urlTitle && !urlChar) {
-      const at = outsideNow.kind === 'line' ? outsideNow.from : outsideNow;
-      if (at && (at.kind === 'work' || at.kind === 'mcu')) p.title = at.id;
-      else if (at && at.kind === 'char') p.char = at.id;
+      if (urlOutside && (urlOutside.kind === 'work' || urlOutside.kind === 'mcu')) p.title = urlOutside.id;
+      else if (urlOutside && urlOutside.kind === 'char') p.char = urlOutside.id;
       if (outsideNow.kind === 'line') p.line = outsideNow.id;
     }
     if (guideId) p.guide = guideId;
@@ -6651,11 +6654,14 @@ function App() {
   // that run scripts read this one; with nothing open it is the home page's.
   useEffect(() => {
     let name = null;
-    const t = urlTitle ? window.TITLES.find(x => x.id === urlTitle) : null;
+    const titleId = urlTitle || (urlOutside && urlOutside.kind === 'mcu' ? urlOutside.id : null);
+    const t = titleId ? window.TITLES.find(x => x.id === titleId) : null;
     // A title's: where it fits (Findability 19), as its page's own <title>.
     if (t) name = tr('fits.pageName', { title: I18N.titleName(t), year: t.year });
+    else if (urlOutside && urlOutside.kind === 'work') name = outsidePageName(urlOutside);
     else if (guide) name = window.MCU_GUIDE.name(guide);
     else if (urlChar) name = I18N.charName(urlChar);
+    else if (urlOutside && urlOutside.kind === 'char') name = outsidePageName(urlOutside);
     // The index addresses (Findability 4) name their section, as their pages'
     // own <title> does: /guides, and /titles where the list is asked for.
     else if (section === 'guides' && guidesSub === 'collections') name = tr('guide.collections');
@@ -6663,7 +6669,7 @@ function App() {
     else if (section === 'guides') name = tr('page.guidesName');
     else if (!isTouch && desktopView === 'list') name = tr('page.titlesName');
     document.title = name ? tr('og.pageTitle', { name, app: tr('app.name') }) : tr('page.homeTitle');
-  }, [urlTitle, urlChar, guide, lang, section, isTouch, desktopView, guidesSub]);
+  }, [urlTitle, urlChar, urlOutside && urlOutside.kind + ':' + urlOutside.id, guide, lang, section, isTouch, desktopView, guidesSub]);
   // Back and Forward restore the title and the character, never the filters:
   // closing the phone filter sheet is itself a step back in history, and
   // restoring filters there would undo the choices just made in it. A step
