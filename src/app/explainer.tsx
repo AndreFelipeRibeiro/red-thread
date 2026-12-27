@@ -34,7 +34,7 @@ import {
 } from '@/data/explainers-data';
 import type { ExplainerStop, ExplainerChapter, GuideLink } from '@/data/explainers-data';
 import { TURN_YEARS, turnLabelWith } from '@/data/eras-data';
-import { useSpoilers, SpoilerCard } from './spoilers';
+import { useSpoilers, SpoilerCard, ShowHere, ShownTitles } from './spoilers';
 import { VideoSnippet } from './snippet';
 import { snippetById } from '@/data/snippets-data';
 import { realityText } from './title-details';
@@ -42,7 +42,7 @@ import { portraitURL } from './portraits';
 import { EARTHS } from '@/data/earths-data';
 import { EarthPeek } from './earth-card';
 import { explainersFor, relatedExplainers, type LinkCatalog, type LinkPage } from '@/lib/explainer-links';
-import { ChapterMarks, ChapterPill, EarthTiles, EarthsArticle, useFold } from './explainer-earths';
+import { ChapterMarks, ChapterPill, EarthTiles, EarthsArticle, ShownInChapters, useFold } from './explainer-earths';
 
 const tr = (key: string, vars?: Record<string, unknown>) => window.MCU_I18N.tr(key, vars);
 const loc = (l: Loc) => l[window.MCU_I18N.lang === 'pt-BR' ? 'pt-BR' : 'en'];
@@ -1502,9 +1502,11 @@ function ProfileBlock({ p, rule, room, phone, h }: { p: Profile; rule: boolean; 
   );
 }
 
-/** What First watch holds back, in a row of its own (library "Held row"). */
-export function HeldPeople({ name, note }: { name: string; note: string }) {
-  return (
+/** What First watch holds back, in a row of its own (library "Held row").
+ *  With `needs`, "Show it" shows it in this chapter, on this visit. */
+export function HeldPeople({ name, note, needs }: { name: string; note: string; needs?: string[] }) {
+  const show = React.useContext(ShowHere);
+  const row = (
     <div className="ex-held flex items-center gap-3 rounded-lg px-2 py-2.5" data-held="first-watch">
       <span className="flex h-12 w-8 flex-none items-center justify-center rounded-md bg-muted" aria-hidden="true"><EyeOffIcon className="size-4 text-muted-foreground"/></span>
       <span className="flex min-w-0 flex-col gap-0.5">
@@ -1513,7 +1515,24 @@ export function HeldPeople({ name, note }: { name: string; note: string }) {
       </span>
     </div>
   );
+  if (!show || !needs) return row;
+  return (
+    <div className="ex-held-show flex items-center justify-between gap-x-6 gap-y-2 in-[.app.touch]:flex-col in-[.app.touch]:items-start">
+      {row}
+      <Button variant="outline" size="sm" className="ex-show flex-none in-[.app.touch]:ml-13 in-[.app.touch]:h-11 in-[.app.touch]:px-4"
+        aria-label={tr('explainer.earths.showAria', { name })} onClick={() => show(needs)}>{tr('explainer.earths.show')}</Button>
+    </div>
+  );
 }
+
+/** "Show this chapter", under the summary a chapter shows in First watch. */
+function ShowChapter({ c, phone }: { c: ExplainerChapter; phone: boolean }) {
+  const show = React.useContext(ShowHere);
+  if (!show || !c.spoils) return null;
+  return <Button variant="outline" className={cn('ex-reveal self-start', phone && 'w-full')} onClick={() => show(c.spoils!)}>{tr('explainer.showChapter')}</Button>;
+}
+
+const NONE: readonly string[] = [];
 
 /** Whether a page is told person by person (Every Loki): its chapters take
  *  the board's wider spacing, and its text the page's full width on phones. */
@@ -1525,12 +1544,15 @@ function PeopleChapter({ c, i, open, ex, phone, h }: { c: ExplainerChapter; i: n
   const sp = useSpoilers();
   const shown = chapterBlocks(c, open).filter(b => ('held' in b ? !sp.open(b.needs) && sp.open(b.after) : 'needs' in b ? sp.open(b.needs) : true));
   const text = shown.filter(b => 'p' in b), rest = shown.filter(b => !('p' in b));
+  // A row that holds something back brings its own "Show it".
+  const rows = rest.some(b => 'held' in b);
   return (
     <>
       <div className={cn('flex flex-col', phone ? 'gap-3.5' : 'gap-4.5')}>
         <p className="m-0 text-caption font-semibold text-(--brand-text)">{tr('explainer.chapter', { n: i + 1 })}</p>
         <h2 id={'ex-ch-title-' + (i + 1)} className={cn(CHAPTER_TITLE, 'text-balance')}>{chapterTitle(c, open)}</h2>
         {text.map((b, j) => 'p' in b && <p key={j} className={READ}>{b.link && h.onGuide ? withGuide(loc(b.p), b.link, h.onGuide) : withEarths(loc(b.p), h.onTitle)}</p>)}
+        {!open && !rows && <ShowChapter c={c} phone={phone}/>}
       </div>
       {rest.map((b, j) => {
         const media = j > 0 && 'clip' in rest[j - 1];
@@ -1543,7 +1565,7 @@ function PeopleChapter({ c, i, open, ex, phone, h }: { c: ExplainerChapter; i: n
             </figure>
           );
         }
-        if ('held' in b) return <HeldPeople key={j} name={loc(b.held.name)} note={loc(b.held.note)}/>;
+        if ('held' in b) return <HeldPeople key={j} name={loc(b.held.name)} note={loc(b.held.note)} needs={b.needs}/>;
         if ('profiles' in b) return b.profiles.filter(p => sp.open(p.needs)).map((p, k) => <ProfileBlock key={p.id} p={p} rule={k > 0} room={k === 0 && media} phone={phone} h={h}/>);
         if ('stops' in b) return <div key={j} className="[&>ol]:mt-0"><Stops stops={b.stops} h={h}/></div>;
         return <Block key={j} b={b} ex={ex} phone={phone} h={h}/>;
@@ -1808,11 +1830,36 @@ export function ExplainerPage({ id, phone = false, inMain = false, onBack, ...h 
   const sp = useSpoilers();
   const ex = explainerById(id);
   const pageRef = React.useRef<HTMLDivElement>(null);
-  // Chapters shown with "Show this chapter" (First watch), on this visit.
-  const [revealed, setRevealed] = React.useState<number[]>([]);
+  // First watch: the titles each chapter was asked to show ("Show it", "Show
+  // this chapter"), on this visit. It opens that chapter and no other.
+  const [shownIn, setShownIn] = React.useState<Record<number, string[]>>({});
+  const asked = React.useRef<{ i: number; before: Set<Element> } | null>(null);
+  const partsOf = (i: number) => [...(document.getElementById('ex-ch-' + (i + 1))?.querySelectorAll<HTMLElement>('h3, article, aside, p') || [])];
+  const showIn = (i: number, ids: string[]) => {
+    asked.current = { i, before: new Set(partsOf(i)) };
+    setShownIn(s => ({ ...s, [i]: [...new Set([...(s[i] || []), ...ids])] }));
+  };
+  // The button leaves with what it held, so focus goes to the first thing that
+  // appeared, or to the chapter's heading when the whole chapter opened.
+  React.useLayoutEffect(() => {
+    const a = asked.current;
+    if (!a) return;
+    asked.current = null;
+    const head = document.getElementById('ex-ch-title-' + (a.i + 1));
+    const c = ex?.chapters[a.i];
+    const whole = !!c && !!c.summaryFirst && opensNow(a.i);
+    const el = (!whole && partsOf(a.i).find(x => !a.before.has(x))) || head;
+    if (!el) return;
+    el.tabIndex = -1;
+    el.style.outline = 'none';
+    el.focus({ preventScroll: true });
+    const top = el.getBoundingClientRect().top;
+    if (top < 60 || top > window.innerHeight * 0.7) scrollToPart(el);
+  }, [shownIn]);
   // Every Earth: whether Earth-1438 is unfolded.
   const [fold, showFold] = useFold();
-  React.useLayoutEffect(() => { if (pageRef.current) pageRef.current.scrollTop = 0; setRevealed([]); }, [id]);
+  React.useLayoutEffect(() => { if (pageRef.current) pageRef.current.scrollTop = 0; setShownIn({}); }, [id]);
+  const opensNow = (i: number) => { const c = ex!.chapters[i]; return sp.open(c.spoils) || (c.spoils || []).every(t => !sp.unseen([t]).length || (shownIn[i] || []).includes(t)); };
   if (!ex) return null;
   const title = loc(ex.title);
   const go = (i: number) => {
@@ -1830,7 +1877,7 @@ export function ExplainerPage({ id, phone = false, inMain = false, onBack, ...h 
   const all = pageSpoils(ex);
   const spoils = ex.notice && sp.unseen(ex.notice).length ? ex.notice : all;
   const people = byPerson(ex);
-  const opens = ex.chapters.map((c, i) => sp.open(c.spoils) || revealed.includes(i));
+  const opens = ex.chapters.map((_, i) => opensNow(i));
   // The Spoilers card (Round 3): at the right on desktop, level with the
   // headline's capitals when it fits; under the intro on phones.
   const card = <SpoilerCard kind="explainer" spoils={spoils} folded={earths && !fold} onTitle={h.onTitle} big={phone} className={phone ? 'ex-spoilers' : 'ex-spoilers w-[21rem]'}/>;
@@ -1879,7 +1926,7 @@ export function ExplainerPage({ id, phone = false, inMain = false, onBack, ...h 
               payload={() => ({ params: { guide: ex.id }, text: tr('share.explainerText', { name: title }) })}/>
           </div>
         </div>
-        {earths ? <EarthsArticle ex={ex} phone={phone} h={h} fold={fold} onShow={showFold}/> : <article className={cn('ex-article mx-auto flex w-full max-w-[42.5rem] flex-col', phone ? 'gap-5 pt-8 pb-10' : 'gap-5 pt-10 pb-10')}>
+        {earths ? <EarthsArticle ex={ex} phone={phone} h={h} fold={fold} onShow={showFold} shownIn={shownIn} showIn={showIn}/> : <article className={cn('ex-article mx-auto flex w-full max-w-[42.5rem] flex-col', phone ? 'gap-5 pt-8 pb-10' : 'gap-5 pt-10 pb-10')}>
           <nav className="ex-contents flex flex-col" aria-labelledby="ex-contents">
             <h2 id="ex-contents" className="m-0 pb-1 text-caption font-normal text-muted-foreground">{tr('explainer.contents')}</h2>
             <ol className="m-0 list-none p-0">
@@ -1899,18 +1946,18 @@ export function ExplainerPage({ id, phone = false, inMain = false, onBack, ...h 
           {ex.chapters.map((c, i) => (
             <section key={i} id={'ex-ch-' + (i + 1)} data-first={!opens[i] || undefined}
               className={cn('ex-chapter flex scroll-mt-6 flex-col', people ? (phone ? 'gap-7 pt-9' : 'gap-9 pt-17') : cn('gap-5', phone ? 'pt-12' : 'pt-14'))} aria-labelledby={'ex-ch-title-' + (i + 1)}>
+              <ShowHere.Provider value={ids => showIn(i, ids)}><ShownTitles.Provider value={shownIn[i] || NONE}>
               {people ? <PeopleChapter c={c} i={i} open={opens[i]} ex={ex} phone={phone} h={{ ...h, onGuides: onBack }}/> : <>
               <p className="m-0 text-caption font-semibold text-(--brand-text)">{tr('explainer.chapter', { n: i + 1 })}</p>
               <h2 id={'ex-ch-title-' + (i + 1)} className={cn(CHAPTER_TITLE, phone && PHONE_INSET)}>{chapterTitle(c, opens[i])}</h2>
               {chapterBlocks(c, opens[i]).map((b, j) => (
                 <React.Fragment key={j}>
                   <Block b={b} ex={ex} phone={phone} h={{ ...h, onGuides: onBack }}/>
-                  {c.reveal && !opens[i] && 'p' in b && b.p === c.summaryFirst && (
-                    <Button variant="outline" className={cn('ex-reveal self-start', phone && 'w-full')} onClick={() => setRevealed(r => [...r, i])}>{tr('explainer.showChapter')}</Button>
-                  )}
+                  {!opens[i] && 'p' in b && b.p === c.summaryFirst && <ShowChapter c={c} phone={phone}/>}
                 </React.Fragment>
               ))}
               </>}
+              </ShownTitles.Provider></ShowHere.Provider>
             </section>
           ))}
         </article>}
@@ -1927,7 +1974,7 @@ export function ExplainerPage({ id, phone = false, inMain = false, onBack, ...h 
           </section>
         )}
       </div>
-      {earths && phone && <ChapterPill key={ex.id} ex={ex} fold={fold}/>}
+      {earths && phone && <ShownInChapters.Provider value={shownIn}><ChapterPill key={ex.id} ex={ex} fold={fold}/></ShownInChapters.Provider>}
     </div>
   );
 }

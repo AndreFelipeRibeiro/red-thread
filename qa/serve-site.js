@@ -71,6 +71,13 @@ http.createServer = function (...args) {
         res.writeHead(200, { 'Content-Type': TYPES[path.extname(p)] || 'application/octet-stream' });
         return res.end(fs.readFileSync(file));
       }
+      // An address that is no page at all (/nope): the home page with a 404, as
+      // production answers it. Page loads only; a missing file stays missing,
+      // and /qa-… is the empty page a check sets its storage up on.
+      if (!path.extname(p) && !p.startsWith('/qa-') && /text\/html/.test(req.headers.accept || '') && !fs.existsSync(path.join(QA, '..', p))) {
+        res.writeHead(404, { 'Content-Type': 'text/html' });
+        return res.end(fs.readFileSync(path.join(root, 'index.html')));
+      }
     } catch (e) {
       // Fall through to the check's own handler.
       process.stderr.write('qa/serve-site: ' + e.message + '\n');

@@ -107,6 +107,13 @@ export function parseThingPath(pathname: string): { kind: ThingKind; id: string 
   return id ? { kind, id } : null;
 }
 
+/** Whether an address's path is one the site has: a home page, an index, or
+ *  a thing's (its id may still name nothing; the caller checks that). */
+export function isKnownPath(pathname: string): boolean {
+  const p = pathname.replace(/\/+$/, '') || '/';
+  return p === homePath('en') || p === homePath('pt-BR') || p === '/index.html' || !!parseIndexPath(p) || !!parseThingPath(p);
+}
+
 /** An address's whole state as one query: the path's thing put back under
  *  its key (and an index's view under view), so code that reads ?guide=
  *  reads /guides/<id> the same way. */

@@ -38,19 +38,28 @@ export type Spoilers = {
   set: (mode: SpoilerMode) => void;
 };
 
+/** The titles a visitor asked to see about here, with "Show it" or "Show this
+ *  chapter" (Andre, 2026-12-26: "Yes to all five"). Inside this provider they
+ *  count as Seen for what may show, on this visit only: the setting, the marks
+ *  and the Spoilers card stay as they are. */
+export const ShownTitles = React.createContext<readonly string[]>([]);
+/** Shows what waits for these titles, here; null where nothing offers it. */
+export const ShowHere = React.createContext<((ids: string[]) => void) | null>(null);
+
 export function useSpoilers(): Spoilers {
   const mode = useMode();
+  const shown = React.useContext(ShownTitles);
   // tracking.tsx's context isn't typed past its shape; isSeen is (id) => boolean.
   const { isSeen } = window.useCollection() as unknown as { isSeen: (id: string) => boolean };
   return React.useMemo(() => {
-    const open = (spoils?: string[] | null) => mode === 'rewatch' || !spoils || !spoils.length || spoils.every((id) => isSeen(id));
+    const open = (spoils?: string[] | null) => mode === 'rewatch' || !spoils || !spoils.length || spoils.every((id) => isSeen(id) || shown.includes(id));
     return {
       mode, answered: mode !== null, rewatch: mode === 'rewatch', open,
       pick: (full, first, spoils) => (first != null && !open(spoils) ? first : full),
       unseen: (ids) => ids.filter((id) => !isSeen(id)),
       set: (m) => MCU_PREFS.setSpoilers(m),
     };
-  }, [mode, isSeen]);
+  }, [mode, isSeen, shown]);
 }
 
 // ---------------------------------------------------------------------------

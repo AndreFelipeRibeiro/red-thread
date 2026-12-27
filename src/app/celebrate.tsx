@@ -381,7 +381,7 @@ function toastPlacement(touch) {
 // The toast's box, shared by the status toast and showToast's toasts.
 // A red border and a filled red action (Andre picked option C of the Toast's
 // Round 2, 2026-12-07: the toast was too easy to miss).
-const TOAST_BOX = 'mcu-toast fixed left-1/2 z-130 flex w-max max-w-[min(460px,calc(100vw-24px))] animate-[toast-in_var(--motion-base)_var(--ease-standard)] items-center gap-3 rounded-lg border border-(--brand-border) bg-popover py-2.5 pr-2.5 pl-3 text-body text-popover-foreground shadow-lg [transform:translateX(-50%)] motion-reduce:animate-none';
+const TOAST_BOX = 'mcu-toast fixed left-1/2 z-130 flex w-max max-w-[min(460px,calc(100vw-24px))] animate-[toast-in_var(--motion-base)_var(--ease-standard)] items-center gap-3 rounded-lg border border-(--brand-border) bg-popover py-2.5 pr-2.5 pl-3 text-body text-popover-foreground shadow-lg [transform:translateX(-50%)] transition-[bottom] duration-(--motion-base) motion-reduce:animate-none motion-reduce:transition-none [:root.reduce-motion_&]:transition-none';
 
 // A toast with its own words, icon and one action (Notion "Search inside a
 // guide or the ring", 2026-12-07: a search pick that closes a guide says
@@ -392,6 +392,11 @@ const TOAST_BOX = 'mcu-toast fixed left-1/2 z-130 flex w-max max-w-[min(460px,ca
 // `kind` is added to .mcu-toast's classes (a hook for the checks); `icon` is a
 // node drawn in the 32 px square. On a phone the action takes its own row
 // under the head and ×, so a long label doesn't cut the head.
+// The sign-in reminder's sheet (phones) opens while the message for the mark
+// that called it is still up, over its buttons: the message moves to just
+// above the sheet, and back when it closes (Andre, 2026-12-26).
+const liftListeners = new Set<(bottom: string | null) => void>();
+const liftToast = (bottom: string | null) => liftListeners.forEach((fn) => fn(bottom));
 const toastListeners = new Set();
 function showToast(n) { toastListeners.forEach((fn) => fn(n)); }
 
@@ -447,6 +452,10 @@ function StatusToast({ touch }) {
     return () => { toastListeners.delete(fn); };
   }, [touch]);
 
+  const [lift, setLift] = React.useState<string | null>(null);
+  React.useEffect(() => { liftListeners.add(setLift); return () => { liftListeners.delete(setLift); }; }, []);
+  const place = toast && (lift ? { ...toast.place, bottom: lift } : toast.place);
+
   const life = toast && (toast.milestone || toast.halfway || toast.phaseHalfway || toast.first || toast.latest) ? 6500 : 4500;
   const arm = React.useCallback((ms) => {
     clearTimeout(timer.current);
@@ -484,7 +493,7 @@ function StatusToast({ touch }) {
     const act = () => { setToast(null); n.action.run(); };
     body = (
       <div key={toast.key} ref={toastExit} className={cn(TOAST_BOX, 'notice', n.kind, touch && 'touch w-[calc(100vw-24px)] flex-wrap gap-y-2.5')}
-        style={toast.place} onMouseEnter={() => clearTimeout(timer.current)} onMouseLeave={() => arm(2500)}
+        style={place} onMouseEnter={() => clearTimeout(timer.current)} onMouseLeave={() => arm(2500)}
         onFocus={() => clearTimeout(timer.current)} onBlur={() => arm(2500)}>
         {/* A square slot in rem, like the photo inside it: a fixed 32px width
             beside a 2rem height squeezed a round photo into an oval at a
@@ -524,7 +533,7 @@ function StatusToast({ touch }) {
     body = (
       <div key={toast.key} ref={toastExit} className={cn(TOAST_BOX,
         toast.to, star && 'border-[color-mix(in_oklab,#f0c34a_55%,var(--border))]', m && 'milestone', half && 'small-win halfway', phaseHalfway && 'small-win phase-halfway', first && 'small-win first-title', latest && 'small-win up-to-date', touch && 'touch w-[calc(100vw-24px)]')}
-        style={toast.place} onMouseEnter={() => clearTimeout(timer.current)} onMouseLeave={() => arm(2500)}
+        style={place} onMouseEnter={() => clearTimeout(timer.current)} onMouseLeave={() => arm(2500)}
         onFocus={() => clearTimeout(timer.current)} onBlur={() => arm(2500)}>
         <span aria-hidden="true" className={cn('mt-ic inline-flex h-8 flex-[0_0_32px] items-center justify-center rounded-md text-title text-(--on-color) [&_svg]:size-4',
           star ? 'bg-linear-to-br from-[#f0c34a] to-[#e84a3a] text-white' : toast.to === 'watchlist' ? 'bg-(--status-watch)' : toast.to === 'none' ? 'bg-border text-foreground' : 'bg-(--seen) text-(--seen-foreground)')}>
@@ -626,12 +635,21 @@ function SignInNudge({ touch }) {
     return () => clearTimeout(timer);
   }, [pending]);
 
+  const sheetRef = React.useRef<HTMLDivElement>(null);
+  React.useLayoutEffect(() => {
+    if (!open || !touch) return undefined;
+    // Its height, not where it is: it is still sliding in.
+    const sheet = sheetRef.current && sheetRef.current.closest<HTMLElement>('.m-sheet');
+    if (sheet) liftToast(`min(${sheet.offsetHeight + 10}px, calc(100dvh - 5.5rem))`);
+    return () => liftToast(null);
+  }, [open, touch]);
+
   if (!open) return null;
   const close = () => setOpen(null);
   const signIn = () => { setOpen(null); accountRef.current.signIn(); };
   const titleId = touch ? 'nudge-sheet-title' : 'nudge-title';
   const body = (
-    <div className={cn(DIALOG.body, 'nudge')}>
+    <div ref={sheetRef} className={cn(DIALOG.body, 'nudge')}>
       <div className={cn(DIALOG.head, 'gap-3')}>
         <span className={cn(DIALOG.ic, 'nudge-ic size-10 basis-10 text-foreground')}><NudgeIcon/></span>
         <h2 id={titleId} className={DIALOG.title}>{tr('nudge.title')}</h2>

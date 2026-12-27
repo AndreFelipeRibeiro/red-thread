@@ -16,7 +16,7 @@ import React from 'react';
 import * as B from './banners';
 import * as S from './shell';
 import ReactDOM from 'react-dom/client';
-import { addressFor, homePath, parseThingPath, stateParams } from '@/share-card/addresses';
+import { addressFor, homePath, isKnownPath, parseThingPath, stateParams } from '@/share-card/addresses';
 import { LEADS } from '@/data/leads';
 import { STORY_ERAS, STORY_TURNS, ERA_STARTS, storyYear, eraStartOrders as eraStartsFrom, eraAt, eraYearsWith } from '@/data/eras-data';
 import { Button } from '@/components/ui/button';
@@ -1789,6 +1789,12 @@ function App() {
   useEffect(() => { if (settingsOpen) setSettingsShown(true); }, [settingsOpen]);
   // First visit: the same About content as a one-time welcome (about.jsx).
   const [welcome, setWelcome] = useState(() => !!window.MCU_WELCOME);
+  // The page was opened at an address nothing answers: no such path, or a
+  // title, guide or character that isn't here.
+  const [lost, setLost] = useState(() => {
+    const p = window.location.pathname;
+    return !isKnownPath(p) || (!!parseThingPath(p) && !['title', 'char', 'outside', 'guide', 'guidesSub'].some(k => urlAtLoad[k]));
+  });
   // The tour, off since 2026-12-26 (TOUR_ON): steps 1…5, then 'finish' (see
   // the first visit's tour below).
   const [tour, setTour] = useState(null);
@@ -2534,7 +2540,7 @@ function App() {
   // opens, so nothing shows and then hides. `promoDue` ends as soon as the
   // visit turns out to have no pop-up. The camera still opens on Up next.
   const [promo, setPromo] = useState(null);
-  const [promoDue, setPromoDue] = useState(() => !!window.MCU_RETURNING && !window.MCU_WELCOME && !navigator.webdriver);
+  const [promoDue, setPromoDue] = useState(() => !!window.MCU_RETURNING && !window.MCU_WELCOME && !lost && !navigator.webdriver);
   // Following and unfollowing re-pick the guide in focus.
   const [followedV, bumpFollowed] = useState(0);
   useEffect(() => (window.MCU_GUIDE && window.MCU_GUIDE.onFollowed ? window.MCU_GUIDE.onFollowed(() => bumpFollowed(v => v + 1)) : undefined), []);
@@ -6072,7 +6078,7 @@ function App() {
     if (kept) G.forget(kept);
     // Automated browsers (crawlers, link previews, the QA checks) are never
     // offered one; qa/test-promo.js clears the flag to test it.
-    if (!window.MCU_RETURNING || welcome || navigator.webdriver) return undefined;
+    if (!window.MCU_RETURNING || welcome || lost || navigator.webdriver) return undefined;
     if (!G.promotion(statusOf, window.todayISO())) return undefined;
     setPromoDue(true);
     setTimeout(() => {
@@ -6103,7 +6109,7 @@ function App() {
   // visitor came for what it shows). Each is marked done by its action below.
   const hintsV = useHintsVersion();
   const landedOnLinkRef = useRef(['guide', 'title', 'char'].some(k => stateParams(window.location.pathname, window.location.search).has(k)));
-  const hintOverlay = welcome || introResting || !!tour || !!sheet || !!phoneFold || aboutOpen || settingsOpen || pickerOpen || !!promo || keysOpen;
+  const hintOverlay = welcome || lost || introResting || !!tour || !!sheet || !!phoneFold || aboutOpen || settingsOpen || pickerOpen || !!promo || keysOpen;
   const hintId = useMemo(() => {
     if (!MCU_HINTS.enabled() || hintOverlay || !spatialShown) return null;
     const open = (id) => !MCU_HINTS.isDone(id);
@@ -6206,6 +6212,13 @@ function App() {
     }
     setWelcome(false);
     goSection('guides');
+  };
+  // The wrong-address message closes onto the page behind it, whose own
+  // address takes the wrong one's place.
+  const leaveLost = (next) => {
+    setLost(false);
+    if (next && next !== section) goSection(next);
+    setTimeout(() => writeURLState(urlLatest.current.urlParams()), 0);
   };
   // To the finish: the card and the dim fade out where they are, then the
   // finish rises (rather than the dim cutting out under it).
@@ -7869,6 +7882,7 @@ function App() {
         <window.SignInNudge touch/>
         <window.BulkConfirm touch/>
         {welcome && welcomeReady && !sheet && !drawerTitle && !pickerOpen && <window.AboutSheet welcome onExplore={welcomeExplore} onGuides={welcomeGuides} onClose={() => setWelcome(false)}/>}
+        {lost && <window.WrongAddress touch onGuides={() => leaveLost('guides')} onTitles={() => leaveLost('mylist')} onClose={() => leaveLost()}/>}
         {tourStep && <window.TourCard step={tourStep} touch paused={tourPaused} count={window.TITLES.length} onNext={nextTour} onBack={backTour} onGo={goTour} byAction={tourByAction} leaving={tourLeaving} onSkip={skipTour}/>}
         {tour === 'finish' && !pickerOpen && <window.TourFinish touch guide={welcomeGuide} onGuide={startWelcomeGuide} onPick={tourPick} onClose={() => setTour(null)}/>}
         {pickerOpen && <window.SeenPicker touch onClose={() => setPickerOpen(false)}/>}
@@ -8011,6 +8025,7 @@ function App() {
       <window.BulkConfirm touch={false}/>
       {(aboutOpen || (welcome && welcomeReady)) && !pickerOpen && <window.AboutDialog welcome={welcome && !aboutOpen} onExplore={welcomeExplore} onGuides={welcomeGuides} onTour={TOUR_ON ? startTour : undefined}
         onClose={() => { setAboutOpen(false); setWelcome(false); }}/>}
+      {lost && <window.WrongAddress onGuides={() => leaveLost('guides')} onTitles={() => leaveLost('mylist')} onClose={() => leaveLost()}/>}
       {tourStep && <window.TourCard step={tourStep} touch={false} paused={tourPaused} count={window.TITLES.length} onNext={nextTour} onBack={backTour} onGo={goTour} byAction={tourByAction} leaving={tourLeaving} onSkip={skipTour}/>}
       {tour === 'finish' && !pickerOpen && <window.TourFinish touch={false} guide={welcomeGuide} onGuide={startWelcomeGuide} onPick={tourPick} onClose={() => setTour(null)}/>}
       {pickerOpen && <window.SeenPicker touch={false} onClose={() => setPickerOpen(false)}/>}

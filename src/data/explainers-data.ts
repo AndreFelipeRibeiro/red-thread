@@ -289,11 +289,9 @@ export type ExplainerChapter = {
   /** The First watch heading, where `title` spoils too. */
   titleFirst?: Loc;
   /** The spoiler-free summary that stands in for the chapter's paragraphs
-   *  in First watch; present when `spoils` isn't empty. */
+   *  in First watch, with "Show this chapter" under it; present when `spoils`
+   *  isn't empty. */
   summaryFirst?: Loc;
-  /** First watch offers "Show this chapter" under the summary (the complete
-   *  guide's chapter 3). */
-  reveal?: true;
   /** Every Earth: the chapter's name in the chapter guide. */
   short?: Loc;
   /** Every Earth: "7 places" beside it in the contents, not "7 Earths". */
@@ -1070,7 +1068,6 @@ export const COMPLETE: Explainer = {
         en: 'Several of these lines cross into the MCU years later. Which ones, and where, is part of the story, so this chapter waits for Rewatching. The story keeps going: Avengers: Doomsday opened on December 18, 2026, and Avengers: Secret Wars comes out on December 17, 2027.',
         'pt-BR': 'Várias dessas linhas cruzam com o MCU anos depois. Quais, e onde, faz parte da história, então este capítulo espera pelo Revendo. A história continua: Vingadores: Doutor Destino estreou em 17 de dezembro de 2026, e Vingadores: Guerras Secretas estreia em 16 de dezembro de 2027.',
       },
-      reveal: true,
       blocks: [
         { p: {
           en: 'Several of these lines meet the MCU, some of them years after their own films. The three biggest meetings come first.',

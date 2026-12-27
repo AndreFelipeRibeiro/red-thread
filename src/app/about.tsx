@@ -4,7 +4,7 @@ import { XIcon, ChevronRightIcon } from 'lucide-react';
 import { WhatsNew, RELEASES, releaseMonth } from './whats-new';
 import { Button } from '@/components/ui/button';
 import type { Guide, Title } from '@/types/catalog';
-import { stateParams } from '@/share-card/addresses';
+import { homePath, stateParams } from '@/share-card/addresses';
 import welcomeLoop from '@/assets/first-visit/welcome-scene.mp4?url';
 import welcomeLoopAv1 from '@/assets/first-visit/welcome-scene.av1.mp4?url';
 
@@ -24,6 +24,15 @@ const RETURNING_KEYS = ['mcu.prefs.v1', 'mcu.lang.v1', 'mcu.collection.v1', 'mcu
 // already decided on an earlier visit, or it holds earlier history). Guide
 // promotions are for them only, never for a first visit.
 let returningVisit = false;
+// A first visit that opened on another page (Guides, Titles): the welcome is
+// for Connections only (Andre, 2026-12-26: "Yes to all five"), so it waits
+// for the first time Red Thread opens there with still no history.
+const WAITING = 'waiting';
+function opensOnConnections(url: URL) {
+  const path = url.pathname.replace(/\/+$/, '') || '/';
+  return [homePath('en'), homePath('pt-BR'), '/index.html'].includes(path)
+    && !['guides', 'list', 'grid'].includes(url.searchParams.get('view') || '');
+}
 function decideWelcome() {
   try {
     const url = new URL(window.location.href);
@@ -33,7 +42,8 @@ function decideWelcome() {
       return true;
     }
     const ls = window.localStorage;
-    if (ls.getItem(WELCOME_KEY)) { returningVisit = true; return false; }
+    const before = ls.getItem(WELCOME_KEY);
+    if (before && before !== WAITING) { returningVisit = true; return false; }
     const returning = RETURNING_KEYS.some(k => ls.getItem(k) !== null);
     // A shared link (a guide, a title or a character) lands on what it points
     // to: no welcome over it, and none on the next visit either (it is
@@ -44,9 +54,10 @@ function decideWelcome() {
     // "Guides page: a #explainers link opens the page at the Explainers shelf").
     const shared = ['guide', 'title', 'char'].some(k => stateParams(url.pathname, url.search).has(k))
       || url.hash === '#explainers';
-    ls.setItem(WELCOME_KEY, returning ? 'returning' : shared ? 'shared' : 'shown');
-    returningVisit = returning;
-    return !returning && !shared;
+    const here = opensOnConnections(url);
+    ls.setItem(WELCOME_KEY, returning ? 'returning' : shared ? 'shared' : here ? 'shown' : WAITING);
+    returningVisit = returning || before === WAITING;
+    return !returning && !shared && here;
   } catch (e) {
     // No storage: it couldn't be remembered, so don't show it on every visit.
     return false;
@@ -375,11 +386,30 @@ function AboutSheet({ onClose, welcome, onExplore, onGuides, onTour }: AboutProp
   );
 }
 
-Object.assign(window, { AboutDialog, AboutSheet, ModalDialog });
+/** An address nothing on the site answers (/titles/avengers-endgame): says so
+ *  over the page, with the two lists to look in (Andre, 2026-12-26). */
+function WrongAddress({ touch, onGuides, onTitles, onClose }: { touch?: boolean; onGuides: () => void; onTitles: () => void; onClose: () => void }) {
+  const { tr } = window.MCU_I18N;
+  const titleId = touch ? 'lost-sheet-title' : 'lost-title';
+  const body = (
+    <div className={cn(DIALOG.body, 'lost')}>
+      <h2 id={titleId} className={cn(DIALOG.title, 'pr-10')}>{tr('lost.title')}</h2>
+      <p className={DIALOG.lead}>{tr('lost.text')}</p>
+      <div className={DIALOG.actions}>
+        <Button className={cn(DIALOG.primary, 'lost-guides')} onClick={onGuides}>{tr('nav.guides')}</Button>
+        <Button variant="outline" className={cn(DIALOG.secondary, 'lost-titles')} onClick={onTitles}>{tr('nav.mylist')}</Button>
+      </div>
+    </div>
+  );
+  if (touch) return <window.Sheet onClose={onClose} label={tr('lost.title')}>{body}</window.Sheet>;
+  return <ModalDialog onClose={onClose} labelledBy={titleId} className="lost-dialog w-[min(440px,calc(100vw-48px))]">{body}</ModalDialog>;
+}
+
+Object.assign(window, { AboutDialog, AboutSheet, ModalDialog, WrongAddress });
 
 // Exported so the shared `window` surface can be typed from the real
 // implementations rather than a second, drifting copy of their signatures
 // (src/types/globals.d.ts). The window publication above stays: it is what
 // every reader and 15 of the QA checks still use. docs/V4-PLAN.md §5.3.
-export { AboutDialog, AboutSheet, ModalDialog,
+export { AboutDialog, AboutSheet, ModalDialog, WrongAddress,
   returningVisit as MCU_RETURNING };

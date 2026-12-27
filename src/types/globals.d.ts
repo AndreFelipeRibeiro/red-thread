@@ -249,6 +249,7 @@ declare global {
 
     AboutDialog: About['AboutDialog'];
     AboutSheet: About['AboutSheet'];
+    WrongAddress: About['WrongAddress'];
     ModalDialog: About['ModalDialog'];
     Drawing: FirstVisit['Drawing'];
     TourCard: FirstVisit['TourCard'];

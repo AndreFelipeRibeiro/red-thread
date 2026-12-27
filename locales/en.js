@@ -413,6 +413,9 @@ window.MCU_LOCALES.en = {
     'empty.sub': 'Try clearing a filter or the search box.',
     'empty.clearBoth': 'Clear search and filters',
     'empty.query': 'Nothing matches “{q}”',
+    // An address nothing on the site answers (/titles/avengers-endgame).
+    'lost.title': 'We couldn’t find that page',
+    'lost.text': 'The address may be old or mistyped. You can look for it in Guides or Titles.',
     'boot.loading': 'Loading…',
     'boot.slow': 'Still loading. This is taking longer than usual.',
     'boot.failed': 'Red Thread couldn’t start. Check your connection and try again.',
