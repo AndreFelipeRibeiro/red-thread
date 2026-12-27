@@ -13,7 +13,9 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import * as B from './banners';
 import * as S from './shell';
 import { GuideTicker } from './countdown';
-import { OUTSIDE_WORKS } from '../data/outside-data';
+import type { OutsideWork } from '../data/outside-data';
+import { onLater, useLater } from '@/lib/later';
+import { ExplainerLinks } from './explainer-slot';
 import { PosterSeal } from './nexus';
 import { inTheaters, leavesTheaters } from '@/lib/in-theaters';
 import { useSpoilers, SpoilerCard, SpoilerRow, type Spoilers } from './spoilers';
@@ -1176,6 +1178,7 @@ function takeExplainersHash() {
 }
 function GuidesPage({ onPick, inMain = false, sub = null, onSub = () => {}, onTitle = () => {}, onChar = () => {}, onMap = () => {} }) {
   window.useI18n();
+  useLater(); // the Explainers
   const ex = sub && sub !== 'collections' && window.ExplainerPage ? (window.MCU_EXPLAINERS || []).find(e => e.id === sub) : null;
   if (ex) {
     return <window.ExplainerPage id={ex.id} phone={inMain} inMain={inMain} onBack={() => onSub(null)}
@@ -1187,6 +1190,7 @@ function GuidesPage({ onPick, inMain = false, sub = null, onSub = () => {}, onTi
 }
 const SHELF_H = 'm-0 text-label font-semibold tracking-[.04em] text-muted-foreground uppercase';
 function GuidesIndex({ onPick, inMain, onSub }) {
+  useLater(); // the Explainers shelf
   const pageRef = React.useRef(null);
   // Restored on mount; kept as it scrolls (a detached element reads 0).
   // A #explainers link starts at the Explainers shelf instead.
@@ -2051,9 +2055,11 @@ function GuideDest({ guide, current, onOpen }) {
 // (window.MCU_openOutside). In First watch a pick whose `spoils` aren't all
 // Seen is held in one gray row, as the outside panel holds what it would
 // give away (🚧 36's held row).
-const OUTSIDE_BY_ID = new Map(OUTSIDE_WORKS.map((w) => [w.id, w]));
+// They come with the second download (src/lib/later.ts).
+let OUTSIDE_BY_ID = new Map<string, OutsideWork>();
+onLater((m) => { OUTSIDE_BY_ID = new Map(m.OUTSIDE_WORKS.map((w) => [w.id, w])); });
 type OutsidePick = { id: string; why: { en: string; 'pt-BR'?: string }; spoils?: string[] };
-function outsidePicks(g): { pick: OutsidePick; work: (typeof OUTSIDE_WORKS)[number] }[] {
+function outsidePicks(g): { pick: OutsidePick; work: OutsideWork }[] {
   return ((g && g.outside) || []).map((pick: OutsidePick) => ({ pick, work: OUTSIDE_BY_ID.get(pick.id) })).filter((x) => x.work);
 }
 /** "2000 · Film · 20th Century Fox · 1 h 44 min", "2015–2018 · Series · Netflix · 3 seasons, 39 episodes". */
@@ -2066,6 +2072,7 @@ function outsideMeta(w, phone: boolean): string {
   return [years, gtr('type.' + w.kind + '.one'), w.studio, phone ? '' : size].filter(Boolean).join(' · ');
 }
 function GuideOutside({ guide, phone }) {
+  useLater();
   const sp = useSpoilers();
   const picks = outsidePicks(guide);
   if (!picks.length) return null;
@@ -2252,7 +2259,7 @@ function GuideView({ guide, includeOptional, setIncludeOptional, surface, curren
       <div className={cn(S.SCROLL, 'g-scroll')}>
         <div className="mb-4">{header}</div>
         {guide.about && <div className="mb-5"><GuideAbout guide={guide} phone/></div>}
-        <window.ExplainerLinks page={{ kind: 'guide', id: guide.id }} className="mb-5"/>
+        <ExplainerLinks page={{ kind: 'guide', id: guide.id }} className="mb-5"/>
         <div className="g-stops flex flex-col gap-[9px]">{rows}{dest}</div>
         <GuideOutside guide={guide} phone/>
         {announcer}
@@ -2267,7 +2274,7 @@ function GuideView({ guide, includeOptional, setIncludeOptional, surface, curren
       <div className="step-sizes mx-auto w-full max-w-(--content-max)">
         {header}
         {guide.about && <div className="mt-8"><GuideAbout guide={guide} phone={false}/></div>}
-        <window.ExplainerLinks page={{ kind: 'guide', id: guide.id }} wide className="mt-5"/>
+        <ExplainerLinks page={{ kind: 'guide', id: guide.id }} wide className="mt-5"/>
         <div className="g-table mt-8 flex flex-col text-body" role="table" aria-label={name} ref={rowKeys.tableRef} onKeyDown={rowKeys.onKeyDown}>
           {rows}
         </div>
@@ -2344,7 +2351,7 @@ function GuidePanel({ guide, includeOptional = false, headingRef = null, heading
           {aboutParas(gloc(guide.about)).map((t, i) => <p key={i} className="m-0 text-body leading-[1.5] text-foreground">{t}</p>)}
         </section>
       )}
-      <window.ExplainerLinks page={{ kind: 'guide', id: guide.id }} onLeave={onLeave}/>
+      <ExplainerLinks page={{ kind: 'guide', id: guide.id }} onLeave={onLeave}/>
       {/* The phone sheet (Multiverse (Mobile), approved 2026-12-06; library:
           Guide panel, Platform = Phone): the actions under About, 45 tall.
           Start guide fills the row; Follow and Share hug their words. When

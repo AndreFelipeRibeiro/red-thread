@@ -14,7 +14,19 @@
   const STORAGE_KEY = 'mcu.lang.v1';
   const DEV = ['localhost', '127.0.0.1', '[::1]', ''].indexOf(window.location.hostname) !== -1;
   const listeners = new Set();
+  // Told when a language arrives (load below), which isn't a change of language:
+  // the address, the page's title and the like follow `listeners` alone.
+  const arrivals = new Set();
   const warned = new Set();
+  // A language this visitor doesn't read isn't in the page yet: index.html
+  // leaves it out and loadAll() brings it. Until then it has its meta alone,
+  // the same as its file's (qa/test-later.js compares them), so it can still
+  // be picked, listed and matched.
+  const LATER = {
+    'pt-BR': { name: 'Português (Brasil)', short: 'PT', htmlLang: 'pt-BR', match: ['pt'], releaseDateStyle: 'short' },
+  };
+  Object.keys(LATER).forEach((c) => { if (!LOCALES[c]) LOCALES[c] = { meta: LATER[c], later: true }; });
+  const missing = () => Object.keys(LOCALES).filter((c) => LOCALES[c].later);
 
   const codes = () => Object.keys(LOCALES);
   const meta = (code) => (LOCALES[code] && LOCALES[code].meta) || {};
@@ -63,13 +75,41 @@
 
   let lang = pathLang() || stored() || detect();
   if (!LOCALES[lang]) lang = BASE;
+  // index.html and this file agree on who reads what; if they ever didn't, the
+  // page opens in English and changes when the words arrive.
+  if (LOCALES[lang].later) {
+    const own = lang;
+    lang = BASE;
+    setTimeout(() => load(own).then(() => { if (lang === BASE && !wanted) { lang = own; apply(); listeners.forEach((fn) => fn()); } }, () => {}));
+  }
 
   function apply() {
     document.documentElement.lang = tag(lang);
   }
 
+  const loads = {};
+  function load(code) {
+    if (!LOCALES[code] || !LOCALES[code].later) return Promise.resolve();
+    return loads[code] || (loads[code] = new Promise((done, fail) => {
+      const el = document.createElement('script');
+      el.src = '/locales/' + code + '.js';
+      el.onload = done;
+      // Asked for again the next time it's needed.
+      el.onerror = () => { delete loads[code]; el.remove(); fail(new Error('locales/' + code + '.js')); };
+      document.head.appendChild(el);
+    }).then(() => { arrivals.forEach((fn) => fn()); }));
+  }
+  /** Every language, so search finds a title by its name in any of them. */
+  const loadAll = () => Promise.all(missing().map(load)).then(() => {});
+
+  let wanted = null; // the last one asked for, when two are picked in a row
   function setLang(next) {
+    wanted = next;
     if (!LOCALES[next] || next === lang) return;
+    if (LOCALES[next].later) {
+      load(next).then(() => { if (wanted === next) setLang(next); }, (e) => { console.warn('[mcu i18n]', e); });
+      return;
+    }
     lang = next;
     try { window.localStorage.setItem(STORAGE_KEY, next); } catch (e) { /* this visit only */ }
     apply();
@@ -223,9 +263,13 @@
   const fold = (value) => String(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
   const subscribe = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
+  const onArrival = (fn) => { arrivals.add(fn); return () => arrivals.delete(fn); };
 
   const api = {
     get lang() { return lang; },
+    /** Whether every language is here (loadAll). */
+    get complete() { return !missing().length; },
+    loadAll, onArrival,
     setLang, tr, titleName, titleNames, charName, charNames, storyLabel, storyNote, synopsis,
     release, releaseDay, budget, upper, compare, languages, detect, fold, subscribe,
   };

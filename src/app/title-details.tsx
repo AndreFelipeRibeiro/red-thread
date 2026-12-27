@@ -22,6 +22,8 @@ import { Button } from '@/components/ui/button';
 import type { Title } from '../types/catalog';
 import { LEADS } from '@/data/leads';
 import { useSpoilers } from './spoilers';
+import { useLater } from '@/lib/later';
+import { ExplainerLinks } from './explainer-slot';
 import { thingPath, type AddressLang } from '../share-card/addresses';
 import { whereItFits } from '../share-card/where-it-fits';
 import { MomentsList } from './nexus';
@@ -371,6 +373,7 @@ export function DetailSection({ id, stateKey, label, note, labelClass = '', body
 // component on window.MCU_detailSlots and renders nothing until one exists. A
 // slot with a `has(title)` test is left out entirely when it has nothing to show.
 function DetailSlot({ name, title }: { name: string; title: Title }) {
+  useLater(); // Outside the MCU's slot
   const slots = (window.MCU_detailSlots || {}) as Record<string, (React.FC<{ title: Title }> & { has?: (t: Title) => boolean }) | undefined>;
   const Slot = slots[name];
   if (!Slot || (Slot.has && !Slot.has(title))) return null;
@@ -532,7 +535,7 @@ export function TitleDetailsBody({ title, surface, search, headingRef, headingId
         <Synopsis title={title} className={cn('td-synopsis mt-3.5', c.synopsis)}/>
         {/* Its turning points and Nexus event (approved 2026-12-14). */}
         <MomentsList title={title} className="mt-3.5"/>
-        <window.ExplainerLinks page={{ kind: 'title', id: title.id }} className="mt-3.5"/>
+        <ExplainerLinks page={{ kind: 'title', id: title.id }} className="mt-3.5"/>
         <DetailSlot name="watch" title={title}/>
         <DetailSlot name="guides" title={title}/>
         <WhereItFits title={title}/>

@@ -5,6 +5,7 @@ import * as B from './banners';
 import { appearancesOf, charIntro, sharesMost } from '../share-card/char-intro';
 import type { SharePayload } from './share';
 import { PosterSeal } from './nexus';
+import { ExplainerLinks } from './explainer-slot';
 
 // The pinned character's card (Notion "Connections with a character pinned:
 // bring the banner and the selected card in line with the new widgets",
@@ -273,7 +274,7 @@ export function CharPanel({ id, actor, photo, headingRef = null, headingId = 'dr
           <p className="m-0 text-body leading-[1.5] text-foreground">{intro}</p>
         </section>
       )}
-      <window.ExplainerLinks page={{ kind: 'char', id }} onLeave={onLeave}/>
+      <ExplainerLinks page={{ kind: 'char', id }} onLeave={onLeave}/>
       {/* Share under About, full width (Multiverse (Mobile), approved
           2026-12-06, on phones; Character lens, approved 2026-12-07, on
           desktop; library: Character panel, both platforms). The card has

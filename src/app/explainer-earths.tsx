@@ -50,7 +50,7 @@ const FRAME = 'relative block overflow-hidden rounded-[14px] bg-muted shadow-car
 /** The dark foot under a number set on a picture. */
 const SHADE = 'pointer-events-none absolute inset-x-0 bottom-0 h-3/5 bg-linear-to-t from-(--on-image-ground) to-transparent';
 
-const FILES = import.meta.glob<string>('../assets/earths/*.jpg', { eager: true, query: '?url', import: 'default' });
+const FILES = import.meta.glob<string>('../assets/earths/*.{jpg,webp}', { eager: true, query: '?url', import: 'default' });
 /** The URL of a picture in src/assets/earths/, by its file name. */
 export const earthPicture = (file: string): string => FILES['../assets/earths/' + file] || '';
 

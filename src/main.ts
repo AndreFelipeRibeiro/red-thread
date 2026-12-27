@@ -70,7 +70,8 @@ import './app/desktop-list';
 import './app/upnext';
 import './app/watch';
 import './app/guides-ui';
-import './app/explainer'; // explainers on the Guides page: the page, tile and promo (V6)
+// The Explainers and everything outside the MCU aren't here: they're the
+// second download (src/lib/later.ts), and app.tsx asks for it.
 import './app/picker';
 // Settings (V4): the first surface built from the shadcn components. After
 // watch and guides-ui, whose region and guide stores it drives.

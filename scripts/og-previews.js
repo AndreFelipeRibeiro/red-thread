@@ -405,6 +405,25 @@ export async function buildPreviews({ root, outDir }) {
     url: homePair[1], image: `${SITE}/og/default.jpg`,
   }), 'home', homePair, 'pt-BR'));
   writeFileSync(join(outDir, 'index.html'), finish(index, 'home', homePair));
+  // A page the second download holds (src/lib/later.ts) can't start without it,
+  // so it asks for it along with the first; an Explainer asks for its title's
+  // font too, whose late arrival moved the text under it. Added after the
+  // fingerprints, so a new file name never reads as a new page.
+  const assets = readdirSync(join(outDir, 'assets'));
+  const asset = (re) => {
+    const found = assets.filter((f) => re.test(f));
+    if (found.length !== 1) throw new Error('link previews: expected one file for ' + re + ', found ' + found.length);
+    return '/assets/' + found[0];
+  };
+  const early = `<link rel="modulepreload" crossorigin href="${asset(/^later-[\w-]+\.js$/)}">`;
+  const serif = `<link rel="preload" as="font" type="font/woff2" crossorigin href="${asset(/^instrument-serif-latin-400-normal-[\w-]+\.woff2$/)}">`;
+  const addEarly = (kind, id, block) => {
+    for (const file of [join('og', kind, id + '.html'), join('og', 'pt', kind, ptSlug(kind, id) + '.html')]) {
+      writeFileSync(join(outDir, file), insertInHead(readFileSync(join(outDir, file), 'utf8'), block));
+    }
+  };
+  for (const key of OUTSIDE_PAGE_KEYS) addEarly(...key.split('/'), early);
+  for (const e of EXPLAINERS) addEarly('guide', e.id, early + serif);
   // robots.txt and the sitemap of the pages just written (Notion
   // "Findability 1"; src/share-card/site-files.ts), each entry dated by when
   // its page last changed (Findability 17): unchanged pages keep production's

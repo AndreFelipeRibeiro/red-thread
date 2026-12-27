@@ -53,6 +53,13 @@ type ShareImageModule = typeof import('../app/share-image');
 export interface I18nRuntime {
   lang: Lang;
   setLang(lang: Lang): void;
+  /** Whether every language is here; loadAll brings the ones this visitor
+   *  doesn't read, for search (i18n.js). */
+  complete: boolean;
+  loadAll(): Promise<void>;
+  /** Calls back when a language arrives, which isn't a change of language
+   *  (subscribe). */
+  onArrival(fn: () => void): () => void;
   tr(key: string, vars?: Record<string, unknown>): string;
   titleName(title: Title): string;
   titleNames(title: Title): string[];
@@ -313,7 +320,6 @@ declare global {
     PosterSeal: NexusModule['PosterSeal'];
     NexusCard: NexusModule['NexusCard'];
     MomentsList: NexusModule['MomentsList'];
-    ExplainerLinks: ExplainerModule['ExplainerLinks'];
     sortName: HeaderControls['sortName'];
     MCU_lanesView?: boolean;
     /** The bird's-eye hold every flight uses, in ms (app.tsx). */

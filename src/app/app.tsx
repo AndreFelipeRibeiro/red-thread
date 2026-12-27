@@ -8,7 +8,7 @@
 import { FirstHint, MCU_HINTS, useHintsVersion } from './hints'
 import { TOUR_ON, TOUR_TITLE, TOUR_CHANGE_MS } from './first-visit';
 import { CharCard, CharPanel } from './char-card';
-import { OutsideBody, isOutside, outsideLabel, outsidePageName, outsideTouches } from './outside-panel';
+import { loadLater, onLater } from '@/lib/later';
 import { Grabber, UnfoldSheet } from './unfold-sheet';
 import { openDetail } from './title-details';
 import { MCU_KEYS, ShortcutsDialog, SORT_BY_KEY, SORT_KEY_ALIASES, SECTION_BY_KEY, STATUS_BY_KEY, keyIsTaken } from './shortcuts';
@@ -28,6 +28,12 @@ import { SafetyNet } from './safety-net';
 // Red Thread — the app shell and the floating (Spatial) canvas layout
 
 const { useState, useEffect, useMemo, useRef, useLayoutEffect, useCallback } = React;
+
+// Outside the MCU comes with the second download (src/lib/later.ts). Nothing
+// opens one of its panels before then: a page about one waits for it to start
+// (needsLater), and every row that opens one arrives with it.
+let OutsideBody = () => null, isOutside = (_kind, _id) => false, outsideLabel = (_s) => '', outsidePageName = (_s) => null, outsideTouches = (_s) => [];
+onLater(m => { ({ OutsideBody, isOutside, outsideLabel, outsidePageName, outsideTouches } = m); });
 
 // Phases have no color (Notion "Neutral phases: color means reality,
 // everywhere", Andre, 2026-11-30): they keep their names and numbers, and
@@ -1634,6 +1640,20 @@ function readURLState() {
   // "Link straight to a title's Follow the thread view"); only with a title.
   if (out.title && q.get('explore') === 'thread') out.explore = 'thread';
   return out;
+}
+
+// Whether the page at this address is one the second download holds: an
+// Explainer, or a work, person or studio line outside the MCU. By what it
+// isn't, since the names themselves are in that download: a mistyped address
+// waits too, and then gets the wrong-address message. A link to the Explainers
+// shelf waits so it can scroll there.
+function needsLater() {
+  if (window.location.hash === '#explainers') return true;
+  let q;
+  try { q = stateParams(window.location.pathname, window.location.search); } catch (e) { return false; }
+  const t = q.get('title'), c = q.get('char'), g = q.get('guide');
+  return q.has('line') || !!(t && !window.TITLES.some(x => x.id === t)) || !!(c && !window.CHARACTERS[c])
+    || !!(g && g !== 'collections' && !(window.GUIDES || []).some(x => x.id === g));
 }
 
 // Writes the given state into the address without adding a history entry.
@@ -6013,8 +6033,14 @@ function App() {
   // fails (boot.js shows its own screen then).
   useEffect(() => {
     if (!collectionReady) return undefined;
-    const id = requestAnimationFrame(() => { document.documentElement.dataset.ready = '1'; });
-    return () => cancelAnimationFrame(id);
+    // With the second download, so a check finds everything in place; without
+    // it, if it can't be had.
+    let id = 0, off = false;
+    const ready = () => { if (!off) id = requestAnimationFrame(() => { document.documentElement.dataset.ready = '1'; }); };
+    // Asked for once the startup screen has gone, so neither holds up the
+    // posters that screen waits for.
+    onLanding(() => { Promise.allSettled([loadLater(), I18N.loadAll()]).then(ready); });
+    return () => { off = true; cancelAnimationFrame(id); };
   }, [collectionReady]);
   // The first visit's welcome waits for the map to be drawn and a beat more,
   // so its fade-in plays on a settled page instead of during the first,
@@ -8050,7 +8076,7 @@ function App() {
 
 // Account wraps collection: from Phase 3 the collection needs to know who is
 // signed in before it can decide what to load.
-ReactDOM.createRoot(document.getElementById('root')).render(
+const start = () => ReactDOM.createRoot(document.getElementById('root')).render(
   <SafetyNet>
     <window.AccountProvider>
       <window.PreferencesSync/>
@@ -8058,6 +8084,10 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     </window.AccountProvider>
   </SafetyNet>
 );
+// A page in the second download starts with it; without it there's nothing to
+// show, so the error goes up and boot.js puts its message and Reload button.
+if (needsLater()) loadLater().then(start, e => { setTimeout(() => { throw e; }); });
+else start();
 
 // Exported so the shared `window` surface can be typed from the real
 // implementations rather than a second, drifting copy of their signatures

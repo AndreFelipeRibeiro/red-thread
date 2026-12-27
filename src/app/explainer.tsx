@@ -2060,4 +2060,4 @@ export function ExplainerPromo({ ex, phone = false, onOpen }: { ex: Explainer; p
   );
 }
 
-Object.assign(window, { ExplainerPage, ExplainerLinks, ExplainerTile, ExplainerPromo, BackLink, MCU_EXPLAINERS: EXPLAINERS, MCU_EXPLAINER_PROMO: EXPLAINER_PROMO });
+Object.assign(window, { ExplainerPage, ExplainerTile, ExplainerPromo, BackLink, MCU_EXPLAINERS: EXPLAINERS, MCU_EXPLAINER_PROMO: EXPLAINER_PROMO });

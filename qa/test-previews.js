@@ -344,7 +344,10 @@ const tagErrors = (html, label, url) => {
           if (/Marvel Cinematic Universe"/.test(JSON.stringify(g))) errors.push(`${label}: its structured data claims the Marvel Cinematic Universe`);
           const noImage = filmsWithoutImage(g);
           if (noImage.length) errors.push(`${label}: structured data lists ${noImage.length} title(s) with no image`);
-          if (!pt && stripMeta(html) !== base) errors.push(`${label}: the page differs from index.html beyond its preview tags, title and text`);
+          // A page the second download holds asks for it early (test-later).
+          const early = html.match(/<link rel="modulepreload" crossorigin href="\/assets\/later-[\w-]+\.js">/g) || [];
+          if (early.length !== 1) errors.push(`${label}: asks early for the second download ${early.length} times, not once`);
+          if (!pt && stripMeta(html).replace(early[0], '') !== base) errors.push(`${label}: the page differs from index.html beyond its preview tags, title and text`);
           if (pt) continue;
           // Links in: a work links its cast (the MCU's own people at their
           // catalog page) and the MCU titles it meets, each behind a label.

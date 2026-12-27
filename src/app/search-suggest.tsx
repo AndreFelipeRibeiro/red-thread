@@ -10,17 +10,28 @@ import ReactDOM from 'react-dom';
 import { EARTHS, earthSpellings } from '../data/earths-data';
 import { TURN_YEARS, sagaOfPhase, turnKindWith } from '../data/eras-data';
 import { NEXUS } from '../data/nexus-data';
-import { EXPLAINERS, STUDIO_LINES } from '../data/explainers-data';
-import { chapterPlaces } from '../data/every-earth-data';
-import { OUTSIDE_WORKS, OUTSIDE_CHARACTERS, OUTSIDE_EARTHS } from '../data/outside-data';
 import { heroNames } from '../data/hero-names';
 import { inTheaters } from '@/lib/in-theaters';
 import { NEAR_MIN, compact, matchText, sameName } from '@/lib/search-match';
-import { askAnyStart, askBegins, askGuide, askHolds, askName, askNameIn, askNames, askPlays, askStart, askTemplate, askTopic, askUnfinished } from '@/lib/search-ask';
-import { DATA_QUESTIONS, GUIDE_NEXT, QUESTIONS_TO_TRY, QUESTION_NEXT, QUESTION_ORDER, QUESTION_TOPICS, SEARCH_QUESTIONS } from '../data/search-questions';
+import { loadLater, onLater, useLater } from '@/lib/later';
 import { appearancesOf } from '../share-card/char-intro';
 import { useSpoilers } from './spoilers';
 import { ChevronDownIcon, XIcon } from 'lucide-react';
+
+// The Explainers, everything outside the MCU and the typed questions come with
+// the second download (src/lib/later.ts). Until then search finds the MCU's
+// own titles, people, guides and places; the list draws again when they land.
+const none = () => null;
+let EXPLAINERS = [], STUDIO_LINES = [], OUTSIDE_WORKS = [], OUTSIDE_CHARACTERS = [], OUTSIDE_EARTHS = [], chapterPlaces = () => [];
+let DATA_QUESTIONS = {}, GUIDE_NEXT = null, QUESTIONS_TO_TRY = [], QUESTION_NEXT = {}, QUESTION_ORDER = [], QUESTION_TOPICS = {}, SEARCH_QUESTIONS = [];
+let askAnyStart = none, askBegins = none, askGuide = none, askHolds = none, askName = none, askNameIn = none, askNames = none, askPlays = none, askStart = none, askTemplate = none, askTopic = none, askUnfinished = none;
+onLater(m => {
+  ({ EXPLAINERS, STUDIO_LINES, OUTSIDE_WORKS, OUTSIDE_CHARACTERS, OUTSIDE_EARTHS, chapterPlaces } = m);
+  ({ DATA_QUESTIONS, GUIDE_NEXT, QUESTIONS_TO_TRY, QUESTION_NEXT, QUESTION_ORDER, QUESTION_TOPICS, SEARCH_QUESTIONS } = m);
+  ({ askAnyStart, askBegins, askGuide, askHolds, askName, askNameIn, askNames, askPlays, askStart, askTemplate, askTopic, askUnfinished } = m);
+  ssOutsideWork = new Map(OUTSIDE_WORKS.map(w => [w.id, w]));
+  ssNameList = null;
+});
 
 // The suggestion list is on the design system since Notion "shadcn pass 5/5"
 // (listed with `@source` in src/index.css): the menu's look (popover surface,
@@ -300,7 +311,7 @@ function ssExplainers(q) {
 // opens the rest in place. A row opens the outside Details panel
 // (window.MCU_openOutside, app.tsx).
 const SS_OUTSIDE_ROWS = 3;
-const ssOutsideWork = new Map(OUTSIDE_WORKS.map(w => [w.id, w]));
+let ssOutsideWork = new Map();
 function ssOutside(q) {
   const lang = ssLang(), out = [];
   // A name typed in full ("venom", "wolverine", "demolidor") goes first.
@@ -566,12 +577,13 @@ function ssQuestion(id, spoilersOpen, extra) {
   return { kind: 'question', key: 'q:' + id, id, question: x, ex, guide, label: x.q[ssLang()], n: 0, ...extra };
 }
 // Every name a question can hold: titles, characters, performers, and the
-// works and people outside the MCU, in every language. Built once: the
-// catalog doesn't change while the app is open.
-let ssNameList = null;
+// works and people outside the MCU, in every language. Built once,
+// and again when the other language or the second download arrives.
+let ssNameList = null, ssNamesWhole = false;
 function ssNames() {
-  if (ssNameList) return ssNameList;
   const I = window.MCU_I18N, all = new Set();
+  if (ssNameList && ssNamesWhole === I.complete) return ssNameList;
+  ssNamesWhole = I.complete;
   window.TITLES.forEach(t => {
     I.titleNames(t).forEach(n => all.add(n));
     t.cast.forEach(c => { if (window.CHARACTERS[c]) { I.charNames(c).concat(heroNames(c, ssEverything)).forEach(n => all.add(n)); all.add(window.MCU_credit(t, c)); } });
@@ -961,8 +973,13 @@ function SearchInput({ value, onChange, onPickTitle, onPickPerson, onSubmit, pla
   const spoilersOpen = useSpoilers().open;
   // "Where can I watch…?" answers for the country chosen in Where to watch.
   const region = React.useSyncExternalStore(window.MCU_region.subscribe, window.MCU_region.get);
-  const found = React.useMemo(() => ssBuild(value, outsideAll, spoilersOpen), [value, lang, recentN, focused, outsideAll, spoilersOpen, region]);
-  const half = React.useMemo(() => ssHalf(value), [value, lang, region]);
+  // The rest of the names (loadAll in i18n.js), and all that comes with the
+  // second download: asked for now if they aren't here, since search needs them.
+  const more = useLater();
+  const names = React.useSyncExternalStore(window.MCU_I18N.onArrival, () => window.MCU_I18N.complete);
+  React.useEffect(() => { if (focused) { loadLater().catch(() => {}); window.MCU_I18N.loadAll().catch(() => {}); } }, [focused]);
+  const found = React.useMemo(() => ssBuild(value, outsideAll, spoilersOpen), [value, lang, recentN, focused, outsideAll, spoilersOpen, region, more, names]);
+  const half = React.useMemo(() => ssHalf(value), [value, lang, region, more, names]);
   // Nothing found (Notion "Search: say when nothing is found, with questions
   // to try"): a line that says so, then two questions to try. It waits for a
   // pause in the typing, longer when the last word is the start of one that
@@ -970,7 +987,7 @@ function SearchInput({ value, onChange, onPickTitle, onPickPerson, onSubmit, pla
   // a match; once up, it stays while the text goes on finding nothing.
   // `settled` is the text it last said it for, which a screen reader hears.
   const nothing = !found.length && ssFold(value.trim()).length >= 2;
-  const unfinished = React.useMemo(() => nothing && (half || askUnfinished(value, ssNames())), [nothing, value, half]);
+  const unfinished = React.useMemo(() => nothing && (half || askUnfinished(value, ssNames())), [nothing, value, half, more, names]);
   const [settled, setSettled] = React.useState(null);
   React.useEffect(() => {
     if (!nothing) { setSettled(null); return undefined; }

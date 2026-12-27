@@ -64,7 +64,27 @@
      language while the bundle downloads. One catalog per file (English is
      the base), then the runtime. -->
 <script defer src="/locales/en.js"></script>
-<script defer src="/locales/pt-BR.js"></script>
+<!-- Portuguese is 27 KB, so only someone who reads in it waits for it (Notion
+     "Speed: the first visit on a mid-range phone"); everyone else gets it once
+     the page is up, for search and Settings (i18n.js, loadAll). This is
+     i18n.js's own rule: the address, then the saved choice, then the first of
+     the browser's languages we have. A script written here keeps its place in
+     the deferred order; one added by the DOM would not. -->
+<script>
+(function () {
+  var pt = /^\/pt(\/|$)/.test(location.pathname), saved = null;
+  try { saved = localStorage.getItem('mcu.lang.v1'); } catch (e) { /* private mode */ }
+  if (!pt && (saved === 'en' || saved === 'pt-BR')) pt = saved === 'pt-BR';
+  else if (!pt) {
+    var list = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language];
+    for (var i = 0; i < list.length; i++) {
+      var m = /^(en|pt)(-|$)/i.exec(list[i] || '');
+      if (m) { pt = m[1].toLowerCase() === 'pt'; break; }
+    }
+  }
+  if (pt) document.write('<script defer src="/locales/pt-BR.js"><\/script>');
+})();
+</script>
 <script defer src="/i18n.js"></script>
 <script defer src="/watch-data.js"></script>
 <!-- supabase-js, for sign-in and sync, loads on demand (Notion "Findability
