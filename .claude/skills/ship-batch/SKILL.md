@@ -110,7 +110,7 @@ A ticket whose work isn't in production yet (uncommitted, or only on staging)
 stays Ship approved, and the recap lists it with the reason. A ticket of the
 other version's thread is that orchestrator's to close; tell it which ones.
 Since the V7 split (2026-12-20), the V7 orchestrator runs every push and merge
-(before it, the V6 orchestrator; docs/WORKFLOW.md, "Two orchestrators").
+(before it, the V6 orchestrator; docs/WORKFLOW.md, "Several sessions at once").
 
 A merge of an already-shipped batch to production repeats steps 2 and 3
 (CHANGELOG: "merged to main"), checks that 4 and 5 were done, and does them
@@ -206,9 +206,11 @@ batch, in English and Portuguese. Look in the Explainers' text (for example
 "the 72 this explainer counts"), section kickers and eyebrows ("144 films and
 series"), per-line counts, guide and page text, `llms.txt`/`llms-full.txt`,
 link previews and structured data, What's new, and the Figma boards that
-show the copy. `node tools/release-check.cjs` (the
-[release-day](../release-day/SKILL.md) skill) checks the typed counts, guide
-texts and dates against the data: run it, and fix or list what it finds.
+show the copy. **Before every push, whatever the batch holds,**
+`node tools/release-check.cjs --copy` exits 0: it compares the typed counts,
+guide texts and dates with the data (`test-copycurrent` runs it in the full
+regression too). Without `--copy` it also lists what needs a decision (the
+[release-day](../release-day/SKILL.md) skill).
 Prefer counts derived from the data over numbers typed into
 the copy; a typed count that stays says so in a code comment naming its
 source. The batch's recap says the counts were checked, or that the batch
@@ -234,50 +236,44 @@ the batch added no content or feature.
 
 ## The full regression
 
-  - **Once per batch, before pushing it to staging:** `bash qa/regress.sh`
-    (103 check scripts in 105 runs plus the accessibility scan in English,
-    Portuguese and English in the dark theme, 8 at a time, about 9 minutes,
-    10 on a new tree; it exits non-zero and marks failures with `!!`), on
-    the final tree with nothing edited while it runs. Leave JOBS at its
-    default (8); JOBS=6 only when the machine is busy (another session
-    building, Figma work). Read the output, not just the exit code. A good
-    run is **108 check runs clean** with no known failures. Watch
-    test-threads: it is the longest check, and past about 270s of its 300s
-    cap it needs splitting or sampling (Notion "Faster regression"). Only then: never just because a ticket or an
-    epic is finished (Andre, 2026-11-15), so each ticket's handoff says the
-    full run waits for the push.
+  - **Once per batch, before pushing it to staging:**
+    `JOBS=6 bash qa/regress-frozen.sh <a scratch folder>`, on the final tree.
+    It records the tree, copies it, runs every check in `qa/checks.json` on
+    that copy, and so leaves the worktree free to work in. At 6 jobs it takes
+    about 16 to 20 minutes; the runner prints how many checks ran. It exits
+    non-zero and marks failures with `!!`: read the output, not just the exit
+    code. A good run has every check clean, with no known failures. A failure
+    is rerun with less going on (`JOBS=3 node qa/run.js <check>`), and called
+    a timing problem only when it then passes unchanged. "exited 137" is the
+    five-minute limit, not a pass. A check whose part goes past about 200
+    seconds is split further (`PART`, qa/checks.json).
+    Only then: never just because a ticket or an epic is finished (Andre,
+    2026-11-15), so each ticket's handoff says the full run waits for the
+    push.
   - **When it can be skipped** (Andre, 2026-11-21): a push whose commits
     since the last push change no app code runs the smoke test only. No app
     code means every changed path is documentation (`*.md`, `docs/`), the
     skills and local tooling (`.claude/`), or the Figma tools
     (`tools/figma/`); a change under `qa/` itself, `src/`, the data, the
     build or deploy files is app code for this rule. Check it with
-    `git diff --stat origin/version/7.0..HEAD`, and say in the handoff and
+    `git diff --stat origin/<the current branch>..HEAD`, and say in the handoff and
     the CHANGELOG that the regression was skipped and why.
   - **Every run is logged** in `qa/history.log` (local; one line per run and
     one per failing check, written by `qa/run.js`), so over time it shows
     which checks catch problems.
-    - **Keep working while it runs** on a frozen copy, because the runner
-      reads each `qa/*.js` when that check starts, and an edit mid-run gives
-      false failures. `bash qa/regress-frozen.sh` does all of this in one
-      command (it records the tree, copies, links and runs, and reuses a
-      matching build); the steps by hand are: record the tree first (`GIT_INDEX_FILE=<a copy of the
-      index> git add -A && git write-tree`) so the handoff names what was
-      tested. Then rsync the worktree to a scratch folder with anchored
-      excludes (`/node_modules`, `/qa/node_modules`, `/dist`, `/.git`; an
-      unanchored `dist` also drops `qa/vendor/**/dist`, which the checks
-      need), symlink both `node_modules` back in, and run
-      `QA_PORT_BASE=9300 bash qa/regress.sh` there. A `git archive` copy
-      lacks `qa/node_modules` and the untracked `qa/vendor`: symlink those
-      too, or every check exits with "Cannot find module 'playwright'".
-      To stop a run, also kill its `node run.js --all`, which outlives
-      `regress.sh`; confirm with `pgrep -fl "run.js --all"`.
+    - **Keep working while it runs**: the frozen copy is why. The runner reads
+      each `qa/*.js` when that check starts, so a run on the worktree itself
+      gives false failures if anything is edited. The handoff names the tree
+      the script recorded. To stop a run, also kill its `node run.js --all`,
+      which outlives `regress.sh`; confirm with `pgrep -fl "run.js --all"`.
 
 ## The smoke test
 
   - **After each push to staging, and after each merge to `main`:**
     `SITE_URL=<the deployed address> node qa/smoke.js` (about a minute)
-    against the deployed site, once Vercel reports the deploy.
+    against the deployed site, once Vercel reports the deploy. It also opens a
+    guide, a title, a character list and an old-style address, which
+    `middleware.ts` answers and no local check can prove.
   Update checks in the same commit when you rename or restructure UI they
   rely on.
 
@@ -300,4 +296,4 @@ the batch added no content or feature.
 
 ## Before pushing, and merging to `main`
 
-AGENTS.md keeps both, as safety rules: check the staged content and commit metadata before pushing ("Commits and CHANGELOG.md"), and merge to `main` only with Andre's approval for that merge, with the command in "Branches, deploys and approvals".
+AGENTS.md keeps both, as safety rules: check the staged content and commit metadata before pushing ("Commits"), and merge to `main` only with Andre's approval for that merge, with the command in "Branches, deploys and approvals".

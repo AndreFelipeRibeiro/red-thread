@@ -8,6 +8,7 @@
 // returning visitor on desktop and phone: the page starts with no console or
 // page errors, the first titles appear, desktop Spatial and List both open, a
 // title's details open and close, and the phone List opens a details sheet.
+// It also opens the page addresses middleware.ts answers.
 // Prints JSON; `errors` lists every failure and the exit code is non-zero.
 // It replaces the manual "does the deploy work" look, not a phone check.
 const { chromium } = require('playwright');
@@ -35,6 +36,20 @@ const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile:
   };
   const t0 = Date.now();
   try {
+    // ---- The page addresses, which middleware.ts answers on the deploy -----
+    // Nothing local runs it: if it stops, every guide, title and character
+    // address is a 404 while the home page still works.
+    out.addresses = {};
+    for (const p of ['guides/before-doomsday', 'titles/iron-man', 'characters', 'guides']) {
+      const r = await fetch(base + p);
+      const html = await r.text();
+      out.addresses['/' + p] = r.status;
+      expect(r.status === 200 && html.includes('id="root"'), `/${p} answered ${r.status}, or not with the app`);
+    }
+    const old = await fetch(base + '?title=iron-man', { redirect: 'manual' });
+    out.addresses['/?title=iron-man'] = `${old.status} ${old.headers.get('location') || ''}`;
+    expect(old.status === 308 && /\/titles\/iron-man$/.test(old.headers.get('location') || ''), `/?title=iron-man answered ${out.addresses['/?title=iron-man']}`);
+
     // ---- Desktop: Spatial, details, List ----------------------------------
     let { ctx, page, errs } = await open(DESK);
     await page.goto(base, { waitUntil: 'domcontentloaded', timeout: 30000 });

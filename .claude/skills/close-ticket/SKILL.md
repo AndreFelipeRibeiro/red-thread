@@ -5,7 +5,7 @@ description: 'Claim, hand off and close a Red Thread ticket in the Notion master
 
 # Claim, hand off and close a ticket
 
-Moved verbatim from AGENTS.md ("Backlog workflow"), 2026-11-21. AGENTS.md keeps which ticket to take, the fields, Track and Batch, and the approval flags.
+Moved verbatim from AGENTS.md ("Backlog workflow"), 2026-11-21. [docs/BACKLOG.md](../../../docs/BACKLOG.md) has which ticket to take, the fields, Track and Batch, and the approval flags.
 
 - Claim: set Assigned to = your agent, Status = In progress, **Version and
   Batch** (Batch only on a track that takes one; set Track too if it is
@@ -23,7 +23,7 @@ Moved verbatim from AGENTS.md ("Backlog workflow"), 2026-11-21. AGENTS.md keeps 
   content edit can be dropped while the content saves, so the board keeps
   showing In progress (Andre, 2026-11-28, on the catalog ticket). The page
   body keeps the request, the changes, the verification actually done and
-  the remaining limits. A ticket whose change shows in the app also has its
+  the remaining limits, and says that the full regression waits for the push. A ticket whose change shows in the app also has its
   `## Before and after` section: one pair from `node qa/before-after.js`
   (staging before, 8126 after), a one-line caption under each image
   ([docs/WORKFLOW.md](../../../docs/WORKFLOW.md), "Before and after"). A
@@ -41,7 +41,7 @@ Moved verbatim from AGENTS.md ("Backlog workflow"), 2026-11-21. AGENTS.md keeps 
   their shipping order. Leave older date-only records as they are.
   Set the page icon to ✅ in the same update (the Epics view uses it to show
   what is done at a glance); a parent Task or Epic gets ✅ when it closes too.
-  If a Completed ticket is reopened, put its Type icon back (AGENTS.md,
+  If a Completed ticket is reopened, put its Type icon back (docs/BACKLOG.md,
   "The page icon says the Type").
 - Tickets that don't ship as a commit (Design, Marketing, Notion-only Ops)
   still need the user's review. They close on his approval: Completed, ✅,
@@ -62,15 +62,12 @@ Moved verbatim from AGENTS.md ("Backlog workflow"), 2026-11-21. AGENTS.md keeps 
 
 ## Choosing the Batch
 
-Moved verbatim from AGENTS.md ("Backlog workflow", Version and Batch). Only a ticket that ships as a commit takes a Batch; a batch is a release chunk (AGENTS.md keeps both rules).
+Moved verbatim from AGENTS.md ("Backlog workflow", Version and Batch). Only a ticket that ships as a commit takes a Batch; a batch is a release chunk ([docs/BACKLOG.md](../../../docs/BACKLOG.md) has both rules).
 
   - **The current batch** is the one after the highest Batch on a Completed
-    ticket of this version, counting only batches on that version's own line.
-    V6's line started again at Batch 1 at the split (2026-12-03): V6 tickets
-    that carry Batch 36, 37 or 38 were numbered on V5's line before the split
-    and don't count, so never take 39 for V6 work. Check against the newest
-    "V6 Batch" entry at the top of CHANGELOG.md: the current batch is the one
-    after it. If its option is missing from the Batch property,
+    ticket of the current version, counting only that version's own line. Check
+    it against that version's newest entry at the top of CHANGELOG.md: the
+    current batch is the one after it. If its option is missing from the Batch property,
     add it first (the schema change lists every existing option, so none is
     lost; the colors cycle brown, orange, yellow, green, blue, purple, pink,
     red, gray), then claim. A missing option is never a reason to leave Batch

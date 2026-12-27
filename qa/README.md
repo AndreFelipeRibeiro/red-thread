@@ -3,7 +3,7 @@
 Development-only browser checks (headless Playwright). They are **not part of
 the app**: the site never loads anything from `qa/`, Vercel does not deploy this
 folder (`.vercelignore`), and installed packages stay out of Git
-(`.gitignore`). This is the one place npm is allowed in V3 (see AGENTS.md).
+(`.gitignore`). Nothing in the app loads from it (AGENTS.md).
 
 ## Setup (once per machine)
 
@@ -24,7 +24,7 @@ Run from the repository root:
 
 | Command | What it does |
 |---|---|
-| `bash qa/regress.sh` | Full regression: 103 check scripts in 105 runs (`test-fit` runs three times: English, Portuguese, and Portuguese at the Large text size) plus the accessibility scan in English, Portuguese and English in the dark theme, 108 runs in all, 8 at a time; about 9 minutes, 10 on a new tree (it builds, and `qa/timings.json` may be missing). It was about 20 at 3 at a time; use `JOBS=6` on a busy machine (about 13). Every errors field should read `[]` or `0`, the scans "no violations"; lines marked `!!` are failures and the run exits non-zero. Ends with the total time and the ten slowest. `JOBS=1` runs one at a time; `QA_VERBOSE=1` prints the tail of a failing check. |
+| `bash qa/regress.sh` | Full regression: every check in `checks.json` "regress", the slow ones in parts (`PART`), plus the accessibility scan in English, Portuguese and English in the dark theme; the runner prints the count. With `JOBS=6`, which the `ship-batch` skill uses on a frozen copy, it takes about 16 to 20 minutes; the default of 8 is for an idle machine. Every errors field should read `[]` or `0`, the scans "no violations"; lines marked `!!` are failures and the run exits non-zero. Ends with the total time and the ten slowest. `JOBS=1` runs one at a time; `QA_VERBOSE=1` prints the tail of a failing check. |
 | `qa/timings.json` | Each check's seconds in its last run, written by every run (`QA_TIMINGS` points it elsewhere). The runner starts the longest first. Local and gitignored; deleting it only costs one run in list order. |
 | `qa/history.log` | Written by every run (`regress.sh` and `quick.sh`, through `run.js`): one tab-separated line per run (time, kind, runs, failed, seconds, JOBS) and one per failing check (time, check, env, its first failing line). Local, gitignored as `*.log`; `QA_HISTORY` points it elsewhere. Read it to see which checks catch problems. |
 | `bash qa/quick.sh [checks…]` | The per-ticket run: the checks `qa/checks.json` lists for the files changed in the working tree, plus the checks named (the ticket's own), side by side. A typical ticket takes 1–3 minutes. |
@@ -49,8 +49,8 @@ relative to `qa/`, and build it yourself first:
 
 ## What makes the runs fast (2026-10-30)
 
-- **`qa/run.js`** runs the checks (`JOBS`, default 8 since 2026-12-06; it was
-  4, and 3 in practice), buffers each one's output and prints them in the
+- **`qa/run.js`** runs the checks (`JOBS`, default 8; use 6 for the full run and 3 on
+  a busy machine), buffers each one's output and prints them in the
   list's order, so the report reads the same however many run at once. The
   pool starts the checks that took longest last time first
   (`qa/timings.json`), so no long check starts last and runs on alone. The

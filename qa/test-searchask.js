@@ -102,6 +102,9 @@ const pref = (lang, mode, seen = []) => "localStorage.setItem('mcu.lang.v1', '" 
     return o;
   };
 
+  // Split in the full run, to stay clear of the runner's 300 s cap (PART,
+  // qa/checks.json); without PART, all of it.
+  const part = (name) => !process.env.PART || process.env.PART === name;
   // Typed questions: what leads and what follows, by id; a name, by its row.
   // (qa/search-questions.json, which tools/question-check.cjs reads too.)
   const ASK = require('./search-questions.json').typed;
@@ -110,6 +113,7 @@ const pref = (lang, mode, seen = []) => "localStorage.setItem('mcu.lang.v1', '" 
     'pt-BR': [['filmes com o pedro pascal', 'actor: Pedro Pascal'], ['quando estreia vingadores guerras secretas', 'title: Vingadores: Guerras Secretas']],
   };
   const NOTHING = { en: ['best pizza near me', 'how do i track my order', 'phases of the moon tonight', 'is batman in marvel', 'is john wick in marvel'], 'pt-BR': ['receita de bolo de cenoura', 'ordem alfabetica no excel'] };
+  if (part('typed')) {
   // Searches that find something: rows as before, never a question.
   const WORKS = { en: ['loki', 'multiverse', 'earth', '838', 'spider-man', 'spiderman', 'avengrs', 'nwh', 'peter', 'x-men', 'saga', 'blip', 'void'], 'pt-BR': ['terra', 'multiverso', 'homem aranha', 'vingadres', 'vazio'] };
   await Promise.all(['en', 'pt-BR'].map(async lang => {
@@ -235,6 +239,8 @@ const pref = (lang, mode, seen = []) => "localStorage.setItem('mcu.lang.v1', '" 
     errors.push(...o.errors.map(e => 'phone ' + lang + ': ' + e)); await o.ctx.close();
   }
 
+  }
+  if (part('first-word')) {
   // Questions from the first word. Every list in it runs side by side.
   const { QUESTION_ORDER, QUESTION_NEXT, OPENING_WORDS } = await load('src/data/search-questions.ts');
   if (QUESTION_ORDER.slice().sort().join() !== [...byId.keys()].sort().join()) errors.push('QUESTION_ORDER leaves a question out, or names one that is not there');
@@ -404,6 +410,7 @@ const pref = (lang, mode, seen = []) => "localStorage.setItem('mcu.lang.v1', '" 
   if (OPENING_WORDS.length !== 14) errors.push('an opening word was added or removed: cover it here');
   await earths();
   await Promise.all([typing('en', 'first'), typing('en', 'rewatch'), typing('pt-BR', 'first'), known('first', []), known('first', ['loki-s1']), lands(DESKTOP, 'desktop'), lands(DESKTOP, 'desktop, from Guides', true), lands(MOBILE, 'phone'), keyboard()]);
+  }
 
   await browser.close(); server.close();
   console.log(JSON.stringify({ ...out, errors }, null, 1));

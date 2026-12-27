@@ -57,7 +57,7 @@ notes and in `docs/CATALOG-AUDIT.md`), even when the answer is "no change":
 - **Filters, sort and grouping**: the title's type, phase and reality show
   up in Filters (When, Where, What) and the phase/type groups, in both
   languages.
-- **Counts and copy that name the catalog**: README "The data", HANDOFF,
+- **Counts and copy that name the catalog**: README "The data",
   `whats-new.tsx`, guide `about` texts, glossary, and any QA check that counts
   titles or connections (compute from `window.TITLES` rather than
   hard-coding a number; where a number has to stay, as What If…?'s ring in

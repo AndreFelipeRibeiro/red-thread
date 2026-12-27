@@ -20,6 +20,9 @@ eval(head + `
   const browser = await chromium.launch();
   const out = {}, fails = [];
   const URL0 = 'http://127.0.0.1:' + QA_PORT + '/';
+  // Split in the full run, to stay clear of the runner's 300 s cap (PART,
+  // qa/checks.json); without PART, all of it.
+  const LANGS = process.env.PART ? [process.env.PART] : ['en', 'pt-BR'];
   // Where things are on the bar: the window, every dot, a card's width in
   // bar px.
   const map = (page) => page.evaluate(() => {
@@ -88,7 +91,7 @@ eval(head + `
     if (lane) { await page.locator('.time-lane').nth(lane.i).click(); await page.mouse.move(700, 30); await page.waitForTimeout(1200); }
     return lane;
   };
-  for (const lang of ['en', 'pt-BR']) {
+  for (const lang of LANGS) {
     const key = lang + ': ';
     const { ctx, page, errors } = await ctxPage(browser, { viewport: { width: 1440, height: 900 } }, SEED + "localStorage.setItem('mcu.lang.v1','" + lang + "');");
     const lane = await fresh(page);
@@ -194,7 +197,7 @@ eval(head + `
   // the left… some finger overlapping over the lane labels is still fine").
   // Portuguese names are wider, so both languages. (Here rather than in
   // test-phonetimebar, which had grown to the runner's 300 s cap.)
-  for (const lang of ['en', 'pt-BR']) for (const [w, h] of [[390, 844], [375, 667]]) {
+  for (const lang of LANGS) for (const [w, h] of [[390, 844], [375, 667]]) {
     const key = 'left edge ' + lang + ' ' + w + 'x' + h + ': ';
     const { ctx, page, errors } = await ctxPage(browser, { viewport: { width: w, height: h }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, SEED + "localStorage.setItem('mcu.lang.v1','" + lang + "');");
     await page.goto(URL0 + '?view=spatial&sort=chrono'); await require('./ready').appReady(page); await page.waitForTimeout(1200);
@@ -242,7 +245,7 @@ eval(head + `
   // over the title, ‹ ›, ×) with no dashes and the bar keeps its short
   // height; a tall phone keeps the full card. 390 in English, 375 in
   // Portuguese.
-  for (const [w, h, lang] of [[390, 844, 'en'], [375, 667, 'pt-BR']]) {
+  for (const [w, h, lang] of [[390, 844, 'en'], [375, 667, 'pt-BR']].filter(x => LANGS.includes(x[2]))) {
     const key = 'pinned ' + w + 'x' + h + ' ' + lang + ': ';
     const { ctx, page, errors } = await ctxPage(browser, { viewport: { width: w, height: h }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, SEED + "localStorage.setItem('mcu.lang.v1','" + lang + "');");
     await page.goto(URL0 + 'characters/thor?view=spatial&sort=chrono'); await require('./ready').appReady(page); await page.waitForTimeout(1500);
@@ -309,7 +312,7 @@ eval(head + `
   }
 
   // The bar is the phone's: Titles has none, nor does desktop.
-  {
+  if (LANGS.includes('en')) {
     const { ctx, page } = await ctxPage(browser, { viewport: { width: 1440, height: 900 } }, SEED);
     await page.goto(URL0 + '?view=spatial&sort=chrono'); await require('./ready').appReady(page); await page.waitForTimeout(800);
     const d = await page.evaluate(() => ({ phone: !!document.querySelector('.p-timebar'), desk: !!document.querySelector('.time-bar, [aria-label="Time in the story"]') }));
@@ -325,7 +328,7 @@ eval(head + `
   // Chromium rounds both fonts' metrics alike, so the old 0.5px gap (Mac
   // Chrome and Safari) doesn't show here: the check also asks that Doomsday's
   // button keeps the year's line box (size, line height and top).
-  for (const lang of ['en', 'pt-BR']) for (const order of ['asc', 'desc']) {
+  for (const lang of LANGS) for (const order of ['asc', 'desc']) {
     const key = 'baseline ' + lang + ' ' + order + ': ';
     const { ctx, page } = await ctxPage(browser, { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 }, SEED + "localStorage.setItem('mcu.lang.v1','" + lang + "');");
     await page.goto(URL0 + '?view=spatial&sort=chrono&order=' + order); await require('./ready').appReady(page); await page.waitForTimeout(800);

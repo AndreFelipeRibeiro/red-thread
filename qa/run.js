@@ -78,6 +78,12 @@ function fieldAt(name, rest) {
 
 const norm = (c) => (typeof c === 'string' ? { check: c, env: {} } : { check: c.check, env: c.env || {}, exitOnly: !!c.exitOnly });
 const keyOf = (c) => c.check + JSON.stringify(c.env);
+// A check split into parts for the full run (PART, qa/checks.json), named on
+// its own: all of its parts.
+const parts = (c) => {
+  const split = Object.keys(c.env).length ? [] : CFG.regress.map(norm).filter(x => x.check === c.check && x.env.PART);
+  return split.length ? split : [c];
+};
 
 function pick(args) {
   if (args.includes('--all')) return CFG.regress.map(norm);
@@ -101,7 +107,7 @@ function pick(args) {
     });
     out.changedFiles = changed;
   }
-  const all = out.concat(named);
+  const all = out.concat(named).flatMap(parts);
   const seen = new Set();
   const list = all.filter(c => !seen.has(keyOf(c)) && seen.add(keyOf(c)) && fs.existsSync(path.join(QA, c.check + '.js')));
   list.changedFiles = out.changedFiles;

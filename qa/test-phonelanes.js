@@ -25,6 +25,10 @@ eval(head + `
   const out = {}, fails = [];
   const URL0 = 'http://127.0.0.1:' + QA_PORT + '/';
   const SIZES = [[390, 844], [375, 667]];
+  // Split by language in the full run, to stay clear of the runner's 300 s cap
+  // (PART=en or pt-BR, qa/checks.json); what isn't about a language runs with
+  // English, and without PART it all runs.
+  const LANGS = process.env.PART ? [process.env.PART] : ['en', 'pt-BR'], EN = LANGS.includes('en');
   const NAME = { en: ['The Multiverse', 'Story order', 'Start to end · End to start'], 'pt-BR': ['Multiverso', 'História', 'Do início ao fim · Do fim ao início'] };
   // A one-finger drag on the canvas, as a phone sends it.
   const pan = (page, dx, dy) => page.evaluate(async ([dx, dy]) => {
@@ -46,7 +50,7 @@ eval(head + `
     const v = m ? m[1].split(',').map(Number) : [1, 0, 0, 1, 0, 0];
     return { x: v[4], y: v[5], scale: v[0] };
   });
-  for (const lang of ['en', 'pt-BR']) {
+  for (const lang of LANGS) {
     for (const [w, h] of SIZES) {
       const key = lang + ' ' + w + 'x' + h + ': ';
       const { ctx, page, errors } = await ctxPage(browser, { viewport: { width: w, height: h }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
@@ -149,7 +153,7 @@ eval(head + `
   // Deadpool"; he picked the fade). Zoomed out step by step (pinch), with
   // Deadpool & Wolverine panned under the Earth-86445 name, 390 and 375
   // wide, English and Portuguese.
-  for (const lang of ['en', 'pt-BR']) for (const [w, h] of SIZES) {
+  for (const lang of LANGS) for (const [w, h] of SIZES) {
     const key = 'visit mark ' + lang + ' ' + w + 'x' + h + ': ';
     const { ctx, page, errors } = await ctxPage(browser, { viewport: { width: w, height: h }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, SEED + "localStorage.setItem('mcu.lang.v1','" + lang + "');");
     await page.goto(URL0 + '?view=spatial&sort=chrono'); await require('./ready').appReady(page); await page.waitForTimeout(1200);
@@ -249,7 +253,7 @@ eval(head + `
     requestAnimationFrame(step);
   }), id);
   const closeSheet = async (page) => { await page.locator('.m-sheet .m-sheet-x').first().click(); await page.waitForTimeout(700); };
-  for (const lang of ['en', 'pt-BR']) for (const [w, h] of SIZES) {
+  for (const lang of LANGS) for (const [w, h] of SIZES) {
     const key = 'tap zoom ' + lang + ' ' + w + 'x' + h + ': ';
     for (const run of ['out', 'in', 'reduce', 'pin']) {
       const k2 = key + run + ': ';
@@ -328,7 +332,7 @@ eval(head + `
   });
   // Two of the four (390 English, 375 Portuguese), to stay under the
   // runner's 300 s cap.
-  for (const [lang, w, h] of [['en', 390, 844], ['pt-BR', 375, 667]]) {
+  for (const [lang, w, h] of [['en', 390, 844], ['pt-BR', 375, 667]].filter(x => LANGS.includes(x[0]))) {
     const key = 'lanes apart ' + lang + ' ' + w + 'x' + h + ': ';
     const { ctx, page, errors } = await ctxPage(browser, { viewport: { width: w, height: h }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, SEED + "localStorage.setItem('mcu.lang.v1','" + lang + "');");
     await page.goto(URL0 + '?view=spatial&sort=chrono'); await require('./ready').appReady(page); await page.waitForTimeout(1200);
@@ -406,7 +410,7 @@ eval(head + `
   // A double-tap at the zoom floor flies in to the reading zoom frame by
   // frame on a 2D transform (glideTo), so the flight makes no layer of the
   // canvas either; it lands at about 80% with the canvas on its own layer.
-  {
+  if (EN) {
     const key = 'far flight en 390x844: ';
     const { ctx, page, errors } = await ctxPage(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, SEED + "localStorage.setItem('mcu.lang.v1','en');");
     await page.goto(URL0 + '?view=spatial&sort=chrono'); await require('./ready').appReady(page); await page.waitForTimeout(1200);

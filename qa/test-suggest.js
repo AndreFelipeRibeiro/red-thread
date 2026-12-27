@@ -9,7 +9,13 @@ const ALL_COUNT = new RegExp('^' + require('./load-catalog').loadCatalog().TITLE
   const browser = await chromium.launch();
   const out = {};
   const items = page => page.evaluate(() => [...document.querySelectorAll('.ss-pop > li')].map(li => li.classList.contains('ss-head') ? '# ' + li.textContent : (li.classList.contains('on') ? '> ' : '  ') + li.querySelector('.ss-main').textContent + ' | ' + li.querySelector('.ss-sub').textContent));
-  let { ctx, page, errors } = await ctxPage(browser, { viewport: { width: 1440, height: 900 } }, ART + SEED);
+  // Split in the full run, to stay clear of the runner's 300 s cap (PART,
+  // qa/checks.json); without PART, all of it.
+  const part = (name) => !process.env.PART || process.env.PART === name;
+  out.errors = [];
+  let ctx, page, errors;
+  if (part('desktop')) {
+  ({ ctx, page, errors } = await ctxPage(browser, { viewport: { width: 1440, height: 900 } }, ART + SEED));
   await page.goto('http://127.0.0.1:' + QA_PORT + '/'); await require('./ready').appReady(page);
   const box = page.locator('.search-wrap input');
   await box.click(); await box.type('t'); out.oneChar = await items(page);
@@ -153,6 +159,8 @@ const ALL_COUNT = new RegExp('^' + require('./load-catalog').loadCatalog().TITLE
   if (!(await onScreen('Eyes of Wakanda', 1440, 900))) errors.push('Enter on "earth" did not open the Sacred Timeline, its top suggestion');
   await box.fill('');
   out.errors = errors; await ctx.close();
+  }
+  if (part('rest')) {
   // pt-BR: names in either language
   ({ ctx, page, errors } = await ctxPage(browser, { viewport: { width: 1100, height: 900 }, locale: 'pt-BR' }, ART + SEED));
   await page.goto('http://127.0.0.1:' + QA_PORT + '/'); await require('./ready').appReady(page);
@@ -311,6 +319,7 @@ const ALL_COUNT = new RegExp('^' + require('./load-catalog').loadCatalog().TITLE
     if (!gp.address.endsWith('/guides/hulk')) errors.push(label + ': picking the Hulk guide left the address at ' + gp.address);
     if (gp.value !== 'hulk') errors.push(label + ': picking a guide did not keep "hulk" in the box (' + gp.value + ')');
     out[label + 'GuidesEnterErrors'] = errors; await ctx.close();
+  }
   }
   console.log(JSON.stringify(out, null, 1));
   await browser.close(); server.close();

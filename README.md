@@ -1037,11 +1037,13 @@ narrowest desktop and phone widths; the toolbar steps down labels by width.
 | `KICKOFF-PROMPT.md` | Original kickoff and current continuation/approval rules |
 | `qa/` | Development-only headless checks (Playwright, axe-core); not deployed. See qa/README.md |
 | `docs/HANDOFF.md` | Current handoff: state, architecture, quirks, open threads |
+| `docs/history/` | What is no longer current, kept whole: the handoff from V3 to V6 |
 | `docs/decisions.md` | Running decision log (date, decision, reason) |
 | `docs/WORKFLOW.md` | The workflow playbook: the nine stages from idea to production, the tracks, approvals, who does what and where each piece of work lives |
 | `docs/V3-VERIFICATION.md` | Detailed phase-by-phase evidence and limitations |
 | `CHANGELOG.md` | Dated commit summaries, release context and verification links |
 | `AGENTS.md` | The core rulebook for every agent: session start, approvals, the backlog, commits, language, safety; links to the rest |
+| `docs/BACKLOG.md` | How tickets are ordered, nested, filed and batched |
 | `docs/STANDARDS.md` | The reference half of the rulebook: stack and layout, design, accessibility and interaction standards, Figma, the design system |
 | `.claude/skills/` | The step-by-step procedures (close a ticket, ship a batch, log a session, promote a design, the Figma ⇄ code check), run as skills by Claude Code and read by Codex |
 | `CLAUDE.md` | Points Claude to `AGENTS.md` so both agents follow one rule set |

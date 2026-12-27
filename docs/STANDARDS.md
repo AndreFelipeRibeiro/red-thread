@@ -590,6 +590,9 @@ Moved verbatim from AGENTS.md ("Branches, deploys and approvals"). Each shipped 
   - `version/6.0` (tag `v6-final`), frozen at the V7 split (2026-12-20):
     Batch 14 plus Batch 15 (Video Snippets and turning points), before the
     Explainers and Beyond the MCU; `https://red-thread-v6.vercel.app/`.
+  - `version/5.0`, frozen at `c40db5e`, the V6 release's staging commit
+    (2026-12-03), preview
+    `https://red-thread-git-version-50-afr-bfcd.vercel.app/`.
   - `version/4.0` (tag `v4-final`), preview
     `https://red-thread-git-version-40-afr-bfcd.vercel.app/`.
   - `version/3.0` (tag `v3-final`), preview
