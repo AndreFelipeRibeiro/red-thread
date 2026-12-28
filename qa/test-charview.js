@@ -66,7 +66,7 @@ const ST = () => {
     lifted: cur ? /scale\((?!1\))/.test(getComputedStyle(cur).transform) && getComputedStyle(cur).getPropertyValue('--lift').trim() === '1.08' : null,
     dimmed: cards.filter(c => parseFloat((getComputedStyle(c).filter.match(/brightness\(([\d.]+)\)/) || [0, 1])[1]) < 0.9).length,
     rows: new Set(cards.map(c => Math.round(c.getBoundingClientRect().top / 40))).size, shown: cards.length,
-    title: (document.querySelector('.drawer h2') || {}).textContent || null,
+    title: (document.querySelector('.drawer :is(h1, h2)') || {}).textContent || null,
   };
 };
 

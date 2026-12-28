@@ -61,7 +61,7 @@ eval(head + `
     await page.goto(URL0 + '/pt/titulos/homem-de-ferro'); await ready(page);
     const a = await page.evaluate(() => ({
       lang: MCU_I18N.lang, html: document.documentElement.lang, path: location.pathname,
-      open: (document.querySelector('.drawer.open h2, .drawer.open .td-title, .m-sheet h2, [role=dialog] h2') || {}).textContent || null,
+      open: (document.querySelector('.drawer.open :is(h1, h2), .drawer.open .td-title, .m-sheet :is(h1, h2), [role=dialog] :is(h1, h2)') || {}).textContent || null,
       stored: localStorage.getItem('mcu.lang.v1'),
     }));
     out[form + ' open'] = a;

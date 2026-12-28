@@ -10,6 +10,9 @@
 import type { Title } from '../types/catalog';
 import { makeTr, type Catalog, type LocaleTables } from './previews';
 import { thingPath, indexPath, type AddressLang } from './addresses';
+import { handPageTitle } from './search-text';
+import { handDescription, handSlots } from './search-descriptions';
+import { OUTSIDE_WORKS } from '../data/outside-data';
 import type { LinkInput, PosterArt } from './link-cards';
 import type { PreviewColors } from './tokens';
 import { STUDIO_LINE_TEXT } from '../data/studio-line-text';
@@ -50,6 +53,7 @@ export function guidesExtraPages(site: string, cat: Catalog, loc: LocaleTables, 
   const byId = new Map(cat.titles.map((t) => [t.id, t]));
   const titleName = (t: Title) => (loc.titles && loc.titles[t.id]) || t.title;
   const charName = (id: string) => (loc.characters && loc.characters[id]) || (cat.characters[id] ? cat.characters[id].name : id);
+  const slots = handSlots(cat.titles, titleName, OUTSIDE_WORKS.length);
   const titleLink = (id: string) => {
     const t = byId.get(id);
     if (!t) throw new Error('explainer pages: no title ' + id);
@@ -129,10 +133,10 @@ export function guidesExtraPages(site: string, cat: Catalog, loc: LocaleTables, 
         `<li><a href="${thingPath('guide', e.id, lang)}">${esc(L(e.title))}</a></li>`).join('')}</ul></section>`;
     return {
       key: 'guide/' + ex.id,
-      title: tr('og.pageTitle', { name, app }),
+      title: handPageTitle(ex.id, name, lang, cat.titles.length, tr),
       // Link previews and lists use the spoiler-free line; the page text
       // keeps the full chapters, for search.
-      description: L(ex.dekFirst || ex.dek),
+      description: handDescription(ex.id, lang, slots) || L(ex.dekFirst || ex.dek),
       url, body,
       text: wrap(body),
       jsonLd: {
@@ -150,8 +154,8 @@ export function guidesExtraPages(site: string, cat: Catalog, loc: LocaleTables, 
   }).join('');
   out.push({
     key: 'guide/collections',
-    title: tr('og.pageTitle', { name: coll, app }),
-    description: tr('page.guidesDesc'),
+    title: handPageTitle('collections', coll, lang, cat.titles.length, tr),
+    description: handDescription('collections', lang, slots) || tr('page.guidesDesc'),
     url: site + thingPath('guide', 'collections', lang), body: collBody,
     text: wrap(collBody),
     jsonLd: {

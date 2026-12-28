@@ -280,7 +280,7 @@ const READ_WORK = () => {
     // A character, Rewatching.
     {
       const { ctx, page, errors: e } = await open(browser, DESK, { url: 'characters/laura-keen', mode: 'rewatch' });
-      const c = await page.evaluate(() => { const p = document.querySelector('.o-char'); return p ? { name: (p.querySelector('h2') || {}).textContent, rows: [...p.querySelectorAll('.c-panel-title')].map(a => a.textContent) } : null; });
+      const c = await page.evaluate(() => { const p = document.querySelector('.o-char'); return p ? { name: (p.querySelector(':is(h1, h2)') || {}).textContent, rows: [...p.querySelectorAll('.c-panel-title')].map(a => a.textContent) } : null; });
       out.laura = c;
       if (!c || c.name !== 'Laura' || c.rows.length !== 2 || !/Logan/.test(c.rows[0]) || !/Deadpool & Wolverine/.test(c.rows[1])) errors.push(`laura: ${JSON.stringify(c)}`);
       errors.push(...e.map(x => 'laura console: ' + x));

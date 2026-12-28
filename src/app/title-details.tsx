@@ -506,9 +506,9 @@ export function TitleDetailsBody({ title, surface, search, headingRef, headingId
                 watching it together (release, runtime, other cuts); then one
                 story line with the reality. */}
             <div className={cn('td-eyebrow text-label font-medium text-muted-foreground', c.eyebrow)}>{phase} · {type}</div>
-            <h2 className={cn('td-title m-0 leading-[1.2] font-semibold tracking-tight text-pretty', c.title)} id={headingId} ref={headingRef} tabIndex={headingRef ? -1 : undefined}>
+            <h1 className={cn('td-title m-0 leading-[1.2] font-semibold tracking-tight text-pretty', c.title)} id={headingId} ref={headingRef} tabIndex={headingRef ? -1 : undefined}>
               <Highlight text={I18N().titleName(title)} query={search}/>
-            </h2>
+            </h1>
             <ReleaseLine title={title} className={cn('td-release', c.release)}/>
             <RuntimeLine title={title} className="block"/>
             <EditionLines title={title}/>

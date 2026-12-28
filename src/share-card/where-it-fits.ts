@@ -108,36 +108,3 @@ export function whereItFits(titles: FitsTitle[], id: string, w: FitsWords): Wher
   const parts: FitsPart[] = [...story, ' ', ...release, ...(withTop.length ? [' ', ...withTop] : [])];
   return { rank, label: w.tr('fits.label', { rank }), parts };
 }
-
-/** The page's description (Notion "Findability 19"), what search results and
- *  link previews show for a title's address: its place in story order and by
- *  release, the title before it and how many titles it connects to. A title
- *  not out yet says when it opens instead, and how many titles its guide asks
- *  for first. Plain text; `upcoming` is decided by the caller (the build
- *  compares the release day with its own date). */
-export function fitsDescription(titles: FitsTitle[], id: string, w: FitsWords,
-  o: { upcoming: boolean; series: boolean; guideStops?: number }): string | null {
-  const me = titles.find((t) => t.id === id);
-  if (!me) return null;
-  const n = titles.length;
-  const byStory = [...titles].sort((a, b) => a.chronOrder - b.chronOrder);
-  const byRelease = [...titles].sort((a, b) => (a.release < b.release ? -1 : a.release > b.release ? 1 : a.chronOrder - b.chronOrder));
-  const si = byStory.indexOf(me);
-  const rank = ordinal(si + 1, w.lang), rrank = ordinal(byRelease.indexOf(me) + 1, w.lang);
-  const prev = byStory[si - 1];
-  const mine = new Set(me.cast.map(w.prime));
-  const count = titles.filter((t) => t !== me && t.cast.some((c) => mine.has(w.prime(c)))).length;
-  if (o.upcoming) {
-    const when = w.tr(/^\d{4}-\d{2}-\d{2}$/.test(me.release) ? 'fits.whenDay' : 'fits.whenMonth', { date: w.date(me) });
-    const after = prev ? w.tr('fits.descAfterBit', { prev: w.name(prev) }) : '';
-    const lead = w.tr('fits.descUpcoming', { title: w.name(me), opens: w.tr(o.series ? 'fits.opensSeries' : 'fits.opensFilm'), when, rank, n, after, rrank });
-    return o.guideStops ? lead + ' ' + w.tr('fits.descGuide', { n: o.guideStops }) : lead;
-  }
-  const set = /\d/.test(me.story) ? w.tr('fits.descSet', { story: me.story }) : '';
-  const lead = w.tr('fits.descRank', { title: w.name(me), rank, n, set, rrank });
-  const counted = w.tr('fits.descCount', { n: count });
-  const then = prev
-    ? (count ? w.tr('fits.descAfter', { prev: w.name(prev), count: counted }) : w.tr('fits.descAfterOnly', { prev: w.name(prev) }))
-    : (count ? w.tr('fits.descConnects', { count: counted }) : '');
-  return then ? lead + ' ' + then : lead;
-}

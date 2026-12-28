@@ -257,7 +257,9 @@ const tagErrors = (html, label, url) => {
       if (meta(html, 'og:url') !== q) errors.push(`${kind} ${id}: og:url ${meta(html, 'og:url')}`);
       if (meta(html, 'og:image') !== (cardless ? `${PUBLIC}/og/default.jpg` : `${PUBLIC}/og/${kind}/${id}.jpg`)) errors.push(`${kind} ${id}: og:image ${meta(html, 'og:image')}`);
       if (meta(html, 'og:image:type') !== 'image/jpeg') errors.push(`${kind} ${id}: og:image:type ${meta(html, 'og:image:type')}`);
-      if (!(meta(html, 'og:title') || '').includes(name.replace(/&/g, '&amp;'))) errors.push(`${kind} ${id}: og:title "${meta(html, 'og:title')}" does not name ${name}`);
+      // A guide's is written by hand (src/share-card/search-titles.ts), and the
+      // Raimi and Webb Peters are told apart by who plays them.
+      if (kind !== 'guide' && !(meta(html, 'og:title') || '').includes(name.replace(/ \((Raimi|Webb)\)$/, '').replace(/&/g, '&amp;'))) errors.push(`${kind} ${id}: og:title "${meta(html, 'og:title')}" does not name ${name}`);
       if (!meta(html, 'og:description') || !meta(html, 'og:image:alt')) errors.push(`${kind} ${id}: empty description or alt`);
       errors.push(...tagErrors(html, `${kind} ${id}`, q));
       const title = (html.match(/<title>([^<]*)<\/title>/) || [])[1];
@@ -423,6 +425,72 @@ const tagErrors = (html, label, url) => {
     out.eras = { endgame: (end.match(/<p>Era: [^<]+<\/p>/) || [])[0], eraHeadings: eras.length, sagaHeadings: sagas.length };
   }
 
+  // ---- Titles, descriptions and characters' lists (Findability 23) ----------
+  // Every page's own, in both languages: none repeated, none far too long for a
+  // search result (a long name can pass 60 characters), no slot left unfilled; and a character's page lists the
+  // titles that portrayal is in, not its main character's (Sylvie isn't in Thor).
+  {
+    const read = (rel) => fs.readFileSync(path.join(SITE, rel), 'utf8');
+    const titleOf = (html) => unescapeHtml((/<title>([^<]*)<\/title>/.exec(html) || [])[1] || '');
+    const htmlIn = (dir) => fs.readdirSync(path.join(SITE, dir)).filter(f => f.endsWith('.html')).map(f => dir + '/' + f);
+    out.searchText = {};
+    for (const [lang, home, root] of [['en', 'index.html', 'og'], ['pt-BR', 'og/pt/home.html', 'og/pt']]) {
+      const files = [home, ...['title', 'char', 'guide', 'index'].flatMap(k => htmlIn(root + '/' + k))];
+      const seen = { title: new Map(), description: new Map() };
+      let long = 0;
+      for (const f of files) {
+        const html = read(f), title = titleOf(html), description = unescapeHtml(meta(html, 'description') || '');
+        for (const [what, text, max] of [['title', title, 95], ['description', description, 175]]) {
+          if (!text || text.length > max) errors.push(`${f}: its ${what} is ${text.length} characters: "${text}"`);
+          if (/[{}|]|undefined|null/.test(text)) errors.push(`${f}: its ${what} has an unfilled slot: "${text}"`);
+          if (seen[what].has(text)) errors.push(`${f}: same ${what} as ${seen[what].get(text)}: "${text}"`);
+          seen[what].set(text, f);
+        }
+        if (title.length > 60) long++;
+      }
+      out.searchText[lang] = { pages: files.length, titlesOver60: long };
+    }
+    const SAY = {
+      'og/title/infinity-war.html': 'Avengers: Infinity War (2018): when it’s set in the MCU',
+      'og/title/what-if.html': 'What If…? (2021): where it fits in the MCU timeline',
+      'og/title/secret-wars.html': 'Avengers: Secret Wars (2027) release date and MCU timeline',
+      'og/title/doomsday.html': 'Avengers: Doomsday (2026): where it fits in the MCU',
+      'og/title/agent-carter.html': 'Agent Carter (2015): is it part of the MCU? · Red Thread',
+      'og/char/hill.html': 'Maria Hill (Cobie Smulders): every MCU appearance in order',
+      'og/char/peter-raimi.html': 'Peter Parker (Tobey Maguire) in the MCU · Red Thread',
+      'og/char/laura-keen.html': 'Laura (Dafne Keen) in Logan (2017) · Red Thread',
+      'og/guide/every-loki.html': 'Every Loki in the MCU: all 11, explained · Red Thread',
+      'og/pt/home.html': 'Red Thread: o mapa interativo dos filmes e séries da Marvel',
+      'og/pt/index/characters.html': 'Personagens do MCU: quem interpreta e onde aparecem',
+    };
+    for (const [f, want] of Object.entries(SAY)) expect(titleOf(read(f)) === want, `${f}: its title is "${titleOf(read(f))}", not "${want}"`);
+    // First watch: neither says what Doomsday is about, nor where these five turn up.
+    expect(/with nothing about the story\.$/.test(meta(read('og/title/doomsday.html'), 'description')), 'doomsday: its description is not the quiet one');
+    for (const id of ['peter-raimi', 'peter-webb', 'white-vision', 'he-who-remains', 'victor-timely']) {
+      const d = meta(read(`og/char/${id}.html`), 'description');
+      expect(/in the MCU: see where they appear/.test(d), `char ${id}: its description names a title: "${d}"`);
+    }
+    const byDay = [...win.TITLES].sort((a, b) => (a.release < b.release ? -1 : a.release > b.release ? 1 : 0));
+    for (const [id] of allOf('char')) {
+      const f = `og/char/${id}.html`;
+      if (!fs.existsSync(path.join(SITE, f))) continue;
+      const own = byDay.filter(t => t.cast.includes(id)).map(t => t.id).join();
+      if (!own) continue;
+      const html = read(f);
+      const list = ((pageText(html) || '').split('every appearance, in release order</h2>')[1] || '').split('</ol>')[0];
+      const got = [...list.matchAll(/<a href="\/titles\/([a-z0-9-]+)">/g)].map(m => m[1]).join();
+      if (got !== own) errors.push(`char ${id}: its page lists ${got}, not its own ${own}`);
+      const ld = jsonLd(html)[0].itemListElement.map(li => li.item.url.split('/').pop()).join();
+      if (ld !== own) errors.push(`char ${id}: its structured data lists ${ld}, not its own ${own}`);
+    }
+    // A number written by hand in a guide's title is the guide's own count.
+    for (const g of win.GUIDES) {
+      const n = (/(?:^|\D)(\d{1,2})(?!\d)/.exec(titleOf(read(`og/guide/${g.id}.html`))) || [])[1];
+      const counts = [g.stops.length, g.stops.filter(s => s.weight === 'essential').length];
+      if (n && !counts.includes(+n)) errors.push(`guide ${g.id}: its title says ${n}, the guide has ${counts.join(' stops, essential ')}: update src/share-card/search-titles.ts and search-descriptions.ts`);
+    }
+  }
+
   // ---- The index pages and the home page's text (Findability 4) -------------
   const INDEX_PAGES = { guides: ['guide', 'Marvel watch guides'], titles: ['title', 'Every Marvel film and series'], characters: ['char', 'Marvel characters'] };
   for (const [seg, [kind, name]] of Object.entries(INDEX_PAGES)) {
@@ -431,7 +499,8 @@ const tagErrors = (html, label, url) => {
     const html = fs.readFileSync(f, 'utf8');
     const text = pageText(html) || '';
     errors.push(...tagErrors(html, `index ${seg}`, `${PUBLIC}/${seg}`));
-    expect((html.match(/<title>([^<]*)<\/title>/) || [])[1] === `${name} · Red Thread` && meta(html, 'og:title') === `${name} · Red Thread`, `index ${seg}: <title> or og:title is not "${name} · Red Thread"`);
+    const wantTitle = { guides: 'Marvel watch guides: what to watch, and in what order', titles: `All ${win.TITLES.length} MCU films and series in release order · Red Thread`, characters: 'MCU characters: who plays them and where they appear' }[seg];
+    expect((html.match(/<title>([^<]*)<\/title>/) || [])[1] === wantTitle && meta(html, 'og:title') === wantTitle, `index ${seg}: <title> or og:title is not "${wantTitle}"`);
     expect(meta(html, 'og:image') === PUBLIC + '/og/default.jpg', `index ${seg}: og:image is not the app-wide card`);
     expect(text.includes(`<h1>${name}</h1>`), `index ${seg}: h1 is not ${name}`);
     const linked = new Set([...text.matchAll(new RegExp(`<a href="/${seg}/([a-z0-9-]+)">`, 'g'))].map(m => m[1]));
@@ -836,14 +905,14 @@ const tagErrors = (html, label, url) => {
     expect(after.path === '/titles/iron-man', 'page address: the app moved off /titles/iron-man to ' + after.path);
     expect(!after.text, 'page address: the readable text is still in the page after the app started');
     // The tab title follows what is open (Findability 2): the page's own
-    // title on arrival (Findability 19: where it fits), the home page's once
+    // title on arrival (Findability 23: when it's set), the home page's once
     // the details close.
-    expect(after.title === 'Iron Man (2008): where it fits in the MCU timeline · Red Thread', 'tab title on /titles/iron-man: ' + after.title);
+    expect(after.title === 'Iron Man (2008): when it’s set in the MCU timeline', 'tab title on /titles/iron-man: ' + after.title);
     await page.keyboard.press('Escape');
     await page.waitForTimeout(700);
     const closed = await page.evaluate(() => ({ path: location.pathname, title: document.title }));
     out.afterClose = closed;
-    expect(closed.path === '/' && closed.title === 'Red Thread — Marvel movies, series and character connections', 'after closing the details: ' + JSON.stringify(closed));
+    expect(closed.path === '/' && closed.title === 'Red Thread: an interactive map of Marvel films and series', 'after closing the details: ' + JSON.stringify(closed));
     await ctx.close();
   }
   {
@@ -865,7 +934,7 @@ const tagErrors = (html, label, url) => {
     const g = await page.evaluate(() => ({ path: location.pathname + location.search, text: !!document.getElementById('mcu-page-text'), title: document.title,
       tab: (document.querySelector('.nav-tabs button.on') || {}).textContent || '' }));
     out.bootedAtGuides = g;
-    expect(g.path === '/guides' && !g.text && g.title === 'Marvel watch guides · Red Thread' && /Guides/.test(g.tab), '/guides: ' + JSON.stringify(g));
+    expect(g.path === '/guides' && !g.text && g.title === 'Marvel watch guides: what to watch, and in what order' && /Guides/.test(g.tab), '/guides: ' + JSON.stringify(g));
     await ctx.close();
   }
   {
@@ -876,7 +945,9 @@ const tagErrors = (html, label, url) => {
     // one that names another path is what Google reported as "Page with
     // redirect" for the Portuguese pages, and one that only adds a query is
     // what it reported for the pages outside the MCU. A page about one thing
-    // has to end with its own <title>, which search engines read after the scripts.
+    // has to end with its own <title>, which search engines read after the scripts,
+    // and its own name as its one main heading, as its page text has it
+    // (Findability 23: Google's copy had "Red Thread" on every page).
     const PAGES = [
       ['/', 'index.html'], ['/pt', 'og/pt/home.html'],
       ['/guides', 'og/index/guides.html'], ['/pt/guias', 'og/pt/index/guides.html'],
@@ -884,6 +955,8 @@ const tagErrors = (html, label, url) => {
       ['/characters', 'og/index/characters.html'], ['/pt/personagens', 'og/pt/index/characters.html'],
       ['/titles/iron-man', 'og/title/iron-man.html'], ['/pt/titulos/' + PT_SLUGS.title['iron-man'], 'og/pt/title/' + PT_SLUGS.title['iron-man'] + '.html'],
       ['/characters/namor', 'og/char/namor.html'], ['/pt/personagens/' + PT_SLUGS.char.namor, 'og/pt/char/' + PT_SLUGS.char.namor + '.html'],
+      ['/characters/sylvie', 'og/char/sylvie.html'], ['/pt/personagens/' + PT_SLUGS.char.sylvie, 'og/pt/char/' + PT_SLUGS.char.sylvie + '.html'],
+      ['/guides/every-loki', 'og/guide/every-loki.html'], ['/guides/collections', 'og/guide/collections.html'],
       ['/titles/x2', 'og/title/x2.html'], ['/pt/titulos/' + PT_SLUGS.title.x2, 'og/pt/title/' + PT_SLUGS.title.x2 + '.html'],
       ['/characters/laura-keen', 'og/char/laura-keen.html'], ['/pt/personagens/' + PT_SLUGS.char['laura-keen'], 'og/pt/char/' + PT_SLUGS.char['laura-keen'] + '.html'],
       ['/guides/before-doomsday', 'og/guide/before-doomsday.html'], ['/pt/guias/' + PT_SLUGS.guide['before-doomsday'], 'og/pt/guide/' + PT_SLUGS.guide['before-doomsday'] + '.html'],
@@ -917,21 +990,27 @@ const tagErrors = (html, label, url) => {
         await page.goto(URL_BASE + where.slice(1));
         await require('./ready').appReady(page, 300);
         await page.waitForTimeout(1200);
-        const r = await page.evaluate(() => ({ at: location.pathname + location.search, title: document.title, writes: window.__mcuAddressLog || [] }));
+        const r = await page.evaluate(() => ({ at: location.pathname + location.search, title: document.title, writes: window.__mcuAddressLog || [],
+          h1: [...document.querySelectorAll('h1')].filter(h => h.getClientRects().length).map(h => h.textContent.trim()),
+          rows: [...document.querySelectorAll('.c-panel [data-title]')].map(b => b.dataset.title) }));
         const moved = r.writes.filter(w => w.split(' ')[1] !== where);
         out.bootAddress[device + ' ' + where] = moved.length ? moved : 'kept';
         expect(r.at === where && !moved.length, `boot address (${device}): ${where} ended on ${r.at} after ${JSON.stringify(r.writes)}`);
-        // The home page and the indexes word their two titles differently.
-        const oneThing = /^\/(pt\/)?(titles|titulos|characters|personagens|guides|guias)\/[^/]+$/.test(where);
         const own = unescapeHtml((/<title>([^<]*)<\/title>/.exec(body.toString('utf8')) || [])[1] || '');
-        expect(!oneThing || r.title === own, `boot title (${device}): ${where} ended as "${r.title}", its page says "${own}"`);
+        expect(r.title === own, `boot title (${device}): ${where} ended as "${r.title}", its page says "${own}"`);
+        // The app leaves a title's year and an actor's name out of the heading,
+        // and calls the Guides index "Guides".
+        const named = unescapeHtml((/<h1>([^<]*)<\/h1>/.exec(body.toString('utf8')) || [])[1] || '');
+        const guidesIndex = where === '/guides' || where === '/pt/guias';
+        expect(r.h1.length === 1 && (guidesIndex ? r.h1[0] !== 'Red Thread' : named.startsWith(r.h1[0])), `boot heading (${device}): ${where} has the main heading(s) ${JSON.stringify(r.h1)}, its page says "${named}"`);
+        if (/sylvie/.test(where)) expect(r.rows.join() === 'loki-s1,loki-s2', `Character panel (${device}): ${where} lists ${r.rows.join()}, not Sylvie's own two titles`);
         await ctx.close();
       }
     }
   }
   await browser.close();
 
-  console.log(JSON.stringify({ ...out, errors: errors.slice(0, 40), errorCount: errors.length }, null, 1));
+  console.log(JSON.stringify({ ...out, errors: errors.slice(0, 60), errorCount: errors.length }, null, 1));
   server.close();
   process.exit(errors.length ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

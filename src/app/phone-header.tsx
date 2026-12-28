@@ -30,6 +30,8 @@ type SearchProps = Parameters<typeof window.SearchInput>[0];
 export type PhoneSection = 'explore' | 'mylist' | 'guides';
 export interface MobileTopBarProps {
   onHome: (e: React.MouseEvent) => void;
+  /** Something is open, or the page is a section: its name is the main heading, not the logo. */
+  pageNamed?: boolean;
   section: PhoneSection;
   search: string;
   setSearch: (q: string) => void;
@@ -63,8 +65,9 @@ export interface MobileTopBarProps {
 // An open guide on the canvas dims Sort (its order arrow too) and Filters
 // (GuideOff): the guide keeps its own order, and both settings come back
 // when it closes (Andre, 2026-12-08).
-export function MobileTopBar({ onHome, section, search, setSearch, onPickTitle, onPickPerson, onSubmitSearch, onOpenFilters, filterCount, sort, sortDir, setSort, setSortDir, onOpenAccount, onOpenSettings, guideActive, collection, setCollection }: MobileTopBarProps) {
+export function MobileTopBar({ onHome, pageNamed, section, search, setSearch, onPickTitle, onPickPerson, onSubmitSearch, onOpenFilters, filterCount, sort, sortDir, setSort, setSortDir, onOpenAccount, onOpenSettings, guideActive, collection, setCollection }: MobileTopBarProps) {
   const { lang } = window.useI18n();
+  const Brand = pageNamed ? 'div' : 'h1';
   // The suggestions list spans the whole search row (see SearchInput).
   const [searchRow, setSearchRow] = React.useState<HTMLDivElement | null>(null);
   const [searching, setSearching] = React.useState(false);
@@ -101,9 +104,9 @@ export function MobileTopBar({ onHome, section, search, setSearch, onPickTitle, 
         <a className="m-brandrow flex min-w-0 flex-[1_1_auto] items-center gap-2.5 rounded-lg text-inherit no-underline outline-none [-webkit-tap-highlight-color:transparent] focus-visible:ring-3 focus-visible:ring-ring/50"
           href="/" onClick={onHome} aria-label={tr('home.link')}>
           <span className="m-mark logo-mark h-[28px] w-[15px] flex-[0_0_15px]" aria-hidden="true"/>
-          <h1 className="m-btitle m-0 overflow-hidden text-body leading-[1.15] font-semibold tracking-tight text-ellipsis whitespace-nowrap">
+          <Brand className="m-btitle m-0 overflow-hidden text-body leading-[1.15] font-semibold tracking-tight text-ellipsis whitespace-nowrap">
             <span className="logo-word h-[21px] w-[111px]" aria-hidden="true"/><span className="story-sr">{tr('app.name')}</span>
-          </h1>
+          </Brand>
         </a>
         <window.SyncStatus/>
         <Button type="button" variant="outline" className={cn('m-search-btn', ICON_BTN, open && 'on bg-(--field-hover)')}

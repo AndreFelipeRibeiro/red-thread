@@ -24,6 +24,7 @@ import type { Title } from '../types/catalog';
 import type { CardInfo, PosterArt, Satellite } from './link-cards';
 import type { PreviewColors } from './tokens';
 import { makeTr, type Catalog, type LocaleTables, type PreviewEntry } from './previews';
+import { outsideCharPageDescription, outsideCharPageTitle, workPageDescription, workPageTitle } from './search-text';
 import { homePath, indexPath, thingPath, type AddressLang } from './addresses';
 import { OUTSIDE_WORKS, OUTSIDE_CHARACTERS, OUTSIDE_EARTHS, MADE_FOR_MCU, type OutsideWork, type OutsideCharacter, type OutsideMeet } from '../data/outside-data';
 import { STUDIO_LINES, type Loc } from '../data/explainers-data';
@@ -34,7 +35,6 @@ const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 /** Visually hidden, still read (as page-text.ts). */
 const HIDDEN = 'position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0';
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
-const shorten = (s: string, max: number) => (s.length <= max ? s : s.slice(0, max - 1).replace(/\s+\S*$/, '') + '…');
 /** A placeholder a link replaces after the text around it is escaped. */
 const SLOT = '\u0000';
 
@@ -153,8 +153,6 @@ function charWorks(c: OutsideCharacter): OutsideWork[] {
 export function outsidePreviewEntries(cat: Catalog, loc: LocaleTables, colors: PreviewColors, site: string, images: OutsideImages, lang: AddressLang = 'en'): PreviewEntry[] {
   const w8 = words(cat, loc, lang);
   const { tr } = w8;
-  const app = tr('app.name');
-  const page = (name: string) => tr('og.pageTitle', { name, app });
   const tag = tr('outsidePage.tag');
   // A character's thread: the MCU's color for who they are, else the brand's.
   const colorOf = (c: OutsideCharacter) => {
@@ -184,8 +182,8 @@ export function outsidePreviewEntries(cat: Catalog, loc: LocaleTables, colors: P
     const name = w8.workName(w);
     out.push({
       kind: 'title', id: w.id,
-      title: page(tr('outsidePage.pageName', { title: name, year: w.year })),
-      description: shorten(w8.L(w.synopsis), 300),
+      title: workPageTitle({ name, year: w.year, kind: w.kind }, tr),
+      description: workPageDescription({ name, year: w.year, kind: w.kind }, MADE_FOR_MCU.has(w.id), tr),
       alt: tr('outsidePage.workAlt', { title: name }),
       input: {
         site, art: { layout: 'hub', center: card(w), satellites },
@@ -197,11 +195,12 @@ export function outsidePreviewEntries(cat: Catalog, loc: LocaleTables, colors: P
   for (const c of OUTSIDE_PAGE_CHARS) {
     const ws = charWorks(c);
     const n = ws.length;
+    const found = ws.map((w) => ({ name: w8.workName(w), year: w.year, kind: w.kind }));
     const first = `${w8.workName(ws[0])} (${ws[0].year})`;
     out.push({
       kind: 'char', id: c.id,
-      title: page(tr('outsidePage.charPageName', { name: c.name, actor: c.actor })),
-      description: tr('outsidePage.charDesc', { name: c.name, actor: c.actor, n, first }),
+      title: outsideCharPageTitle(c.name, c.actor, found, tr),
+      description: outsideCharPageDescription(c.name, c.actor, found, c.line === 'before-mcu' ? null : w8.L(lineOf(c.line).name), tr),
       alt: tr('og.charAlt', { name: c.name }),
       input: {
         site,

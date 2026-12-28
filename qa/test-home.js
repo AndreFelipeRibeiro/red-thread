@@ -122,8 +122,10 @@ const STATE = () => {
     await page.locator('.dl-row[data-row-id] .dl-open').first().click(); await page.waitForTimeout(700);
     // The link itself.
     const link = await page.evaluate(() => { const a = document.querySelector('.toolbar a.brand'); return a && { href: a.getAttribute('href'), name: a.getAttribute('aria-label'), h1: !!a.querySelector('h1') }; });
+    // With a title open, its name is the main heading, not the logo's
+    // (Findability 23); test-logo has the logo's on the home page.
     out.link = link;
-    expect(link && link.href === '/' && link.name === 'Red Thread, home' && link.h1, `desktop logo is not a home link: ${JSON.stringify(link)}`);
+    expect(link && link.href === '/' && link.name === 'Red Thread, home' && !link.h1, `desktop logo is not a home link: ${JSON.stringify(link)}`);
     const before = await page.evaluate(STATE);
     out.deskBefore = before;
     await page.locator('.toolbar a.brand').click(); await page.waitForTimeout(800);

@@ -16,6 +16,7 @@
 // Organization's sameAs until Red Thread has profiles elsewhere (Findability
 // 10). English, like the rest of each page's HTML.
 // Plain data in, JSON objects out; meta.ts puts them in the page.
+import { appearancesOf } from './char-intro';
 import type { Guide, Localized, Title } from '../types/catalog';
 import { makeTr, type Catalog, type LocaleTables } from './previews';
 import { homePath, indexPath, thingPath, type AddressLang } from './addresses';
@@ -41,7 +42,7 @@ export function structuredData(site: string, cat: Catalog, loc: LocaleTables, la
   const prime = (id: string) => (cat.characters[id] && cat.characters[id].prime) || id;
   const byId = new Map(cat.titles.map((t) => [t.id, t]));
   const byRelease = [...cat.titles].sort((a, b) => (a.release < b.release ? -1 : a.release > b.release ? 1 : 0));
-  const appearances = (id: string) => byRelease.filter((t) => t.cast.some((x) => prime(x) === prime(id)));
+  const appearances = (id: string) => appearancesOf(byRelease, id, prime);
   const hasPage = (id: string) => !!cat.characters[id] && appearances(id).length > 0;
   const url = (path: string) => site + path;
 

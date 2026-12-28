@@ -16,7 +16,9 @@ import React from 'react';
 import * as B from './banners';
 import * as S from './shell';
 import ReactDOM from 'react-dom/client';
-import { addressFor, homePath, isKnownPath, parseThingPath, stateParams } from '@/share-card/addresses';
+import { addressFor, homePath, isKnownPath, parseIndexPath, parseThingPath, stateParams } from '@/share-card/addresses';
+import { appearancesOf } from '@/share-card/char-intro';
+import { charPageTitle, handPageTitle, isUpcoming, titlePageTitle } from '@/share-card/search-text';
 import { LEADS } from '@/data/leads';
 import { STORY_ERAS, STORY_TURNS, ERA_STARTS, storyYear, eraStartOrders as eraStartsFrom, eraAt, eraYearsWith } from '@/data/eras-data';
 import { Button } from '@/components/ui/button';
@@ -32,8 +34,8 @@ const { useState, useEffect, useMemo, useRef, useLayoutEffect, useCallback } = R
 // Outside the MCU comes with the second download (src/lib/later.ts). Nothing
 // opens one of its panels before then: a page about one waits for it to start
 // (needsLater), and every row that opens one arrives with it.
-let OutsideBody = () => null, isOutside = (_kind, _id) => false, outsideLabel = (_s) => '', outsidePageName = (_s) => null, outsideTouches = (_s) => [];
-onLater(m => { ({ OutsideBody, isOutside, outsideLabel, outsidePageName, outsideTouches } = m); });
+let OutsideBody = () => null, isOutside = (_kind, _id) => false, outsideLabel = (_s) => '', outsidePageTitle = (_s) => null, outsideTouches = (_s) => [];
+onLater(m => { ({ OutsideBody, isOutside, outsideLabel, outsidePageTitle, outsideTouches } = m); });
 
 // Phases have no color (Notion "Neutral phases: color means reality,
 // everywhere", Andre, 2026-11-30): they keep their names and numbers, and
@@ -6684,31 +6686,55 @@ function App() {
     for (const t of ADDRESS_THAW_EVENTS) window.addEventListener(t, thaw, true);
     return off;
   }, []);
-  useEffect(() => { writeURLState(urlParams(), addressFrozenRef.current ? pathAtLoad : null); },
+  // The Titles or Characters index, while the address still names it: neither
+  // has a view that is only its own (a phone opens both on Connections), so
+  // without this they took the home page's title, and Google filed Characters
+  // as a copy of it (Notion "Findability 23"). Let go when the address moves.
+  const [indexAtLoad, setIndexAtLoad] = useState(() => { const i = parseIndexPath(window.location.pathname); return i === 'guides' ? null : i; });
+  const indexShown = section === 'guides' ? null : indexAtLoad || ((isTouch ? viewMode : desktopView) === 'list' ? 'titles' : null);
+  // Whether the page is about something: its name is then the main heading,
+  // and the logo is not one.
+  const pageNamed = !!(urlTitle || urlOutside || urlChar || guide || section === 'guides' || indexShown);
+  // The two indexes show no name of their own, so it is there for search
+  // engines and screen readers only.
+  const indexHeading = indexShown && !urlTitle && !urlOutside && !urlChar && !guide
+    ? <h1 className="story-sr">{tr('page.' + indexShown + 'Name')}</h1> : null;
+  useEffect(() => {
+    writeURLState(urlParams(), addressFrozenRef.current ? pathAtLoad : null);
+    if (!addressFrozenRef.current) setIndexAtLoad(null);
+  },
     [isTouch, viewMode, desktopView, guidesPage, guidesSub, sort, sortDir, phaseFilter, typeFilter, budgetFilter, releaseFilter, realityFilter, urlTitle, urlChar, guideId, explore && explore.kind, outsideNow && outsideNow.kind + ':' + outsideNow.id]);
   // The tab title follows the address (Notion "Findability 2"): the open
   // title, else the guide, else the pinned character, the same order the path
-  // takes (src/share-card/addresses.ts) and the same words each page's own
-  // <title> says (og.pageTitle), in the visitor's language. Search engines
-  // that run scripts read this one; with nothing open it is the home page's.
+  // takes (src/share-card/addresses.ts) and the same words as each page's own
+  // <title> (src/share-card/search-text.ts), in the visitor's language. Search
+  // engines that run scripts read this one; with nothing open it is the home
+  // page's.
   useEffect(() => {
-    let name = null;
     const titleId = urlTitle || (urlOutside && urlOutside.kind === 'mcu' ? urlOutside.id : null);
     const t = titleId ? window.TITLES.find(x => x.id === titleId) : null;
-    // A title's: where it fits (Findability 19), as its page's own <title>.
-    if (t) name = tr('fits.pageName', { title: I18N.titleName(t), year: t.year });
-    else if (urlOutside && urlOutside.kind === 'work') name = outsidePageName(urlOutside);
-    else if (guide) name = window.MCU_GUIDE.name(guide);
-    else if (urlChar) name = I18N.charName(urlChar);
-    else if (urlOutside && urlOutside.kind === 'char') name = outsidePageName(urlOutside);
-    // The index addresses (Findability 4) name their section, as their pages'
-    // own <title> does: /guides, and /titles where the list is asked for.
-    else if (section === 'guides' && guidesSub === 'collections') name = tr('guide.collections');
-    else if (section === 'guides' && guidesSub) { const ex = (window.MCU_EXPLAINERS || []).find(x => x.id === guidesSub); name = ex ? ex.title[lang === 'pt-BR' ? 'pt-BR' : 'en'] : tr('page.guidesName'); }
-    else if (section === 'guides') name = tr('page.guidesName');
-    else if (!isTouch && desktopView === 'list') name = tr('page.titlesName');
-    document.title = name ? tr('og.pageTitle', { name, app: tr('app.name') }) : tr('page.homeTitle');
-  }, [urlTitle, urlChar, urlOutside && urlOutside.kind + ':' + urlOutside.id, guide, lang, section, isTouch, desktopView, guidesSub]);
+    const hand = (id, name) => handPageTitle(id, name, lang, window.TITLES.length, tr);
+    const releases = (window.MCU_LOCALES[lang] || {}).releases || {};
+    const today = new Date().toISOString().slice(0, 10);
+    const found = (x) => ({ id: x.id, name: I18N.titleName(x), year: x.year, story: x.story || '', type: x.type,
+      season: /\bSeason \d/.test(x.title), upcoming: isUpcoming(releases[x.id] || x.release, today) });
+    let title = null;
+    if (t) title = titlePageTitle(found(t), tr);
+    else if (urlOutside && urlOutside.kind === 'work') title = outsidePageTitle(urlOutside);
+    else if (guide) title = hand(guide.id, window.MCU_GUIDE.name(guide));
+    else if (urlChar) {
+      title = charPageTitle({ id: urlChar, name: I18N.charName(urlChar), actor: window.CHARACTERS[urlChar].actor,
+        titles: appearancesOf(window.TITLES, urlChar, primeOf).map(found) }, tr);
+    } else if (urlOutside && urlOutside.kind === 'char') title = outsidePageTitle(urlOutside);
+    // The index addresses (Findability 4) say what their pages' own <title>
+    // does: /guides and what sits in it, and /titles where the list is asked for.
+    else if (section === 'guides' && guidesSub) {
+      const ex = (window.MCU_EXPLAINERS || []).find(x => x.id === guidesSub);
+      title = ex ? hand(ex.id, ex.title[lang === 'pt-BR' ? 'pt-BR' : 'en']) : guidesSub === 'collections' ? hand('collections', tr('guide.collections')) : hand('guides', tr('page.guidesName'));
+    } else if (section === 'guides') title = hand('guides', tr('page.guidesName'));
+    else if (indexShown) title = hand(indexShown, tr('page.' + indexShown + 'Name'));
+    document.title = title || tr('page.homeTitle');
+  }, [urlTitle, urlChar, urlOutside && urlOutside.kind + ':' + urlOutside.id, guide, lang, section, indexShown, guidesSub]);
   // Back and Forward restore the title and the character, never the filters:
   // closing the phone filter sheet is itself a step back in history, and
   // restoring filters there would undo the choices just made in it. A step
@@ -6719,6 +6745,7 @@ function App() {
   useEffect(() => {
     const onPop = (e) => {
       addressFrozenRef.current = false;
+      setIndexAtLoad(null);
       const own = window.MCU_isOwnSheetPop && window.MCU_isOwnSheetPop();
       // Back to home's own history step (Forward onto it resets again), and
       // Back from it, which also restores the search, filters and sort.
@@ -7816,9 +7843,10 @@ function App() {
         style={fold ? { '--fold-h': fold.h + 'px' } : undefined}>
         {upAnnouncer}
         {homeAnnouncer}
+        {indexHeading}
         {themeAnnouncer}
         <window.MobileTopBar
-          onHome={onHomeClick}
+          onHome={onHomeClick} pageNamed={pageNamed}
           section={section}
           search={search} setSearch={setSearch} onPickTitle={pickTitleFromSearch} onPickPerson={pickPerson} onSubmitSearch={submitSearch}
           onOpenFilters={() => { if (viewMode !== 'spatial') window.captureFlip(); setFiltersAt(null); setSheet('filters'); }}
@@ -7966,9 +7994,10 @@ function App() {
     <div className={`${S.APP} ${drawerTitle || subjectShown ? 'drawer-open' : ''}`}>
       {upAnnouncer}
       {homeAnnouncer}
+      {indexHeading}
       {themeAnnouncer}
       <Toolbar
-        onHome={onHomeClick}
+        onHome={onHomeClick} pageNamed={pageNamed}
         onAbout={() => setAboutOpen(true)}
         onSettings={() => setSettingsOpen(o => !o)} settingsOpen={settingsOpen}
         onPickTitle={pickTitleFromSearch} onPickPerson={pickPerson} onSubmitSearch={submitSearch}

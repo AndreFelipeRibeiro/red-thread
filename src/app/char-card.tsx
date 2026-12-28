@@ -263,7 +263,7 @@ export function CharPanel({ id, actor, photo, headingRef = null, headingId = 'dr
         </span>
         <span className="flex min-w-0 flex-col gap-0.5">
           <span className="text-label font-semibold tracking-[.04em] text-muted-foreground uppercase">{tr('char.kicker')}</span>
-          <h2 id={headingId} ref={headingRef} tabIndex={-1} className="m-0 text-title leading-[1.25] font-semibold tracking-tight text-foreground outline-none">{name}</h2>
+          <h1 id={headingId} ref={headingRef} tabIndex={-1} className="m-0 text-title leading-[1.25] font-semibold tracking-tight text-foreground outline-none">{name}</h1>
           <span className="text-label text-muted-foreground">{tr('char.playedBy', { actor })}</span>
           <span className="text-label text-muted-foreground tabular-nums">{[tr('header.count', { n: list.length }), realities > 1 && tr('char.realities', { n: realities })].filter(Boolean).join(' · ')}</span>
         </span>

@@ -74,7 +74,7 @@ const { settled } = require('./ready');
       selected: sel ? sel.dataset.id : null,
       selectedInView: !!sr && sr.left >= box.left - 1 && sr.right <= right + 1 && sr.top >= box.top - 1 && sr.bottom <= box.bottom + 1,
       pinned: !!document.querySelector('.char-card'),
-      details: drawer ? ((drawer.querySelector('h2') || {}).textContent || null) : ((document.querySelector('.m-sheet') || { getAttribute: () => null }).getAttribute('aria-label')),
+      details: drawer ? ((drawer.querySelector(':is(h1, h2)') || {}).textContent || null) : ((document.querySelector('.m-sheet') || { getAttribute: () => null }).getAttribute('aria-label')),
       toast: toast ? { head: (toast.querySelector('b') || {}).textContent || '', action: [...toast.querySelectorAll('button')].map(b => b.textContent.trim()).filter(t => t && t !== '×') } : null,
       search: input ? input.value : null,
       want: {
@@ -216,7 +216,7 @@ const { settled } = require('./ready');
       }
     });
     const swaps = () => page.evaluate(() => window.__swaps || 0);
-    const heading = () => page.evaluate(() => ((document.querySelector('.drawer.open h2') || {}).textContent || '').trim());
+    const heading = () => page.evaluate(() => ((document.querySelector('.drawer.open :is(h1, h2)') || {}).textContent || '').trim());
     await page.goto(URL0 + 'titles/avengers'); await require('./ready').appReady(page); await still(page);
     await watch();
     await type(page, box, 'i am groot');

@@ -62,7 +62,7 @@ async function ctxPage(browser, opts) {
     return { segs: segs.length, cur: segs.findIndex(b => b.querySelector('i.cur')), tip: segs.map(b => b.title),
       pos: c ? (c.querySelector('.cb-pos, .gm-where') || {}).textContent : null,
       title: c ? (c.querySelector('.cc-title, .gm-ntitle') || {}).textContent : null,
-      details: (document.querySelector('.drawer.open h2') || {}).textContent || null };
+      details: (document.querySelector('.drawer.open :is(h1, h2)') || {}).textContent || null };
   }, card);
 
   // Desktop: Tony Stark's card; the fourth dash steps to his fourth title.

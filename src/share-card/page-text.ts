@@ -19,7 +19,7 @@ import type { Guide, Localized, Title } from '../types/catalog';
 import { makeTr, type Catalog, type LocaleTables } from './previews';
 import { homePath, indexPath, thingPath, type AddressLang } from './addresses';
 import { whereItFits, type FitsPart } from './where-it-fits';
-import { charIntro } from './char-intro';
+import { appearancesOf, charIntro, sharesMost } from './char-intro';
 import { EXPLAINERS } from '../data/explainers-data';
 import { explainersFor, type LinkPage } from '../lib/explainer-links';
 import { EARTHS } from '../data/earths-data';
@@ -73,7 +73,7 @@ export function pageTexts(cat: Catalog, loc: LocaleTables, lang: AddressLang = '
   const both = (full: Localized, first: Localized | undefined, spoils: string[] | undefined) =>
     first && spoils && spoils.length ? `${esc(L(first))} (${esc(tr('spoilers.label', { titles: andList(spoils) }))}: ${esc(L(full))})` : esc(L(full));
   /** A character's titles, as the character preview counts them. */
-  const appearances = (id: string) => byRelease.filter((t) => t.cast.some((x) => prime(x) === prime(id)));
+  const appearances = (id: string) => appearancesOf(byRelease, id, prime);
   const hasPage = (id: string) => !!cat.characters[id] && appearances(id).length > 0;
   const guidesWith = (pred: (g: Guide) => boolean) => cat.guides.filter(pred);
   // The descriptor (Findability 11), as the line that names Red Thread on every page.
@@ -104,23 +104,17 @@ export function pageTexts(cat: Catalog, loc: LocaleTables, lang: AddressLang = '
       return { t: o, via };
     }).filter((r) => r.via.length);
   };
+  // A character's intro (Findability 18), as the Character panel's About
+  // shows it, with where their titles happen.
+  const introTitles = cat.titles.map((t) => ({ id: t.id, release: t.release, year: t.year, reality: t.reality, cast: t.cast }));
+  const introWords = { tr, prime, charName, name: (f: { id: string }) => titleName(byId.get(f.id) as Title) };
+
   /** The characters who share the most titles with this one (five at most,
    *  two titles or more), most first, then by name. */
-  const coStarList = (id: string, titles: Title[]) => {
-    const count = new Map<string, number>();
-    titles.forEach((t) => {
-      const seen = new Set<string>();
-      t.cast.forEach((ch) => {
-        const p = prime(ch);
-        if (p === prime(id) || seen.has(p) || !hasPage(p)) return;
-        seen.add(p);
-        count.set(p, (count.get(p) || 0) + 1);
-      });
-    });
-    const top = [...count].filter(([, n]) => n >= 2)
-      .sort((a, b) => b[1] - a[1] || charName(a[0]).localeCompare(charName(b[0]))).slice(0, 5);
+  const coStarList = (id: string) => {
+    const top = sharesMost(introTitles, id, introWords).filter((x) => x.n >= 2 && hasPage(x.id)).slice(0, 5);
     return top.length
-      ? `<h2>${esc(tr('page.sharesMost'))}</h2><ul>${top.map(([p, n]) =>
+      ? `<h2>${esc(tr('page.sharesMost'))}</h2><ul>${top.map(({ id: p, n }) =>
         `<li><a href="${path('char', p)}">${esc(charName(p))}</a>, ${esc(tr('page.sharedTitles', { n }))}</li>`).join('')}</ul>`
       : '';
   };
@@ -249,26 +243,18 @@ export function pageTexts(cat: Catalog, loc: LocaleTables, lang: AddressLang = '
     ));
   }
 
-  // A character's intro (Findability 18), as the Character panel's About
-  // shows it, with where their titles happen.
-  const introTitles = cat.titles.map((t) => ({ id: t.id, release: t.release, year: t.year, reality: t.reality, cast: t.cast }));
-  const introWords = { tr, prime, charName, name: (f: { id: string }) => titleName(byId.get(f.id) as Title) };
-
   for (const id of Object.keys(cat.characters)) {
     const titles = appearances(id);
     if (!titles.length) continue;
     const c = cat.characters[id];
     const name = charName(id);
-    const first = `${titleName(titles[0])} (${titles[0].year})`;
     const intro = charIntro(introTitles, id, c.actor, introWords);
     out.set('char/' + id, wrap(
       `<h1>${esc(name)}</h1><p>${esc(tr('char.playedBy', { actor: c.actor }))}</p>`
-      + (intro
-        ? `<h2>${esc(tr('char.about', { name }))}</h2><p>${esc(intro)}</p>`
-        : `<p>${esc(tr('og.charDesc', { name, n: titles.length, first }))}</p>`)
+      + `<h2>${esc(tr('char.about', { name }))}</h2><p>${esc(intro)}</p>`
       + explainerList({ kind: 'char', id })
       + `<h2>${esc(tr('page.appearances', { name }))}</h2><ol>${titles.map((t) => `<li>${titleLink(t)}, ${esc(kindWord(t))}</li>`).join('')}</ol>`
-      + coStarList(id, titles)
+      + coStarList(id)
       + guideList(guidesWith((g) => g.character === id)),
     ));
   }

@@ -338,7 +338,7 @@ const pref = (lang, mode, seen = []) => "localStorage.setItem('mcu.lang.v1', '" 
     for (const [q, look, recent] of [['when does thor', () => { const e = document.activeElement; return e.matches('.story-year.detail') && /2010/.test(e.textContent); }, 't:thor'],
       ['where can i watch thor', () => { const e = document.activeElement; return e.matches('.td-acc-watch .td-acc-btn') && e.getAttribute('aria-expanded') === 'true'; }, 't:thor'],
       ['which titles is thor', () => document.activeElement.id === 'c-panel-titles', 'c:thor'],
-      ['who plays tho', () => [...document.querySelectorAll('.c-panel h2')].some(e => e.textContent === 'Thor' && e.getClientRects().length), 'c:thor']]) {
+      ['who plays tho', () => [...document.querySelectorAll('.c-panel :is(h1, h2)')].some(e => e.textContent === 'Thor' && e.getClientRects().length), 'c:thor']]) {
       const o = await open(pref('en', 'rewatch') + region('US'), opts);
       if (fromGuides) { await o.page.locator('[role=tab]:visible, button:visible, a:visible').filter({ hasText: /^Guides$/ }).first().click(); await o.page.waitForURL(/guides/); await o.page.waitForTimeout(400); await o.box.click(); }
       await o.ask(q); await o.box.press('ArrowDown'); await o.box.press('Enter');

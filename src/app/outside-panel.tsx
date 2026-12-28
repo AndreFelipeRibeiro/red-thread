@@ -23,6 +23,7 @@ import type { Title } from '../types/catalog';
 import { OUTSIDE_WORKS, OUTSIDE_CHARACTERS, OUTSIDE_EARTHS, MADE_FOR_MCU, type OutsideWork, type OutsideCharacter, type OutsideMeet } from '../data/outside-data';
 import { STUDIO_LINES, type Loc, type StudioLine } from '../data/explainers-data';
 import { thingPath, type AddressLang } from '../share-card/addresses';
+import { outsideCharPageTitle, workPageTitle } from '../share-card/search-text';
 import { useSpoilers, SpoilerRow } from './spoilers';
 import { Hourglass, ReleaseLine, RuntimeLine } from './title-details';
 import { PanelPoster } from './poster-view';
@@ -360,11 +361,12 @@ export function outsideLabel(s: OutsideFrom): string {
   return lineName(s.id);
 }
 
-/** What an outside work's or person's own page calls itself, for the tab
- *  title: the same words as its built page (src/share-card/outside-pages.ts). */
-export function outsidePageName(s: OutsideFrom): string | null {
-  if (s.kind === 'work') { const w = OUTSIDE_WORK.get(s.id); return w ? tr('outsidePage.pageName', { title: workName(w), year: w.year }) : null; }
-  if (s.kind === 'char') { const c = OUTSIDE_CHAR.get(s.id); return c ? tr('outsidePage.charPageName', { name: c.name, actor: c.actor }) : null; }
+const byDay = [...OUTSIDE_WORKS].sort((a, b) => (a.released < b.released ? -1 : a.released > b.released ? 1 : 0));
+/** The tab title of an outside work's or person's page: the same words as its
+ *  built page (src/share-card/outside-pages.ts). */
+export function outsidePageTitle(s: OutsideFrom): string | null {
+  if (s.kind === 'work') { const w = OUTSIDE_WORK.get(s.id); return w ? workPageTitle({ name: workName(w), year: w.year, kind: w.kind }, tr) : null; }
+  if (s.kind === 'char') { const c = OUTSIDE_CHAR.get(s.id); return c ? outsideCharPageTitle(c.name, c.actor, byDay.filter((w) => c.works.includes(w.id)).map((w) => ({ name: workName(w), year: w.year, kind: w.kind })), tr) : null; }
   return null;
 }
 
@@ -394,8 +396,8 @@ export function OutsideWorkBody({ id, surface, headingRef, headingId, nav }: {
           <PanelPoster name={name} path={w.poster}><PosterThumb path={w.poster} className="size-full"/></PanelPoster>
           <div className="td-hero-text min-w-0">
             <div className={cn('td-eyebrow text-label font-medium text-muted-foreground', drawer ? 'drawer-eyebrow mb-[7px]' : 'm-eyebrow')}>{lineName(w.line)} · {kindWord(w)}</div>
-            <h2 className={cn('td-title m-0 mb-1.5 leading-[1.2] font-semibold tracking-tight text-pretty text-title rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50', drawer ? 'drawer-title' : 'm-dtitle mt-1.5')}
-              id={headingId} ref={headingRef} tabIndex={headingRef ? -1 : undefined}>{name}</h2>
+            <h1 className={cn('td-title m-0 mb-1.5 leading-[1.2] font-semibold tracking-tight text-pretty text-title rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50', drawer ? 'drawer-title' : 'm-dtitle mt-1.5')}
+              id={headingId} ref={headingRef} tabIndex={headingRef ? -1 : undefined}>{name}</h1>
             <ReleaseLine title={t} className={cn('td-release flex mt-0.5 mb-1', drawer ? 'drawer-release' : 'm-hero-release')}/>
             {w.kind === 'series' && w.seasons
               ? <span className={cn('td-runtime block text-label tabular-nums', DIM)}>{tr('outside.seasons', { n: w.seasons })}{w.episodes ? ' · ' + tr('runtime.episodes', { n: w.episodes }) : ''}</span>
@@ -528,7 +530,7 @@ export function OutsideCharBody({ id, surface, headingRef, headingId, nav }: {
           <Portrait c={c} className="c-panel-photo size-16"/>
           <span className="flex min-w-0 flex-col gap-0.5">
             <span className="text-label font-semibold tracking-[.04em] text-muted-foreground uppercase">{tr('outside.badge')}</span>
-            <h2 id={headingId} ref={headingRef} tabIndex={-1} className="m-0 text-title leading-[1.25] font-semibold tracking-tight text-foreground outline-none">{c.name}</h2>
+            <h1 id={headingId} ref={headingRef} tabIndex={-1} className="m-0 text-title leading-[1.25] font-semibold tracking-tight text-foreground outline-none">{c.name}</h1>
             {c.aka && <span className="text-label text-muted-foreground">{loc(c.aka)}</span>}
             <span className="text-label text-muted-foreground">{tr('char.playedBy', { actor: c.actor })}{c.actorNote ? ' · ' + loc(c.actorNote) : ''}</span>
             <span className="text-label text-muted-foreground tabular-nums">{counts}</span>

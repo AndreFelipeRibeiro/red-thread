@@ -78,7 +78,7 @@ eval(head + `
       await at.page.goto(URL0 + q); await require('./ready').appReady(at.page); await at.page.waitForTimeout(1200);
       // The title's sheet opens over the dock: close it with its own ×
       // (Escape would unpin the character).
-      const want = await at.page.evaluate(() => (document.querySelector('[role=dialog] h2') || {}).textContent || null);
+      const want = await at.page.evaluate(() => (document.querySelector('[role=dialog] :is(h1, h2)') || {}).textContent || null);
       const x = await at.page.$('[role=dialog] button[aria-label]'); if (x) { await x.click().catch(() => {}); await at.page.waitForTimeout(800); }
       // Closing it drops ?title=, and a guide's dock goes back to its next
       // stop: step › to the long title again.

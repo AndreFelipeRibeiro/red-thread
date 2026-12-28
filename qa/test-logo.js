@@ -175,21 +175,22 @@ const readWord = (sel) => {
     await page.goto(URL_BASE, { waitUntil: 'load' });
     out.title = await page.title();
     out.homeName = await page.evaluate(() => (document.querySelector('meta[name="apple-mobile-web-app-title"]') || {}).content);
-    expect(out.title === 'Red Thread — Marvel movies, series and character connections', 'page title is "' + out.title + '"');
+    expect(out.title === 'Red Thread: an interactive map of Marvel films and series', 'page title is "' + out.title + '"');
     expect(out.homeName === 'Red Thread', 'home-screen name is "' + out.homeName + '"');
     await ctx.close();
   }
   expect(masks.size === 1, 'the marks use ' + masks.size + ' different images, expected the one file');
   expect(brands.light && brands.light === brands.dark, '--logo differs between the themes: ' + JSON.stringify(brands));
 
-  // The name beside the mark.
+  // The name beside the mark. It is the main heading only where nothing else
+  // is (Findability 23): a returning phone opens on Titles, whose own is.
   for (const [lang, opts] of [['en-US', DESK], ['pt-BR', DESK], ['en-US', PHONE], ['pt-BR', PHONE]]) {
     const { ctx, page } = await open(opts, 'dark', lang);
     await page.goto(URL_BASE);
     await require('./ready').appReady(page, 400);
-    const h1 = await page.evaluate(() => [...document.querySelectorAll('h1')].filter(h => h.offsetParent).map(h => h.textContent.trim()));
-    out['h1 ' + lang + (opts === PHONE ? ' phone' : '')] = h1;
-    expect(h1.length === 1 && h1[0] === 'Red Thread', lang + (opts === PHONE ? ' phone' : ' desktop') + ': header reads ' + JSON.stringify(h1));
+    const name = await page.evaluate(() => [...document.querySelectorAll('.brand-title, .m-btitle')].filter(h => h.offsetParent).map(h => h.textContent.trim()));
+    out['name ' + lang + (opts === PHONE ? ' phone' : '')] = name;
+    expect(name.length === 1 && name[0] === 'Red Thread', lang + (opts === PHONE ? ' phone' : ' desktop') + ': header reads ' + JSON.stringify(name));
     await ctx.close();
   }
 

@@ -379,7 +379,7 @@ const SPOILERS = () => {
       await page.locator('.ex-outside-line[data-line="sony-spider-man"] .ex-outside-row').click(); await page.waitForTimeout(250);
       const rowsC = await rows();
       if (rowsA !== 'fox-x-men:open:13,sony-spider-man::0,sony-animation::0' || rowsB !== 'fox-x-men::0,sony-spider-man:open:5,sony-animation::0' || rowsC !== 'fox-x-men::0,sony-spider-man::0,sony-animation::0') errors.push(`desktop: outside-the-MCU rows ${rowsA} / ${rowsB} / ${rowsC}`);
-      if (r.h1 !== 'The Multiverse, explained' || r.title !== 'The Multiverse, explained · Red Thread' || r.path !== '/guides/' + ID) errors.push(`desktop: ${r.h1} / ${r.title} / ${r.path}`);
+      if (r.h1 !== 'The Multiverse, explained' || r.title !== 'The MCU multiverse explained: timelines and Earths' || r.path !== '/guides/' + ID) errors.push(`desktop: ${r.h1} / ${r.title} / ${r.path}`);
       // An Earth in the index scrolls to its entry.
       await page.locator('.ex-index-item').nth(3).click(); await page.waitForTimeout(900);
       const into = await page.evaluate(() => { const b = document.getElementById('ex-earth-828').getBoundingClientRect(); return { top: Math.round(b.top), h: innerHeight }; });

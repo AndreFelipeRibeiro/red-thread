@@ -152,7 +152,7 @@ export function UnfoldSheet({ open, onOpen, onClose, dock, label, labelledBy, ch
     // The title takes focus, unless something in the sheet already has it: a
     // search answer that landed first, on a slow phone.
     const t = setTimeout(() => {
-      const surf = surfRef.current, h = surf && surf.querySelector<HTMLElement>('h2');
+      const surf = surfRef.current, h = surf && surf.querySelector<HTMLElement>('h1, h2');
       if (h && !surf.contains(document.activeElement)) h.focus({ preventScroll: true });
     }, 50);
     return () => { sheetHistory.close(entry); document.removeEventListener('keydown', keys); clearTimeout(t); };
