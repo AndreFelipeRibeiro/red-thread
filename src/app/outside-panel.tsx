@@ -23,8 +23,10 @@ import type { Title } from '../types/catalog';
 import { OUTSIDE_WORKS, OUTSIDE_CHARACTERS, OUTSIDE_EARTHS, MADE_FOR_MCU, type OutsideWork, type OutsideCharacter, type OutsideMeet } from '../data/outside-data';
 import { STUDIO_LINES, type Loc, type StudioLine } from '../data/explainers-data';
 import { thingPath, type AddressLang } from '../share-card/addresses';
+import { outsideCharPageTitle, workPageTitle } from '../share-card/search-text';
 import { useSpoilers, SpoilerRow } from './spoilers';
 import { Hourglass, ReleaseLine, RuntimeLine } from './title-details';
+import { PanelPoster } from './poster-view';
 
 const tr = (key: string, vars?: Record<string, unknown>) => window.MCU_I18N.tr(key, vars);
 const DIM = 'text-(--dim)';
@@ -107,7 +109,7 @@ function asTitle(w: OutsideWork): Title {
 // Where it meets the MCU: one row per MCU title
 // ---------------------------------------------------------------------------
 
-const KIND_ORDER: OutsideMeet['how'][] = ['earth', 'brought', 'in', 'out', 'variant', 'echo'];
+const KIND_ORDER: OutsideMeet['how'][] = ['earth', 'in', 'out', 'variant', 'echo'];
 
 /** The kinds that give the MCU title away: who turns up in it. */
 const givesAway = (k: OutsideMeet['how']) => k === 'in' || k === 'variant';
@@ -133,8 +135,7 @@ export function meetRows(w: OutsideWork): MeetRow[] {
 
 /** In First watch, before the MCU title is Seen: what of a row may stay. A
  *  crossing into the MCU title is its surprise (who turns up in it), so the
- *  "in" and "variant" kinds and every name go; that it becomes an Earth, carries the work
- *  on, takes people from it or nods to it stays, as Andre kept X2's "Becomes
+ *  "in" and "variant" kinds and every name go; that it becomes an Earth, takes people from it or nods to it stays, as Andre kept X2's "Becomes
  *  an Earth" (2026-12-18). Null when nothing is left. */
 function firstWatchRow(r: MeetRow): MeetRow | null {
   const kinds = r.kinds.filter((k) => !givesAway(k));
@@ -155,7 +156,6 @@ function meetNote(r: MeetRow, work: OutsideWork, open: boolean): string {
   const who = names(r);
   const parts: string[] = [];
   if (r.kinds.indexOf('earth') !== -1 && r.earth) parts.push(tr(open ? 'outside.note.earth' : 'outside.note.earthFirst', { title, earth: earthName(r.earth) }));
-  if (r.kinds.indexOf('brought') !== -1) parts.push(who.length ? tr('outside.note.broughtWho', { title, names: listOf(who) }) : tr('outside.note.brought', { title, work: workName(work) }));
   if (r.kinds.indexOf('in') !== -1 && who.length) parts.push(tr('outside.note.in', { title, names: listOf(who), n: who.length }));
   if (r.kinds.indexOf('out') !== -1) parts.push(who.length && open ? tr('outside.note.outWho', { title, names: listOf(who), n: who.length }) : tr('outside.note.out', { title }));
   if (r.kinds.indexOf('variant') !== -1 && who.length) parts.push(tr('outside.note.variant', { title, names: listOf(who) }));
@@ -361,11 +361,12 @@ export function outsideLabel(s: OutsideFrom): string {
   return lineName(s.id);
 }
 
-/** What an outside work's or person's own page calls itself, for the tab
- *  title: the same words as its built page (src/share-card/outside-pages.ts). */
-export function outsidePageName(s: OutsideFrom): string | null {
-  if (s.kind === 'work') { const w = OUTSIDE_WORK.get(s.id); return w ? tr('outsidePage.pageName', { title: workName(w), year: w.year }) : null; }
-  if (s.kind === 'char') { const c = OUTSIDE_CHAR.get(s.id); return c ? tr('outsidePage.charPageName', { name: c.name, actor: c.actor }) : null; }
+const byDay = [...OUTSIDE_WORKS].sort((a, b) => (a.released < b.released ? -1 : a.released > b.released ? 1 : 0));
+/** The tab title of an outside work's or person's page: the same words as its
+ *  built page (src/share-card/outside-pages.ts). */
+export function outsidePageTitle(s: OutsideFrom): string | null {
+  if (s.kind === 'work') { const w = OUTSIDE_WORK.get(s.id); return w ? workPageTitle({ name: workName(w), year: w.year, kind: w.kind }, tr) : null; }
+  if (s.kind === 'char') { const c = OUTSIDE_CHAR.get(s.id); return c ? outsideCharPageTitle(c.name, c.actor, byDay.filter((w) => c.works.includes(w.id)).map((w) => ({ name: workName(w), year: w.year, kind: w.kind })), tr) : null; }
   return null;
 }
 
@@ -392,11 +393,11 @@ export function OutsideWorkBody({ id, surface, headingRef, headingId, nav }: {
       <div className={cn('td-head', `td-${surface}`, drawer ? 'drawer-header border-b border-border px-6 pt-6 pb-[18px]' : 'm-cast-hero-wrap mb-[18px]')}>
         {nav.back && <BackRow label={nav.back.label} onBack={nav.back.onBack}/>}
         <div className={cn('td-hero flex items-start gap-3.5', drawer ? 'pr-[34px]' : 'gap-[13px]')}>
-          <PosterThumb path={w.poster} className="td-thumb h-[99px] w-[66px] flex-[0_0_66px] rounded-lg"/>
+          <PanelPoster name={name} path={w.poster}><PosterThumb path={w.poster} className="size-full"/></PanelPoster>
           <div className="td-hero-text min-w-0">
             <div className={cn('td-eyebrow text-label font-medium text-muted-foreground', drawer ? 'drawer-eyebrow mb-[7px]' : 'm-eyebrow')}>{lineName(w.line)} · {kindWord(w)}</div>
-            <h2 className={cn('td-title m-0 mb-1.5 leading-[1.2] font-semibold tracking-tight text-pretty text-title rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50', drawer ? 'drawer-title' : 'm-dtitle mt-1.5')}
-              id={headingId} ref={headingRef} tabIndex={headingRef ? -1 : undefined}>{name}</h2>
+            <h1 className={cn('td-title m-0 mb-1.5 leading-[1.2] font-semibold tracking-tight text-pretty text-title rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50', drawer ? 'drawer-title' : 'm-dtitle mt-1.5')}
+              id={headingId} ref={headingRef} tabIndex={headingRef ? -1 : undefined}>{name}</h1>
             <ReleaseLine title={t} className={cn('td-release flex mt-0.5 mb-1', drawer ? 'drawer-release' : 'm-hero-release')}/>
             {w.kind === 'series' && w.seasons
               ? <span className={cn('td-runtime block text-label tabular-nums', DIM)}>{tr('outside.seasons', { n: w.seasons })}{w.episodes ? ' · ' + tr('runtime.episodes', { n: w.episodes }) : ''}</span>
@@ -416,7 +417,7 @@ export function OutsideWorkBody({ id, surface, headingRef, headingId, nav }: {
         <div className="mt-3.5"><SpoilerRow spoils={workSpoils(w)} onTitle={nav.onTitle}/></div>
         {cast.length > 0 && (
           <section className="o-cast mt-3.5 border-t pt-3" aria-labelledby={`o-cast-${surface}`}>
-            <h3 id={`o-cast-${surface}`} className="m-0 mb-1.5 text-label font-medium text-muted-foreground">{tr('outside.cast')}</h3>
+            <h2 id={`o-cast-${surface}`} className="m-0 mb-1.5 text-label font-medium text-muted-foreground">{tr('outside.cast')}</h2>
             <ul className="-mx-2 m-0 flex list-none flex-col p-0">
               {cast.map((c) => (
                 <li key={c.id}>
@@ -465,9 +466,9 @@ function Portrait({ c, className = '' }: { c: OutsideCharacter; className?: stri
 // ---------------------------------------------------------------------------
 
 /** The MCU titles a character appears in, from their works' meetings: the
- *  ones they cross into (or that carry them on), and the ones they come from. */
+ *  ones they cross into, and the ones they come from. */
 export function charCrossings(c: OutsideCharacter): Title[] {
-  return [...charMcu(c, ['in', 'brought']), ...charOrigins(c)];
+  return [...charMcu(c, ['in']), ...charOrigins(c)];
 }
 
 function charMcu(c: OutsideCharacter, hows: OutsideMeet['how'][]): Title[] {
@@ -479,10 +480,10 @@ function charMcu(c: OutsideCharacter, hows: OutsideMeet['how'][]): Title[] {
   return [...ids].map(mcuTitle).filter((t): t is Title => !!t);
 }
 
-/** The MCU titles they come from (Agents of S.H.I.E.L.D.'s Coulson, from The
- *  Avengers), but for one they also cross into (Tom Hardy's Eddie Brock). */
+/** The MCU titles they come from (the Vulture, from
+ *  Homecoming), but for one they also cross into (Tom Hardy's Eddie Brock). */
 const charOrigins = (c: OutsideCharacter): Title[] => {
-  const into = charMcu(c, ['in', 'brought']);
+  const into = charMcu(c, ['in']);
   return charMcu(c, ['out']).filter((t) => into.indexOf(t) === -1);
 };
 
@@ -529,7 +530,7 @@ export function OutsideCharBody({ id, surface, headingRef, headingId, nav }: {
           <Portrait c={c} className="c-panel-photo size-16"/>
           <span className="flex min-w-0 flex-col gap-0.5">
             <span className="text-label font-semibold tracking-[.04em] text-muted-foreground uppercase">{tr('outside.badge')}</span>
-            <h2 id={headingId} ref={headingRef} tabIndex={-1} className="m-0 text-title leading-[1.25] font-semibold tracking-tight text-foreground outline-none">{c.name}</h2>
+            <h1 id={headingId} ref={headingRef} tabIndex={-1} className="m-0 text-title leading-[1.25] font-semibold tracking-tight text-foreground outline-none">{c.name}</h1>
             {c.aka && <span className="text-label text-muted-foreground">{loc(c.aka)}</span>}
             <span className="text-label text-muted-foreground">{tr('char.playedBy', { actor: c.actor })}{c.actorNote ? ' · ' + loc(c.actorNote) : ''}</span>
             <span className="text-label text-muted-foreground tabular-nums">{counts}</span>
@@ -538,7 +539,7 @@ export function OutsideCharBody({ id, surface, headingRef, headingId, nav }: {
       </div>
       {about && (
         <section className="flex flex-col gap-2" aria-labelledby={`o-about-${surface}`}>
-          <h3 id={`o-about-${surface}`} className={h3}>{tr('char.about', { name: c.name })}</h3>
+          <h2 id={`o-about-${surface}`} className={h3}>{tr('char.about', { name: c.name })}</h2>
           <p className="m-0 text-body leading-[1.5] text-foreground">{about}</p>
           {c.mcu && window.CHARACTERS[c.mcu] && sp.open(crossings.map((t) => t.id)) && (
             <p className="m-0 text-label text-muted-foreground">
@@ -551,7 +552,7 @@ export function OutsideCharBody({ id, surface, headingRef, headingId, nav }: {
       <window.ShareButton className="c-share h-10 w-full px-2.5" label={tr('share.charLabel', { name: c.name })}
         payload={() => ({ params: { char: c.id }, text: tr('share.charText', { name: c.name, n: total }) })}/>
       <section className="flex flex-col gap-1" aria-labelledby={`o-titles-${surface}`}>
-        <h3 id={`o-titles-${surface}`} className={cn(h3, 'mb-2')}>{tr('char.appearances')}</h3>
+        <h2 id={`o-titles-${surface}`} className={cn(h3, 'mb-2')}>{tr('char.appearances')}</h2>
         <ol className="-mx-2 my-0 flex list-none flex-col gap-1 p-0">
           {list.map((a, i) => (
             <li key={a.kind === 'work' ? a.work.id : a.title.id}>
@@ -747,7 +748,6 @@ function lineNote(r: LineMeet, title: Title, open: boolean): string {
   const works = listOf(r.works.map(workName));
   const parts: string[] = [];
   if (r.kinds.indexOf('earth') !== -1 && r.earth) parts.push(tr('outside.rev.earth', { title: name, earth: earthName(r.earth) }));
-  if (r.kinds.indexOf('brought') !== -1) parts.push(who.length && open ? tr('outside.rev.broughtWho', { title: name, names: listOf(who), works }) : tr('outside.rev.brought', { title: name, works }));
   if (open && r.kinds.indexOf('in') !== -1 && who.length) {
     // The MCU's own people (Ryan Reynolds's Wade) go last; one or two are
     // named with their actor and where they come from, as Round 4 writes it.

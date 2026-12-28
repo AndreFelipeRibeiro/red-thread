@@ -183,8 +183,9 @@ const MCU_GUIDE = {
     // Specials are their own kind in the count; for the time split they
     // stream, so they go with the series.
     const films = ess.filter(s => s.title.type === 'film'), series = ess.filter(s => s.title.type !== 'film');
-    const nSpecials = ess.filter(s => s.title.type === 'special').length, nSeries = series.length - nSpecials;
-    const kinds = [films.length && gtr('guide.fact.films', { n: films.length }), nSeries && gtr('guide.fact.series', { n: nSeries }), nSpecials && gtr('guide.fact.specials', { n: nSpecials })].filter(Boolean).join(', ');
+    const nSpecials = ess.filter(s => s.title.type === 'special').length, nShorts = ess.filter(s => s.title.type === 'short').length;
+    const nSeries = series.length - nSpecials - nShorts;
+    const kinds = [films.length && gtr('guide.fact.films', { n: films.length }), nSeries && gtr('guide.fact.series', { n: nSeries }), nSpecials && gtr('guide.fact.specials', { n: nSpecials }), nShorts && gtr('guide.fact.shorts', { n: nShorts })].filter(Boolean).join(', ');
     const out = [{ key: 'stops', label: gtr('guide.fact.stops'), value: gtr('guide.fact.stopsValue', { n: ess.length, kinds }) }];
     const mins = (list) => list.filter(s => window.MCU_isReleased(s.title)).reduce((a, s) => a + (s.title.runtime || 0), 0);
     const total = mins(ess);
@@ -1849,9 +1850,9 @@ function GuideHeader({ guide, includeOptional, setIncludeOptional, phone, onBack
       <div ref={colRef} className={cn('g-head-main flex min-w-0 flex-col items-start gap-3', phone ? 'w-full' : 'min-w-[min(100%,44rem)] flex-1')}>
       {phone ? <div className="flex w-full items-center justify-between">{back}<GuideShare guide={guide} className="g-share h-10 px-3.5"/></div> : back}
       <p className={cn('g-kind m-0 text-label font-semibold tracking-[.04em] uppercase', p.complete ? 'done text-(--seen-text)' : BRAND_TEXT)}>{kicker}</p>
-      <h2 ref={titleRef} className="g-title-h m-0 text-display leading-[1.12] font-semibold tracking-tight text-foreground">
+      <h1 ref={titleRef} className="g-title-h m-0 text-display leading-[1.12] font-semibold tracking-tight text-foreground">
         <GuideSwitcher guide={guide} phone={phone} onPick={onPick} onAll={onBack}/>
-      </h2>
+      </h1>
       {p.complete
         ? <p className="g-ready m-0 max-w-[560px] text-body leading-[1.45] text-muted-foreground [&_b]:text-(--seen-text)">{gloc(guide.done) && <><b>{gloc(guide.done)}</b> </>}{gtr('guide.allEssentialSeen')}</p>
         : <p className="g-blurb m-0 max-w-[560px] text-body leading-[1.45] text-muted-foreground">{MCU_GUIDE.blurb(guide, sp)}</p>}
@@ -1934,7 +1935,7 @@ function GuideAbout({ guide, phone }) {
   const paras = aboutParas(text);
   const shown = phone && !open ? paras.slice(0, 1) : paras;
   const facts = MCU_GUIDE.facts(guide);
-  const head = <h3 id={id + '-h'} className="m-0 text-body font-semibold text-foreground">{gtr('guide.about')}</h3>;
+  const head = <h2 id={id + '-h'} className="m-0 text-body font-semibold text-foreground">{gtr('guide.about')}</h2>;
   const body = (
     <div id={id} className="g-about-text flex flex-col gap-3">
       {shown.map((t, i) => <p key={i} className={cn('m-0 text-body leading-[1.5] text-foreground', phone && !open && 'line-clamp-3')}>{t}</p>)}
@@ -2088,7 +2089,7 @@ function GuideOutside({ guide, phone }) {
   return (
     <section className={cn('g-outside flex flex-col', phone ? 'mt-6' : 'mt-12')} aria-labelledby={'g-outside-' + guide.id}>
       <div className={cn('flex flex-col gap-1', phone ? 'pb-1' : 'px-3 pb-3')}>
-        <h3 id={'g-outside-' + guide.id} className={cn('m-0 leading-[1.4] font-semibold text-foreground', phone ? 'text-heading' : 'text-(length:--step-title)')}>{gtr('guide.outside.title')}</h3>
+        <h2 id={'g-outside-' + guide.id} className={cn('m-0 leading-[1.4] font-semibold text-foreground', phone ? 'text-heading' : 'text-(length:--step-title)')}>{gtr('guide.outside.title')}</h2>
         <p className="g-outside-note m-0 text-body leading-[1.45] text-muted-foreground">{note}</p>
       </div>
       <ul className="m-0 flex list-none flex-col p-0">
@@ -2332,7 +2333,7 @@ function GuidePanel({ guide, includeOptional = false, headingRef = null, heading
     <div className="g-panel flex flex-col gap-6 px-6 pt-6 pb-8 min-[1600px]:px-7">
       <header className="flex flex-col gap-2 pr-10">
         <p className={cn('g-kind m-0 text-label font-semibold tracking-[.04em] uppercase', p.complete ? 'text-(--seen-text)' : BRAND_TEXT)}>{kicker}</p>
-        <h2 id={headingId} ref={headingRef} tabIndex={-1} className="m-0 text-title leading-[1.25] font-semibold tracking-tight text-foreground outline-none">{name}</h2>
+        <h1 id={headingId} ref={headingRef} tabIndex={-1} className="m-0 text-title leading-[1.25] font-semibold tracking-tight text-foreground outline-none">{name}</h1>
         <p className="m-0 text-label text-muted-foreground tabular-nums">{line}</p>
         {!phone && (
           <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -2347,7 +2348,7 @@ function GuidePanel({ guide, includeOptional = false, headingRef = null, heading
       </header>
       {guide.about && (
         <section className="flex flex-col gap-3" aria-labelledby="g-panel-about">
-          <h3 id="g-panel-about" className={h3}>{gtr('guide.about')}</h3>
+          <h2 id="g-panel-about" className={h3}>{gtr('guide.about')}</h2>
           {aboutParas(gloc(guide.about)).map((t, i) => <p key={i} className="m-0 text-body leading-[1.5] text-foreground">{t}</p>)}
         </section>
       )}
@@ -2373,7 +2374,7 @@ function GuidePanel({ guide, includeOptional = false, headingRef = null, heading
         </div>
       )}
       <section className="flex flex-col gap-1" aria-labelledby="g-panel-stops">
-        <h3 id="g-panel-stops" className={cn(h3, 'mb-2')}>{gtr('guide.theStops')}</h3>
+        <h2 id="g-panel-stops" className={cn(h3, 'mb-2')}>{gtr('guide.theStops')}</h2>
         <ol className="-mx-2 my-0 flex list-none flex-col gap-1 p-0">
           {stops.map(st => {
             const seen = statusOf(st.id) === 'seen';

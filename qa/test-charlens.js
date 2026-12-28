@@ -33,7 +33,7 @@ const { settled } = require('./ready');
       path: location.pathname,
       card: !!card, more: !!document.querySelector('.char-card .cb-more'), mode: !!document.querySelector('.cb-mode'),
       kicker: card ? (card.querySelector('.cb-who b') || {}).textContent || null : null,
-      panel: panel ? (panel.querySelector('h2') || {}).textContent || null : null,
+      panel: panel ? (panel.querySelector(':is(h1, h2)') || {}).textContent || null : null,
       share: panel ? !!panel.querySelector('.c-share') : false,
       trail: !!document.querySelector('.drawer.open .ex-trail'),
       dimmed: document.querySelectorAll('.card.dim, .card.is-dim').length,

@@ -34,19 +34,26 @@ function counted(k: number, tr: IntroWords['tr'], upper = false): string {
   return upper ? w.charAt(0).toUpperCase() + w.slice(1) : w;
 }
 
-/** The titles a character is in (their whole identity), in release order. */
-export function appearancesOf(titles: IntroTitle[], id: string, prime: (id: string) => string): IntroTitle[] {
+/** The titles a character is in, in release order: this portrayal's own, so
+ *  Sylvie's page never says she is in Thor (Notion "Findability 23"). The
+ *  canvas still lights the whole identity's thread (docs/decisions.md,
+ *  2026-11-01). One in no title under its own id falls back to its identity's. */
+export function appearancesOf<T extends { release: string; cast: string[] }>(titles: T[], id: string, prime: (id: string) => string): T[] {
+  const own = titles.filter((t) => t.cast.includes(id));
   const p = prime(id);
-  return titles.filter((t) => t.cast.some((c) => prime(c) === p))
+  return (own.length ? own : titles.filter((t) => t.cast.some((c) => prime(c) === p)))
     .sort((a, b) => (a.release < b.release ? -1 : a.release > b.release ? 1 : 0));
 }
 
-/** Who shares the most titles with a character, most first (ties by name). */
+/** Who shares the most titles with a character, most first (ties by name).
+ *  By identity, but for a variant by who is there under their own name: Sylvie
+ *  shares hers with Loki, and with He Who Remains rather than Kang. */
 export function sharesMost(titles: IntroTitle[], id: string, w: IntroWords): { id: string; n: number }[] {
-  const p = w.prime(id);
+  const own = w.prime(id) !== id;
+  const who = own ? (c: string) => c : w.prime;
   const counts = new Map<string, number>();
   appearancesOf(titles, id, w.prime).forEach((t) => {
-    new Set(t.cast.map(w.prime)).forEach((o) => { if (o !== p) counts.set(o, (counts.get(o) || 0) + 1); });
+    new Set(t.cast.map(who)).forEach((o) => { if (o !== who(id)) counts.set(o, (counts.get(o) || 0) + 1); });
   });
   return [...counts].map(([o, n]) => ({ id: o, n }))
     .sort((a, b) => b.n - a.n || w.charName(a.id).localeCompare(w.charName(b.id)));

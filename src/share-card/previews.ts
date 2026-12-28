@@ -10,7 +10,9 @@
 import type { Character, Guide, Title } from '../types/catalog';
 import type { CardInfo, LinkInput, PosterArt, Satellite } from './link-cards';
 import type { PreviewColors } from './tokens';
-import { fitsDescription } from './where-it-fits';
+import { appearancesOf } from './char-intro';
+import { charPageDescription, charPageTitle, handPageTitle, isUpcoming, titlePageDescription, titlePageTitle } from './search-text';
+import { handDescription } from './search-descriptions';
 
 /** Plural forms, and exact forms (`=7`) that win over them. */
 type Plural = { one?: string; other: string; [exact: `=${number}`]: string };
@@ -89,7 +91,6 @@ export function previewEntries(cat: Catalog, loc: LocaleTables, colors: PreviewC
   const byRelease = [...cat.titles].sort((a, b) => (a.release < b.release ? -1 : a.release > b.release ? 1 : 0));
   const prime = (id: string) => (cat.characters[id] && cat.characters[id].prime) || id;
   const charColor = (id: string) => (cat.characters[id] ? cat.characters[id].color : colors.brand);
-  const page = (name: string) => tr('og.pageTitle', { name, app });
   const byId = (id: string) => {
     const t = cat.titles.find((x) => x.id === id);
     if (!t) throw new Error('share-card: no title ' + id);
@@ -143,8 +144,8 @@ export function previewEntries(cat: Catalog, loc: LocaleTables, colors: PreviewC
     },
   });
 
-  // A title's page title and description (Notion "Findability 19"): where it
-  // fits, from the same facts as the details' Where it fits. A title counts as
+  // A title's page title and description (Notion "Findability 23"): when it's
+  // set, or where it fits, from the same facts as the details' Where it fits. A title counts as
   // out once its release day (in this language's market) is before the build's.
   const releaseOf = (t: Title) => (loc.releases && loc.releases[t.id]) || t.release;
   const storyLabel = (s: string) => Object.entries(loc.storyWords || {}).reduce((x, [k, v]) => x.split(k).join(v), s);
@@ -155,23 +156,26 @@ export function previewEntries(cat: Catalog, loc: LocaleTables, colors: PreviewC
     return d.toLocaleDateString(lang, m[3] ? { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' } : { year: 'numeric', month: 'long', timeZone: 'UTC' });
   };
   const today = new Date().toISOString().slice(0, 10);
-  const fitsTitles = cat.titles.map((t) => ({ id: t.id, release: releaseOf(t), chronOrder: t.chronOrder, story: storyLabel(t.story || ''), cast: t.cast }));
-  const fitsWords = { lang, tr, prime, name: (f: { id: string }) => titleName(byId(f.id)), date: (f: { release: string }) => longDate(f.release) };
+  const byStory = [...cat.titles].sort((a, b) => a.chronOrder - b.chronOrder);
+  const inRelease = [...cat.titles].sort((a, b) => (releaseOf(a) < releaseOf(b) ? -1 : releaseOf(a) > releaseOf(b) ? 1 : a.chronOrder - b.chronOrder));
+  const isSeason = (t: Title) => /\bSeason \d/.test(t.title);
+  /** What search-text.ts reads of a title. */
+  const found = (t: Title) => ({ id: t.id, name: titleName(t), year: t.year, story: storyLabel(t.story || ''), type: t.type, season: isSeason(t), upcoming: isUpcoming(releaseOf(t), today) });
 
   // A title: its card in the middle, the titles its characters connect it to around.
   for (const t of cat.titles) {
     const name = titleName(t);
     const n = links.get(t.id)!.size;
+    const at = byStory.indexOf(t);
     const kindWord = tr('type.' + t.type + '.one');
     out.push({
       kind: 'title', id: t.id,
-      title: page(tr('fits.pageName', { title: name, year: t.year })),
-      description: shorten(fitsDescription(fitsTitles, t.id, fitsWords, {
-        // A month-only release counts as out after that month.
-        upcoming: releaseOf(t) + (releaseOf(t).length === 7 ? '-31' : '') > today,
-        series: t.type !== 'film',
-        guideStops: (cat.guides.find((g) => g.target === t.id && !g.draft) || { stops: [] }).stops.length || undefined,
-      }) || tr('og.titleSub', { n }), 320),
+      title: titlePageTitle(found(t), tr),
+      description: titlePageDescription({
+        ...found(t), lang, n: cat.titles.length, links: n, rank: at + 1, rrank: inRelease.indexOf(t) + 1,
+        prev: at ? titleName(byStory[at - 1]) : null,
+        when: tr(releaseOf(t).length === 10 ? 'fits.whenDay' : 'fits.whenMonth', { date: longDate(releaseOf(t)) }),
+      }, tr),
       alt: tr('og.titleAlt', { title: name }),
       input: {
         site, art: hub(t),
@@ -186,18 +190,19 @@ export function previewEntries(cat: Catalog, loc: LocaleTables, colors: PreviewC
     });
   }
 
-  // A character: the portrait, then its identity's titles in release order on one thread.
+  // A character: the portrait, then their own titles in release order on one thread.
   for (const id of Object.keys(cat.characters)) {
     const c = cat.characters[id];
-    const titles = byRelease.filter((t) => t.cast.some((x) => prime(x) === prime(id)));
+    const titles = appearancesOf(byRelease, id, prime);
     if (!titles.length) continue;
     const name = charName(id);
     const n = titles.length;
     const first = `${titleName(titles[0])} (${titles[0].year})`;
+    const who = { id, name, actor: c.actor, titles: titles.map(found) };
     out.push({
       kind: 'char', id,
-      title: page(name),
-      description: tr('og.charDesc', { name, n, first }),
+      title: charPageTitle(who, tr),
+      description: charPageDescription(who, tr),
       alt: tr('og.charAlt', { name }),
       input: {
         site,
@@ -218,9 +223,9 @@ export function previewEntries(cat: Catalog, loc: LocaleTables, colors: PreviewC
     const name = (lang === 'pt-BR' && g.name['pt-BR']) || g.name.en;
     out.push({
       kind: 'guide', id: g.id,
-      title: page(name),
+      title: handPageTitle(g.id, name, lang, cat.titles.length, tr),
       // First watch: a link preview never gives a title away.
-      description: shorten((lang === 'pt-BR' && (g.blurbFirst || g.blurb)['pt-BR']) || (g.blurbFirst || g.blurb).en, 200),
+      description: handDescription(g.id, lang, {}) || shorten((lang === 'pt-BR' && (g.blurbFirst || g.blurb)['pt-BR']) || (g.blurbFirst || g.blurb).en, 200),
       alt: tr('og.guideAlt', { name }),
       input: {
         site,

@@ -25,7 +25,10 @@
 //      days in the copy that aren't the title's (Brazil's day in Portuguese),
 //      and guides called by a name a dated state has changed;
 //   5. guides and explainers a title may belong in;
-//   6. the Figma places that carry a count, which it can't read: listed.
+//   6. the Figma places that carry a count, which it can't read: listed;
+//   7. Marvel's official timeline, as last read (docs/official-timeline.json),
+//      against the catalog: a title on one and not the other, and a reading
+//      that has gone old.
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
@@ -140,7 +143,8 @@ for (const t of COPY_ONLY ? [] : TITLES) {
   const gone = [];
   if (!has(t, 'runtime')) gone.push('runtime (`node tools/refresh-runtimes.cjs`)');
   if (!has(t, 'imdb')) gone.push('IMDb rating (`IMDB_RATINGS`)');
-  if (!has(t, 'rt')) gone.push('Rotten Tomatoes score (`RT_SCORES`)');
+  // Rotten Tomatoes doesn't score the Marvel One-Shots.
+  if (!has(t, 'rt') && t.type !== 'short') gone.push('Rotten Tomatoes score (`RT_SCORES`)');
   if (!t.story) gone.push('`story`, the year it happens');
   if (gone.length) need('Title data', at('src/data/data.ts', `id: '${t.id}'`), `${name} is out and has no ${gone.join(', no ')}`);
   if (!MEDIA.posters[t.id]) need('Title data', 'src/data/media-data.ts', `${name}: no poster`);
@@ -170,7 +174,7 @@ const num = (w, lang) => {
   if (t >= 0) return (t + 2) * 10 + (one ? num(one, lang) : 0);
   return WORDS[lang].indexOf(s);
 };
-const kinds = (list) => ({ all: list.length, film: list.filter((t) => t.type === 'film').length, series: list.filter((t) => t.type === 'series').length, special: list.filter((t) => t.type === 'special').length });
+const kinds = (list) => ({ all: list.length, film: list.filter((t) => t.type === 'film').length, series: list.filter((t) => t.type === 'series').length, special: list.filter((t) => t.type === 'special').length, short: list.filter((t) => t.type === 'short').length });
 const ALL = kinds(TITLES);
 const people = Object.keys(CHARACTERS).length;
 const works = O.OUTSIDE_WORKS.length, lines = X.STUDIO_LINES.length;
@@ -179,24 +183,24 @@ const withPeter = TITLES.filter((t) => X.SPIDER_MAN.index.some((i) => i.earth ==
 const EX = 'src/data/explainers-data.ts';
 const sacred = TITLES.filter((t) => t.reality === '616').length, earths = X.MULTIVERSE.index.length;
 const fox = O.OUTSIDE_WORKS.filter((w) => w.line === 'fox-x-men').length;
-const N = '(\\d+|[A-Za-zêÊ]+)', TENFOLD = '(\\d+|[A-Za-z]+(?:-[a-z]+| e [a-zê]+))';
+const N = '(\\d+|[A-Za-zêÊ]+)', TENFOLD = '(\\d+|[A-Z][a-z]+(?:-[a-z]+| e [a-zê]+)?)';
 /** Each typed count: where, the words around it, and what the data says. A
  *  pattern that matches nothing is reported, so a rewrite can't hide one. */
 const COUNTS = [
   { what: 'MCU titles', file: EX, want: [ALL.all], en: `MCU’s ${N} (?:films and shows|titles)`, 'pt-BR': `[Oo]s ${N} (?:filmes e séries|títulos) do MCU` },
-  { what: 'MCU titles', file: EX, want: [ALL.all], en: `the ${N} this explainer counts`, 'pt-BR': null },
-  { what: 'MCU titles, last year announced', file: EX, want: [ALL.all, lastYear], en: `Red Thread counts ${N} films and series so far, including the ones dated through (\\d+)`, 'pt-BR': `O Red Thread conta ${N} filmes e séries até agora, incluindo os que já têm data até (\\d+)` },
+  { what: 'MCU titles', file: EX, want: [ALL.all], en: `the ${N} titles this explainer counts`, 'pt-BR': `São os ${N} títulos que este explicativo conta` },
+  { what: 'MCU titles, last year announced', file: EX, want: [ALL.all, lastYear], en: `Red Thread counts ${N} titles so far: films, series, specials and shorts, including the ones dated through (\\d+)`, 'pt-BR': `O Red Thread conta ${N} títulos até agora: filmes, séries, especiais e curtas, incluindo os que já têm data até (\\d+)` },
   { what: 'works outside the MCU, studio lines', file: EX, want: [works, lines], en: `then ${N} more from ${N} other studio lines`, 'pt-BR': `depois mais ${N} de ${N} outras linhas` },
   { what: 'studio lines, works outside the MCU', file: EX, want: [lines, works], en: `${N} other studio lines have made ${N} films and series`, 'pt-BR': `${N} outras linhas de estúdio fizeram ${N} filmes e séries` },
   { what: 'Earths the MCU is set on', file: EX, want: [X.MULTIVERSE.index.length], en: `are set on ${N} Earths`, 'pt-BR': `se passam em ${N} Terras` },
   { what: 'titles with a Peter Parker of their own', file: EX, want: [withPeter], en: `stories of their own in the MCU, ${N} films and shows`, 'pt-BR': null },
-  { what: 'MCU titles, Earths', file: EX, want: [ALL.all, earths], en: `MCU’s ${N} films and shows, released and coming, are set on ${N} Earths`, 'pt-BR': `Os ${N} filmes e séries do MCU, lançados e por vir, se passam em ${N} Terras` },
+  { what: 'MCU titles, Earths', file: EX, want: [ALL.all, earths], en: `MCU’s ${N} titles, released and coming, are set on ${N} Earths`, 'pt-BR': `Os ${N} títulos do MCU, lançados e por vir, se passam em ${N} Terras` },
   { what: 'titles on the Sacred Timeline', file: EX, want: [sacred], en: `${TENFOLD} of them happen on one, the Sacred Timeline`, 'pt-BR': `${TENFOLD} acontecem em uma só, a Linha do Tempo Sagrada` },
   { what: 'the other Earths, their titles', file: EX, want: [earths - 1, ALL.all - sacred], en: `The other ${N} share the remaining ${N}`, 'pt-BR': `As outras ${N} dividem os ${N} restantes` },
-  { what: 'titles on the Sacred Timeline', file: EX, want: [sacred], en: `^${N} films and shows, starting with Iron Man`, 'pt-BR': `^${N} filmes e séries, a começar por Homem de Ferro` },
+  { what: 'titles on the Sacred Timeline', file: EX, want: [sacred], en: `^${N} titles, starting with Iron Man`, 'pt-BR': `^${N} títulos, a começar por Homem de Ferro` },
   { what: 'Fox’s X-Men films', file: EX, want: [fox], en: `Before that, ${N} Fox films`, 'pt-BR': `Antes dele, ${N} filmes da Fox` },
   { what: 'titles', file: 'README.md', want: [ALL.all], raw: '\\*\\*(\\d+) titles\\*\\*' },
-  { what: 'films, series, specials', file: 'README.md', want: [ALL.film, ALL.series, ALL.special], raw: '\\((\\d+) films, (\\d+) series, (\\d+) specials\\)' },
+  { what: 'films, series, specials, shorts', file: 'README.md', want: [ALL.film, ALL.series, ALL.special, ALL.short], raw: '\\((\\d+) films, (\\d+) series, (\\d+) specials, (\\d+) shorts\\)' },
   { what: 'characters', file: 'README.md', want: [people], raw: '\\*\\*(\\d+) characters\\*\\*' },
   { what: 'Poster variants', file: 'docs/figma-library.md', want: [ALL.all], raw: 'one variant per catalog title id, (\\d+)' },
   { what: 'Outside poster variants, studio lines', file: 'docs/figma-library.md', want: [works, lines], raw: 'one variant per work id in Notion\'s "Marvel on screen: Works", (\\d+) in (\\d+) studio lines' },
@@ -314,6 +318,22 @@ for (const p of COPY) for (const whole of sentences(p.s)) {
   }
 }
 
+// ---- 7. Marvel's official timeline ------------------------------------------
+const OFFICIAL = JSON.parse(text('docs/official-timeline.json'));
+{
+  const file = 'docs/official-timeline.json', on = new Set(OFFICIAL.titles.map((x) => x.id));
+  for (const x of OFFICIAL.titles) if (!x.id || !byId[x.id]) need('Marvel’s official timeline', at(file, `"name": ${JSON.stringify(x.name)}`), `${x.name} is on Marvel’s official timeline and not in the catalog: add it (catalog-change), or tell Andre why not`);
+  for (const t of TITLES) if (isOut(t) && !on.has(t.id) && !OFFICIAL.notListed[t.id]) {
+    // A title newer than the reading can't be on it: that's a reason to read
+    // the page again, not a fault in the copy.
+    if (t.release > OFFICIAL.pageDate) { if (!COPY_ONLY) need('Marvel’s official timeline', file, `${nameIn(t, 'en')} came out after Marvel’s page was last read (${OFFICIAL.pageDate}): read it again`); }
+    else need('Marvel’s official timeline', at('src/data/data.ts', `id: '${t.id}'`), `${nameIn(t, 'en')} is out and isn’t on Marvel’s official timeline: say why in notListed (${file}), or take it out`);
+  }
+  for (const id of Object.keys(OFFICIAL.notListed)) if (on.has(id) || !byId[id]) need('Marvel’s official timeline', at(file, `"${id}":`), `${id} is in notListed and ${on.has(id) ? 'on the list too' : 'not in the catalog'}: remove it`);
+  const days = Math.round((NOW - Date.parse(OFFICIAL.readOn)) / 864e5);
+  if (!COPY_ONLY && days > OFFICIAL.rereadAfterDays) need('Marvel’s official timeline', file, `last read ${OFFICIAL.readOn}, ${days} days ago: read ${OFFICIAL.page} again and compare`);
+}
+
 // ---- 5. Where a title may belong --------------------------------------------
 const LOOK = [];
 const targets = COPY_ONLY ? [] : ONLY ? [byId[ONLY]] : TITLES.filter((t) => isOut(t) && (NOW - Date.parse(t.release)) / 864e5 <= 45);
@@ -351,7 +371,7 @@ const out = [];
 const say = (s = '') => out.push(s);
 say(`# Release check · ${ONLY ? nameIn(byId[ONLY], 'en') : 'every title'} · ${TODAY}`);
 say();
-say(`Catalog: ${ALL.all} titles (${ALL.film} films, ${ALL.series} series, ${ALL.special} specials), ${people} characters, ${works} works outside the MCU in ${lines} studio lines.`);
+say(`Catalog: ${ALL.all} titles (${ALL.film} films, ${ALL.series} series, ${ALL.special} specials, ${ALL.short} shorts), ${people} characters, ${works} works outside the MCU in ${lines} studio lines.`);
 const next = TITLES.filter((t) => !isOut(t)).sort((a, b) => a.release.localeCompare(b.release))[0];
 if (next) say(`Next out: ${nameIn(next, 'en')}, ${next.release}.`);
 say();
@@ -376,11 +396,12 @@ if (COPY_ONLY) { console.log(out.join('\n')); process.exit(todo.length ? 1 : 0);
 say('## Look at in Figma (this check can’t read it)');
 say();
 say(`- Design System, Poster (100:696): ${ALL.all} title variants. Outside poster: ${works}.`);
-say(`- Design System, Marvel on screen banner (949:1283): its kicker says ${ALL.all + works} films and series.`);
+say(`- Design System, Marvel on screen banner (949:1283): its kicker says ${ALL.all + works} titles.`);
 say(`- App Screens: the explainers' pages (the complete guide and The Multiverse, explained say ${ALL.all}), and any frame showing a title as unreleased.`);
 say();
 say('## Right already, or follows the data');
 say();
+if (!todo.some((x) => x.area === 'Marvel’s official timeline')) say(`- Marvel’s official timeline (${OFFICIAL.pageDate}, read ${OFFICIAL.readOn}): its ${OFFICIAL.titles.length} entries are all in the catalog.`);
 say(`- ${countsRight} typed counts match the data, and ${guidesRight} guide texts (both languages) match their stops.`);
 say('- Counts in the app (filters, details, explainers’ banners and heroes), title and character pages, link previews, sitemap, llms.txt and structured data are built from the data: they change on the next build. Send IndexNow after the merge (`node tools/indexnow.js`, part of ship-batch).');
 if (NUMBERS) {

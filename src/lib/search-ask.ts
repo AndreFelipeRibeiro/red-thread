@@ -94,6 +94,20 @@ export function askTopic(query: string): QuestionTopic | null {
     else if (has.has('mcu') || said('which', 'quais', 'different', 'diferente', 'diferentes', 'other', 'outra', 'outras', 'outros', 'parallel', 'paralela', 'paralelas', 'paralelo', 'paralelos', 'alternate')) add('earths', 6);
   }
   if (has.has('loki')) add('loki', 6);
+  // The kinds of magic, each with its own chapter. The words that are also
+  // everyday words or half of a name count only next to "magic".
+  if (has.has('necromancy')) add('necromancy', 6.4);
+  if (has.has('relic')) add('relics', 6.3);
+  if (said('mystic', 'misticas')) add('mysticArts', 6.2);
+  if (has.has('magic')) {
+    if (has.has('chaos')) add('chaosMagic', 6.2);
+    else if (said('asgard', 'asgardian', 'asgardians', 'asgardiana', 'asgardiano', 'asgardianos')) add('asgardianMagic', 6.2);
+    else if (said('divine', 'divina', 'god', 'gods', 'deus', 'deuses')) add('divineMagic', 6.1);
+    else if (said('dark', 'sombria', 'negra')) add('darkMagic', 6.1);
+    else if (said('witch', 'bruxa') && !said('scarlet')) add('witchcraft', 6.1);
+    add(has.has('kind') ? 'magicKind' : 'magic', 6);
+  }
+  if (has.has('witches')) add('witchcraft', 6.05);
   if (has.has('order') && ours) add('order', 6);
   if (has.has('phase') && ours) add('counts', 6);
   // "what do i watch first", "where do i start"; not "when did the MCU start".

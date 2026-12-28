@@ -16,7 +16,9 @@ import React from 'react';
 import * as B from './banners';
 import * as S from './shell';
 import ReactDOM from 'react-dom/client';
-import { addressFor, homePath, isKnownPath, parseThingPath, stateParams } from '@/share-card/addresses';
+import { addressFor, homePath, isKnownPath, parseIndexPath, parseThingPath, stateParams } from '@/share-card/addresses';
+import { appearancesOf } from '@/share-card/char-intro';
+import { charPageTitle, handPageTitle, isUpcoming, titlePageTitle } from '@/share-card/search-text';
 import { LEADS } from '@/data/leads';
 import { STORY_ERAS, STORY_TURNS, ERA_STARTS, storyYear, eraStartOrders as eraStartsFrom, eraAt, eraYearsWith } from '@/data/eras-data';
 import { Button } from '@/components/ui/button';
@@ -32,8 +34,8 @@ const { useState, useEffect, useMemo, useRef, useLayoutEffect, useCallback } = R
 // Outside the MCU comes with the second download (src/lib/later.ts). Nothing
 // opens one of its panels before then: a page about one waits for it to start
 // (needsLater), and every row that opens one arrives with it.
-let OutsideBody = () => null, isOutside = (_kind, _id) => false, outsideLabel = (_s) => '', outsidePageName = (_s) => null, outsideTouches = (_s) => [];
-onLater(m => { ({ OutsideBody, isOutside, outsideLabel, outsidePageName, outsideTouches } = m); });
+let OutsideBody = () => null, isOutside = (_kind, _id) => false, outsideLabel = (_s) => '', outsidePageTitle = (_s) => null, outsideTouches = (_s) => [];
+onLater(m => { ({ OutsideBody, isOutside, outsideLabel, outsidePageTitle, outsideTouches } = m); });
 
 // Phases have no color (Notion "Neutral phases: color means reality,
 // everywhere", Andre, 2026-11-30): they keep their names and numbers, and
@@ -45,7 +47,7 @@ const tr = (key: string, vars?: Record<string, unknown>) => I18N.tr(key, vars);
 const phaseLabel = (n) => I18N.upper(tr('phase.label', { n }));
 const typeLabel = (type) => tr('type.' + type + '.one');
 // Each type's plural, for the filter chips and the empty-result line.
-const TYPE_PLURAL = { film: 'type.films', series: 'type.series', special: 'type.specials' };
+const TYPE_PLURAL = { film: 'type.films', series: 'type.series', special: 'type.specials', short: 'type.shorts' };
 // Both are read as bare names by the other files in src/app, which found them
 // in the shared global scope while every file was its own classic script.
 // Inside a module they are no longer global, so publish them as the names
@@ -303,7 +305,7 @@ function eraRunsFor(order, pos) {
   return runs.map((r, k) => ({ e: r.e, x0: k === 0 ? -1e6 : (runs[k - 1].hi + r.lo) / 2, x1: k === runs.length - 1 ? 1e6 : (r.hi + runs[k + 1].lo) / 2 }));
 }
 // An era's name, its short form (only where a name truncates: Pós-Ultimato),
-// and its years ("Before 2012", "2012–2015", "2028 on").
+// and its years ("Before 2012", "2012–2016", "2028 on").
 function eraName(i, short = false) {
   return tr((short ? 'era.short.' : 'era.') + i);
 }
@@ -1607,7 +1609,7 @@ function readURLState() {
     const next = [...new Set(toks.filter(x => x[0] !== 'e'))].sort().concat(era ? [era] : []);
     if (next.length) out.phase = next.join(',');
   }
-  const ty = q.get('type'); if (ty === 'film' || ty === 'series' || ty === 'special') out.type = ty;
+  const ty = q.get('type'); if (ty === 'film' || ty === 'series' || ty === 'special' || ty === 'short') out.type = ty;
   const b = q.get('budget'); if (['low', 'mid', 'high', 'mega'].indexOf(b) !== -1) out.budget = b;
   const rl = q.get('release'); if (rl === 'released' || rl === 'coming') out.release = rl;
   // One reality or several (reality=tva,828), as Filters' Where section sets.
@@ -5007,7 +5009,7 @@ function App() {
       if (nums.length > 1) parts.push(tr('ctx.phases', { list: nums.reduce((runs, n, i) => (i && n === nums[i - 1] + 1 ? [...runs.slice(0, -1), runs[runs.length - 1].split('–')[0] + '–' + n] : [...runs, String(n)]), []).join(', ') }));
       toks.filter(n => nums.length < 2 || n[0] === 'e').forEach(n => parts.push(window.MCU_whenLabel ? window.MCU_whenLabel(n) : tr('phase.label', { n })));
     }
-    if (typeFilter !== 'all') parts.push(tr(typeFilter === 'film' ? 'type.films' : typeFilter === 'special' ? 'type.specials' : 'type.series'));
+    if (typeFilter !== 'all') parts.push(tr(TYPE_PLURAL[typeFilter]));
     if (budgetFilter !== 'all') parts.push(tr('budget.' + budgetFilter));
     if (releaseFilter !== 'all') parts.push(tr(releaseFilter === 'coming' ? 'filter.release.comingChip' : 'filter.release.chip'));
     if (realityFilter !== 'all' && realityFilter !== 'none') realityFilter.split(',').forEach(id => parts.push(tr('reality.' + id)));
@@ -6684,31 +6686,55 @@ function App() {
     for (const t of ADDRESS_THAW_EVENTS) window.addEventListener(t, thaw, true);
     return off;
   }, []);
-  useEffect(() => { writeURLState(urlParams(), addressFrozenRef.current ? pathAtLoad : null); },
+  // The Titles or Characters index, while the address still names it: neither
+  // has a view that is only its own (a phone opens both on Connections), so
+  // without this they took the home page's title, and Google filed Characters
+  // as a copy of it (Notion "Findability 23"). Let go when the address moves.
+  const [indexAtLoad, setIndexAtLoad] = useState(() => { const i = parseIndexPath(window.location.pathname); return i === 'guides' ? null : i; });
+  const indexShown = section === 'guides' ? null : indexAtLoad || ((isTouch ? viewMode : desktopView) === 'list' ? 'titles' : null);
+  // Whether the page is about something: its name is then the main heading,
+  // and the logo is not one.
+  const pageNamed = !!(urlTitle || urlOutside || urlChar || guide || section === 'guides' || indexShown);
+  // The two indexes show no name of their own, so it is there for search
+  // engines and screen readers only.
+  const indexHeading = indexShown && !urlTitle && !urlOutside && !urlChar && !guide
+    ? <h1 className="story-sr">{tr('page.' + indexShown + 'Name')}</h1> : null;
+  useEffect(() => {
+    writeURLState(urlParams(), addressFrozenRef.current ? pathAtLoad : null);
+    if (!addressFrozenRef.current) setIndexAtLoad(null);
+  },
     [isTouch, viewMode, desktopView, guidesPage, guidesSub, sort, sortDir, phaseFilter, typeFilter, budgetFilter, releaseFilter, realityFilter, urlTitle, urlChar, guideId, explore && explore.kind, outsideNow && outsideNow.kind + ':' + outsideNow.id]);
   // The tab title follows the address (Notion "Findability 2"): the open
   // title, else the guide, else the pinned character, the same order the path
-  // takes (src/share-card/addresses.ts) and the same words each page's own
-  // <title> says (og.pageTitle), in the visitor's language. Search engines
-  // that run scripts read this one; with nothing open it is the home page's.
+  // takes (src/share-card/addresses.ts) and the same words as each page's own
+  // <title> (src/share-card/search-text.ts), in the visitor's language. Search
+  // engines that run scripts read this one; with nothing open it is the home
+  // page's.
   useEffect(() => {
-    let name = null;
     const titleId = urlTitle || (urlOutside && urlOutside.kind === 'mcu' ? urlOutside.id : null);
     const t = titleId ? window.TITLES.find(x => x.id === titleId) : null;
-    // A title's: where it fits (Findability 19), as its page's own <title>.
-    if (t) name = tr('fits.pageName', { title: I18N.titleName(t), year: t.year });
-    else if (urlOutside && urlOutside.kind === 'work') name = outsidePageName(urlOutside);
-    else if (guide) name = window.MCU_GUIDE.name(guide);
-    else if (urlChar) name = I18N.charName(urlChar);
-    else if (urlOutside && urlOutside.kind === 'char') name = outsidePageName(urlOutside);
-    // The index addresses (Findability 4) name their section, as their pages'
-    // own <title> does: /guides, and /titles where the list is asked for.
-    else if (section === 'guides' && guidesSub === 'collections') name = tr('guide.collections');
-    else if (section === 'guides' && guidesSub) { const ex = (window.MCU_EXPLAINERS || []).find(x => x.id === guidesSub); name = ex ? ex.title[lang === 'pt-BR' ? 'pt-BR' : 'en'] : tr('page.guidesName'); }
-    else if (section === 'guides') name = tr('page.guidesName');
-    else if (!isTouch && desktopView === 'list') name = tr('page.titlesName');
-    document.title = name ? tr('og.pageTitle', { name, app: tr('app.name') }) : tr('page.homeTitle');
-  }, [urlTitle, urlChar, urlOutside && urlOutside.kind + ':' + urlOutside.id, guide, lang, section, isTouch, desktopView, guidesSub]);
+    const hand = (id, name) => handPageTitle(id, name, lang, window.TITLES.length, tr);
+    const releases = (window.MCU_LOCALES[lang] || {}).releases || {};
+    const today = new Date().toISOString().slice(0, 10);
+    const found = (x) => ({ id: x.id, name: I18N.titleName(x), year: x.year, story: x.story || '', type: x.type,
+      season: /\bSeason \d/.test(x.title), upcoming: isUpcoming(releases[x.id] || x.release, today) });
+    let title = null;
+    if (t) title = titlePageTitle(found(t), tr);
+    else if (urlOutside && urlOutside.kind === 'work') title = outsidePageTitle(urlOutside);
+    else if (guide) title = hand(guide.id, window.MCU_GUIDE.name(guide));
+    else if (urlChar) {
+      title = charPageTitle({ id: urlChar, name: I18N.charName(urlChar), actor: window.CHARACTERS[urlChar].actor,
+        titles: appearancesOf(window.TITLES, urlChar, primeOf).map(found) }, tr);
+    } else if (urlOutside && urlOutside.kind === 'char') title = outsidePageTitle(urlOutside);
+    // The index addresses (Findability 4) say what their pages' own <title>
+    // does: /guides and what sits in it, and /titles where the list is asked for.
+    else if (section === 'guides' && guidesSub) {
+      const ex = (window.MCU_EXPLAINERS || []).find(x => x.id === guidesSub);
+      title = ex ? hand(ex.id, ex.title[lang === 'pt-BR' ? 'pt-BR' : 'en']) : guidesSub === 'collections' ? hand('collections', tr('guide.collections')) : hand('guides', tr('page.guidesName'));
+    } else if (section === 'guides') title = hand('guides', tr('page.guidesName'));
+    else if (indexShown) title = hand(indexShown, tr('page.' + indexShown + 'Name'));
+    document.title = title || tr('page.homeTitle');
+  }, [urlTitle, urlChar, urlOutside && urlOutside.kind + ':' + urlOutside.id, guide, lang, section, indexShown, guidesSub]);
   // Back and Forward restore the title and the character, never the filters:
   // closing the phone filter sheet is itself a step back in history, and
   // restoring filters there would undo the choices just made in it. A step
@@ -6719,6 +6745,7 @@ function App() {
   useEffect(() => {
     const onPop = (e) => {
       addressFrozenRef.current = false;
+      setIndexAtLoad(null);
       const own = window.MCU_isOwnSheetPop && window.MCU_isOwnSheetPop();
       // Back to home's own history step (Forward onto it resets again), and
       // Back from it, which also restores the search, filters and sort.
@@ -7068,8 +7095,11 @@ function App() {
   // state the first had just cleared, decide nothing was in its way, and close
   // two layers at once.
   const detailsOpen = !isTouch && !!(drawerId || selectedId);
+  // A work, person or studio line outside the MCU has the same drawer, but no
+  // title of its own to select, so it's asked for by name.
+  const outsideOpen = !isTouch && !drawerId && !settingsOpen && !!outsideNow;
   useEffect(() => {
-    if (!detailsOpen && !highlightedChar && !guide) return undefined;
+    if (!detailsOpen && !outsideOpen && !highlightedChar && !guide) return undefined;
     const onKey = (e) => {
       if (e.key !== 'Escape' || e.defaultPrevented || pair) return;
       const t = e.target instanceof Element ? e.target : null;
@@ -7078,6 +7108,12 @@ function App() {
       if (document.querySelector('.sort-order-pop, .acct-pop, .filters-pop, .ss-pop, .bulk-more-pop, .g-pop, .m-sheet, [role="dialog"], [aria-modal="true"]')) return;
       // The thread or trail first: back to the details they replaced.
       if (detailsOpen && explore) { exploreLeave(); return; }
+      if (outsideOpen) {
+        // A studio line's thread steps back to the work it was opened from.
+        const back = outsideNow.kind === 'line' && outsideNav(outsideNow).back;
+        if (back) back.onBack(); else { setSelectedId(null); showOutside(null); }
+        return;
+      }
       if (detailsOpen) { setSelectedId(null); setDrawerId(null); return; }
       if (guide) { closeGuide(); return; }
       unpinCharacter();
@@ -7086,7 +7122,7 @@ function App() {
     // re-renders between listeners), so an open menu is still visible here.
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [detailsOpen, highlightedChar, pair, guide, explore]);
+  }, [detailsOpen, outsideOpen, outsideNow, highlightedChar, pair, guide, explore]);
   useEffect(() => { setPair(null); }, [basePositions]);
   // Labels steer clear of the cards that are lit; dimmed ones may sit under them.
   const labelAvoidIds = useMemo(() => {
@@ -7809,7 +7845,7 @@ function App() {
         {homeAnnouncer}
         {themeAnnouncer}
         <window.MobileTopBar
-          onHome={onHomeClick}
+          onHome={onHomeClick} pageNamed={pageNamed}
           section={section}
           search={search} setSearch={setSearch} onPickTitle={pickTitleFromSearch} onPickPerson={pickPerson} onSubmitSearch={submitSearch}
           onOpenFilters={() => { if (viewMode !== 'spatial') window.captureFlip(); setFiltersAt(null); setSheet('filters'); }}
@@ -7826,6 +7862,7 @@ function App() {
             comes back on letting go. */}
         <div role="main" className={`${S.M_MAIN}${charPill || (guide && viewMode === 'spatial') ? ' has-pill' : ''}${barHold && viewMode === 'spatial' ? ' bar-held' : ''}`}
           style={highlightedChar || (phoneBarOn && viewMode === 'spatial') ? { ...(highlightedChar ? { '--cur-color': window.CHARACTERS[highlightedChar].color } : null), ...(phoneBarOn && viewMode === 'spatial' ? { '--time-bar-h': barRestPt / 16 + 'rem' } : null) } : undefined}>
+          {indexHeading}
           {guide && viewMode !== 'spatial' && (
             <window.GuideView guide={guide} surface="phone" includeOptional={guideOptional} setIncludeOptional={setGuideOptional}
               currentId={stepCurrent} onOpen={(id) => { setStepId(id); setDrawerId(id); }}
@@ -7905,6 +7942,7 @@ function App() {
         {/* Dev and preview builds only (theme-lab.tsx). */}
         <window.ThemeLab/>
         <window.ShareImageHost touch/>
+        <window.PosterViewHost touch/>
         <window.SignInNudge touch/>
         <window.BulkConfirm touch/>
         {welcome && welcomeReady && !sheet && !drawerTitle && !pickerOpen && <window.AboutSheet welcome onExplore={welcomeExplore} onGuides={welcomeGuides} onClose={() => setWelcome(false)}/>}
@@ -7956,9 +7994,11 @@ function App() {
     <div className={`${S.APP} ${drawerTitle || subjectShown ? 'drawer-open' : ''}`}>
       {upAnnouncer}
       {homeAnnouncer}
+      {/* The list holds it in its own main area. */}
+      {desktopView !== 'list' && indexHeading}
       {themeAnnouncer}
       <Toolbar
-        onHome={onHomeClick}
+        onHome={onHomeClick} pageNamed={pageNamed}
         onAbout={() => setAboutOpen(true)}
         onSettings={() => setSettingsOpen(o => !o)} settingsOpen={settingsOpen}
         onPickTitle={pickTitleFromSearch} onPickPerson={pickPerson} onSubmitSearch={submitSearch}
@@ -7998,7 +8038,7 @@ function App() {
         : desktopView === 'list' && guidesPage
         ? <window.GuidesPage onPick={(id) => openGuide(id)} {...guidesPageProps}/>
         : desktopView === 'list'
-        ? <window.DesktopList upNext={upNextHeld ? null : upNext} titles={visible} floatingCard={charCard ? charCard(true) : compactCard && compactCard(true)}
+        ? <window.DesktopList heading={indexHeading} upNext={upNextHeld ? null : upNext} titles={visible} floatingCard={charCard ? charCard(true) : compactCard && compactCard(true)}
             myList={{ collection: collectionFilter, setCollection: setCollectionFilter,
               filters: { phaseFilter, setPhaseFilter, typeFilter, setTypeFilter, budgetFilter, setBudgetFilter, releaseFilter, setReleaseFilter, realityFilter, setRealityFilter } }}
             groupProgress={groupProgress} sort={sort} sortDir={sortDir} setSort={changeSort} setSortDir={setSortDir}
@@ -8047,6 +8087,7 @@ function App() {
       {/* Dev and preview builds only (theme-lab.tsx). */}
       <window.ThemeLab/>
       <window.ShareImageHost touch={false}/>
+      <window.PosterViewHost touch={false}/>
       <window.SignInNudge touch={false}/>
       <window.BulkConfirm touch={false}/>
       {(aboutOpen || (welcome && welcomeReady)) && !pickerOpen && <window.AboutDialog welcome={welcome && !aboutOpen} onExplore={welcomeExplore} onGuides={welcomeGuides} onTour={TOUR_ON ? startTour : undefined}

@@ -59,7 +59,7 @@ async function ctxPage(browser, opts) {
   const read = (page) => page.evaluate(() => ({
     url: ('?' + window.MCU_stateParams(location.pathname, location.search).toString()), page: !!document.querySelector('.g-head'),
     card: !!document.querySelector('.guide-banner.spatial'), dock: !!document.querySelector('.g-dock'),
-    spatial: !!document.querySelector('.viewport'), details: (document.querySelector('.drawer.open h2') || {}).textContent || null,
+    spatial: !!document.querySelector('.viewport'), details: (document.querySelector('.drawer.open :is(h1, h2)') || {}).textContent || null,
     step: ((document.querySelector('.guide-banner.spatial') || {}).textContent || '').includes('Avengers: Infinity War'),
   }));
 

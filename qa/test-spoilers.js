@@ -102,11 +102,12 @@ const READ_EX = (id) => {
   const tr = document.getElementById('ex-title').getBoundingClientRect(), ir = document.querySelector('.ex-intro').getBoundingClientRect();
   const chapters = ex.chapters.map((c, i) => {
     const sec = document.getElementById('ex-ch-' + (i + 1));
-    const ps = sec ? [...sec.querySelectorAll(':scope > p.text-read, :scope > p')].map(p => p.textContent.trim()) : [];
+    const ps = sec ? [...sec.querySelectorAll('p')].filter(p => !p.closest('.ex-profile, .ex-aside, li')).map(p => p.textContent.trim()) : [];
     const toc = document.querySelectorAll('.ex-contents-row')[i];
     return {
       first: !!(sec && sec.dataset.first),
-      summary: !!(c.summaryFirst && ps.includes(c.summaryFirst[lang])),
+      // The chapter's summary, or paragraphs with First watch words of their own.
+      summary: c.summaryFirst ? ps.includes(c.summaryFirst[lang]) : c.blocks.some(b => b.pFirst && ps.includes(b.pFirst[lang])),
       fullP: c.blocks.filter(b => 'p' in b).some(b => ps.includes(b.p[lang])),
       heading: sec ? sec.querySelector('h2').textContent.trim() : null,
       toc: toc ? toc.textContent.replace(/^\d+/, '').trim() : null,

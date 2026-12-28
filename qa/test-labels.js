@@ -88,6 +88,9 @@ const read = () => {
     await page.mouse.move(r.x, r.y); await page.waitForTimeout(450);
     return page.evaluate(read);
   };
+  // Wide enough for The Avengers: the first two One-Shots come before it in
+  // release order (2026-12-27).
+  const vp = page.viewportSize(); await page.setViewportSize({ width: 1800, height: vp.height });
   await go('');
   const hovered = [];
   for (const id of ['avengers', 'iron-man-2', 'thor']) {
@@ -101,6 +104,7 @@ const read = () => {
   // "+K more threads" (Andre, 2026-11-28).
   const hulk = out.hulk = await hoverCard('incredible-hulk');
   if (!hulk.texts.some(t => /^Bruce Banner( \+\d+)?$/.test(t)) || hulk.texts.some(t => /thread/.test(t)) || hulk.overlaps) errors.push('hovering The Incredible Hulk: its long line to The Avengers should read "Bruce Banner" (+ who else they share), with no "more threads" and no overlap: ' + JSON.stringify(hulk.texts));
+  await page.setViewportSize(vp);
   // Hover lights only the lines that can be followed on screen: every lit line
   // ends at a card on screen (or within 40px of it), and a line to a card far
   // off screen stays out (Notion "Connections: hover lights only the lines you
@@ -188,15 +192,15 @@ const read = () => {
   if (markDots) errors.push('Iron Man 2 ring: ' + markDots + ' Char mark lines still carry a phase dot');
   if (!ring.marks.includes('iron-man-3')) errors.push('Iron Man 2 ring: its first circle has no names on the cards: ' + JSON.stringify(ring.marks));
   // A capped ring (Notion "Connections: a capped ring", Andre, 2026-11-29):
-  // What If…? draws its 6 closest lines and "+49 more"; the button draws all
-  // 55 and reads "Show fewer", which caps it again; the selection stays.
-  // (55 since "Every official release", 2026-12-06: I Am Groot, the Holiday
-  // Special and Black Panther 3 share its characters.)
+  // What If…? draws its 6 closest lines and "+59 more"; the button draws all
+  // 65 and reads "Show fewer", which caps it again; the selection stays.
+  // (55 since "Every official release", 2026-12-06; 58 with the One-Shots,
+  // 2026-12-27; 65 with Howard Stark and Agents of S.H.I.E.L.D., 2026-12-28.)
   await go('titles/what-if');
   const capRead = () => page.evaluate(() => ({ lines: document.querySelectorAll('.connection-layer path[data-ch]').length, btn: (document.querySelector('.ring-more button') || {}).textContent || null, path: location.pathname }));
   const cap = out.cappedRing = { capped: await capRead() };
   if (cap.capped.btn) { await page.click('.ring-more button'); await page.waitForTimeout(500); cap.all = await capRead(); await page.click('.ring-more button'); await page.waitForTimeout(500); cap.back = await capRead(); }
-  if (cap.capped.lines !== 6 || cap.capped.btn !== '+49 more' || !cap.all || cap.all.lines !== 55 || cap.all.btn !== 'Show fewer' || cap.all.path !== '/titles/what-if' || !cap.back || cap.back.lines !== 6) errors.push('What If…? ring: expected 6 lines and "+49 more", 55 and "Show fewer" after a click, then 6 again: ' + JSON.stringify(cap));
+  if (cap.capped.lines !== 6 || cap.capped.btn !== '+59 more' || !cap.all || cap.all.lines !== 65 || cap.all.btn !== 'Show fewer' || cap.all.path !== '/titles/what-if' || !cap.back || cap.back.lines !== 6) errors.push('What If…? ring: expected 6 lines and "+59 more", 65 and "Show fewer" after a click, then 6 again: ' + JSON.stringify(cap));
   await go('titles/thor');
   const rh = out.ringHover = await hoverCard('thor-ragnarok');
   rh.lines = await page.evaluate(() => [...document.querySelectorAll('path[data-em="1"][data-ch]')].map(p => p.getAttribute('data-ch')));
@@ -205,7 +209,7 @@ const read = () => {
   if (rh.lines.length < 3) errors.push("Thor's ring, hovering Ragnarok: its line should fan out into one per shared character: " + JSON.stringify(rh.lines));
   // ...and the details panel lights who Thor shares with Ragnarok, and fades the rest.
   const panel = out.ringPanel = await page.evaluate(() => [...document.querySelectorAll('.drawer.open .cast-person')].map(e => e.querySelector('[data-char]').getAttribute('data-char') + ':' + (e.dataset.shared || '-')));
-  if (panel.join() !== 'thor:1,loki:1,jane:0,odin:1,sif:0,heimdall:1,clint:0') errors.push("Thor's ring, hovering Ragnarok: the details panel should light Thor, Loki, Odin and Heimdall: " + JSON.stringify(panel));
+  if (panel.join() !== 'thor:1,loki:1,jane:0,odin:1,sif:0,heimdall:1,clint:0,phil-coulson-gregg:0,jasper-sitwell-hernandez:0') errors.push("Thor's ring, hovering Ragnarok: the details panel should light Thor, Loki, Odin and Heimdall: " + JSON.stringify(panel));
   // A character hovered in the cast is named on the ring's cards and under
   // the selected one.
   await page.mouse.move(700, 30); await page.waitForTimeout(300);

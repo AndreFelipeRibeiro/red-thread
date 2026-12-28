@@ -14,10 +14,11 @@ export type Localized = Record<Lang, string>;
 
 /** `special`: a one-off Disney+ Special Presentation (Werewolf by Night,
  *  the Guardians Holiday Special), beside films and series (Notion "Every
- *  official release", 2026-12-06). */
-export type TitleType = 'film' | 'series' | 'special';
+ *  official release", 2026-12-06). `short`: a Marvel One-Shot, 4 to 15
+ *  minutes (Notion "V7 - Titles check", 2026-12-27). */
+export type TitleType = 'film' | 'series' | 'special' | 'short';
 
-/** A film, series or special. `id` is a permanent collection key: never renamed. */
+/** A film, series, special or short. `id` is a permanent collection key: never renamed. */
 export interface Title {
   id: string;
   title: string;
@@ -36,6 +37,10 @@ export interface Title {
   storyNote?: string;
   /** The reality the title happens in (Notion "Reality tag"). */
   reality: RealityId;
+  /** Set in the MCU, but not on Marvel's official timeline (Agents of
+   *  S.H.I.E.L.D. and Agent Carter; Andre, 2026-12-28): its details and its
+   *  page say so. docs/official-timeline.json lists it under notListed. */
+  offTimeline?: true;
   /** Other realities the story crosses into, where it does: the canvas's
    *  bridges, later (Notion "Realities"). Attached from CROSSINGS. */
   crossings?: Crossing[];

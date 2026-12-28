@@ -68,8 +68,58 @@ import fallVideo from '../assets/snippets/earths-fall.mp4';
 import fallStill from '../assets/snippets/earths-fall.jpg';
 import fallFull from '../assets/snippets/earths-fall-1080.mp4';
 import fallLoop from '../assets/snippets/earths-fall-loop.mp4';
+import memoryVideo from '../assets/snippets/magic-memory-spell.mp4';
+import memoryStill from '../assets/snippets/magic-memory-spell.jpg';
+import memoryFull from '../assets/snippets/magic-memory-spell-1080.mp4';
+import memoryLoop from '../assets/snippets/magic-memory-spell-loop.mp4';
+import dormammuVideo from '../assets/snippets/magic-dormammu.mp4';
+import dormammuStill from '../assets/snippets/magic-dormammu.jpg';
+import dormammuFull from '../assets/snippets/magic-dormammu-1080.mp4';
+import dormammuLoop from '../assets/snippets/magic-dormammu-loop.mp4';
+import agathaVideo from '../assets/snippets/magic-agatha-wanda.mp4';
+import agathaStill from '../assets/snippets/magic-agatha-wanda.jpg';
+import agathaFull from '../assets/snippets/magic-agatha-wanda-1080.mp4';
+import agathaLoop from '../assets/snippets/magic-agatha-wanda-loop.mp4';
+import scarletVideo from '../assets/snippets/magic-scarlet-witch.mp4';
+import scarletStill from '../assets/snippets/magic-scarlet-witch.jpg';
+import scarletFull from '../assets/snippets/magic-scarlet-witch-1080.mp4';
+import scarletLoop from '../assets/snippets/magic-scarlet-witch-loop.mp4';
+import aliothVideo from '../assets/snippets/magic-alioth.mp4';
+import aliothStill from '../assets/snippets/magic-alioth.jpg';
+import aliothFull from '../assets/snippets/magic-alioth-1080.mp4';
+import aliothLoop from '../assets/snippets/magic-alioth-loop.mp4';
+import damnedVideo from '../assets/snippets/magic-damned-souls.mp4';
+import damnedStill from '../assets/snippets/magic-damned-souls.jpg';
+import damnedFull from '../assets/snippets/magic-damned-souls-1080.mp4';
+import damnedLoop from '../assets/snippets/magic-damned-souls-loop.mp4';
+import suitVideo from '../assets/snippets/magic-moon-knight.mp4';
+import suitStill from '../assets/snippets/magic-moon-knight.jpg';
+import suitFull from '../assets/snippets/magic-moon-knight-1080.mp4';
+import suitLoop from '../assets/snippets/magic-moon-knight-loop.mp4';
+import doomVideo from '../assets/snippets/magic-doom.mp4';
+import doomStill from '../assets/snippets/magic-doom.jpg';
+import doomFull from '../assets/snippets/magic-doom-1080.mp4';
+import doomLoop from '../assets/snippets/magic-doom-loop.mp4';
+import appleVideo from '../assets/snippets/magic-apple.mp4';
+import appleStill from '../assets/snippets/magic-apple.jpg';
+import appleFull from '../assets/snippets/magic-apple-1080.mp4';
+import appleLoop from '../assets/snippets/magic-apple-loop.mp4';
+import civilVideo from '../assets/snippets/spider-man-civil-war.mp4';
+import civilStill from '../assets/snippets/spider-man-civil-war.jpg';
+import civilFull from '../assets/snippets/spider-man-civil-war-1080.mp4';
+import civilLoop from '../assets/snippets/spider-man-civil-war-loop.mp4';
+import threeVideo from '../assets/snippets/spider-man-three.mp4';
+import threeStill from '../assets/snippets/spider-man-three.jpg';
+import threeFull from '../assets/snippets/spider-man-three-1080.mp4';
+import threeLoop from '../assets/snippets/spider-man-three-loop.mp4';
+import rooftopVideo from '../assets/snippets/multiverse-rooftop.mp4';
+import rooftopStill from '../assets/snippets/multiverse-rooftop.jpg';
+import rooftopFull from '../assets/snippets/multiverse-rooftop-1080.mp4';
+import rooftopLoop from '../assets/snippets/multiverse-rooftop-loop.mp4';
 
 export type Snippet = {
+  /** The clip has no sound track, so it gets no sound button. */
+  silent?: true;
   /** A name for the clip (data-snippet, the QA checks). */
   id: string;
   /** The clip's address (MP4). */
@@ -131,7 +181,25 @@ export const NEXUS_SNIPPETS: Record<string, Snippet> = {
  *    behind the Minutemen;
  *  - ship: "Silver Surfer Spaceship Chase Sequence", the Excelsior in four
  *    shots (0:05–0:11, 0:13–0:14, 0:57–0:58, 1:11–1:12);
- *  - dream: "Zombie Doctor Strange Fight", 0:24–0:38. */
+ *  - dream: "Zombie Doctor Strange Fight", 0:24–0:38.
+ *
+ *  How magic works' eight, from the videos Andre supplied (2026-12-26 and 27),
+ *  approved with the page's Round 7:
+ *  - memory spell: the No Way Home ending, 1:29–1:39;
+ *  - Dormammu: Doctor Strange, 0:22–0:30;
+ *  - Agatha and Wanda: WandaVision, episode 9, 4:28–4:35 (no sound);
+ *  - Scarlet Witch: a Multiverse of Madness featurette, four shots (no sound);
+ *  - Alioth: Loki, season 1, 9 s;
+ *  - damned souls: "Zombie Doctor Strange Fight", 3:28–3:42;
+ *  - Moon Knight: the suit's first time, 11 s;
+ *  - apple: Doctor Strange, 0:53–1:08.
+ *
+ *  Every Spider-Man's two (Round 4, approved 2026-12-28), from the videos
+ *  Andre supplied:
+ *  - Civil War: "Captain America: Civil War - Trailer 2", 2:14–2:21, Tony
+ *    calls and Spider-Man takes the shield (7 s, the whole scene there);
+ *  - three: "SPIDER-MAN: NO WAY HOME - Spider-Mans Trailer", 0:30–0:34, masks
+ *    on and the jump, then 0:50–0:54, the fight and the landing. */
 const EXPLAINER_SNIPPETS: Snippet[] = [
   { id: 'loki-and-sylvie', video: sylvieVideo, still: sylvieStill, full: sylvieFull, loop: sylvieLoop },
   { id: 'lokis-of-the-void', video: voidVideo, still: voidStill, full: voidFull, loop: voidLoop },
@@ -141,6 +209,19 @@ const EXPLAINER_SNIPPETS: Snippet[] = [
   { id: 'earths-ship', video: shipVideo, still: shipStill, full: shipFull, loop: shipLoop },
   { id: 'earths-dream', video: dreamVideo, still: dreamStill, full: dreamFull, loop: dreamLoop },
   { id: 'earths-fall', video: fallVideo, still: fallStill, full: fallFull, loop: fallLoop },
+  { id: 'magic-memory-spell', video: memoryVideo, still: memoryStill, full: memoryFull, loop: memoryLoop },
+  { id: 'magic-dormammu', video: dormammuVideo, still: dormammuStill, full: dormammuFull, loop: dormammuLoop },
+  { id: 'magic-agatha-wanda', video: agathaVideo, still: agathaStill, full: agathaFull, loop: agathaLoop, silent: true },
+  { id: 'magic-scarlet-witch', video: scarletVideo, still: scarletStill, full: scarletFull, loop: scarletLoop, silent: true },
+  { id: 'magic-alioth', video: aliothVideo, still: aliothStill, full: aliothFull, loop: aliothLoop },
+  { id: 'magic-damned-souls', video: damnedVideo, still: damnedStill, full: damnedFull, loop: damnedLoop },
+  { id: 'magic-moon-knight', video: suitVideo, still: suitStill, full: suitFull, loop: suitLoop },
+  { id: 'magic-doom', video: doomVideo, still: doomStill, full: doomFull, loop: doomLoop },
+  { id: 'magic-apple', video: appleVideo, still: appleStill, full: appleFull, loop: appleLoop },
+  { id: 'spider-man-civil-war', video: civilVideo, still: civilStill, full: civilFull, loop: civilLoop },
+  { id: 'spider-man-three', video: threeVideo, still: threeStill, full: threeFull, loop: threeLoop },
+  // The Multiverse, explained: the three Peters meet on a rooftop.
+  { id: 'multiverse-rooftop', video: rooftopVideo, still: rooftopStill, full: rooftopFull, loop: rooftopLoop },
 ];
 
 /** Any clip by its id, for an explainer's clip block (explainers-data.ts

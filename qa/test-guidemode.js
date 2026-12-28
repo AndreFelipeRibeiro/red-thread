@@ -226,7 +226,7 @@ const CANVAS = () => {
     // The zoom control rests hidden and shows while zooming (a double-tap here).
     const z0 = await page.evaluate(() => document.querySelector('.zoom-ctl').classList.contains('rest'));
     const vp = await page.evaluate(() => { const r = document.querySelector('.viewport').getBoundingClientRect(); return { x: r.left + 12, y: r.top + 12 }; });
-    await page.touchscreen.tap(vp.x, vp.y); await page.waitForTimeout(120); await page.touchscreen.tap(vp.x, vp.y); await page.waitForTimeout(300);
+    await require('./ready').doubleTap(page, vp.x, vp.y); await page.waitForTimeout(300);
     const z1 = await page.evaluate(() => document.querySelector('.zoom-ctl').classList.contains('rest'));
     await page.waitForTimeout(1900);
     const z2 = await page.evaluate(() => document.querySelector('.zoom-ctl').classList.contains('rest'));
@@ -271,7 +271,7 @@ const CANVAS = () => {
   {
     const { ctx, page, errors: e } = await ctxPage(browser, DESK, { lang: 'en' });
     await page.goto(URL + '?guide=before-doomsday'); await appReady(page);
-    await page.waitForFunction(() => ((document.querySelector('.drawer.open h2') || {}).textContent || '') === 'Catch up before Avengers: Doomsday', null, { timeout: 8000 }).catch(() => {});
+    await page.waitForFunction(() => ((document.querySelector('.drawer.open :is(h1, h2)') || {}).textContent || '') === 'Catch up before Avengers: Doomsday', null, { timeout: 8000 }).catch(() => {});
     await page.waitForTimeout(900);
     const line = await page.evaluate(() => {
       const shown = [...document.querySelectorAll('.card')].filter(c => !c.classList.contains('ring-hidden'));
@@ -281,7 +281,7 @@ const CANVAS = () => {
     out.guideLine = line;
     expect(line.ids.length === 13 && line.ids[0] === 'infinity-war' && line.ids[1] === 'endgame' && line.ids[12] === 'doomsday', `guide line: expected the 12 stops in order, then Doomsday: ${JSON.stringify(line)}`);
     expect(line.rows === 1, `guide line: the stops are not in one row: ${JSON.stringify(line)}`);
-    const landed = out.guideLanded = await page.evaluate(() => (document.querySelector('.drawer.open h2') || {}).textContent || null);
+    const landed = out.guideLanded = await page.evaluate(() => (document.querySelector('.drawer.open :is(h1, h2)') || {}).textContent || null);
     expect(landed === 'Catch up before Avengers: Doomsday' && /guide=before-doomsday/.test(line.url) && !/title=/.test(line.url), `guide landing: the guide should be in the details: ${JSON.stringify({ landed, url: line.url })}`);
     // The first stop in the guide's panel opens its title.
     await page.locator('.drawer.open .g-panel-stop').first().click();

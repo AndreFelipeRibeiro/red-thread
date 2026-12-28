@@ -341,6 +341,20 @@ export function cardFacet(sort: string, filters: { budget?: string } = {}): Card
   return 'year';
 }
 
+// A season's name that would run to three lines ("Agents of S.H.I.E.L.D.
+// Season 4") would be cut before its number, so seven cards would read alike:
+// the show takes the first line, cut if it must be, and the season the second.
+// About 17 letters fit a line. Null when the whole name fits in two.
+function seasonLines(name: string): [string, string] | null {
+  const m = /^(.*?)(?: –)? ((?:Season|Temporada) \d+)$/.exec(name);
+  if (!m) return null;
+  let lines = 1, at = 0;
+  for (const w of name.split(' ')) {
+    if (at && at + 1 + w.length > 17) { lines++; at = w.length; } else at += (at ? 1 : 0) + w.length;
+  }
+  return lines > 2 ? [m[1], m[2]] : null;
+}
+
 /** The card's text, on the canvas and in the phone's selected card (`pop`):
  *  the title, then one meta line: phase dot · year · "Series" (a title not out
  *  yet adds its release badge). What else it shows by sort and filter is
@@ -365,12 +379,15 @@ export function CardText({ title, skipped = false, query, mark, pop = false, tou
   const reality = title.reality && title.reality !== '616' ? title.reality : null;
   const dot = <span className="card-sep flex-none text-muted-foreground/60" aria-hidden="true">·</span>;
   const upcoming = !window.MCU_isReleased(title);
+  const name = I18N.titleName(title), season = seasonLines(name);
   return (
     <div className={cn('card-meta flex min-h-0 flex-1 flex-col', pop ? 'gap-[5px] px-3.5 pt-2.5 pb-3' : fit ? 'gap-[3px] px-[11px] pt-[7px] pb-[5px]' : 'gap-[4px] px-[12px] pt-[8px] pb-[8px]')}>
       {/* Size and line height in one class: a font size after a separate
           leading class makes cn() drop the leading, and descenders clip. */}
       <div className={cn('card-title line-clamp-2 flex-none pr-4 pb-px font-medium tracking-tight text-pretty', overview ? 'pr-0 text-card-title-ov/[1.15] font-semibold' : pop ? 'text-card-title-pop/[1.3]' : fit ? 'text-card-title-lg/[1.2]' : 'text-card-title/[1.3]', skipped && 'opacity-40')}>
-        <Highlight text={I18N.titleName(title)} query={query}/>
+        {season
+          ? <><span className="block truncate"><Highlight text={season[0]} query={query}/>{' '}</span><span className="block"><Highlight text={season[1]} query={query}/></span></>
+          : <Highlight text={name} query={query}/>}
       </div>
       {/* While a search or a pick reaches this card through a character, the
           year line becomes who it is here for: a portrait and the name, in

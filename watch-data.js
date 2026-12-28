@@ -30,17 +30,41 @@ window.WATCH = {
    "type": "movie",
    "id": 1771
   },
+  "one-shot-consultant": {
+   "type": "movie",
+   "id": 76122
+  },
+  "one-shot-funny-thing": {
+   "type": "movie",
+   "id": 76535
+  },
   "avengers": {
    "type": "movie",
    "id": 24428
+  },
+  "one-shot-item-47": {
+   "type": "movie",
+   "id": 119569
   },
   "iron-man-3": {
    "type": "movie",
    "id": 68721
   },
+  "one-shot-agent-carter": {
+   "type": "movie",
+   "id": 211387
+  },
+  "agents-of-shield": {
+   "type": "tv",
+   "id": 1403
+  },
   "thor-dark-world": {
    "type": "movie",
    "id": 76338
+  },
+  "one-shot-all-hail-the-king": {
+   "type": "movie",
+   "id": 253980
   },
   "cap-winter-soldier": {
    "type": "movie",
@@ -50,6 +74,18 @@ window.WATCH = {
    "type": "movie",
    "id": 118340
   },
+  "agents-of-shield-s2": {
+   "type": "tv",
+   "id": 1403
+  },
+  "agent-carter": {
+   "type": "tv",
+   "id": 61550
+  },
+  "daredevil-netflix": {
+   "type": "tv",
+   "id": 61889
+  },
   "aou": {
    "type": "movie",
    "id": 99861
@@ -58,13 +94,41 @@ window.WATCH = {
    "type": "movie",
    "id": 102899
   },
+  "agents-of-shield-s3": {
+   "type": "tv",
+   "id": 1403
+  },
+  "jessica-jones": {
+   "type": "tv",
+   "id": 38472
+  },
+  "agent-carter-s2": {
+   "type": "tv",
+   "id": 61550
+  },
+  "daredevil-netflix-s2": {
+   "type": "tv",
+   "id": 61889
+  },
   "civil-war": {
    "type": "movie",
    "id": 271110
   },
+  "agents-of-shield-s4": {
+   "type": "tv",
+   "id": 1403
+  },
+  "luke-cage": {
+   "type": "tv",
+   "id": 62126
+  },
   "doctor-strange": {
    "type": "movie",
    "id": 284052
+  },
+  "iron-fist": {
+   "type": "tv",
+   "id": 62127
   },
   "gotg-2": {
    "type": "movie",
@@ -74,21 +138,53 @@ window.WATCH = {
    "type": "movie",
    "id": 315635
   },
+  "the-defenders": {
+   "type": "tv",
+   "id": 62285
+  },
   "thor-ragnarok": {
    "type": "movie",
    "id": 284053
+  },
+  "the-punisher-netflix": {
+   "type": "tv",
+   "id": 67178
+  },
+  "agents-of-shield-s5": {
+   "type": "tv",
+   "id": 1403
   },
   "black-panther": {
    "type": "movie",
    "id": 284054
   },
+  "jessica-jones-s2": {
+   "type": "tv",
+   "id": 38472
+  },
   "infinity-war": {
    "type": "movie",
    "id": 299536
   },
+  "luke-cage-s2": {
+   "type": "tv",
+   "id": 62126
+  },
   "ant-man-wasp": {
    "type": "movie",
    "id": 363088
+  },
+  "iron-fist-s2": {
+   "type": "tv",
+   "id": 62127
+  },
+  "daredevil-netflix-s3": {
+   "type": "tv",
+   "id": 61889
+  },
+  "the-punisher-netflix-s2": {
+   "type": "tv",
+   "id": 67178
   },
   "captain-marvel": {
    "type": "movie",
@@ -98,9 +194,21 @@ window.WATCH = {
    "type": "movie",
    "id": 299534
   },
+  "agents-of-shield-s6": {
+   "type": "tv",
+   "id": 1403
+  },
+  "jessica-jones-s3": {
+   "type": "tv",
+   "id": 38472
+  },
   "far-from-home": {
    "type": "movie",
    "id": 429617
+  },
+  "agents-of-shield-s7": {
+   "type": "tv",
+   "id": 1403
   },
   "wandavision": {
    "type": "tv",
@@ -670,6 +778,50 @@ window.WATCH = {
     "buy": []
    }
   },
+  "one-shot-consultant": {
+   "US": {
+    "link": "https://www.themoviedb.org/movie/76122-marvel-one-shot-the-consultant/watch?locale=US",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/iLCmLLMD70OxdD9URgc9pHUpwV.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": []
+   },
+   "BR": {
+    "link": null,
+    "stream": [],
+    "free": [],
+    "rent": [],
+    "buy": []
+   }
+  },
+  "one-shot-funny-thing": {
+   "US": {
+    "link": "https://www.themoviedb.org/movie/76535-marvel-one-shot-a-funny-thing-happened-on-the-way-to-thor-s-hammer/watch?locale=US",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/iLCmLLMD70OxdD9URgc9pHUpwV.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": []
+   },
+   "BR": {
+    "link": null,
+    "stream": [],
+    "free": [],
+    "rent": [],
+    "buy": []
+   }
+  },
   "avengers": {
    "US": {
     "link": "https://www.themoviedb.org/movie/24428-the-avengers/watch?locale=US",
@@ -743,6 +895,34 @@ window.WATCH = {
       "id": 337,
       "name": "Disney Plus",
       "logo": "/5eZ872CghnHFLB1j8grszbrx0dx.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": []
+   }
+  },
+  "one-shot-item-47": {
+   "US": {
+    "link": "https://www.themoviedb.org/movie/119569-marvel-one-shot-item-47/watch?locale=US",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/iLCmLLMD70OxdD9URgc9pHUpwV.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": []
+   },
+   "BR": {
+    "link": "https://www.themoviedb.org/movie/119569-marvel-one-shot-item-47/watch?locale=BR",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/iLCmLLMD70OxdD9URgc9pHUpwV.png"
      }
     ],
     "free": [],
@@ -830,6 +1010,83 @@ window.WATCH = {
     "buy": []
    }
   },
+  "one-shot-agent-carter": {
+   "US": {
+    "link": "https://www.themoviedb.org/movie/211387-marvel-one-shot-agent-carter/watch?locale=US",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/iLCmLLMD70OxdD9URgc9pHUpwV.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": []
+   },
+   "BR": {
+    "link": "https://www.themoviedb.org/movie/211387-marvel-one-shot-agent-carter/watch?locale=BR",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/iLCmLLMD70OxdD9URgc9pHUpwV.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": []
+   }
+  },
+  "agents-of-shield": {
+   "US": {
+    "link": "https://www.themoviedb.org/tv/1403-marvel-s-agents-of-s-h-i-e-l-d/watch?locale=US",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/iLCmLLMD70OxdD9URgc9pHUpwV.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": [
+     {
+      "id": 10,
+      "name": "Amazon Video",
+      "logo": "/yWBzCH5EICpJ10dOl5iyg6uEthy.png"
+     },
+     {
+      "id": 2,
+      "name": "Apple TV Store",
+      "logo": "/r2TvTKOnkn3zNco2GsmR1IcvUdK.png"
+     },
+     {
+      "id": 3,
+      "name": "Google Play Movies",
+      "logo": "/qk0A1yXeGlXiQlHuwmVBWg3Zr3x.png"
+     },
+     {
+      "id": 7,
+      "name": "Fandango At Home",
+      "logo": "/cnha7RGoPnPDfyYFDWRO1ue4nQv.png"
+     }
+    ]
+   },
+   "BR": {
+    "link": "https://www.themoviedb.org/tv/1403-marvel-s-agents-of-s-h-i-e-l-d/watch?locale=BR",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/iLCmLLMD70OxdD9URgc9pHUpwV.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": []
+   }
+  },
   "thor-dark-world": {
    "US": {
     "link": "https://www.themoviedb.org/movie/76338-thor-the-dark-world/watch?locale=US",
@@ -903,6 +1160,46 @@ window.WATCH = {
       "id": 337,
       "name": "Disney Plus",
       "logo": "/5eZ872CghnHFLB1j8grszbrx0dx.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": []
+   }
+  },
+  "one-shot-all-hail-the-king": {
+   "US": {
+    "link": "https://www.themoviedb.org/movie/253980-marvel-one-shot-all-hail-the-king/watch?locale=US",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/iLCmLLMD70OxdD9URgc9pHUpwV.png"
+     }
+    ],
+    "free": [],
+    "rent": [
+     {
+      "id": 10,
+      "name": "Amazon Video",
+      "logo": "/yWBzCH5EICpJ10dOl5iyg6uEthy.png"
+     }
+    ],
+    "buy": [
+     {
+      "id": 10,
+      "name": "Amazon Video",
+      "logo": "/yWBzCH5EICpJ10dOl5iyg6uEthy.png"
+     }
+    ]
+   },
+   "BR": {
+    "link": "https://www.themoviedb.org/movie/253980-marvel-one-shot-all-hail-the-king/watch?locale=BR",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/iLCmLLMD70OxdD9URgc9pHUpwV.png"
      }
     ],
     "free": [],
@@ -1063,6 +1360,153 @@ window.WATCH = {
       "id": 337,
       "name": "Disney Plus",
       "logo": "/5eZ872CghnHFLB1j8grszbrx0dx.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": []
+   }
+  },
+  "agents-of-shield-s2": {
+   "US": {
+    "link": "https://www.themoviedb.org/tv/1403-marvel-s-agents-of-s-h-i-e-l-d/watch?locale=US",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/iLCmLLMD70OxdD9URgc9pHUpwV.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": [
+     {
+      "id": 10,
+      "name": "Amazon Video",
+      "logo": "/yWBzCH5EICpJ10dOl5iyg6uEthy.png"
+     },
+     {
+      "id": 2,
+      "name": "Apple TV Store",
+      "logo": "/r2TvTKOnkn3zNco2GsmR1IcvUdK.png"
+     },
+     {
+      "id": 3,
+      "name": "Google Play Movies",
+      "logo": "/qk0A1yXeGlXiQlHuwmVBWg3Zr3x.png"
+     },
+     {
+      "id": 7,
+      "name": "Fandango At Home",
+      "logo": "/cnha7RGoPnPDfyYFDWRO1ue4nQv.png"
+     }
+    ]
+   },
+   "BR": {
+    "link": "https://www.themoviedb.org/tv/1403-marvel-s-agents-of-s-h-i-e-l-d/watch?locale=BR",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/iLCmLLMD70OxdD9URgc9pHUpwV.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": []
+   }
+  },
+  "agent-carter": {
+   "US": {
+    "link": "https://www.themoviedb.org/tv/61550-marvel-s-agent-carter/watch?locale=US",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/iLCmLLMD70OxdD9URgc9pHUpwV.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": [
+     {
+      "id": 10,
+      "name": "Amazon Video",
+      "logo": "/yWBzCH5EICpJ10dOl5iyg6uEthy.png"
+     },
+     {
+      "id": 2,
+      "name": "Apple TV Store",
+      "logo": "/r2TvTKOnkn3zNco2GsmR1IcvUdK.png"
+     },
+     {
+      "id": 3,
+      "name": "Google Play Movies",
+      "logo": "/qk0A1yXeGlXiQlHuwmVBWg3Zr3x.png"
+     },
+     {
+      "id": 7,
+      "name": "Fandango At Home",
+      "logo": "/cnha7RGoPnPDfyYFDWRO1ue4nQv.png"
+     }
+    ]
+   },
+   "BR": {
+    "link": "https://www.themoviedb.org/tv/61550-marvel-s-agent-carter/watch?locale=BR",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/iLCmLLMD70OxdD9URgc9pHUpwV.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": []
+   }
+  },
+  "daredevil-netflix": {
+   "US": {
+    "link": "https://www.themoviedb.org/tv/61889-marvel-s-daredevil/watch?locale=US",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/iLCmLLMD70OxdD9URgc9pHUpwV.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": [
+     {
+      "id": 10,
+      "name": "Amazon Video",
+      "logo": "/yWBzCH5EICpJ10dOl5iyg6uEthy.png"
+     },
+     {
+      "id": 2,
+      "name": "Apple TV Store",
+      "logo": "/r2TvTKOnkn3zNco2GsmR1IcvUdK.png"
+     },
+     {
+      "id": 3,
+      "name": "Google Play Movies",
+      "logo": "/qk0A1yXeGlXiQlHuwmVBWg3Zr3x.png"
+     },
+     {
+      "id": 7,
+      "name": "Fandango At Home",
+      "logo": "/cnha7RGoPnPDfyYFDWRO1ue4nQv.png"
+     }
+    ]
+   },
+   "BR": {
+    "link": "https://www.themoviedb.org/tv/61889-marvel-s-daredevil/watch?locale=BR",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/iLCmLLMD70OxdD9URgc9pHUpwV.png"
      }
     ],
     "free": [],
@@ -1280,6 +1724,202 @@ window.WATCH = {
     "buy": []
    }
   },
+  "agents-of-shield-s3": {
+   "US": {
+    "link": "https://www.themoviedb.org/tv/1403-marvel-s-agents-of-s-h-i-e-l-d/watch?locale=US",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/iLCmLLMD70OxdD9URgc9pHUpwV.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": [
+     {
+      "id": 10,
+      "name": "Amazon Video",
+      "logo": "/yWBzCH5EICpJ10dOl5iyg6uEthy.png"
+     },
+     {
+      "id": 2,
+      "name": "Apple TV Store",
+      "logo": "/r2TvTKOnkn3zNco2GsmR1IcvUdK.png"
+     },
+     {
+      "id": 3,
+      "name": "Google Play Movies",
+      "logo": "/qk0A1yXeGlXiQlHuwmVBWg3Zr3x.png"
+     },
+     {
+      "id": 7,
+      "name": "Fandango At Home",
+      "logo": "/cnha7RGoPnPDfyYFDWRO1ue4nQv.png"
+     }
+    ]
+   },
+   "BR": {
+    "link": "https://www.themoviedb.org/tv/1403-marvel-s-agents-of-s-h-i-e-l-d/watch?locale=BR",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/iLCmLLMD70OxdD9URgc9pHUpwV.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": []
+   }
+  },
+  "jessica-jones": {
+   "US": {
+    "link": "https://www.themoviedb.org/tv/38472-marvel-s-jessica-jones/watch?locale=US",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/iLCmLLMD70OxdD9URgc9pHUpwV.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": [
+     {
+      "id": 10,
+      "name": "Amazon Video",
+      "logo": "/yWBzCH5EICpJ10dOl5iyg6uEthy.png"
+     },
+     {
+      "id": 2,
+      "name": "Apple TV Store",
+      "logo": "/r2TvTKOnkn3zNco2GsmR1IcvUdK.png"
+     },
+     {
+      "id": 3,
+      "name": "Google Play Movies",
+      "logo": "/qk0A1yXeGlXiQlHuwmVBWg3Zr3x.png"
+     },
+     {
+      "id": 7,
+      "name": "Fandango At Home",
+      "logo": "/cnha7RGoPnPDfyYFDWRO1ue4nQv.png"
+     }
+    ]
+   },
+   "BR": {
+    "link": "https://www.themoviedb.org/tv/38472-marvel-s-jessica-jones/watch?locale=BR",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/iLCmLLMD70OxdD9URgc9pHUpwV.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": []
+   }
+  },
+  "agent-carter-s2": {
+   "US": {
+    "link": "https://www.themoviedb.org/tv/61550-marvel-s-agent-carter/watch?locale=US",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/iLCmLLMD70OxdD9URgc9pHUpwV.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": [
+     {
+      "id": 10,
+      "name": "Amazon Video",
+      "logo": "/yWBzCH5EICpJ10dOl5iyg6uEthy.png"
+     },
+     {
+      "id": 2,
+      "name": "Apple TV Store",
+      "logo": "/r2TvTKOnkn3zNco2GsmR1IcvUdK.png"
+     },
+     {
+      "id": 3,
+      "name": "Google Play Movies",
+      "logo": "/qk0A1yXeGlXiQlHuwmVBWg3Zr3x.png"
+     },
+     {
+      "id": 7,
+      "name": "Fandango At Home",
+      "logo": "/cnha7RGoPnPDfyYFDWRO1ue4nQv.png"
+     }
+    ]
+   },
+   "BR": {
+    "link": "https://www.themoviedb.org/tv/61550-marvel-s-agent-carter/watch?locale=BR",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/iLCmLLMD70OxdD9URgc9pHUpwV.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": []
+   }
+  },
+  "daredevil-netflix-s2": {
+   "US": {
+    "link": "https://www.themoviedb.org/tv/61889-marvel-s-daredevil/watch?locale=US",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/iLCmLLMD70OxdD9URgc9pHUpwV.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": [
+     {
+      "id": 10,
+      "name": "Amazon Video",
+      "logo": "/yWBzCH5EICpJ10dOl5iyg6uEthy.png"
+     },
+     {
+      "id": 2,
+      "name": "Apple TV Store",
+      "logo": "/r2TvTKOnkn3zNco2GsmR1IcvUdK.png"
+     },
+     {
+      "id": 3,
+      "name": "Google Play Movies",
+      "logo": "/qk0A1yXeGlXiQlHuwmVBWg3Zr3x.png"
+     },
+     {
+      "id": 7,
+      "name": "Fandango At Home",
+      "logo": "/cnha7RGoPnPDfyYFDWRO1ue4nQv.png"
+     }
+    ]
+   },
+   "BR": {
+    "link": "https://www.themoviedb.org/tv/61889-marvel-s-daredevil/watch?locale=BR",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/iLCmLLMD70OxdD9URgc9pHUpwV.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": []
+   }
+  },
   "civil-war": {
    "US": {
     "link": "https://www.themoviedb.org/movie/271110-captain-america-civil-war/watch?locale=US",
@@ -1353,6 +1993,104 @@ window.WATCH = {
       "id": 337,
       "name": "Disney Plus",
       "logo": "/5eZ872CghnHFLB1j8grszbrx0dx.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": []
+   }
+  },
+  "agents-of-shield-s4": {
+   "US": {
+    "link": "https://www.themoviedb.org/tv/1403-marvel-s-agents-of-s-h-i-e-l-d/watch?locale=US",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/iLCmLLMD70OxdD9URgc9pHUpwV.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": [
+     {
+      "id": 10,
+      "name": "Amazon Video",
+      "logo": "/yWBzCH5EICpJ10dOl5iyg6uEthy.png"
+     },
+     {
+      "id": 2,
+      "name": "Apple TV Store",
+      "logo": "/r2TvTKOnkn3zNco2GsmR1IcvUdK.png"
+     },
+     {
+      "id": 3,
+      "name": "Google Play Movies",
+      "logo": "/qk0A1yXeGlXiQlHuwmVBWg3Zr3x.png"
+     },
+     {
+      "id": 7,
+      "name": "Fandango At Home",
+      "logo": "/cnha7RGoPnPDfyYFDWRO1ue4nQv.png"
+     }
+    ]
+   },
+   "BR": {
+    "link": "https://www.themoviedb.org/tv/1403-marvel-s-agents-of-s-h-i-e-l-d/watch?locale=BR",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/iLCmLLMD70OxdD9URgc9pHUpwV.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": []
+   }
+  },
+  "luke-cage": {
+   "US": {
+    "link": "https://www.themoviedb.org/tv/62126-marvel-s-luke-cage/watch?locale=US",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/iLCmLLMD70OxdD9URgc9pHUpwV.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": [
+     {
+      "id": 10,
+      "name": "Amazon Video",
+      "logo": "/yWBzCH5EICpJ10dOl5iyg6uEthy.png"
+     },
+     {
+      "id": 2,
+      "name": "Apple TV Store",
+      "logo": "/r2TvTKOnkn3zNco2GsmR1IcvUdK.png"
+     },
+     {
+      "id": 3,
+      "name": "Google Play Movies",
+      "logo": "/qk0A1yXeGlXiQlHuwmVBWg3Zr3x.png"
+     },
+     {
+      "id": 7,
+      "name": "Fandango At Home",
+      "logo": "/cnha7RGoPnPDfyYFDWRO1ue4nQv.png"
+     }
+    ]
+   },
+   "BR": {
+    "link": "https://www.themoviedb.org/tv/62126-marvel-s-luke-cage/watch?locale=BR",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/iLCmLLMD70OxdD9URgc9pHUpwV.png"
      }
     ],
     "free": [],
@@ -1438,6 +2176,55 @@ window.WATCH = {
       "id": 337,
       "name": "Disney Plus",
       "logo": "/5eZ872CghnHFLB1j8grszbrx0dx.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": []
+   }
+  },
+  "iron-fist": {
+   "US": {
+    "link": "https://www.themoviedb.org/tv/62127-marvel-s-iron-fist/watch?locale=US",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/iLCmLLMD70OxdD9URgc9pHUpwV.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": [
+     {
+      "id": 10,
+      "name": "Amazon Video",
+      "logo": "/yWBzCH5EICpJ10dOl5iyg6uEthy.png"
+     },
+     {
+      "id": 2,
+      "name": "Apple TV Store",
+      "logo": "/r2TvTKOnkn3zNco2GsmR1IcvUdK.png"
+     },
+     {
+      "id": 3,
+      "name": "Google Play Movies",
+      "logo": "/qk0A1yXeGlXiQlHuwmVBWg3Zr3x.png"
+     },
+     {
+      "id": 7,
+      "name": "Fandango At Home",
+      "logo": "/cnha7RGoPnPDfyYFDWRO1ue4nQv.png"
+     }
+    ]
+   },
+   "BR": {
+    "link": "https://www.themoviedb.org/tv/62127-marvel-s-iron-fist/watch?locale=BR",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/iLCmLLMD70OxdD9URgc9pHUpwV.png"
      }
     ],
     "free": [],
@@ -1657,6 +2444,55 @@ window.WATCH = {
     ]
    }
   },
+  "the-defenders": {
+   "US": {
+    "link": "https://www.themoviedb.org/tv/62285-marvel-s-the-defenders/watch?locale=US",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/iLCmLLMD70OxdD9URgc9pHUpwV.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": [
+     {
+      "id": 10,
+      "name": "Amazon Video",
+      "logo": "/yWBzCH5EICpJ10dOl5iyg6uEthy.png"
+     },
+     {
+      "id": 2,
+      "name": "Apple TV Store",
+      "logo": "/r2TvTKOnkn3zNco2GsmR1IcvUdK.png"
+     },
+     {
+      "id": 3,
+      "name": "Google Play Movies",
+      "logo": "/qk0A1yXeGlXiQlHuwmVBWg3Zr3x.png"
+     },
+     {
+      "id": 7,
+      "name": "Fandango At Home",
+      "logo": "/cnha7RGoPnPDfyYFDWRO1ue4nQv.png"
+     }
+    ]
+   },
+   "BR": {
+    "link": "https://www.themoviedb.org/tv/62285-marvel-s-the-defenders/watch?locale=BR",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/iLCmLLMD70OxdD9URgc9pHUpwV.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": []
+   }
+  },
   "thor-ragnarok": {
    "US": {
     "link": "https://www.themoviedb.org/movie/284053-thor-ragnarok/watch?locale=US",
@@ -1720,6 +2556,110 @@ window.WATCH = {
       "id": 337,
       "name": "Disney Plus",
       "logo": "/5eZ872CghnHFLB1j8grszbrx0dx.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": []
+   }
+  },
+  "the-punisher-netflix": {
+   "US": {
+    "link": "https://www.themoviedb.org/tv/67178-marvel-s-the-punisher/watch?locale=US",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/iLCmLLMD70OxdD9URgc9pHUpwV.png"
+     }
+    ],
+    "free": [
+     {
+      "id": 1898,
+      "name": "Amazon MX Player",
+      "logo": "/uJkQsecNO1GuxGGpoDCX0TJNroq.png"
+     }
+    ],
+    "rent": [],
+    "buy": [
+     {
+      "id": 10,
+      "name": "Amazon Video",
+      "logo": "/yWBzCH5EICpJ10dOl5iyg6uEthy.png"
+     },
+     {
+      "id": 2,
+      "name": "Apple TV Store",
+      "logo": "/r2TvTKOnkn3zNco2GsmR1IcvUdK.png"
+     },
+     {
+      "id": 3,
+      "name": "Google Play Movies",
+      "logo": "/qk0A1yXeGlXiQlHuwmVBWg3Zr3x.png"
+     },
+     {
+      "id": 7,
+      "name": "Fandango At Home",
+      "logo": "/cnha7RGoPnPDfyYFDWRO1ue4nQv.png"
+     }
+    ]
+   },
+   "BR": {
+    "link": "https://www.themoviedb.org/tv/67178-marvel-s-the-punisher/watch?locale=BR",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/iLCmLLMD70OxdD9URgc9pHUpwV.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": []
+   }
+  },
+  "agents-of-shield-s5": {
+   "US": {
+    "link": "https://www.themoviedb.org/tv/1403-marvel-s-agents-of-s-h-i-e-l-d/watch?locale=US",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/iLCmLLMD70OxdD9URgc9pHUpwV.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": [
+     {
+      "id": 10,
+      "name": "Amazon Video",
+      "logo": "/yWBzCH5EICpJ10dOl5iyg6uEthy.png"
+     },
+     {
+      "id": 2,
+      "name": "Apple TV Store",
+      "logo": "/r2TvTKOnkn3zNco2GsmR1IcvUdK.png"
+     },
+     {
+      "id": 3,
+      "name": "Google Play Movies",
+      "logo": "/qk0A1yXeGlXiQlHuwmVBWg3Zr3x.png"
+     },
+     {
+      "id": 7,
+      "name": "Fandango At Home",
+      "logo": "/cnha7RGoPnPDfyYFDWRO1ue4nQv.png"
+     }
+    ]
+   },
+   "BR": {
+    "link": "https://www.themoviedb.org/tv/1403-marvel-s-agents-of-s-h-i-e-l-d/watch?locale=BR",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/iLCmLLMD70OxdD9URgc9pHUpwV.png"
      }
     ],
     "free": [],
@@ -1800,6 +2740,55 @@ window.WATCH = {
       "id": 337,
       "name": "Disney Plus",
       "logo": "/5eZ872CghnHFLB1j8grszbrx0dx.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": []
+   }
+  },
+  "jessica-jones-s2": {
+   "US": {
+    "link": "https://www.themoviedb.org/tv/38472-marvel-s-jessica-jones/watch?locale=US",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/iLCmLLMD70OxdD9URgc9pHUpwV.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": [
+     {
+      "id": 10,
+      "name": "Amazon Video",
+      "logo": "/yWBzCH5EICpJ10dOl5iyg6uEthy.png"
+     },
+     {
+      "id": 2,
+      "name": "Apple TV Store",
+      "logo": "/r2TvTKOnkn3zNco2GsmR1IcvUdK.png"
+     },
+     {
+      "id": 3,
+      "name": "Google Play Movies",
+      "logo": "/qk0A1yXeGlXiQlHuwmVBWg3Zr3x.png"
+     },
+     {
+      "id": 7,
+      "name": "Fandango At Home",
+      "logo": "/cnha7RGoPnPDfyYFDWRO1ue4nQv.png"
+     }
+    ]
+   },
+   "BR": {
+    "link": "https://www.themoviedb.org/tv/38472-marvel-s-jessica-jones/watch?locale=BR",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/iLCmLLMD70OxdD9URgc9pHUpwV.png"
      }
     ],
     "free": [],
@@ -1897,6 +2886,55 @@ window.WATCH = {
     "buy": []
    }
   },
+  "luke-cage-s2": {
+   "US": {
+    "link": "https://www.themoviedb.org/tv/62126-marvel-s-luke-cage/watch?locale=US",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/iLCmLLMD70OxdD9URgc9pHUpwV.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": [
+     {
+      "id": 10,
+      "name": "Amazon Video",
+      "logo": "/yWBzCH5EICpJ10dOl5iyg6uEthy.png"
+     },
+     {
+      "id": 2,
+      "name": "Apple TV Store",
+      "logo": "/r2TvTKOnkn3zNco2GsmR1IcvUdK.png"
+     },
+     {
+      "id": 3,
+      "name": "Google Play Movies",
+      "logo": "/qk0A1yXeGlXiQlHuwmVBWg3Zr3x.png"
+     },
+     {
+      "id": 7,
+      "name": "Fandango At Home",
+      "logo": "/cnha7RGoPnPDfyYFDWRO1ue4nQv.png"
+     }
+    ]
+   },
+   "BR": {
+    "link": "https://www.themoviedb.org/tv/62126-marvel-s-luke-cage/watch?locale=BR",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/iLCmLLMD70OxdD9URgc9pHUpwV.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": []
+   }
+  },
   "ant-man-wasp": {
    "US": {
     "link": "https://www.themoviedb.org/movie/363088-ant-man-and-the-wasp/watch?locale=US",
@@ -1970,6 +3008,159 @@ window.WATCH = {
       "id": 337,
       "name": "Disney Plus",
       "logo": "/5eZ872CghnHFLB1j8grszbrx0dx.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": []
+   }
+  },
+  "iron-fist-s2": {
+   "US": {
+    "link": "https://www.themoviedb.org/tv/62127-marvel-s-iron-fist/watch?locale=US",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/iLCmLLMD70OxdD9URgc9pHUpwV.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": [
+     {
+      "id": 10,
+      "name": "Amazon Video",
+      "logo": "/yWBzCH5EICpJ10dOl5iyg6uEthy.png"
+     },
+     {
+      "id": 2,
+      "name": "Apple TV Store",
+      "logo": "/r2TvTKOnkn3zNco2GsmR1IcvUdK.png"
+     },
+     {
+      "id": 3,
+      "name": "Google Play Movies",
+      "logo": "/qk0A1yXeGlXiQlHuwmVBWg3Zr3x.png"
+     },
+     {
+      "id": 7,
+      "name": "Fandango At Home",
+      "logo": "/cnha7RGoPnPDfyYFDWRO1ue4nQv.png"
+     }
+    ]
+   },
+   "BR": {
+    "link": "https://www.themoviedb.org/tv/62127-marvel-s-iron-fist/watch?locale=BR",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/iLCmLLMD70OxdD9URgc9pHUpwV.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": []
+   }
+  },
+  "daredevil-netflix-s3": {
+   "US": {
+    "link": "https://www.themoviedb.org/tv/61889-marvel-s-daredevil/watch?locale=US",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/iLCmLLMD70OxdD9URgc9pHUpwV.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": [
+     {
+      "id": 10,
+      "name": "Amazon Video",
+      "logo": "/yWBzCH5EICpJ10dOl5iyg6uEthy.png"
+     },
+     {
+      "id": 2,
+      "name": "Apple TV Store",
+      "logo": "/r2TvTKOnkn3zNco2GsmR1IcvUdK.png"
+     },
+     {
+      "id": 3,
+      "name": "Google Play Movies",
+      "logo": "/qk0A1yXeGlXiQlHuwmVBWg3Zr3x.png"
+     },
+     {
+      "id": 7,
+      "name": "Fandango At Home",
+      "logo": "/cnha7RGoPnPDfyYFDWRO1ue4nQv.png"
+     }
+    ]
+   },
+   "BR": {
+    "link": "https://www.themoviedb.org/tv/61889-marvel-s-daredevil/watch?locale=BR",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/iLCmLLMD70OxdD9URgc9pHUpwV.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": []
+   }
+  },
+  "the-punisher-netflix-s2": {
+   "US": {
+    "link": "https://www.themoviedb.org/tv/67178-marvel-s-the-punisher/watch?locale=US",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/iLCmLLMD70OxdD9URgc9pHUpwV.png"
+     }
+    ],
+    "free": [
+     {
+      "id": 1898,
+      "name": "Amazon MX Player",
+      "logo": "/uJkQsecNO1GuxGGpoDCX0TJNroq.png"
+     }
+    ],
+    "rent": [],
+    "buy": [
+     {
+      "id": 10,
+      "name": "Amazon Video",
+      "logo": "/yWBzCH5EICpJ10dOl5iyg6uEthy.png"
+     },
+     {
+      "id": 2,
+      "name": "Apple TV Store",
+      "logo": "/r2TvTKOnkn3zNco2GsmR1IcvUdK.png"
+     },
+     {
+      "id": 3,
+      "name": "Google Play Movies",
+      "logo": "/qk0A1yXeGlXiQlHuwmVBWg3Zr3x.png"
+     },
+     {
+      "id": 7,
+      "name": "Fandango At Home",
+      "logo": "/cnha7RGoPnPDfyYFDWRO1ue4nQv.png"
+     }
+    ]
+   },
+   "BR": {
+    "link": "https://www.themoviedb.org/tv/67178-marvel-s-the-punisher/watch?locale=BR",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/iLCmLLMD70OxdD9URgc9pHUpwV.png"
      }
     ],
     "free": [],
@@ -2135,6 +3326,104 @@ window.WATCH = {
       "id": 337,
       "name": "Disney Plus",
       "logo": "/5eZ872CghnHFLB1j8grszbrx0dx.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": []
+   }
+  },
+  "agents-of-shield-s6": {
+   "US": {
+    "link": "https://www.themoviedb.org/tv/1403-marvel-s-agents-of-s-h-i-e-l-d/watch?locale=US",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/iLCmLLMD70OxdD9URgc9pHUpwV.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": [
+     {
+      "id": 10,
+      "name": "Amazon Video",
+      "logo": "/yWBzCH5EICpJ10dOl5iyg6uEthy.png"
+     },
+     {
+      "id": 2,
+      "name": "Apple TV Store",
+      "logo": "/r2TvTKOnkn3zNco2GsmR1IcvUdK.png"
+     },
+     {
+      "id": 3,
+      "name": "Google Play Movies",
+      "logo": "/qk0A1yXeGlXiQlHuwmVBWg3Zr3x.png"
+     },
+     {
+      "id": 7,
+      "name": "Fandango At Home",
+      "logo": "/cnha7RGoPnPDfyYFDWRO1ue4nQv.png"
+     }
+    ]
+   },
+   "BR": {
+    "link": "https://www.themoviedb.org/tv/1403-marvel-s-agents-of-s-h-i-e-l-d/watch?locale=BR",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/iLCmLLMD70OxdD9URgc9pHUpwV.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": []
+   }
+  },
+  "jessica-jones-s3": {
+   "US": {
+    "link": "https://www.themoviedb.org/tv/38472-marvel-s-jessica-jones/watch?locale=US",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/iLCmLLMD70OxdD9URgc9pHUpwV.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": [
+     {
+      "id": 10,
+      "name": "Amazon Video",
+      "logo": "/yWBzCH5EICpJ10dOl5iyg6uEthy.png"
+     },
+     {
+      "id": 2,
+      "name": "Apple TV Store",
+      "logo": "/r2TvTKOnkn3zNco2GsmR1IcvUdK.png"
+     },
+     {
+      "id": 3,
+      "name": "Google Play Movies",
+      "logo": "/qk0A1yXeGlXiQlHuwmVBWg3Zr3x.png"
+     },
+     {
+      "id": 7,
+      "name": "Fandango At Home",
+      "logo": "/cnha7RGoPnPDfyYFDWRO1ue4nQv.png"
+     }
+    ]
+   },
+   "BR": {
+    "link": "https://www.themoviedb.org/tv/38472-marvel-s-jessica-jones/watch?locale=BR",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/iLCmLLMD70OxdD9URgc9pHUpwV.png"
      }
     ],
     "free": [],
@@ -2308,6 +3597,55 @@ window.WATCH = {
       "logo": "/jn6TLbtaTZntTRX9UYucHJvpQx1.png"
      }
     ]
+   }
+  },
+  "agents-of-shield-s7": {
+   "US": {
+    "link": "https://www.themoviedb.org/tv/1403-marvel-s-agents-of-s-h-i-e-l-d/watch?locale=US",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/iLCmLLMD70OxdD9URgc9pHUpwV.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": [
+     {
+      "id": 10,
+      "name": "Amazon Video",
+      "logo": "/yWBzCH5EICpJ10dOl5iyg6uEthy.png"
+     },
+     {
+      "id": 2,
+      "name": "Apple TV Store",
+      "logo": "/r2TvTKOnkn3zNco2GsmR1IcvUdK.png"
+     },
+     {
+      "id": 3,
+      "name": "Google Play Movies",
+      "logo": "/qk0A1yXeGlXiQlHuwmVBWg3Zr3x.png"
+     },
+     {
+      "id": 7,
+      "name": "Fandango At Home",
+      "logo": "/cnha7RGoPnPDfyYFDWRO1ue4nQv.png"
+     }
+    ]
+   },
+   "BR": {
+    "link": "https://www.themoviedb.org/tv/1403-marvel-s-agents-of-s-h-i-e-l-d/watch?locale=BR",
+    "stream": [
+     {
+      "id": 337,
+      "name": "Disney Plus",
+      "logo": "/iLCmLLMD70OxdD9URgc9pHUpwV.png"
+     }
+    ],
+    "free": [],
+    "rent": [],
+    "buy": []
    }
   },
   "wandavision": {

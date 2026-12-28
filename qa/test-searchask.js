@@ -258,11 +258,11 @@ const pref = (lang, mode, seen = []) => "localStorage.setItem('mcu.lang.v1', '" 
     const when = t => (pt ? 'Quando se passa ' + I.titleName(t) + '?' : 'When does ' + I.titleName(t) + ' take place?') + ' | ' + story(t);
     const offer = t => { const w = (window.WATCH.titles[t.id] || {})[region]; if (!w) return null; const s = [...w.stream, ...(w.free || [])][0]; return s ? s.name : w.rent.length || w.buy.length ? (pt ? 'Alugar ou comprar' : 'Rent or buy') : null; };
     const where = t => (pt ? 'Onde assistir ' : 'Where can I watch ') + I.titleName(t) + '? | ' + offer(t) + ' · ' + window.MCU_countryName(region);
-    const thor = window.TITLES.filter(t => /^Thor/.test(t.title)).sort((a, b) => a.release.localeCompare(b.release));
+    const thor = window.TITLES.filter(t => /\\bThor\\b/.test(t.title)).sort((a, b) => a.release.localeCompare(b.release));
     const prime = id => window.CHARACTERS[id].prime || id;
     const n = id => window.TITLES.filter(t => t.cast.some(c => window.CHARACTERS[c] && prime(c) === id)).length;
-    const lead = ['thor', 'loki', 'shangchi'];
-    return { when: out.filter(t => t.story).slice(0, 4).map(when), whenThor: thor.map(when), where: out.filter(offer).slice(0, 4).map(where), whereThor: thor.map(where),
+    const lead = ['thor', 'jessica-jones-ritter', 'luke-cage-colter']; // whose name opens a title, by release
+    return { when: out.filter(t => t.story).slice(0, 4).map(when), whenThor: thor.map(when), where: out.filter(offer).slice(0, 4).map(where), whereThor: thor.filter(offer).map(where),
       nothing: out.filter(t => !offer(t)).map(t => I.titleName(t)),
       who: lead.map(id => (pt ? 'Quem interpreta ' : 'Who plays ') + I.charName(id) + '? | ' + window.CHARACTERS[id].actor),
       which: lead.map(id => (pt ? 'Quais títulos têm ' + I.charName(id) + '?' : 'Which titles is ' + I.charName(id) + ' in?') + ' | ' + I.tr('header.count', { n: n(id) })) };
@@ -281,8 +281,10 @@ const pref = (lang, mode, seen = []) => "localStorage.setItem('mcu.lang.v1', '" 
     if (!start.cards) errors.push(tag + ': no cards to compare the page with');
     // By the first word, then narrowed. [text, the questions, by id]
     const fixed = pt ? [['o que', ['tva', 'what-counts', 'sacred-timeline', 'multiverse-cause', 'earth-616']], ['oq', ['tva', 'what-counts', 'sacred-timeline', 'multiverse-cause', 'earth-616']], ['O que é a L', ['sacred-timeline', 'tva']], ['por que', ['universes', 'multiverse-cause']], ['quantos', ['how-many-earths', 'peter-parkers', 'lokis']], ['quantas', ['how-many-earths', 'peter-parkers', 'lokis']], ['quantas t', ['how-many-earths', 'which-earths']], ['todo mundo t', ['variants', 'lokis']], ['em que ordem d', ['watch-order', 'what-counts']], ['o que devo assistir', WATCH], ['o que assistir antes', ['watch-before-doomsday', 'watch-before-secret-wars', 'watch-thunderbolts']], ['o que assistir antes de dou', ['watch-before-doomsday', 'watch-order']], ['o que assistir antes de vingadores: g', ['watch-before-secret-wars', 'watch-order']]]
-      : [['what is the', mode === 'first' ? ['tva', 'sacred-timeline'] : ['tva', 'sacred-timeline', 'void']], ['what is the t', ['tva', 'sacred-timeline']], ['why', ['universes', 'multiverse-cause']], ['how', ['how-many-earths', 'peter-parkers', 'lokis']], ['how many e', ['how-many-earths', 'which-earths']], ['what d', ['earth-616', 'which-earths']], ['does everyone', ['variants', 'lokis']], ['who are', ['spider-men', 'peter-parkers']], ['what should i watch', WATCH], ['what should i watch before', ['watch-before-doomsday', 'watch-before-secret-wars', 'watch-thunderbolts']], ['what should i watch for th', ['watch-avengers', 'watch-thor', 'watch-hulk', 'watch-guardians', 'watch-thanos']], ['what should i watch for thor', ['watch-thor', 'watch-order']], ['what to watch before avengers: d', ['watch-before-doomsday', 'watch-order']], ['whats', ['tva', 'sacred-timeline'].concat(mode === 'first' ? [] : ['void', 'incursion'])]];
-    for (const [q, ids] of fixed) same(tag + ' "' + q + '"', await list(q), ids.map(id => asRow(id, lang)));
+      : [['what is the', mode === 'first' ? ['tva', 'sacred-timeline'] : ['tva', 'sacred-timeline', 'void']], ['what is the t', ['tva', 'sacred-timeline']], ['why', ['universes', 'multiverse-cause']], ['how', ['how-many-earths', 'peter-parkers', 'lokis', 'magic']], ['how many e', ['how-many-earths', 'which-earths']], ['what d', ['earth-616', 'which-earths']], ['does everyone', ['variants', 'lokis']], ['who are', ['spider-men', 'peter-parkers']], ['what should i watch', WATCH], ['what should i watch before', ['watch-before-doomsday', 'watch-before-secret-wars', 'watch-thunderbolts']], ['what should i watch for th', ['watch-avengers', 'watch-thor', 'watch-hulk', 'watch-guardians', 'watch-thanos']], ['what should i watch for thor', ['watch-thor', 'watch-order']], ['what to watch before avengers: d', ['watch-before-doomsday', 'watch-order']], ['whats', ['tva', 'sacred-timeline'].concat(mode === 'first' ? ['chaos-magic', 'dark-magic', 'witchcraft'] : ['void', 'incursion', 'chaos-magic'])]];
+    // "how" also starts Howard Stark, in the MCU since 2026-12-28: a character
+    // found by name comes first.
+    for (const [q, ids] of fixed) same(tag + ' "' + q + '"', await list(q), (q === 'how' ? ['Howard Stark | Dominic Cooper'] : []).concat(ids.map(id => asRow(id, lang))));
     if (!pt) {
       const got = await o.ask('what');
       same(tag + ' "what"', got, ['# Titles', 'title: What If…?', '# Questions', ...WHAT.map(id => 'question: ' + qText(id, lang))]);
@@ -295,7 +297,7 @@ const pref = (lang, mode, seen = []) => "localStorage.setItem('mcu.lang.v1', '" 
     const W = pt ? { when: 'quando', whenThor: 'quando se passa thor', where: 'onde', whereThor: 'onde assistir thor', who: 'quem', which: 'quais' } : { when: 'when', whenThor: 'when does thor', where: 'where', whereThor: 'where can i watch thor', who: 'who', which: 'which' };
     for (const k of ['when', 'whenThor', 'where', 'whereThor']) same(tag + ' "' + W[k] + '"', await list(W[k]), A[k]);
     same(tag + ' "' + W.who + '"', await list(W.who), [asRow('spider-men', lang), ...A.who]);
-    same(tag + ' "' + W.which + '"', await list(W.which), [asRow('which-earths', lang), ...A.which]);
+    same(tag + ' "' + W.which + '"', await list(W.which), pt ? [asRow('which-earths', lang), asRow('magic-kinds', lang), ...A.which.slice(0, 2)] : [asRow('which-earths', lang), ...A.which]);
     for (const name of A.nothing.slice(0, 2)) if ((await list((pt ? 'onde assistir ' : 'where can i watch ') + name)).some(x => x.startsWith(pt ? 'Onde assistir ' + name : 'Where can I watch ' + name))) errors.push(tag + ': asks where to watch ' + name + ', with nothing to offer');
     // The page behind stays whole while a question is half typed, and a name
     // still narrows it.
@@ -336,7 +338,7 @@ const pref = (lang, mode, seen = []) => "localStorage.setItem('mcu.lang.v1', '" 
     for (const [q, look, recent] of [['when does thor', () => { const e = document.activeElement; return e.matches('.story-year.detail') && /2010/.test(e.textContent); }, 't:thor'],
       ['where can i watch thor', () => { const e = document.activeElement; return e.matches('.td-acc-watch .td-acc-btn') && e.getAttribute('aria-expanded') === 'true'; }, 't:thor'],
       ['which titles is thor', () => document.activeElement.id === 'c-panel-titles', 'c:thor'],
-      ['who plays tho', () => [...document.querySelectorAll('.c-panel h2')].some(e => e.textContent === 'Thor' && e.getClientRects().length), 'c:thor']]) {
+      ['who plays tho', () => [...document.querySelectorAll('.c-panel :is(h1, h2)')].some(e => e.textContent === 'Thor' && e.getClientRects().length), 'c:thor']]) {
       const o = await open(pref('en', 'rewatch') + region('US'), opts);
       if (fromGuides) { await o.page.locator('[role=tab]:visible, button:visible, a:visible').filter({ hasText: /^Guides$/ }).first().click(); await o.page.waitForURL(/guides/); await o.page.waitForTimeout(400); await o.box.click(); }
       await o.ask(q); await o.box.press('ArrowDown'); await o.box.press('Enter');

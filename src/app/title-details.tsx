@@ -28,6 +28,7 @@ import { thingPath, type AddressLang } from '../share-card/addresses';
 import { whereItFits } from '../share-card/where-it-fits';
 import { MomentsList } from './nexus';
 import { editionStreams, editionKey } from './editions';
+import { PanelPoster, posterPath } from './poster-view';
 
 const I18N = () => window.MCU_I18N;
 const tr = (key: string, vars?: Record<string, unknown>) => window.MCU_I18N.tr(key, vars);
@@ -217,6 +218,14 @@ export function CrossingLine({ title, className = '' }: { title: Title | null | 
   return <span className={cn('td-crossing block text-label leading-[1.3]', DIM, className)}>{lines.join(' · ')}</span>;
 }
 
+/** "Set in the MCU, but not on Marvel’s official timeline": the seasons of
+ *  Agents of S.H.I.E.L.D. and Agent Carter (Andre, 2026-12-28), a short line
+ *  under the story line in the details. */
+export function OffTimelineLine({ title, className = '' }: { title: Title | null | undefined; className?: string }) {
+  if (!title || !title.offTimeline) return null;
+  return <span className={cn('td-offtimeline block text-label leading-[1.3]', DIM, className)}>{tr('title.offTimeline')}</span>;
+}
+
 // Release status: "Released 2 May 2008", "Coming 18 December 2026", or
 // "Expected March 2027 · day not yet confirmed", each at the precision the
 // catalog has, so an announced month is never shown as a firm date.
@@ -352,7 +361,7 @@ export function DetailSection({ id, stateKey, label, note, labelClass = '', body
   return (
     <section className={cn('td-acc', `td-acc-${id}`, open && 'open', className)}>
       <div className="td-acc-head flex items-center gap-2.5">
-        <h3 className="td-acc-h m-0 min-w-0 flex-1">
+        <h2 className="td-acc-h m-0 min-w-0 flex-1">
           <button type="button" aria-expanded={open} aria-controls={bodyId} onClick={() => setOpen(!open)}
             className={cn('td-acc-btn flex min-h-9 w-full cursor-pointer items-center gap-2 rounded-md text-left text-body font-medium text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset [&:hover_.td-acc-label]:underline [&:hover_.td-acc-label]:underline-offset-4', labelClass)}>
             <span className="td-acc-label">{label}</span>
@@ -361,7 +370,7 @@ export function DetailSection({ id, stateKey, label, note, labelClass = '', body
             <svg className={cn('td-acc-chev flex-none', note ? 'ml-2' : 'ml-auto', 'text-muted-foreground transition-transform duration-200 motion-reduce:transition-none', open && 'rotate-180')}
               width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
           </button>
-        </h3>
+        </h2>
         {open && extra}
       </div>
       <div id={bodyId} className={cn('td-acc-body', bodyClass)} hidden={!open}>{children}</div>
@@ -490,22 +499,23 @@ export function TitleDetailsBody({ title, surface, search, headingRef, headingId
           </button>
         )}
         <div className={cn('td-hero flex items-start gap-3.5', c.hero)}>
-          <div className={cn('td-thumb h-[99px] w-[66px] flex-[0_0_66px] rounded-lg', THUMB)} aria-hidden="true"><PosterArt title={title}/></div>
+          <PanelPoster name={I18N().titleName(title)} path={posterPath(title.id)}><PosterArt title={title}/></PanelPoster>
           <div className="td-hero-text min-w-0">
             {/* Details pass (Notion, direction A, 2026-11-29): no year in the
                 eyebrow, which the release line gives; the facts about
                 watching it together (release, runtime, other cuts); then one
                 story line with the reality. */}
             <div className={cn('td-eyebrow text-label font-medium text-muted-foreground', c.eyebrow)}>{phase} · {type}</div>
-            <h2 className={cn('td-title m-0 leading-[1.2] font-semibold tracking-tight text-pretty', c.title)} id={headingId} ref={headingRef} tabIndex={headingRef ? -1 : undefined}>
+            <h1 className={cn('td-title m-0 leading-[1.2] font-semibold tracking-tight text-pretty', c.title)} id={headingId} ref={headingRef} tabIndex={headingRef ? -1 : undefined}>
               <Highlight text={I18N().titleName(title)} query={search}/>
-            </h2>
+            </h1>
             <ReleaseLine title={title} className={cn('td-release', c.release)}/>
             <RuntimeLine title={title} className="block"/>
             <EditionLines title={title}/>
             <StoryYear title={title} detail className={cn('td-story', c.story)}/>
             {/* A crossing in words, its own short line (Notion "Reality marks"). */}
             <CrossingLine title={title} className="mt-0.5"/>
+            <OffTimelineLine title={title} className="mt-0.5"/>
           </div>
         </div>
         <DetailScores title={title}/>

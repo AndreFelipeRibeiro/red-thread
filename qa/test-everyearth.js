@@ -112,10 +112,10 @@ const checks = {
       const by = {}; window.TITLES.forEach(t => { const r = t.reality || '616'; by[r] = (by[r] || 0) + 1; });
       return { all: window.TITLES.length, main: by['616'] || 0, text: document.querySelector('#ex-ch-2').innerText, facts: document.querySelector('#ex-earth-616').innerText };
     });
-    const WORDS = { 62: 'Sixty-two', 63: 'Sixty-three', 64: 'Sixty-four', 65: 'Sixty-five' };
-    if (!c.text.includes(`The MCU’s ${c.all} films and shows`)) errors.push(`counts: the catalog has ${c.all} titles, chapter 2 says "${c.text.slice(0, 160)}"`);
+    const WORDS = { 79: 'Seventy-nine', 80: 'Eighty', 81: 'Eighty-one', 82: 'Eighty-two', 83: 'Eighty-three', 88: 'Eighty-eight', 89: 'Eighty-nine', 90: 'Ninety', 91: 'Ninety-one' };
+    if (!c.text.includes(`The MCU’s ${c.all} titles`)) errors.push(`counts: the catalog has ${c.all} titles, chapter 2 says "${c.text.slice(0, 160)}"`);
     if (!c.text.includes(WORDS[c.main] || '?')) errors.push(`counts: ${c.main} titles are on Earth-616, chapter 2 says "${c.text.slice(0, 200)}"`);
-    if (!c.facts.includes(`${c.main} films and shows`)) errors.push(`counts: Earth-616's "See it in" doesn't say ${c.main}`);
+    if (!c.facts.includes(`${c.main} titles`)) errors.push(`counts: Earth-616's "See it in" doesn't say ${c.main}`);
     if (c.all - c.main !== 10 && /remaining ten/.test(c.text)) errors.push(`counts: ${c.all - c.main} titles are on the other five, the text says ten`);
     errors.push(...e.map(x => 'counts console: ' + x));
     await ctx.close();
@@ -276,6 +276,28 @@ const checks = {
       if (!want && rows.some(r => r.includes('1438'))) errors.push(`search "${q}" names Earth-1438`);
     }
     errors.push(...e.map(x => 'search console: ' + x));
+    await ctx.close();
+  },
+  // With Reduce motion on in Settings, nothing lifts, for the mouse or the
+  // keyboard; without it, both lift (Andre, 2026-12-28).
+  async lift(browser, errors) {
+    const { ctx, page, errors: e } = await open(browser, DESK, { mode: 'rewatch' });
+    const PARTS = ['.ex-index-item[data-earth]', '.ex-stop'];
+    for (const on of [false, true]) {
+      await page.evaluate(on => document.documentElement.classList.toggle('reduce-motion', on), on);
+      for (const sel of PARTS) for (const how of ['hover', 'keyboard']) {
+        const b = page.locator(sel).first();
+        await b.scrollIntoViewIfNeeded();
+        await page.mouse.move(2, 2);
+        await page.evaluate(() => document.activeElement?.blur());
+        if (how === 'hover') await b.hover();
+        else { await page.keyboard.press('Shift'); await b.evaluate(x => x.focus({ focusVisible: true })); }
+        await page.waitForTimeout(350);
+        const up = await b.evaluate(x => [...x.querySelectorAll('*')].some(y => { const t = getComputedStyle(y).translate; return t !== 'none' && parseFloat(t.split(' ')[1] || 0) <= -3; }));
+        if (up === on) errors.push(`lift: ${sel} ${on ? 'still lifts' : "doesn't lift"} on ${how} with Reduce motion ${on ? 'on' : 'off'}`);
+      }
+    }
+    errors.push(...e.map(x => 'lift console: ' + x));
     await ctx.close();
   },
   async phone(browser, errors) {

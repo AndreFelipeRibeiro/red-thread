@@ -190,8 +190,8 @@ const hit = (a, b) => !!(a && b && !(a.right < b.left || a.left > b.right || a.b
     })));
   R.start = await dividers();
   if (R.start.length !== 7) errors.push(`expected 7 phase headers in By Phase (1–6 and After Secret Wars), got ${R.start.length}`);
-  // Nothing seen yet: an empty track and "0 of 6 seen", not a hidden header.
-  if (R.start[0] && R.start[0].count !== '0 of 6 seen') errors.push(`Phase 1 opened at "${R.start[0].count}", expected 0 of 6 seen`);
+  // Nothing seen yet: an empty track and "0 of 9 seen", not a hidden header.
+  if (R.start[0] && R.start[0].count !== '0 of 9 seen') errors.push(`Phase 1 opened at "${R.start[0].count}", expected 0 of 9 seen`);
   // The denominator counts released titles only: Phase 6 has unreleased ones,
   // so its total must be smaller than its number of titles.
   R.phase6 = R.start[5] || null;
@@ -211,14 +211,14 @@ const hit = (a, b) => !!(a && b && !(a.right < b.left || a.left > b.right || a.b
     await new Promise(r => setTimeout(r, 900));
   });
   R.afterMark = (await dividers())[0];
-  if (!R.afterMark || R.afterMark.count !== '1 of 6 seen') {
-    errors.push(`after marking one title Phase 1 reads "${R.afterMark && R.afterMark.count}", expected 1 of 6 seen`);
+  if (!R.afterMark || R.afterMark.count !== '1 of 9 seen') {
+    errors.push(`after marking one title Phase 1 reads "${R.afterMark && R.afterMark.count}", expected 1 of 9 seen`);
   }
   // The collection tab must NOT feed the fraction. On the Seen tab only seen
   // titles are listed, so a count taken from the visible set would read 1/1.
   await setColl(page, 'seen'); await page.waitForTimeout(1200);
   R.onSeenTab = (await dividers())[0] || null;
-  if (!R.onSeenTab || R.onSeenTab.count !== '1 of 6 seen') {
+  if (!R.onSeenTab || R.onSeenTab.count !== '1 of 9 seen') {
     errors.push(`the Seen tab changed Phase 1 to "${R.onSeenTab && R.onSeenTab.count}"; the collection tab must not feed its own numbers`);
   }
   await setColl(page, 'all'); await page.waitForTimeout(1000);

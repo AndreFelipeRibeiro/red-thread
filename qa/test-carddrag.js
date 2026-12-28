@@ -53,19 +53,19 @@ const NOWELCOME = "try { localStorage.setItem('mcu.welcome.v1', 'test'); localSt
   // 1. Grabbed by the poster.
   await go('');
   await page.evaluate(() => { window.__ev = { dragstart: 0 }; addEventListener('dragstart', () => window.__ev.dragstart++, true); });
-  const a = await box('avengers');
+  const a = await box('thor');
   await page.mouse.move(a.px, a.py); await page.waitForTimeout(150);
   await page.mouse.down();
   for (let i = 1; i <= 30; i++) { await page.mouse.move(a.px + i * 6, a.py + i * 3); await page.waitForTimeout(16); }
   await page.waitForTimeout(60);
-  const mid = await box('avengers');
+  const mid = await box('thor');
   // The card's lines end at its center (the canvas is scaled: compare on screen).
   const lineEnds = await page.evaluate(({ cx, cy }) => {
     let worst = 0, n = 0;
-    document.querySelectorAll('path[data-a="avengers"], path[data-b="avengers"]').forEach(p => {
+    document.querySelectorAll('path[data-a="thor"], path[data-b="thor"]').forEach(p => {
       const L = p.getTotalLength(); if (!L) return;
       const m = p.getScreenCTM();
-      const end = p.getAttribute('data-a') === 'avengers' ? p.getPointAtLength(0) : p.getPointAtLength(L);
+      const end = p.getAttribute('data-a') === 'thor' ? p.getPointAtLength(0) : p.getPointAtLength(L);
       const x = end.x * m.a + end.y * m.c + m.e, y = end.x * m.b + end.y * m.d + m.f;
       worst = Math.max(worst, Math.hypot(x - cx, y - cy)); n++;
     });
@@ -77,20 +77,21 @@ const NOWELCOME = "try { localStorage.setItem('mcu.welcome.v1', 'test'); localSt
   if (off > 3) errors.push('the card did not follow the pointer: ' + Math.round(off) + 'px off');
   if (!lineEnds.n || lineEnds.worst > 3) errors.push('the card\'s lines did not follow it: ' + JSON.stringify(lineEnds));
   await page.mouse.up(); await page.waitForTimeout(250);
-  const dropped = await state('avengers');
+  const dropped = await state('thor');
   if (dropped.dragging) errors.push('the card is still dragging after the release');
   for (let i = 1; i <= 8; i++) { await page.mouse.move(a.px - i * 12, a.py + 220); await page.waitForTimeout(16); }
   await page.waitForTimeout(100);
-  const after = await state('avengers');
+  const after = await state('thor');
   out.dropped = { dropped: dropped.tf, afterMove: after.tf };
   if (after.tf !== dropped.tf || after.dragging) errors.push('the card moved with no button held after the release: ' + JSON.stringify(out.dropped));
   // The drop is kept: a render (hovering another card) leaves it in place.
   const h = await box('iron-man');
   await page.mouse.move(h.px, h.py); await page.waitForTimeout(200); await page.mouse.move(5, 500); await page.waitForTimeout(200);
-  if ((await state('avengers')).tf !== dropped.tf) errors.push('the dropped card did not keep its place after a render');
+  if ((await state('thor')).tf !== dropped.tf) errors.push('the dropped card did not keep its place after a render');
 
   // 2. In a selected title's ring, a drag disturbs nothing else.
   await go('?title=what-if'); await page.waitForTimeout(900);
+  // The Avengers sits whole in view beside it (Thor is above the screen).
   const r = await box('avengers');
   await page.mouse.move(r.px, r.py); await page.waitForTimeout(200);
   await page.mouse.down();

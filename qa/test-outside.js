@@ -26,7 +26,7 @@ const cat = loadCatalog();
 const titles = new Set(cat.TITLES.map((t) => t.id));
 const mcuChars = new Set(Object.keys(cat.CHARACTERS));
 const LINES = ['fox-x-men', 'fox-x-men-tv', 'fox-fantastic-four', 'fox-daredevil-elektra', 'sony-spider-man',
-  'sony-spider-man-universe', 'new-line-blade', 'before-mcu', 'marvel-tv', 'netflix-defenders', 'sony-animation', 'marvel-animated'];
+  'sony-spider-man-universe', 'new-line-blade', 'before-mcu', 'marvel-tv', 'early-tv', 'sony-animation', 'marvel-animated'];
 
 const errors = [];
 const err = (m) => errors.push(m);
@@ -57,7 +57,8 @@ for (const w of W) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(w.released)) err(`work ${w.id}: release date ${w.released}`);
   if (!w.synopsis.en || !w.synopsis['pt-BR']) err(`work ${w.id}: synopsis missing`);
   if (!w.name.en || !w.name['pt-BR']) err(`work ${w.id}: name missing`);
-  if (w.cast.length < 4) err(`work ${w.id}: ${w.cast.length} in its cast`);
+  // The 1977 Hulk series has three leads and new guests every week.
+  if (w.cast.length < (w.id === 'incredible-hulk-1977' ? 3 : 4)) err(`work ${w.id}: ${w.cast.length} in its cast`);
   for (const id of w.cast) {
     if (!chars.has(id)) err(`work ${w.id}: unknown character ${id}`);
     else if (!chars.get(id).works.includes(w.id)) err(`work ${w.id}: ${id} doesn't list it`);

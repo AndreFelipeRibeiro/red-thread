@@ -65,8 +65,8 @@ const SURFACES = [
       return { label: (r.querySelector('.td-acc-cast .td-acc-label') || {}).textContent || null,
         note: (r.querySelector('.td-acc-cast .td-acc-note') || {}).textContent || null, people };
     }, root);
-    expect(cast.label === 'Cast and connections · 4' && /^\d+ connected titles$/.test(cast.note || ''), `${label}: cast heading: ${JSON.stringify(cast)}`);
-    expect(cast.people.length === 4 && cast.people.every((p) => p.open === 'false' && p.posters === 0),
+    expect(cast.label === 'Cast and connections · 5' && /^\d+ connected titles$/.test(cast.note || ''), `${label}: cast heading: ${JSON.stringify(cast)}`);
+    expect(cast.people.length === 5 && cast.people.every((p) => p.open === 'false' && p.posters === 0),
       `${label}: everyone should start closed (Andre, 2026-11-16): ${JSON.stringify(cast.people)}`);
     // Open the first person: as many posters as "in N more".
     await page.locator(`${root} .cast-person .cast-chev`).first().click(); await page.waitForTimeout(300);
@@ -187,10 +187,10 @@ const SURFACES = [
     // trail no longer opens on desktop (Notion "Character lens on desktop",
     // approved 2026-12-07). The trail below is the phone sheet's.
     if (label === 'desktop') {
-      const kept = out.pinOpensPanel = await page.evaluate(() => ({ path: location.pathname, search: location.search, panel: (document.querySelector('.drawer.open .c-panel h2') || {}).textContent || null, trail: !!document.querySelector('.drawer .ex-trail') }));
+      const kept = out.pinOpensPanel = await page.evaluate(() => ({ path: location.pathname, search: location.search, panel: (document.querySelector('.drawer.open .c-panel :is(h1, h2)') || {}).textContent || null, trail: !!document.querySelector('.drawer .ex-trail') }));
       expect(/char=pepper|characters\/pepper/.test(kept.path + kept.search) && kept.panel === 'Pepper Potts' && !kept.trail, `desktop: picking Pepper Potts should pin her and open her Character panel: ${JSON.stringify(kept)}`);
       await page.locator('.char-card .cc-badge').click(); await page.waitForTimeout(800);
-      const again = out.photoOpensPanel = await page.evaluate(() => ({ panel: (document.querySelector('.drawer.open .c-panel h2') || {}).textContent || null, trail: !!document.querySelector('.drawer .ex-trail') }));
+      const again = out.photoOpensPanel = await page.evaluate(() => ({ panel: (document.querySelector('.drawer.open .c-panel :is(h1, h2)') || {}).textContent || null, trail: !!document.querySelector('.drawer .ex-trail') }));
       expect(again.panel === 'Pepper Potts' && !again.trail, `desktop: the card's photo should keep her Character panel, not the trail: ${JSON.stringify(again)}`);
       // Titles does the same (Notion "A character from the cast opens the
       // same view everywhere", 2026-12-12): the list narrows to her titles,
@@ -199,7 +199,7 @@ const SURFACES = [
       await page.goto(URL + '?view=list&title=iron-man'); await appReady(page); await page.waitForTimeout(1200);
       await page.locator(`${root} [data-char="pepper"]`).click(); await page.waitForTimeout(900);
       const list = out.listPinOpensPanel = await page.evaluate(() => ({ path: location.pathname, search: location.search,
-        panel: (document.querySelector('.drawer.open .c-panel h2') || {}).textContent || null, trail: !!document.querySelector('.drawer .ex-trail'),
+        panel: (document.querySelector('.drawer.open .c-panel :is(h1, h2)') || {}).textContent || null, trail: !!document.querySelector('.drawer .ex-trail'),
         card: !!document.querySelector('.char-card'), rows: document.querySelectorAll('.dlist .dl-row:not(.dl-head)').length }));
       expect(/char=pepper|characters\/pepper/.test(list.path + list.search) && list.panel === 'Pepper Potts' && !list.trail && list.card && list.rows === 7,
         `desktop Titles: picking Pepper Potts should pin her as Connections does (card, panel, the list narrowed), with no trail: ${JSON.stringify(list)}`);

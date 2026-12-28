@@ -43,6 +43,8 @@ import jpeg from 'jpeg-js';
 import { readLightTokens, previewColors } from '../src/share-card/tokens.ts';
 import { linkCard, paintSVG, LINK } from '../src/share-card/link-cards.ts';
 import { previewEntries, makeTr } from '../src/share-card/previews.ts';
+import { handPageTitle } from '../src/share-card/search-text.ts';
+import { handDescription, handSlots } from '../src/share-card/search-descriptions.ts';
 import { applyPreviewTags, insertPageText, insertInHead, setHtmlLang, setOgLocale, hreflangLinks } from '../src/share-card/meta.ts';
 import { structuredData, jsonLdScript } from '../src/share-card/structured-data.ts';
 import { pageTexts, INDEXES } from '../src/share-card/page-text.ts';
@@ -362,16 +364,18 @@ export async function buildPreviews({ root, outDir }) {
     if (!t || t.split('<nav>').length !== 2) throw new Error('link previews: the ' + lang + ' Guides index text has no single <nav> to put the explainers before');
     map.set('index/guides', t.replace('<nav>', () => guidesIndexExtra(loc, EXPLAINERS, lang) + '<nav>'));
   }
+  const slots = handSlots(catalog.titles, (t) => t.title, OUTSIDE_PAGE_WORKS.length);
+  const ptSlots = handSlots(catalog.titles, (t) => pt.titles[t.id] || t.title, OUTSIDE_PAGE_WORKS.length);
   for (const i of INDEXES) {
     const pair = [SITE + indexPath(i.segment), SITE + indexPath(i.segment, 'pt-BR')];
     writeFileSync(join(outDir, 'og', 'index', i.segment + '.html'), finish(applyPreviewTags(index, {
-      title: tr('og.pageTitle', { name: tr(i.name), app: tr('app.name') }),
-      description: tr(i.description), alt: tr('og.defaultAlt'),
+      title: handPageTitle(i.segment, tr(i.name), 'en', catalog.titles.length, tr),
+      description: handDescription(i.segment, 'en', slots) || tr(i.description), alt: tr('og.defaultAlt'),
       url: `${SITE}/${i.segment}`, image: `${SITE}/og/default.jpg`,
     }), 'index/' + i.segment, pair));
     writeFileSync(join(outDir, 'og', 'pt', 'index', i.segment + '.html'), finish(applyPreviewTags(ptIndex, {
-      title: ptTr('og.pageTitle', { name: ptTr(i.name), app: ptTr('app.name') }),
-      description: ptTr(i.description), alt: ptTr('og.defaultAlt'),
+      title: handPageTitle(i.segment, ptTr(i.name), 'pt-BR', catalog.titles.length, ptTr),
+      description: handDescription(i.segment, 'pt-BR', ptSlots) || ptTr(i.description), alt: ptTr('og.defaultAlt'),
       url: pair[1], image: `${SITE}/og/default.jpg`,
     }), 'index/' + i.segment, pair, 'pt-BR'));
   }
@@ -401,7 +405,7 @@ export async function buildPreviews({ root, outDir }) {
   }
   const homePair = [SITE + homePath(), SITE + homePath('pt-BR')];
   writeFileSync(join(outDir, 'og', 'pt', 'home.html'), finish(applyPreviewTags(ptIndex, {
-    title: ptTr('og.defaultTitle', { app: ptTr('app.name') }), description: ptTr('og.defaultSub'), alt: ptTr('og.defaultAlt'),
+    title: ptTr('page.homeTitle'), description: ptTr('og.defaultSub'), alt: ptTr('og.defaultAlt'),
     url: homePair[1], image: `${SITE}/og/default.jpg`,
   }), 'home', homePair, 'pt-BR'));
   writeFileSync(join(outDir, 'index.html'), finish(index, 'home', homePair));

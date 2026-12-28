@@ -93,7 +93,7 @@ const scan = (list) => (() => {
       await page.locator('.m-tab[data-section="explore"]').click(); await page.waitForTimeout(700); texts.push(...await page.evaluate(scan()));
     } else {
       await page.locator('.filters-pill:not(.g-btn)').click(); await page.waitForTimeout(250); texts.push(...await page.evaluate(scan())); await page.keyboard.press('Escape');
-      const c = await page.evaluate(() => { const r = document.querySelector('.card').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height * 0.8 }; });
+      const c = await page.evaluate(() => { const on = [...document.querySelectorAll('.card')].find(k => { const q = k.getBoundingClientRect(), at = document.elementFromPoint(q.left + q.width / 2, q.top + q.height * 0.8); return at && k.contains(at); }); const r = on.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height * 0.8 }; });
       await page.mouse.click(c.x, c.y); await page.waitForTimeout(800); texts.push(...await page.evaluate(scan()));
       out[name].drawer = await page.evaluate(() => (document.querySelector('.drawer-eyebrow') || {}).textContent + ' | ' + (document.querySelector('.drawer-title') || {}).textContent + ' | ' + (document.querySelector('.drawer-story') || {}).textContent);
       await page.screenshot({ path: path.join(S, 'shots', 'pt-desktop.png'), clip: { x: 0, y: 0, width: 1440, height: 460 } });

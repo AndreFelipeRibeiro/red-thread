@@ -38,6 +38,8 @@ const LANGS = ['en', 'pt-BR'];
 /** Better matches somebody decided against: the text or question id, the page
  *  it was compared with, and why it stays. */
 const SETTLED = [
+  // The words "MCU" and "o que" only: magic isn't about what counts as the MCU.
+  { of: 'what-counts', over: 'explainer how-magic-works' },
 ];
 /** How much better another page has to fit before it's worth a look. */
 const CLEARLY = 1.25;

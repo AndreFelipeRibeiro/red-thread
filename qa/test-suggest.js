@@ -92,7 +92,7 @@ const ALL_COUNT = new RegExp('^' + require('./load-catalog').loadCatalog().TITLE
   out.landings = {};
   for (const [q, kind, card, what] of [
     ['10005', 'earth', 'Deadpool & Wolverine', 'Earth-10005 (one title)'],
-    ['sacred timeline', 'earth', 'Eyes of Wakanda', 'the Sacred Timeline (62 titles)'],
+    ['sacred timeline', 'earth', 'Eyes of Wakanda', 'the Sacred Timeline (89 titles)'],
     ['blip', 'era', 'Avengers: Endgame', 'The Blip'],
     ['infinity saga', 'era', '', 'The Infinity Saga'],
     ['loki escapes', 'moment', 'Avengers: Endgame', 'The 2012 Loki escapes'],

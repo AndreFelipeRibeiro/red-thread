@@ -73,7 +73,7 @@
     {"name": "Spoiler row · Mode=Rewatching", "figma": "931:1170", "device": "phone", "url": "?view=guides&guide=black-widow", "selector": ".sp-row", "size": "h", "storage": {"mcu.spoilers.v1": "rewatch"}},
     {"name": "Settings panel", "figma": "40:810", "device": "desktop", "url": "?view=list", "selector": ".settings-panel", "size": "", "click": ["button[aria-label=\"Settings\"]"]},
     {"name": "Studio line row · Size=Desktop, State=Closed", "figma": "949:1167", "device": "desktop", "url": "?guide=multiverse-explained", "selector": ".ex-outside-line[data-line=\"fox-x-men\"] .ex-outside-row", "size": "h"},
-    {"name": "Studio line row · Size=Phone, State=Closed", "figma": "949:1195", "device": "phone", "url": "?guide=every-spider-man", "selector": ".ex-outside-line[data-line=\"sony-spider-man-universe\"] .ex-outside-row", "size": "h"},
+    {"name": "Studio line row · Size=Phone, State=Closed", "figma": "949:1195", "device": "phone", "url": "?guide=multiverse-explained", "selector": ".ex-outside-line[data-line=\"sony-spider-man-universe\"] .ex-outside-row", "size": "h"},
     {"name": "Marvel on screen banner · Size=Desktop", "figma": "949:1232", "device": "desktop", "url": "?guide=multiverse-explained", "selector": ".ex-guide-banner", "size": "h"},
     {"name": "Marvel on screen banner · Size=Phone", "figma": "949:1261", "device": "phone", "url": "?guide=every-spider-man", "selector": ".ex-guide-banner", "size": "h"}
   ]

@@ -60,6 +60,8 @@ type Setter = (v: string) => void;
 export type Section = 'explore' | 'mylist' | 'guides';
 export interface ToolbarProps {
   onHome: (e: React.MouseEvent) => void;
+  /** Something is open, or the page is a section: its name is the main heading, not the logo. */
+  pageNamed?: boolean;
   guideId: string | null;
   onAbout: () => void;
   onSettings: () => void;
@@ -150,8 +152,10 @@ export function FiltersMenu({ collectionFilter, setCollectionFilter, phaseFilter
   );
 }
 
-export function Toolbar({ onHome, guideId, onAbout, onSettings, settingsOpen, onPickTitle, onPickPerson, onSubmitSearch, section, onSection, sort, setSort, sortDir, setSortDir, phaseFilter, setPhaseFilter, typeFilter, setTypeFilter, budgetFilter, setBudgetFilter, releaseFilter, setReleaseFilter, realityFilter, setRealityFilter, collection, setCollection, search, setSearch, showing }: ToolbarProps) {
+export function Toolbar({ onHome, pageNamed, guideId, onAbout, onSettings, settingsOpen, onPickTitle, onPickPerson, onSubmitSearch, section, onSection, sort, setSort, sortDir, setSortDir, phaseFilter, setPhaseFilter, typeFilter, setTypeFilter, budgetFilter, setBudgetFilter, releaseFilter, setReleaseFilter, realityFilter, setRealityFilter, collection, setCollection, search, setSearch, showing }: ToolbarProps) {
   const { lang } = window.useI18n();
+  // The main heading only on the home page (Notion "Findability 23").
+  const Brand = pageNamed ? 'div' : 'h1';
   const searchRef = useRef<HTMLDivElement | null>(null);
   // The top row's fit steps (Notion "Universal status pills": the Seen and
   // Watchlist pills joined the row), tried in turn until the row fits, in any
@@ -182,7 +186,7 @@ export function Toolbar({ onHome, guideId, onAbout, onSettings, settingsOpen, on
           <span className="brand-mark logo-mark h-7 w-[15px] flex-[0_0_15px] group-hover/brand:brightness-115" aria-hidden="true"/>
           {/* The wordmark is drawn (.logo-word); the name stays as text for
               screen readers and the page outline. */}
-          <h1 className="brand-title m-0 text-heading font-semibold whitespace-nowrap max-[1280px]:sr-only"><span className="logo-word block h-[21px] w-[111px]" aria-hidden="true"/><span className="story-sr">{tr('app.name')}</span></h1>
+          <Brand className="brand-title m-0 text-heading font-semibold whitespace-nowrap max-[1280px]:sr-only"><span className="logo-word block h-[21px] w-[111px]" aria-hidden="true"/><span className="story-sr">{tr('app.name')}</span></Brand>
         </a>
         {/* The sections. A tab list in the segmented look; each tab says
             which section is shown (aria-current), like a site's navigation. */}

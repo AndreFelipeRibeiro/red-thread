@@ -1,7 +1,7 @@
 // Zoom levels on the desktop canvas (Notion "Connections: zoom levels",
 // Round 5, Andre, 2026-11-29).
 //   - Below 40%, in Release and By Phase: the phase overview, one line per
-//     phase with a plain heading ("Phase 1", "6 titles · 2008–2012") and
+//     phase with a plain heading ("Phase 1", "9 titles · 2008–2012") and
 //     every title as a Mini card, no lines, the cards not drawn. It is sized
 //     to the screen, a little above its middle (Mini cards 54px wide at
 //     1440 × 900, 71px at 1920 × 1080, larger on a taller window). The overview is
@@ -122,10 +122,10 @@ const read = () => {
   const total = c30.minis.reduce((a, n) => a + n, 0);
   // Seven phase lines since "Every official release" (2026-12-06): 1–6 and
   // After Secret Wars (phase 7 in the data).
-  if (c30.phases.join() !== '1,2,3,4,5,6,7' || c30.minis[0] !== 6 || c30.lines || c30.cardsDrawn) errors.push('at 30%: seven phase lines, Phase 1 with six Mini cards, no lines and no cards drawn: ' + JSON.stringify(c30));
+  if (c30.phases.join() !== '1,2,3,4,5,6,7' || c30.minis[0] !== 9 || c30.lines || c30.cardsDrawn) errors.push('at 30%: seven phase lines, Phase 1 with nine Mini cards, no lines and no cards drawn: ' + JSON.stringify(c30));
   if (total !== await page.evaluate(() => document.querySelectorAll('.card[data-id]').length)) errors.push('every title is a Mini card: ' + total);
   if (!c30.neutral) errors.push('the phase names are in the foreground color, not the phase colors');
-  if (c30.headings[0] !== 'Phase 16 titles · 2008–2012') errors.push('Phase 1\'s heading should read "Phase 1" then "6 titles · 2008–2012": ' + JSON.stringify(c30.headings));
+  if (c30.headings[0] !== 'Phase 19 titles · 2008–2012') errors.push('Phase 1\'s heading should read "Phase 1" then "9 titles · 2008–2012": ' + JSON.stringify(c30.headings));
   const want30 = out.want30 = await expectMini(page, c30.minis);
   if (Math.abs(c30.miniW - want30.w) > 1 || c30.miniRadius !== want30.radius || !c30.onScreen || new Set(c30.lefts).size !== 1 || Math.abs(c30.offCenter) > 2) errors.push(`at 1440 × 900: ${want30.w}px Mini cards with ${want30.radius} corners, left-aligned, 32px from the top and 64px from the bottom, all on screen: ` + JSON.stringify(c30));
   const c15 = out.c15 = await zoom(5);
@@ -205,7 +205,7 @@ const read = () => {
   // Portuguese.
   await go('pt/?sort=release');
   const pt = out.pt = await zoom(30);
-  if (pt.headings[0] !== 'Fase 16 títulos · 2008–2012') errors.push('Portuguese heading: ' + JSON.stringify(pt.headings));
+  if (pt.headings[0] !== 'Fase 19 títulos · 2008–2012') errors.push('Portuguese heading: ' + JSON.stringify(pt.headings));
 
   // A large screen: Mini cards of about 72px with 6px corners, centered.
   const big = await browser.newContext({ viewport: { width: 1920, height: 1080 } });

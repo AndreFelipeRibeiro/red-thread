@@ -30,6 +30,11 @@ export const LINKS_PER_PAGE = 2;
 const stopsOf = (ex: Explainer): string[] => ex.chapters.flatMap((c) => c.blocks.flatMap((b) => ('stops' in b ? b.stops.map((s) => s.title) : [])));
 /** It's about Earths, not a person: the Multiverse, Marvel's Earths. */
 const aboutEarths = (ex: Explainer): boolean => !ex.subject && ex.index.length > 0;
+/** It's about kinds of something and the people known for them: magic. */
+const aboutKinds = (ex: Explainer): boolean => ex.layout === 'kinds';
+/** The characters with a profile on it. */
+const profiled = (ex: Explainer): { id: string; needs: string[] }[] => ex.chapters.flatMap((c) => c.blocks.flatMap((b) =>
+  ('profiles' in b ? b.profiles.flatMap((p) => (p.char ? [{ id: p.char, needs: p.needs || [] }] : [])) : [])));
 
 /** The characters with a part of their own on a page about Earths: who lives
  *  on an Earth it describes. The Earth waits for its own titles. */
@@ -56,6 +61,7 @@ function reasons(ex: Explainer, page: LinkPage, cat: LinkCatalog): Reason[] {
   if (page.kind === 'char') {
     if (subject && prime(page.id) === subject) out.push({ score: 3 });
     if (aboutEarths(ex)) residents(ex, cat).filter((r) => r.id === page.id).forEach((r) => out.push({ score: 2, needs: r.needs }));
+    if (aboutKinds(ex)) profiled(ex).filter((r) => r.id === page.id).forEach((r) => out.push({ score: 2, needs: r.needs }));
   } else if (page.kind === 'title') {
     const t = cat.titles.find((x) => x.id === page.id);
     if (!t) return out;
@@ -67,7 +73,7 @@ function reasons(ex: Explainer, page: LinkPage, cat: LinkCatalog): Reason[] {
       if (stops.includes(t.id)) out.push({ score: 2.5 });
       if (t.reality !== '616') out.push({ score: 2 });
       if ((t.crossings || []).length) out.push({ score: 0.5, needs: [t.id] });
-    }
+    } else if (aboutKinds(ex) && stops.includes(t.id)) out.push({ score: 2.5 });
   } else {
     const g = cat.guides.find((x) => x.id === page.id);
     if (!g) return out;
@@ -77,6 +83,13 @@ function reasons(ex: Explainer, page: LinkPage, cat: LinkCatalog): Reason[] {
       const own = g.stops.filter((s) => !s.optional);
       const on = own.filter((s) => stops.includes(s.id) || (cat.titles.find((t) => t.id === s.id)?.reality || '616') !== '616');
       if (own.length && on.length * 2 >= own.length) out.push({ score: 2 });
+    }
+    if (aboutKinds(ex)) {
+      // A guide to someone with a profile on it, or one that at least half
+      // follows the titles it says to start with.
+      profiled(ex).filter((r) => r.id === g.character).forEach((r) => out.push({ score: 2, needs: r.needs }));
+      const own = g.stops.filter((s) => !s.optional);
+      if (own.length && own.filter((s) => stops.includes(s.id)).length * 2 >= own.length) out.push({ score: 2 });
     }
   }
   return out;

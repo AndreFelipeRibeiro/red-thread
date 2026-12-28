@@ -51,6 +51,13 @@ export const HERO_NAMES: Record<string, HeroName[]> = {
   kamala: [{ en: 'Ms. Marvel', 'pt-BR': 'Ms. Marvel' }],
   alexei: [{ en: 'Red Guardian', 'pt-BR': 'Guardião Vermelho' }],
   frank: [{ en: 'The Punisher', 'pt-BR': 'Justiceiro' }],
+  'danny-rand-jones': [{ en: 'Iron Fist', 'pt-BR': 'Punho de Ferro' }],
+  'benjamin-poindexter-bethel': [{ en: 'Bullseye', 'pt-BR': 'Mercenário', needs: ['daredevil-netflix-s3'] }],
+  // Agents of S.H.I.E.L.D., 2026-12-28.
+  'daisy-johnson-bennet': [{ en: 'Skye', 'pt-BR': 'Skye' }, { en: 'Quake', 'pt-BR': 'Tremor', needs: ['agents-of-shield-s2'] }],
+  'robbie-reyes-luna': [{ en: 'Ghost Rider', 'pt-BR': 'Motoqueiro Fantasma', needs: ['agents-of-shield-s4'] }],
+  'bobbi-morse-palicki': [{ en: 'Mockingbird', 'pt-BR': 'Harpia' }],
+  'mike-peterson-richards': [{ en: 'Deathlok', 'pt-BR': 'Deathlok', needs: ['agents-of-shield'] }],
   tommy: [{ en: 'Speed', 'pt-BR': 'Célere', needs: ['visionquest'] }],
   billy: [{ en: 'Wiccan', 'pt-BR': 'Wiccano', needs: ['agatha'] }],
   kate: [{ en: 'Hawkeye', 'pt-BR': 'Gaviã Arqueira', needs: ['hawkeye'] }],

@@ -33,11 +33,15 @@ const MENUS = {
     // Landing (release order): no card under the zoom control, bottom-left
     // (Notion "Spatial: the zoom control overlaps title cards").
     await page.waitForTimeout(800);
+    // The Multiverse's time bar has its zoom control in the bar, over a veil
+    // that fades the lanes passing under it: a card that starts under the veil
+    // is meant to be there.
     const under = await page.evaluate(() => {
+      const veil = document.querySelector('.time-veil'), veilTop = veil ? veil.getBoundingClientRect().top : Infinity;
       const z = document.querySelector('.zoom-ctl').getBoundingClientRect();
       return [...document.querySelectorAll('.card[data-id]')].filter((c) => {
         const r = c.getBoundingClientRect();
-        return +getComputedStyle(c).opacity > 0.05 && r.right > z.left - 4 && r.left < z.right + 4 && r.bottom > z.top - 4 && r.top < z.bottom + 4;
+        return r.top < veilTop && +getComputedStyle(c).opacity > 0.05 && r.right > z.left - 4 && r.left < z.right + 4 && r.bottom > z.top - 4 && r.top < z.bottom + 4;
       }).map((c) => c.dataset.id);
     });
     out['d' + vw + 'landingUnderZoom'] = under;

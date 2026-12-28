@@ -27,7 +27,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import type { Explainer, ExplainerBlock, ExplainerChapter, Loc } from '@/data/explainers-data';
+import type { Explainer, ExplainerBlock, ExplainerChapter, ExplainerStop, Loc } from '@/data/explainers-data';
 import {
   EARTH_PREVIEWS, EARTH_TILES, chapterPlaces, rowId,
   type ChapterPlace, type EarthFact, type EarthPlace, type EarthRow, type EarthWay, type EarthsBlock, type NumberKind, type VariantGroup,
@@ -35,16 +35,16 @@ import {
 import { snippetById } from '@/data/snippets-data';
 import { matchText } from '@/lib/search-match';
 import { thingPath } from '../share-card/addresses';
-import { AnyPoster, EarthTag, HeldPeople, PullQuote, earthTitles, keepHyphens, openOutsideWork, outsideWork, scrollToPart, titleById, withEarths, type ExplainerHandlers } from './explainer';
+import { appearancesOf } from '../share-card/char-intro';
+import { AnyPoster, CAPITALS, countLine, EYEBROW, EarthTag, HeldPeople, LIFT, MoreAfter, MoreAfterFact, PullQuote, WaitRow, Waits, earthTitles, goToPart, keepHyphens, leaveForChar, openOutsideWork, outsideWork, placeWaits, titleById, withEarths, type ExplainerHandlers } from './explainer';
 import { VideoSnippet } from './snippet';
-import { useSpoilers, ShowHere, ShownTitles } from './spoilers';
+import { useSpoilers, ShowHere, ShownTitles, type Spoilers } from './spoilers';
 import { realityBg } from './title-details';
 
 const tr = (key: string, vars?: Record<string, unknown>) => window.MCU_I18N.tr(key, vars);
 const loc = (l: Loc) => l[window.MCU_I18N.lang === 'pt-BR' ? 'pt-BR' : 'en'];
 const FOCUS = 'outline-none focus-visible:ring-3 focus-visible:ring-ring/50';
 const READ = 'm-0 text-read text-pretty text-muted-foreground';
-const LIFT = 'transition-[translate,box-shadow] duration-200 ease-out group-hover:-translate-y-1 group-hover:shadow-card-hover motion-reduce:transition-none motion-reduce:group-hover:translate-y-0';
 /** A picture's frame: rounded, with the light shadow the posters have. */
 const FRAME = 'relative block overflow-hidden rounded-[14px] bg-muted shadow-card';
 /** The dark foot under a number set on a picture. */
@@ -58,14 +58,7 @@ const still = () => !!window.MCU_MOTION && window.MCU_MOTION.reduced();
 
 /** Scroll the page (never the app's frame) to a place on it, and put the
  *  focus on its heading, so a screen reader reads on from there. */
-function goTo(id: string) {
-  const el = document.getElementById(id);
-  if (!el) return;
-  scrollToPart(el);
-  const head = el.querySelector<HTMLElement>('h2, h3, h4') || el;
-  if (!head.hasAttribute('tabindex')) { head.setAttribute('tabindex', '-1'); head.style.outline = 'none'; }
-  head.focus({ preventScroll: true });
-}
+const goTo = (id: string) => goToPart(document.getElementById(id));
 
 function Picture({ file, focus, className, children }: { file: string; focus?: string; className: string; children?: React.ReactNode }) {
   return (
@@ -81,7 +74,7 @@ function Picture({ file, focus, className, children }: { file: string; focus?: s
 export function EarthTiles({ phone }: { phone: boolean }) {
   return (
     <section className={cn('ex-index flex flex-col', phone ? 'gap-2.5' : 'gap-3')} aria-labelledby="ex-index-title">
-      <h2 id="ex-index-title" className="m-0 text-label font-semibold text-muted-foreground">{tr('explainer.earths.index')}</h2>
+      <h2 id="ex-index-title" className={EYEBROW}>{tr('explainer.earths.index')}</h2>
       <ul className={cn('m-0 grid list-none p-0', phone ? 'grid-cols-3 gap-2' : 'grid-cols-6 gap-3')}>
         {EARTH_TILES.map(t => (
           <li key={t.id} className="min-w-0">
@@ -118,18 +111,29 @@ function KindTag({ kind }: { kind: NumberKind }) {
 const seasonOf = (id: string) => Number((/-s(\d+)$/.exec(id) || [])[1] || 1);
 const listed = (items: (string | number)[]) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} ${tr('spoilers.and')} ${items[items.length - 1]}`);
 
+/** A card names this many titles. Someone in more gets their count, "9 films
+ *  and shows", so the card stays small. The count is the one their panel
+ *  gives, every title included: a number gives nothing away. */
+const NAMED_TITLES = 3;
+
 /** "Loki, seasons 1 and 2": what a character is in, a series named once. In
  *  First watch an unseen appearance that is itself a spoiler stays out, and
  *  Avengers: Doomsday stays out in both modes until it's Seen. */
 function useTitlesLine(id: string): string {
   const sp = useSpoilers();
-  const quiet: Record<string, string[]> = { xavier: ['multiverse-madness'], 'captain-carter': ['multiverse-madness'] };
-  const own = window.TITLES.filter(t => t.cast.includes(id))
-    .filter(t => t.id !== 'doomsday' || !sp.unseen(['doomsday']).length)
+  const quiet: Record<string, string[]> = {
+    xavier: ['multiverse-madness'], 'captain-carter': ['multiverse-madness'],
+    agatha: ['wandavision'],
+    'peter-raimi': ['no-way-home'], 'peter-webb': ['no-way-home'],
+  };
+  const all = appearancesOf(window.TITLES, id, x => window.CHARACTERS[x]?.prime || x);
+  const series = (t: { id: string }) => t.id.replace(/-s\d+$/, '');
+  if (new Set(all.map(series)).size > NAMED_TITLES) return countLine(all);
+  const own = all.filter(t => t.id !== 'doomsday' || !sp.unseen(['doomsday']).length)
     .filter(t => !(quiet[id] || []).includes(t.id) || sp.open([t.id]));
   const groups = new Map<string, typeof own>();
   for (const t of own) {
-    const key = t.id.replace(/-s\d+$/, '');
+    const key = series(t);
     groups.set(key, [...(groups.get(key) || []), t]);
   }
   return listed([...groups.values()].map(g => {
@@ -141,11 +145,13 @@ function useTitlesLine(id: string): string {
   }));
 }
 
-/** A person's name in the facts. It opens their Character panel; with a mouse
+/** A person's name, in the facts or over their profile. It opens their Character panel; with a mouse
  *  it shows who they are first, in a card that stays while the pointer moves
  *  into it (Andre's comment on Round 2) and closes with Escape. */
-function CharName({ id, words, h }: { id: string; words: string; h: ExplainerHandlers }) {
+export function CharName({ id, words, about = words, h }: { id: string; words: string; about?: string; h: ExplainerHandlers }) {
   const line = useTitlesLine(id);
+  const at = React.useRef<HTMLAnchorElement>(null);
+  const open = () => leaveForChar(at.current, id, h.onChar);
   const c = window.CHARACTERS[id];
   if (!c) return <>{words}</>;
   const name = window.MCU_I18N.charName(id);
@@ -155,10 +161,10 @@ function CharName({ id, words, h }: { id: string; words: string; h: ExplainerHan
     <PreviewCard.Root>
       <PreviewCard.Trigger delay={250} closeDelay={250} render={
         // A link, not a button: a long name wraps like the words around it.
-        <a href={thingPath('char', id, window.MCU_I18N.lang === 'pt-BR' ? 'pt-BR' : 'en')} data-char={id}
-          onClick={e => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); h.onChar(id); }}
+        <a ref={at} href={thingPath('char', id, window.MCU_I18N.lang === 'pt-BR' ? 'pt-BR' : 'en')} data-char={id}
+          onClick={e => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); open(); }}
           className={cn('ex-char-name rounded-sm text-inherit underline decoration-current/40 decoration-1 underline-offset-[3px] hover:text-foreground hover:decoration-current', FOCUS)}/>
-      }>{words}</PreviewCard.Trigger>
+      }>{keepHyphens(words)}</PreviewCard.Trigger>
       <PreviewCard.Portal>
         <PreviewCard.Positioner side="top" align="start" sideOffset={6} className="isolate z-50">
           <PreviewCard.Popup className="ex-char-card flex w-69 origin-(--transform-origin) flex-col rounded-xl bg-popover text-popover-foreground shadow-float ring-1 ring-foreground/10 transition-opacity duration-(--motion-instant) data-ending-style:opacity-0 data-starting-style:opacity-0">
@@ -170,12 +176,12 @@ function CharName({ id, words, h }: { id: string; words: string; h: ExplainerHan
                 <span className="text-body leading-[1.3] font-semibold text-foreground">{name}</span>
                 <span>{c.actor}</span>
                 {EARTH_PREVIEWS[id] && <span>{loc(EARTH_PREVIEWS[id])}</span>}
-                {line && <span>{line}</span>}
+                {line && <span className="text-balance">{line}</span>}
               </span>
             </span>
-            <button type="button" onClick={() => h.onChar(id)}
+            <button type="button" onClick={open}
               className={cn('mx-3.5 flex cursor-pointer items-center justify-between gap-2 border-t py-3 text-left text-label font-semibold text-foreground hover:text-(--brand-text)', FOCUS)}>
-              {tr('explainer.earths.moreAbout', { name: words })}<ArrowRightIcon className="size-4 flex-none" aria-hidden="true"/>
+              {tr('explainer.earths.moreAbout', { name: about })}<ArrowRightIcon className="size-4 flex-none" aria-hidden="true"/>
             </button>
           </PreviewCard.Popup>
         </PreviewCard.Positioner>
@@ -199,29 +205,36 @@ function FactWords({ f, text, h }: { f: EarthFact; text: string; h: ExplainerHan
 
 /** Who lives there, where to see it, where the number comes from. `stacked`:
  *  the label over the words (three cards in a row). */
-function Facts({ facts, stacked = false, phone, h }: { facts: EarthFact[]; stacked?: boolean; phone: boolean; h: ExplainerHandlers }) {
+function Facts({ facts, p, stacked = false, phone, h }: { facts: EarthFact[]; p?: EarthPlace; stacked?: boolean; phone: boolean; h: ExplainerHandlers }) {
   const sp = useSpoilers();
   const rows = facts.flatMap(f => {
     const v = sp.open(f.spoils) ? f.v : f.first;
     return v ? [{ f, text: loc(v) }] : [];
   });
-  if (!rows.length) return null;
+  const wait = React.useContext(Waits).get(p || facts);
+  if (!rows.length && !wait) return null;
   return (
     <dl className={cn('ex-facts m-0 flex flex-col', stacked && 'gap-3')}>
       {rows.map(({ f, text }, i) => (
         <div key={f.k} className={cn('ex-fact flex', stacked ? 'flex-col gap-0.5' : cn('gap-4 py-2.5', i > 0 && 'border-t border-border/70'))} data-fact={f.k}>
-          <dt className={cn('flex-none font-semibold text-balance text-foreground', stacked ? 'text-caption' : cn('text-label leading-[1.45]', phone ? 'w-24' : 'w-28'))}>{tr('explainer.earths.fact.' + f.k)}</dt>
+          <dt className={cn('flex-none font-semibold text-balance text-foreground', CAPITALS, stacked ? 'text-caption' : 'w-32 text-label leading-[1.45]')}>{tr('explainer.earths.fact.' + f.k)}</dt>
           <dd className={cn('m-0 min-w-0 flex-1 text-pretty text-muted-foreground', stacked ? 'text-label' : 'text-body')}><FactWords f={f} text={text} h={h}/></dd>
         </div>
       ))}
+      {wait && <MoreAfterFact wait={wait} about={loc(p!.name || p!.short.name || p!.short.n)} phone={phone} stacked={stacked} first={!rows.length}/>}
     </dl>
   );
 }
 
+const NO_FACTS: EarthFact[] = [];
+
 /** Phones, chapters 6 and 7: the facts wait behind a row (Andre, 2026-12-20:
  *  "Yes, close them"). */
-function Details({ children }: { children: React.ReactNode }) {
+function Details({ p, children }: { p: EarthPlace; children: React.ReactNode }) {
   const [open, setOpen] = React.useState(false);
+  // "Show it" opens it too, or what comes in would stay behind the row.
+  const waits = React.useContext(Waits).has(p), [waited, setWaited] = React.useState(waits);
+  if (waits !== waited) { setWaited(waits); if (waited) setOpen(true); }
   const id = React.useId();
   return (
     <div className="ex-details border-t border-border/70">
@@ -306,7 +319,7 @@ function placeText(p: EarthPlace, open: boolean, h: ExplainerHandlers) {
 /** A picture across the page, the number on it. */
 function WidePlace({ p, phone, h }: PlaceProps) {
   const sp = useSpoilers();
-  const facts = <Facts facts={p.facts} phone={phone} h={h}/>;
+  const facts = <Facts facts={p.facts} p={p} phone={phone} h={h}/>;
   const words = (
     <div className={cn('flex min-w-0 flex-col', phone ? 'gap-3.5' : 'flex-[616] gap-4')}>
       <Tags p={p} h={h}/>
@@ -344,7 +357,7 @@ function SplitPlace({ p, phone, h, titleRef }: PlaceProps & { titleRef?: React.R
         <Tags p={p} h={h}/>
         <h3 ref={titleRef} className={cn(PLACE_TITLE, name.length > 14 ? 'text-banner' : 'text-place')}>{keepHyphens(name)}</h3>
         <p className={READ}>{placeText(p, sp.open(p.spoils), h)}</p>
-        <Facts facts={p.facts} phone={phone} h={h}/>
+        <Facts facts={p.facts} p={p} phone={phone} h={h}/>
         <Posters p={p} h={h}/>
       </div>
     </article>
@@ -354,14 +367,15 @@ function SplitPlace({ p, phone, h, titleRef }: PlaceProps & { titleRef?: React.R
 /** One of two or three in a row. */
 function CardPlace({ p, phone, wide, h }: PlaceProps & { wide: boolean }) {
   const sp = useSpoilers();
-  const facts = <Facts facts={p.facts} stacked={!wide && !phone} phone={phone} h={h}/>;
+  const folds = phone && !wide;
+  const facts = <Facts facts={p.facts} p={folds ? undefined : p} stacked={!wide && !phone} phone={phone} h={h}/>;
   return (
     <article id={'ex-earth-' + p.id} className="ex-place flex min-w-0 scroll-mt-6 flex-col gap-4" data-place={p.id}>
       <Picture file={p.picture!} focus={p.focus} className={phone ? (wide ? 'aspect-[358/300]' : 'aspect-[358/260]') : wide ? 'aspect-[552/400]' : 'aspect-[363/300]'}><OnPicture n={p.number!} card/></Picture>
       <Tags p={p} h={h}/>
       {p.name && <p className={cn(PLACE_TITLE, phone ? 'text-tile' : 'text-pullquote')}>{keepHyphens(loc(p.name))}</p>}
       <p className={wide ? READ : 'm-0 text-body leading-[1.6] text-pretty text-muted-foreground'}>{placeText(p, sp.open(p.spoils), h)}</p>
-      {phone && !wide ? <Details>{facts}</Details> : facts}
+      {folds ? <><Details p={p}>{facts}</Details><Facts facts={NO_FACTS} p={p} phone h={h}/></> : facts}
       <Posters p={p} h={h}/>
     </article>
   );
@@ -382,11 +396,11 @@ function LinePlace({ p, phone, h }: PlaceProps) {
       <p className="m-0 text-body leading-[1.6] text-pretty text-muted-foreground">{placeText(p, sp.open(p.spoils), h)}</p>
     </>
   );
-  const facts = <Facts facts={p.facts} phone={phone} h={h}/>;
+  const facts = <Facts facts={p.facts} p={phone ? undefined : p} phone={phone} h={h}/>;
   return (
     <article id={'ex-earth-' + p.id} className={cn('ex-place ex-line scroll-mt-6 border-t', phone ? 'flex flex-col gap-3 pt-7' : 'grid grid-cols-[5.5rem_minmax(0,440fr)_minmax(0,528fr)] gap-8 py-9')} data-place={p.id}>
       {phone
-        ? <>{year}{picture}<Posters p={p} small h={h}/>{words}<Details>{facts}</Details></>
+        ? <>{year}{picture}<Posters p={p} small h={h}/>{words}<Details p={p}>{facts}</Details><Facts facts={NO_FACTS} p={p} phone h={h}/></>
         : <>{year}<div className="flex min-w-0 flex-col gap-3">{picture}<Posters p={p} small h={h}/></div><div className="flex min-w-0 flex-col gap-2.5">{words}{facts}</div></>}
     </article>
   );
@@ -576,12 +590,13 @@ function strong(text: string, word?: string) {
 }
 
 function Variant({ v, phone, h }: { v: VariantGroup; phone: boolean; h: ExplainerHandlers }) {
-  const sp = useSpoilers();
+  const sp = useSpoilers(), wait = React.useContext(Waits).get(v);
   return (
     <article className="ex-variant flex min-w-0 flex-col gap-3.5" data-variant={v.id}>
       <Picture file={v.picture} focus={v.focus} className="aspect-video"/>
       <h3 className={cn(PLACE_TITLE, phone ? 'text-tile' : 'text-pullquote')}>{keepHyphens(loc(v.title))}</h3>
       <p className={READ}>{withEarths(loc(sp.pick(v.text, v.textFirst, v.spoils)), h.onTitle)}</p>
+      {wait && <MoreAfter ids={wait.ids} about={loc(v.title)} h={h}/>}
     </article>
   );
 }
@@ -605,15 +620,66 @@ function Row({ r, h }: { r: EarthRow; h: ExplainerHandlers }) {
 // ---- A chapter --------------------------------------------------------------
 
 /** The column the reading text keeps to on desktop, under the chapter title. */
-const COLUMN = 'ml-[min(13.75rem,20cqw)] max-w-[42.5rem]';
+export const COLUMN = 'ml-[min(13.75rem,20cqw)] max-w-[42.5rem]';
+
+/** A chapter's opening on the long pages (Marvel's Earths, How magic works):
+ *  a line above, the large number in its own column on desktop and "Chapter 1"
+ *  over the heading on phones, then the heading and its text. */
+export const LONG_CHAPTER = 'ex-chapter flex scroll-mt-0 flex-col border-t border-foreground/60';
+export function ChapterOpening({ n, title, phone, children }: { n: number; title: string; phone: boolean; children?: React.ReactNode }) {
+  return (
+    <div className={phone ? 'flex flex-col gap-3' : 'flex items-start'}>
+      {phone
+        ? <p className="m-0 text-caption font-semibold text-(--brand-text)">{tr('explainer.chapter', { n })}</p>
+        : <p className="m-0 flex w-[min(13.75rem,20cqw)] flex-none flex-col gap-1 text-caption font-semibold text-(--brand-text)">{tr('explainer.earths.chapter')} <span className="font-display text-earth-card font-normal text-foreground">{n}</span></p>}
+      <div className={cn('flex min-w-0 flex-col gap-4.5', !phone && 'max-w-[42.5rem] flex-1')}>
+        <h2 id={'ex-ch-title-' + n} className={cn('m-0 font-display font-normal text-balance text-foreground', phone ? 'text-chapter' : 'text-promo')}>{keepHyphens(title)}</h2>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** Where to start on the long pages: large posters, each with its number. */
+export function StartPosters({ stops, phone, h }: { stops: ExplainerStop[]; phone: boolean; h: ExplainerHandlers }) {
+  const sp = useSpoilers();
+  return (
+    <ol className={cn('ex-stops m-0 grid list-none p-0', phone ? 'grid-cols-2 gap-x-4 gap-y-8' : 'grid-cols-4 gap-6')}>
+      {stops.map((s, i) => {
+        const t = titleById(s.title);
+        if (!t) return null;
+        return (
+          <li key={s.title} className="min-w-0">
+            <button type="button" onClick={() => h.onTitle(t.id)} data-title={t.id} className={cn('ex-stop group flex w-full cursor-pointer flex-col gap-3 rounded-[10px] text-left', FOCUS)}>
+              <AnyPoster id={t.id} className={cn('w-full rounded-[10px] shadow-card', LIFT)}/>
+              <span className="flex items-start gap-2.5">
+                <span className="flex-none font-display text-pullquote leading-[.9] text-(--brand-text)" aria-hidden="true">{i + 1}</span>
+                <span className="flex min-w-0 flex-col gap-1">
+                  <span className="text-heading leading-[1.3] font-semibold text-foreground group-hover:text-(--brand-text)">{window.MCU_I18N.titleName(t)}</span>
+                  <span className="text-label text-muted-foreground">{loc(sp.pick(s.why, s.whyFirst, s.spoils))}</span>
+                </span>
+              </span>
+            </button>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
 
 /** "Outside the MCU." opens the chapters about other studios. */
 const OUTSIDE = () => <><strong className="font-semibold text-foreground">{tr('outside.badge')}.</strong> </>;
 
 function EarthsBlockView({ b, phone, h, fold, onShow }: { b: ExplainerBlock; phone: boolean; h: ExplainerHandlers; fold: boolean; onShow: () => void }) {
-  const sp = useSpoilers();
+  const sp = useSpoilers(), waits = React.useContext(Waits);
   const column = phone ? '' : COLUMN;
-  if ('needs' in b && b.needs && !sp.open(b.needs)) return null;
+  const wait = waits.get(b);
+  if ('needs' in b && b.needs && !sp.open(b.needs)) return wait ? <div className={column}><WaitRow wait={wait}/></div> : null;
+  /** The rows for what a list leaves out, under it. */
+  const rows = (items: object[], after: boolean) => {
+    const left = items.flatMap(x => waits.get(x) || []);
+    return left.length > 0 && <div className={cn('ex-held-rows flex flex-col', column, after && 'pt-8')}>{left.map(w => <WaitRow key={w.ids.join()} wait={w}/>)}</div>;
+  };
   if ('numberKey' in b) {
     return (
       <div className={cn('ex-number-key flex flex-col', column)}>
@@ -632,7 +698,7 @@ function EarthsBlockView({ b, phone, h, fold, onShow }: { b: ExplainerBlock; pho
   if ('quote' in b) return <div className={column}><PullQuote text={loc(sp.pick(b.quote, b.quoteFirst, b.spoils))} phone={phone} className="my-0"/></div>;
   if ('aside' in b) {
     return (
-      <div role="note" className={cn('ex-aside flex flex-col gap-1.5 rounded-2xl bg-muted', phone ? 'p-5' : cn(column, 'px-6 py-5'))}>
+      <div role="note" className={cn('ex-aside flex flex-col gap-1.5 rounded-[14px] bg-muted', phone ? 'p-5' : cn(column, 'px-6 py-5'))}>
         <h3 className="m-0 text-label font-semibold text-foreground">{loc(sp.pick(b.aside.title, b.aside.titleFirst, b.spoils))}</h3>
         <p className="m-0 text-body leading-[1.6] text-pretty text-muted-foreground">{withEarths(loc(sp.pick(b.aside.body, b.aside.bodyFirst, b.spoils)), h.onTitle)}</p>
       </div>
@@ -642,12 +708,12 @@ function EarthsBlockView({ b, phone, h, fold, onShow }: { b: ExplainerBlock; pho
   if ('fold' in b) return <Fold b={b} open={fold} onShow={onShow} phone={phone} h={h}/>;
   if ('ways' in b) {
     const open = b.ways.filter(w => sp.open(w.needs));
-    return open.length ? <Ways ways={open} phone={phone} h={h}/> : null;
+    return <>{open.length > 0 && <Ways ways={open} phone={phone} h={h}/>}{rows(b.ways.filter(w => !open.includes(w)), open.length > 0)}</>;
   }
   if ('callout' in b) {
     const c = b.callout;
     return (
-      <section className={cn('ex-callout flex rounded-2xl bg-muted', phone ? 'flex-col gap-5 p-5' : 'items-center gap-14 p-5')}>
+      <section className={cn('ex-callout flex rounded-[14px] bg-muted', phone ? 'flex-col gap-5 p-5' : 'items-center gap-14 p-5')}>
         <Picture file={c.picture} focus={c.focus} className={cn('aspect-video min-w-0', !phone && 'flex-[560]')}/>
         <div className={cn('flex min-w-0 flex-col gap-3', !phone && 'flex-[464] pr-9')}>
           <h3 className={cn(PLACE_TITLE, 'text-place')}>{loc(c.title)}</h3>
@@ -657,10 +723,14 @@ function EarthsBlockView({ b, phone, h, fold, onShow }: { b: ExplainerBlock; pho
     );
   }
   if ('variants' in b) {
+    const open = b.variants.filter(v => sp.open(v.needs));
     return (
-      <div className={cn('grid', phone ? 'grid-cols-1 gap-10' : 'grid-cols-2 gap-x-6 gap-y-14')}>
-        {b.variants.filter(v => sp.open(v.needs)).map(v => <Variant key={v.id} v={v} phone={phone} h={h}/>)}
-      </div>
+      <>
+        <div className={cn('grid', phone ? 'grid-cols-1 gap-10' : 'grid-cols-2 gap-x-6 gap-y-14')}>
+          {open.map(v => <Variant key={v.id} v={v} phone={phone} h={h}/>)}
+        </div>
+        {rows(b.variants.filter(v => !open.includes(v)), true)}
+      </>
     );
   }
   if ('moment' in b) {
@@ -688,34 +758,7 @@ function EarthsBlockView({ b, phone, h, fold, onShow }: { b: ExplainerBlock; pho
       </div>
     );
   }
-  if ('heldRows' in b) {
-    const held = b.heldRows.filter(r => !sp.open(r.needs));
-    return held.length ? <div className={cn('ex-held-rows flex flex-col', column)}>{held.map((r, i) => <HeldPeople key={r.needs.join() + i} name={loc(r.name)} note={loc(r.note)} needs={r.needs}/>)}</div> : null;
-  }
-  if ('stops' in b) {
-    return (
-      <ol className={cn('ex-stops m-0 grid list-none p-0', phone ? 'grid-cols-2 gap-x-4 gap-y-8' : 'grid-cols-4 gap-6')}>
-        {b.stops.map((s, i) => {
-          const t = titleById(s.title);
-          if (!t) return null;
-          return (
-            <li key={s.title} className="min-w-0">
-              <button type="button" onClick={() => h.onTitle(t.id)} data-title={t.id} className={cn('ex-stop group flex w-full cursor-pointer flex-col gap-3 rounded-[10px] text-left', FOCUS)}>
-                <AnyPoster id={t.id} className={cn('w-full rounded-[10px] shadow-card', LIFT)}/>
-                <span className="flex items-start gap-2.5">
-                  <span className="flex-none font-display text-pullquote leading-[.9] text-(--brand-text)" aria-hidden="true">{i + 1}</span>
-                  <span className="flex min-w-0 flex-col gap-1">
-                    <span className="text-heading leading-[1.3] font-semibold text-foreground group-hover:text-(--brand-text)">{window.MCU_I18N.titleName(t)}</span>
-                    <span className="text-label text-muted-foreground">{loc(sp.pick(s.why, s.whyFirst, s.spoils))}</span>
-                  </span>
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ol>
-    );
-  }
+  if ('stops' in b) return <StartPosters stops={b.stops} phone={phone} h={h}/>;
   return null;
 }
 
@@ -727,36 +770,32 @@ function useShown() {
     if ('read' in b) return false;
     if ('needs' in b && b.needs && !sp.open(b.needs)) return false;
     if ('ways' in b) return b.ways.some(w => sp.open(w.needs));
-    if ('heldRows' in b) return b.heldRows.some(r => !sp.open(r.needs));
     return true;
   };
 }
 
 /** Pieces that belong together sit closer than the rest. */
-const small = (b: ExplainerBlock) => 'aside' in b || 'heldRows' in b;
+const small = (b: ExplainerBlock, sp: Spoilers) => 'aside' in b || ('needs' in b && !!b.needs && !sp.open(b.needs));
 
 function Chapter({ c, i, phone, h, fold, onShow }: { c: ExplainerChapter; i: number; phone: boolean; h: ExplainerHandlers; fold: boolean; onShow: () => void }) {
   const sp = useSpoilers();
   const shown = useShown();
-  const read = c.blocks.flatMap(b => ('read' in b ? b.read : [])).flatMap(r => { const v = sp.open(r.spoils) ? r.full : r.first; return v ? [loc(v)] : []; });
-  const rest = c.blocks.filter(shown);
+  const waits = React.useMemo(() => placeWaits(c, sp), [c, sp]);
+  const texts = c.blocks.flatMap(b => ('read' in b ? b.read : []));
+  const read = texts.flatMap(r => { const v = sp.open(r.spoils) ? r.full : r.first; return v ? [loc(v)] : []; });
+  const rest = c.blocks.filter(b => shown(b) || waits.has(b) || ('ways' in b && b.ways.some(w => waits.has(w))));
   return (
-    <section id={'ex-ch-' + (i + 1)} className={cn('ex-chapter flex scroll-mt-0 flex-col border-t border-foreground/60', phone ? 'mt-18 pt-6' : 'mt-36 pt-7')} aria-labelledby={'ex-ch-title-' + (i + 1)}>
-      <div className={phone ? 'flex flex-col gap-3' : 'flex items-start'}>
-        {phone
-          ? <p className="m-0 text-caption font-semibold text-(--brand-text)">{tr('explainer.chapter', { n: i + 1 })}</p>
-          : <p className="m-0 flex w-[min(13.75rem,20cqw)] flex-none flex-col gap-1 text-caption font-semibold text-(--brand-text)">{tr('explainer.earths.chapter')} <span className="font-display text-earth-card font-normal text-foreground">{i + 1}</span></p>}
-        <div className={cn('flex min-w-0 flex-col gap-4.5', !phone && 'max-w-[42.5rem] flex-1')}>
-          <h2 id={'ex-ch-title-' + (i + 1)} className={cn('m-0 font-display font-normal text-balance text-foreground', phone ? 'text-chapter' : 'text-promo')}>{keepHyphens(loc(c.title))}</h2>
-          {read.map((p, j) => <p key={j} className={READ}>{j === 0 && c.outside && <OUTSIDE/>}{withEarths(p, h.onTitle)}</p>)}
-        </div>
-      </div>
+    <Waits.Provider value={waits}><section id={'ex-ch-' + (i + 1)} className={cn(LONG_CHAPTER, phone ? 'mt-18 pt-6' : 'mt-36 pt-7')} aria-labelledby={'ex-ch-title-' + (i + 1)}>
+      <ChapterOpening n={i + 1} title={loc(c.title)} phone={phone}>
+        {read.map((p, j) => <p key={j} className={READ}>{j === 0 && c.outside && <OUTSIDE/>}{withEarths(p, h.onTitle)}</p>)}
+        {texts.map((r, j) => waits.has(r) && <WaitRow key={'w' + j} wait={waits.get(r)!}/>)}
+      </ChapterOpening>
       {rest.map((b, j) => (
-        <div key={j} className={small(b) && j > 0 && small(rest[j - 1]) ? 'pt-4' : 'numberKey' in b ? (phone ? 'pt-9' : 'pt-14') : phone ? 'pt-14' : 'pt-24'}>
+        <div key={c.blocks.indexOf(b)} className={small(b, sp) && j > 0 && small(rest[j - 1], sp) ? 'pt-4' : 'numberKey' in b ? (phone ? 'pt-9' : 'pt-14') : phone ? 'pt-14' : 'pt-24'}>
           <EarthsBlockView b={b} phone={phone} h={h} fold={fold} onShow={onShow}/>
         </div>
       ))}
-    </section>
+    </section></Waits.Provider>
   );
 }
 
@@ -799,7 +838,7 @@ function Contents({ ex, phone, fold }: { ex: Explainer; phone: boolean; fold: bo
   const [open, setOpen] = React.useState<number[]>([]);
   return (
     <nav className="ex-contents flex flex-col" aria-labelledby="ex-contents">
-      <h2 id="ex-contents" className="m-0 pb-2 text-label font-semibold text-muted-foreground">{tr('explainer.contents')}</h2>
+      <h2 id="ex-contents" className={cn(EYEBROW, 'pb-2')}>{tr('explainer.contents')}</h2>
       <ol className="m-0 list-none border-t p-0">
         {ex.chapters.map((c, i) => {
           const count = countOf(c);
@@ -910,7 +949,7 @@ export function ChapterMarks({ ex }: { ex: Explainer }) {
             {ex.chapters.map((c, i) => <span key={i} aria-hidden="true" className={cn('block h-0.5 rounded-full transition-[width,background-color] duration-(--motion-fast) ease-standard', i + 1 === now ? 'w-7 bg-foreground @max-[77rem]:w-4' : 'w-4 bg-border @max-[77rem]:w-2.5')}/>)}
           </PopoverTrigger>
           <PopoverContent side="left" sideOffset={8} className="ex-guide-list w-96 gap-1.5 rounded-xl p-3 shadow-float" aria-label={tr('explainer.contents')}>
-            <p className="m-0 px-3 pt-1 text-caption font-medium text-muted-foreground">{tr('explainer.contents')}</p>
+            <p className={cn(EYEBROW, 'px-3 pt-1')}>{tr('explainer.contents')}</p>
             <GuideRows ex={ex} now={now} onGo={id => { setOpen(false); goTo(id); }}/>
           </PopoverContent>
         </Popover>
@@ -965,7 +1004,7 @@ function EarthsTab({ ex, fold, onGo }: { ex: Explainer; fold: boolean; onGo: (at
 }
 
 /** Phones: a small pill over the bottom of the page, and its sheet with the
- *  chapters and the Earths. */
+ *  chapters and, on Every Earth, the Earths. */
 export function ChapterPill({ ex, fold }: { ex: Explainer; fold: boolean }) {
   const ref = React.useRef<HTMLDivElement>(null);
   const n = ex.chapters.length;
@@ -993,11 +1032,11 @@ export function ChapterPill({ ex, fold }: { ex: Explainer; fold: boolean }) {
         <Sheet onClose={() => setOpen(false)} tall labelledBy="ex-guide-title" className="ex-guide-sheet">
           <div className="m-sheet-body flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 pt-1 pb-5">
             <h2 id="ex-guide-title" className="m-0 px-1 font-display text-display font-normal text-foreground">{tr('explainer.contents')}</h2>
-            <Tabs defaultValue="chapters" className="gap-3">
+            {ex.layout !== 'earths' ? <GuideRows ex={ex} now={now} onGo={go}/> : <Tabs defaultValue="chapters" className="gap-3">
               <TabsList className="h-11! w-full"><TabsTrigger value="chapters">{tr('explainer.earths.tabChapters')}</TabsTrigger><TabsTrigger value="earths">{tr('explainer.earths.tabEarths')}</TabsTrigger></TabsList>
               <TabsContent value="chapters"><GuideRows ex={ex} now={now} onGo={go}/></TabsContent>
               <TabsContent value="earths"><EarthsTab ex={ex} fold={fold} onGo={at => go('ex-earth-' + at)}/></TabsContent>
-            </Tabs>
+            </Tabs>}
           </div>
         </Sheet>
       )}

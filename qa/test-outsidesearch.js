@@ -134,14 +134,15 @@ const PT = "localStorage.setItem('mcu.lang.v1', 'pt-BR');";
   out.demolidor = await ask('demolidor');
   const dh = heads(out.demolidor), dout = under(out.demolidor, 'Fora do MCU');
   if (dh[dh.length - 1] !== 'Fora do MCU' || dh[0] !== 'Títulos') errors.push('"demolidor": the MCU titles are not first, Fora do MCU last: ' + JSON.stringify(dh));
-  if (!/^ {2}outside-work: Demolidor \\| Os Defensores da Netflix · 2015$/.test(dout[0] || '')) errors.push('"demolidor": the Netflix series is not first: ' + JSON.stringify(dout));
   if (!dout.some(x => /Matt Murdock \\| Ben Affleck · Demolidor: O Homem Sem Medo/.test(x))) errors.push('"demolidor": no Ben Affleck row: ' + JSON.stringify(dout));
   if (dout.some(x => /Charlie Cox/.test(x))) errors.push('"demolidor": the MCU\\'s own Matt is listed outside it: ' + JSON.stringify(dout));
+  // Netflix's Daredevil is an MCU title (2026-12-27), so it isn't listed here.
+  if (dout.some(x => /Netflix/.test(x))) errors.push('"demolidor": a Netflix series is listed outside the MCU: ' + JSON.stringify(dout));
   // "demolidor" also names a studio line ("Demolidor e Elektra da Fox"), so
   // its works come along (Andre, 2026-12-19: "Match line names"), and the
   // line itself: six rows, three shown, then "Mais 3". A fourth row alone
   // would show in full (ssOutsideGroup), never behind "Mais 1".
-  if (dout.length !== 4 || !/^ {2}outside-line: Demolidor e Elektra da Fox \\| Linha de estúdio · 2 filmes$/.test(dout[2] || '') || !/outside-more: Mais 3/.test(dout[3] || '')) errors.push('"demolidor": expected the series, Ben Affleck, the line, then "Mais 3": ' + JSON.stringify(dout));
+  if (dout.length !== 4 || !/^ {2}outside-line: Demolidor e Elektra da Fox \\| Linha de estúdio · 2 filmes$/.test(dout[2] || '') || !/outside-more: Mais 3/.test(dout[3] || '')) errors.push('"demolidor": expected Ben Affleck, Rex Smith, the line, then "Mais 3": ' + JSON.stringify(dout));
   await box.press('Enter'); await page.waitForTimeout(300);
   if ((await opened(page)).length) errors.push('"demolidor": Enter opened an outside row over the MCU titles: ' + JSON.stringify(await opened(page)));
   // "aranhaverso": a line named in Portuguese leads with its row.

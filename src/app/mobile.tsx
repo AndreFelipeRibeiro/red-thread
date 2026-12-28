@@ -487,6 +487,8 @@ function Sheet({ children, onClose, tall, label, labelledBy, describedBy, classN
     // no focus ring appears on a control the visitor didn't choose.
     sheet.focus();
     const keys = (e) => {
+      // Under another dialog (the larger poster), the keys are that one's.
+      if (sheet.inert) return;
       if (e.key === 'Escape') { e.preventDefault(); closeRef.current(); }
       if (e.key !== 'Tab') return;
       const items = focusable();

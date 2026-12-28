@@ -10,9 +10,13 @@
 import type { Title } from '../types/catalog';
 import { makeTr, type Catalog, type LocaleTables } from './previews';
 import { thingPath, indexPath, type AddressLang } from './addresses';
+import { handPageTitle } from './search-text';
+import { handDescription, handSlots } from './search-descriptions';
+import { OUTSIDE_WORKS } from '../data/outside-data';
 import type { LinkInput, PosterArt } from './link-cards';
 import type { PreviewColors } from './tokens';
-import { STUDIO_LINES, type Explainer, type Loc, type ExplainerBlock } from '../data/explainers-data';
+import { STUDIO_LINE_TEXT } from '../data/studio-line-text';
+import { OUTSIDE_MCU, STUDIO_LINES, type Explainer, type Loc, type ExplainerBlock } from '../data/explainers-data';
 import { relatedExplainers } from '../lib/explainer-links';
 import type { EarthPlace } from '../data/every-earth-data';
 
@@ -49,6 +53,7 @@ export function guidesExtraPages(site: string, cat: Catalog, loc: LocaleTables, 
   const byId = new Map(cat.titles.map((t) => [t.id, t]));
   const titleName = (t: Title) => (loc.titles && loc.titles[t.id]) || t.title;
   const charName = (id: string) => (loc.characters && loc.characters[id]) || (cat.characters[id] ? cat.characters[id].name : id);
+  const slots = handSlots(cat.titles, titleName, OUTSIDE_WORKS.length);
   const titleLink = (id: string) => {
     const t = byId.get(id);
     if (!t) throw new Error('explainer pages: no title ' + id);
@@ -71,29 +76,41 @@ export function guidesExtraPages(site: string, cat: Catalog, loc: LocaleTables, 
     // text and facts. A First watch stand-in (`held`) has nothing to add.
     if ('clip' in b || 'still' in b) return `<p>${esc(L(b.caption))}</p>`;
     if ('profiles' in b) {
-      return b.profiles.map((p) => `<section><h3>${esc(L(p.name))}</h3><p>${esc(upFirst(tr('reality.' + p.earth)))} · ${esc(L(p.by))}</p><p>${esc(L(p.text))}</p><ul>${p.facts.map((f) =>
-        `<li>${esc(L(f.label))}: ${esc(L(f.value))}</li>`).join('')}</ul></section>`).join('');
+      return b.profiles.map((p) => `<section><h3>${esc(L(p.name))}</h3><p>${p.earth ? esc(upFirst(tr('reality.' + p.earth))) + ' · ' : ''}${esc(L(p.by))}</p><p>${esc(L(p.text))}</p><ul>${p.facts.map((f) =>
+        `<li>${esc(L(f.label))}: ${esc(L(f.value))}</li>`).join('')}${(p.titles || []).map((r) =>
+        `<li>${esc(L(r.label))}: ${r.ids.map((id) => { const f = OUTSIDE_MCU.find((x) => x.id === id); return f ? `<a href="${thingPath('title', id, lang)}">${esc(L(f.name))}</a>` : titleLink(id); }).join(', ')}</li>`).join('')}</ul></section>`).join('');
     }
+    if ('earthPeople' in b) return `<ul>${b.earthPeople.map((p) => `<li>${esc(p.name)}: ${esc(L(p.from))}</li>`).join('')}</ul>`;
     if ('quote' in b) return `<blockquote><p>${esc(L(b.quote))}</p></blockquote>`;
-    if ('aside' in b) return `<aside><h3>${esc(L(b.aside.title))}</h3><p>${esc(L(b.aside.body))}</p></aside>`;
+    if ('aside' in b) return `<aside><h3>${esc(L(b.aside.title))}</h3><p>${esc([b.aside.body, ...(b.aside.parts || []).map((x) => x.text)].map(L).join(' '))}</p></aside>`;
     if ('entries' in b) {
       return b.entries.map((e) => `<section><h3>${esc(e.name ? L(e.name) : tr('reality.' + e.earth))}</h3><p>${esc(L(e.studio))}</p><p>${esc(L(e.blurb))}</p>`
         + (e.chars ? `<p>${esc(tr('explainer.keyChars'))}: ${e.chars.map(charLink).join(', ')}</p>` : '')
         + `<ul>${e.posters.map((id) => `<li>${titleLink(id)}</li>`).join('')}</ul></section>`).join('');
     }
     if ('groups' in b) {
-      return b.groups.map((g) => `<section><h3>${esc(L(g.title))}</h3><p>${esc(L(g.sub))}</p>${g.items.map((it) =>
-        `<h4>${esc(it.name ? L(it.name) : it.earth ? tr('reality.' + it.earth) : '')}</h4><p>${esc(L(it.blurb))}</p>`
+      return b.groups.map((g) => `<section><h3>${esc(L(g.title))}</h3><p>${esc(L(g.sub))}</p>${g.clip ? `<p>${esc(L(g.clip.caption))}</p>` : ''}${g.items.map((it) =>
+        `<h4>${esc(it.name ? L(it.name) : it.earth ? tr('reality.' + it.earth) : '')}</h4>${typeof it.how === 'string' ? '' : `<p>${esc(L(it.how))}</p>`}<p>${esc(L(it.blurb))}</p>`
         + (it.chars ? `<p>${it.chars.map(charLink).join(', ')}</p>` : '')
         + (it.seenIn ? `<p>${esc(tr('explainer.seenIn'))}: ${titleLink(it.seenIn)}${it.seenNote ? ' ' + esc(L(it.seenNote)) : ''}</p>` : '')).join('')}</section>`).join('');
+    }
+    if ('outside' in b && b.title) {
+      return `<h3>${esc(L(b.title))}</h3><ul>${b.outside.map((f) => `<li><a href="${thingPath('title', f.id, lang)}">${esc(L(f.name))}</a> (${esc(f.studio)}, ${f.year})</li>`).join('')}</ul>`;
     }
     if ('outside' in b) {
       // Each studio line with its films, as the app's rows list them open,
       // each linking its own page (Notion "Outside the MCU, build 4";
       // outside-pages.ts).
       return STUDIO_LINES.map((l) => ({ l, films: b.outside.filter((f) => f.line === l.id) })).filter((x) => x.films.length)
-        .map(({ l, films }) => `<h3>${esc(L(l.name))}</h3><ul>${films.map((f) =>
-          `<li><a href="${thingPath('title', f.id, lang)}">${esc(L(f.name))}</a> (${esc(f.studio)}, ${f.year})</li>`).join('')}</ul>`).join('');
+        .map(({ l, films }) => {
+          const list = (fs: typeof films) => `<ul>${fs.map((f) => `<li><a href="${thingPath('title', f.id, lang)}">${esc(L(f.name))}</a> (${esc(f.studio)}, ${f.year})</li>`).join('')}</ul>`;
+          // The complete guide says what each line is about (studio-line-text.ts).
+          const about = b.grouped ? STUDIO_LINE_TEXT[l.id] : null;
+          const paras = (ps?: Loc[]) => (ps || []).map((p) => `<p>${esc(L(p))}</p>`).join('');
+          return `<h3>${esc(L(l.name))}</h3>` + (about ? `<p>${esc(L(about.line))}</p>` + paras(about.intro) : '')
+            + (about && about.stories ? about.stories.map((s) => `<h4>${esc(L(s.name))}</h4><p>${esc(L(s.text))}</p>${list(films.filter((f) => s.works.includes(f.id)))}`).join('') : list(films))
+            + (about ? paras(about.outro) : '');
+        }).join('');
     }
     if ('stops' in b) return `<ol>${b.stops.map((s) => `<li>${titleLink(s.title)}: ${esc(L(s.why))}</li>`).join('')}</ol>`;
     // Every Earth's own blocks (every-earth-data.ts), in full, as every
@@ -121,10 +138,10 @@ export function guidesExtraPages(site: string, cat: Catalog, loc: LocaleTables, 
         `<li><a href="${thingPath('guide', e.id, lang)}">${esc(L(e.title))}</a></li>`).join('')}</ul></section>`;
     return {
       key: 'guide/' + ex.id,
-      title: tr('og.pageTitle', { name, app }),
+      title: handPageTitle(ex.id, name, lang, cat.titles.length, tr),
       // Link previews and lists use the spoiler-free line; the page text
       // keeps the full chapters, for search.
-      description: L(ex.dekFirst || ex.dek),
+      description: handDescription(ex.id, lang, slots) || L(ex.dekFirst || ex.dek),
       url, body,
       text: wrap(body),
       jsonLd: {
@@ -142,8 +159,8 @@ export function guidesExtraPages(site: string, cat: Catalog, loc: LocaleTables, 
   }).join('');
   out.push({
     key: 'guide/collections',
-    title: tr('og.pageTitle', { name: coll, app }),
-    description: tr('page.guidesDesc'),
+    title: handPageTitle('collections', coll, lang, cat.titles.length, tr),
+    description: handDescription('collections', lang, slots) || tr('page.guidesDesc'),
     url: site + thingPath('guide', 'collections', lang), body: collBody,
     text: wrap(collBody),
     jsonLd: {
@@ -165,6 +182,10 @@ type ExplainerPicture =
   | { layout: 'branches'; earths: string[]; alt: Loc }
   | { layout: 'wall'; columns: string[][]; alt: Loc };
 export const EXPLAINER_PICTURES: Record<string, ExplainerPicture> = {
+  'how-magic-works': {
+    layout: 'people', pictures: ['magic-hero-strange.jpg', 'magic-hero-agatha.jpg', 'magic-hero-loki.jpg'],
+    alt: { en: 'Doctor Strange, Agatha Harkness and Loki, joined by a red thread', 'pt-BR': 'Doutor Estranho, Agatha Harkness e Loki, ligados por um fio vermelho' },
+  },
   'marvels-earths': {
     layout: 'wall',
     columns: [
@@ -210,7 +231,7 @@ export function explainerPreviews(site: string, loc: LocaleTables, explainers: E
   return explainers.map((ex) => {
     const pic = EXPLAINER_PICTURES[ex.id];
     if (!pic) throw new Error('explainer pages: ' + ex.id + ' has no link preview picture (EXPLAINER_PICTURES)');
-    const spoils = new Set([...(ex.who ? ex.who.cards.filter((w) => w.spoils && w.spoils.length).map((w) => w.card) : [])]);
+    const spoils = new Set([...(ex.who ? ex.who.cards.filter((w) => ('chapter' in w ? w.first?.card : w.spoils && w.spoils.length)).map((w) => w.card) : [])]);
     const get = (id: string) => {
       if (spoils.has(id)) throw new Error('explainer pages: ' + ex.id + '’s link preview shows ' + id + ', which First watch hides');
       return art(id);

@@ -576,8 +576,14 @@ export function LaneLayer({ bands, positions, card, view, width, height, hot = n
           </svg>
         ); })}
       </div>
-      {bands.map((b) => {
+      {bands.map((b, i) => {
         const x = laneX(b);
+        // 30 screen px over its cards. With the whole map in view on a
+        // computer the lanes sit closer than that (99 titles fit at 7%), so
+        // the name comes down to 20, clear of the cards above. Phones part
+        // the lanes instead (app.tsx, phoneLaneGap).
+        const room = phone || !i ? 30 : (b.y - bands[i - 1].y - card.h) / k;
+        const up = Math.min(30, Math.max(20, room - 4));
         // What If…?'s one note for its lane (Nexus events): its name's hover
         // or focus shows it, in the Nexus card's look.
         const note = b.lane === 'whatif' && !phone;
@@ -591,7 +597,7 @@ export function LaneLayer({ bands, positions, card, view, width, height, hot = n
             '[.canvas.camera-zooming_&]:[translate:0_calc(10px*var(--lk))] [.canvas.camera-zooming_&]:transition-none motion-reduce:[.canvas.camera-zooming_&]:[translate:none]',
             hot === b.lane && 'hot', onLaneName && 'pointer-events-auto')} data-lane={b.lane} aria-hidden={note ? undefined : true}
             onMouseEnter={onLaneName ? () => laneHover(b.lane) : undefined} onMouseLeave={onLaneName ? () => laneHover(null) : undefined}
-            style={{ left: x, top: b.y - 30 * k, transform: `scale(${k})`, transformOrigin: '0 0', '--halo': haloFor(x, sizes.current['lane-' + b.lane]?.w, b.y - 21 * k) } as React.CSSProperties}>
+            style={{ left: x, top: b.y - up * k, transform: `scale(${k})`, transformOrigin: '0 0', '--halo': haloFor(x, sizes.current['lane-' + b.lane]?.w, b.y - (up - 9) * k) } as React.CSSProperties}>
             <span aria-hidden="true" className={cn('self-center rounded-full transition-[width,height] duration-150 motion-reduce:transition-none', hot === b.lane ? 'size-2.5' : 'size-[7px]')} style={{ background: realityColor(b.lane) }}/>
             {note ? (
               <Popover open={noteOpen} onOpenChange={setNoteOpen}>
@@ -1351,8 +1357,10 @@ export function TimeBar({ titles, places = null, rows = null, counts = null, gli
           share one baseline (Notion "Desktop time bar: the Doomsday label and
           the year label share one baseline", 2026-12-08): Doomsday's button takes the year's
           line box (text-label at top 0), so its line sits on the year's
-          baseline, and the caption-sized name sits on that line. */}
-      {win && <span ref={yearRef} className="time-year absolute -top-1 -translate-x-1/2 text-label font-semibold whitespace-nowrap text-foreground tabular-nums" style={{ left: pct((win[0] + win[1]) / 2), transition: glide ? GLIDE_LEFT : undefined }}>{readout}</span>}
+          baseline, and the caption-sized name sits on that line. The year stops
+          8px from the screen's left edge (the bar starts at 24): a narrow window
+          at the start would center a long era name past it. */}
+      {win && <span ref={yearRef} className="time-year absolute -top-1 -translate-x-1/2 text-label font-semibold whitespace-nowrap text-foreground tabular-nums" style={{ left: `max(${labelWs[0] / 2 - 16}px, ${pct((win[0] + win[1]) / 2)})`, transition: glide ? GLIDE_LEFT : undefined }}>{readout}</span>}
       {doomI >= 0 && <button ref={doomRef} type="button" className={cn('time-doom absolute -top-1 -translate-x-1/2 cursor-pointer text-label font-semibold whitespace-nowrap text-foreground', doomCovered && 'invisible')}
         style={{ left: pct(f(doomI)) }} onMouseEnter={(e) => setHover({ kind: 'doom', x: e.clientX })} onMouseLeave={() => setHover(null)} onClick={() => onGo('doomsday')}><span className="text-caption">{tr('timebar.doomsday')}</span></button>}
       <div ref={ref} className="time-track absolute top-[26px] right-0 left-0 cursor-pointer" style={{ height: (lanes.length - 1) * gap + 4 }}
@@ -1676,7 +1684,7 @@ export function ContextSummary({ variant, inList = false, showing, total, filter
   const query = f.search.trim();
   if (query) chips.push(['search', `“${query}”`, () => f.setSearch('')]);
   if (f.collectionFilter !== 'all') chips.push(['collection', tr('collection.' + f.collectionFilter), () => f.setCollectionFilter('all')]);
-  if (f.typeFilter !== 'all') chips.push(['type', tr(f.typeFilter === 'film' ? 'type.films' : f.typeFilter === 'special' ? 'type.specials' : 'type.series'), () => f.setTypeFilter('all')]);
+  if (f.typeFilter !== 'all') chips.push(['type', tr(({ film: 'type.films', special: 'type.specials', short: 'type.shorts' } as Record<string, string>)[f.typeFilter] || 'type.series'), () => f.setTypeFilter('all')]);
   // One chip per chosen phase (Phase is multi-select); removing one keeps
   // the others.
   if (f.phaseFilter !== 'all') {

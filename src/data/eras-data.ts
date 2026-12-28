@@ -24,7 +24,9 @@ export type StoryEra = {
 
 export const STORY_ERAS: StoryEra[] = [
   { start: null, from: null, to: 2012 },
-  { start: 'avengers', from: 2012, to: 2015 },
+  // To 2016: Iron Fist and The Defenders come just before Civil War in Marvel's
+  // order (Notion "V7 - Titles check", 2026-12-27).
+  { start: 'avengers', from: 2012, to: 2016 },
   { start: 'civil-war', from: 2016, to: 2018 },
   // The Blip holds Avengers: Endgame alone, between The Snap and The return
   // (Andre, 2026-12-12: the two "work better when bookending Endgame").
@@ -73,7 +75,7 @@ export function eraAt(starts: number[], chronOrder: number): number {
   return era;
 }
 
-/** An era's years ("Before 2012", "2012–2015", "2028 on"), in the language
+/** An era's years ("Before 2012", "2012–2016", "2028 on"), in the language
  *  `tr` speaks. */
 export function eraYearsWith(tr: (key: string, vars: Record<string, number>) => string, i: number): string {
   const e = STORY_ERAS[i];

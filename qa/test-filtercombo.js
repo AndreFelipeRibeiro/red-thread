@@ -21,7 +21,7 @@
 // - Q3: at 375px the Filters sheet's switches keep their words ("Coming
 //   soon", "Especiais"), and a switch whose words can't all fit (the sort
 //   menu's "Mais recentes primeiro") shrinks rather than overflowing;
-// - Q4: the corner card names the filter it counts ("Phase 1 · 6/6 seen");
+// - Q4: the corner card names the filter it counts ("Phase 1 · 9/9 seen");
 // - Q5: Portuguese counts 0 as plural ("Mostrar 0 títulos").
 // Notion "Filter chips: keep the row on one line" (Andre, 2026-12-15, "A then
 // B"): several phases make one chip ("Phases 4–6", "Phases 1, 3–4") whose ×
@@ -114,7 +114,7 @@ const STATE = () => {
     // Q4: the corner card counts Phase 1, and says so.
     const card = await page.evaluate(() => { const l = document.querySelector('.pgh-label'); return l ? l.parentElement.textContent.replace(/\s+/g, ' ').trim() : ''; });
     out['card-' + sort] = card;
-    expect(/^Phase 1 · 6\/6 seen/.test(card), `${sort}: the corner card doesn't name Phase 1: ${JSON.stringify(card)}`);
+    expect(/^Phase 1 · 9\/9 seen/.test(card), `${sort}: the corner card doesn't name Phase 1: ${JSON.stringify(card)}`);
     await watchBtn(page).click(); await page.waitForTimeout(1200);
     const s = await page.evaluate(STATE);
     out['desk-' + sort] = s;
