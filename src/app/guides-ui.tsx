@@ -183,8 +183,9 @@ const MCU_GUIDE = {
     // Specials are their own kind in the count; for the time split they
     // stream, so they go with the series.
     const films = ess.filter(s => s.title.type === 'film'), series = ess.filter(s => s.title.type !== 'film');
-    const nSpecials = ess.filter(s => s.title.type === 'special').length, nSeries = series.length - nSpecials;
-    const kinds = [films.length && gtr('guide.fact.films', { n: films.length }), nSeries && gtr('guide.fact.series', { n: nSeries }), nSpecials && gtr('guide.fact.specials', { n: nSpecials })].filter(Boolean).join(', ');
+    const nSpecials = ess.filter(s => s.title.type === 'special').length, nShorts = ess.filter(s => s.title.type === 'short').length;
+    const nSeries = series.length - nSpecials - nShorts;
+    const kinds = [films.length && gtr('guide.fact.films', { n: films.length }), nSeries && gtr('guide.fact.series', { n: nSeries }), nSpecials && gtr('guide.fact.specials', { n: nSpecials }), nShorts && gtr('guide.fact.shorts', { n: nShorts })].filter(Boolean).join(', ');
     const out = [{ key: 'stops', label: gtr('guide.fact.stops'), value: gtr('guide.fact.stopsValue', { n: ess.length, kinds }) }];
     const mins = (list) => list.filter(s => window.MCU_isReleased(s.title)).reduce((a, s) => a + (s.title.runtime || 0), 0);
     const total = mins(ess);

@@ -81,7 +81,8 @@ export const MENU_HEAD = cn('menu-head px-2 py-1.5 font-semibold tracking-[.04em
 // Options share the width equally; one whose word doesn't fit in its share
 // keeps its full width and the others give up the room (min-w-max; Notion
 // "Filters and sorting: audit every combination", Q3, Andre, 2026-12-15:
-// "Coming so…" and "Especiai…" at 375px). Only when the words can't all fit
+// "Coming so…" and "Especiai…" at 375px). Five options sit closer together,
+// so Type keeps its words there with Shorts in it. Only when the words can't all fit
 // (the sort menu's "Mais recentes primeiro") do they shrink and truncate.
 export function MenuSwitch({ options, value, onChange, label, tall = false, className }: {
   options: { value: string; label: string; icon?: React.ReactNode; iconClass?: string; attrs?: Record<string, string> }[];
@@ -114,7 +115,8 @@ export function MenuSwitch({ options, value, onChange, label, tall = false, clas
         const iconOnly = !!o.icon && !on;
         return (
           <button key={o.value} type="button" role="radio" aria-checked={on} {...o.attrs} title={iconOnly ? o.label : undefined}
-            className={cn('flex cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2 text-label whitespace-nowrap outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 [&_svg]:size-4 [&_svg]:flex-none',
+            className={cn('flex cursor-pointer items-center justify-center gap-1.5 rounded-lg text-label whitespace-nowrap outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 [&_svg]:size-4 [&_svg]:flex-none',
+              options.length > 4 ? 'px-1' : 'px-2',
               o.icon && on ? 'flex-[1_0_auto] px-3' : fit ? 'flex-1' : 'flex-[1_1_auto]', fit ? 'min-w-max' : 'min-w-0',
               tall ? 'h-[max(40px,2.5rem)]' : 'h-[max(32px,2rem)]',
               on ? 'on bg-(--segment-on) font-semibold text-foreground shadow-sm' : 'font-medium text-muted-foreground hover:text-foreground')}
@@ -540,7 +542,7 @@ export function FiltersPanel({ f, phone = false, showing, onDone, focus = null }
       ), 'where')}
       {section(tr('filters.what'), tr('filters.whatHint'), <>
         <MenuSwitch label={tr('filters.type')} value={f.typeFilter} tall onChange={f.setTypeFilter}
-          options={[['all', 'type.all'], ['film', 'type.films'], ['series', 'type.series'], ['special', 'type.specials']].map(([v, k]) => ({ value: v, label: tr(k), attrs: { 'data-type': v } }))}/>
+          options={[['all', 'type.all'], ['film', 'type.films'], ['series', 'type.series'], ['special', 'type.specials'], ['short', 'type.shorts']].map(([v, k]) => ({ value: v, label: tr(k), attrs: { 'data-type': v } }))}/>
         <div role="group" aria-label={tr('filters.budget')} className="flex flex-wrap gap-2">
           {BUDGETS.map((b) => {
             const on = f.budgetFilter === b;

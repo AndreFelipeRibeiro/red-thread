@@ -28,6 +28,7 @@ import { thingPath, type AddressLang } from '../share-card/addresses';
 import { whereItFits } from '../share-card/where-it-fits';
 import { MomentsList } from './nexus';
 import { editionStreams, editionKey } from './editions';
+import { PanelPoster, posterPath } from './poster-view';
 
 const I18N = () => window.MCU_I18N;
 const tr = (key: string, vars?: Record<string, unknown>) => window.MCU_I18N.tr(key, vars);
@@ -215,6 +216,14 @@ export function CrossingLine({ title, className = '' }: { title: Title | null | 
     .map(l => tr('reality.cross.' + l.kind, { list: list(l.ids) }));
   if (!lines.length) return null;
   return <span className={cn('td-crossing block text-label leading-[1.3]', DIM, className)}>{lines.join(' · ')}</span>;
+}
+
+/** "Set in the MCU, but not on Marvel’s official timeline": the seasons of
+ *  Agents of S.H.I.E.L.D. and Agent Carter (Andre, 2026-12-28), a short line
+ *  under the story line in the details. */
+export function OffTimelineLine({ title, className = '' }: { title: Title | null | undefined; className?: string }) {
+  if (!title || !title.offTimeline) return null;
+  return <span className={cn('td-offtimeline block text-label leading-[1.3]', DIM, className)}>{tr('title.offTimeline')}</span>;
 }
 
 // Release status: "Released 2 May 2008", "Coming 18 December 2026", or
@@ -490,7 +499,7 @@ export function TitleDetailsBody({ title, surface, search, headingRef, headingId
           </button>
         )}
         <div className={cn('td-hero flex items-start gap-3.5', c.hero)}>
-          <div className={cn('td-thumb h-[99px] w-[66px] flex-[0_0_66px] rounded-lg', THUMB)} aria-hidden="true"><PosterArt title={title}/></div>
+          <PanelPoster name={I18N().titleName(title)} path={posterPath(title.id)}><PosterArt title={title}/></PanelPoster>
           <div className="td-hero-text min-w-0">
             {/* Details pass (Notion, direction A, 2026-11-29): no year in the
                 eyebrow, which the release line gives; the facts about
@@ -506,6 +515,7 @@ export function TitleDetailsBody({ title, surface, search, headingRef, headingId
             <StoryYear title={title} detail className={cn('td-story', c.story)}/>
             {/* A crossing in words, its own short line (Notion "Reality marks"). */}
             <CrossingLine title={title} className="mt-0.5"/>
+            <OffTimelineLine title={title} className="mt-0.5"/>
           </div>
         </div>
         <DetailScores title={title}/>

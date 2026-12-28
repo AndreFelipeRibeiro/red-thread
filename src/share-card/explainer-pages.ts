@@ -12,6 +12,7 @@ import { makeTr, type Catalog, type LocaleTables } from './previews';
 import { thingPath, indexPath, type AddressLang } from './addresses';
 import type { LinkInput, PosterArt } from './link-cards';
 import type { PreviewColors } from './tokens';
+import { STUDIO_LINE_TEXT } from '../data/studio-line-text';
 import { STUDIO_LINES, type Explainer, type Loc, type ExplainerBlock } from '../data/explainers-data';
 import { relatedExplainers } from '../lib/explainer-links';
 import type { EarthPlace } from '../data/every-earth-data';
@@ -92,8 +93,15 @@ export function guidesExtraPages(site: string, cat: Catalog, loc: LocaleTables, 
       // each linking its own page (Notion "Outside the MCU, build 4";
       // outside-pages.ts).
       return STUDIO_LINES.map((l) => ({ l, films: b.outside.filter((f) => f.line === l.id) })).filter((x) => x.films.length)
-        .map(({ l, films }) => `<h3>${esc(L(l.name))}</h3><ul>${films.map((f) =>
-          `<li><a href="${thingPath('title', f.id, lang)}">${esc(L(f.name))}</a> (${esc(f.studio)}, ${f.year})</li>`).join('')}</ul>`).join('');
+        .map(({ l, films }) => {
+          const list = (fs: typeof films) => `<ul>${fs.map((f) => `<li><a href="${thingPath('title', f.id, lang)}">${esc(L(f.name))}</a> (${esc(f.studio)}, ${f.year})</li>`).join('')}</ul>`;
+          // The complete guide says what each line is about (studio-line-text.ts).
+          const about = b.grouped ? STUDIO_LINE_TEXT[l.id] : null;
+          const paras = (ps?: Loc[]) => (ps || []).map((p) => `<p>${esc(L(p))}</p>`).join('');
+          return `<h3>${esc(L(l.name))}</h3>` + (about ? `<p>${esc(L(about.line))}</p>` + paras(about.intro) : '')
+            + (about && about.stories ? about.stories.map((s) => `<h4>${esc(L(s.name))}</h4><p>${esc(L(s.text))}</p>${list(films.filter((f) => s.works.includes(f.id)))}`).join('') : list(films))
+            + (about ? paras(about.outro) : '');
+        }).join('');
     }
     if ('stops' in b) return `<ol>${b.stops.map((s) => `<li>${titleLink(s.title)}: ${esc(L(s.why))}</li>`).join('')}</ol>`;
     // Every Earth's own blocks (every-earth-data.ts), in full, as every

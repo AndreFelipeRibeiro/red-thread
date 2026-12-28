@@ -29,10 +29,11 @@ import { Button } from '@/components/ui/button';
 import type { Title } from '../types/catalog';
 import {
   EXPLAINERS, EXPLAINER_PROMO, explainerById, type Explainer, type Loc, type EarthEntry, type EarthGlimpse,
-  type GlimpseGroup, type OutsideFilm, type ExplainerBlock, type WhoCard, STUDIO_LINES, OUTSIDE_MCU, COMPLETE_GUIDE,
-  LANE_POSTERS, LINE_JOINS, COMING_SOON, type ComingSoon, type Profile, chapterSpoils,
+  type GlimpseGroup, type OutsideFilm, type ExplainerBlock, type WhoCard, STUDIO_LINES, JOIN_LEGENDS, OUTSIDE_MCU, COMPLETE_GUIDE,
+  type StudioLine, LANE_POSTERS, LINE_JOINS, COMING_SOON, type ComingSoon, type Profile, chapterSpoils,
 } from '@/data/explainers-data';
 import type { ExplainerStop, ExplainerChapter, GuideLink } from '@/data/explainers-data';
+import { STUDIO_LINE_TEXT } from '@/data/studio-line-text';
 import { TURN_YEARS, turnLabelWith } from '@/data/eras-data';
 import { useSpoilers, SpoilerCard, ShowHere, ShownTitles } from './spoilers';
 import { VideoSnippet } from './snippet';
@@ -655,21 +656,27 @@ function PosterImg({ id, className = '', style }: { id: string; className?: stri
 /** A studio line's name, for the skyline's hover card. */
 const lineName = (id: string) => { const l = STUDIO_LINES.find(x => x.id === id); return l ? loc(l.name) : ''; };
 
+/** A title's kind, on the charts' hover cards. */
+const kindWord = (k: string) => tr(k === 'film' || k === 'series' ? (k === 'series' ? 'explainer.kindSeries' : 'explainer.kindFilm') : 'type.' + k + '.one');
+
 const todayISO = () => new Date().toISOString().slice(0, 10);
 
 // ---- Accordion rows (studio lines, eras) -----------------------------------
 
 /** One row of a list that opens in place (library "Studio line row"): the
  *  name and its line of facts, up to six thumbnails with "+N" before them,
- *  and a chevron; open, the row's grid (`children`). */
-function AccordionRow({ id, name, meta, thumbs, open, onToggle, phone, kind, children }: {
-  id: string; name: string; meta: string; thumbs: string[]; open: boolean; onToggle: () => void; phone: boolean;
-  kind: 'line' | 'era'; children: React.ReactNode;
+ *  and a chevron; open, the row's grid (`children`). The complete guide's
+ *  studio lines add a sentence on what the line is about (`line`), and bring
+ *  their own open part, text and posters together (`body`). */
+function AccordionRow({ id, name, line, meta, thumbs, open, onToggle, phone, kind, body, children }: {
+  id: string; name: string; line?: string; meta: string; body?: React.ReactNode; thumbs: string[]; open: boolean; onToggle: () => void; phone: boolean;
+  kind: 'line' | 'era'; children?: React.ReactNode;
 }) {
   const n = thumbs.length;
   const text = (
     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
       <span className="text-heading font-semibold text-foreground">{name}</span>
+      {line && <span className="ex-line-about text-label text-pretty text-foreground">{line}</span>}
       <span className="text-label text-muted-foreground">{meta}</span>
     </span>
   );
@@ -696,7 +703,8 @@ function AccordionRow({ id, name, meta, thumbs, open, onToggle, phone, kind, chi
         {phone ? <span className="flex w-full items-center gap-3">{text}{chevron}</span> : <>{text}{strip}{chevron}</>}
         {phone && strip}
       </button>
-      {open && (
+      {open && body && <div id={listId} role="group" aria-label={name} className="flex flex-col gap-6 pt-2 pb-8">{body}</div>}
+      {open && !body && (
         <ul id={listId} aria-label={name} className={cn('m-0 grid list-none gap-y-6 p-0 pt-2 pb-6', phone ? 'grid-cols-3 gap-x-[17px]' : 'grid-cols-4 gap-x-4')}>
           {children}
         </ul>
@@ -724,6 +732,42 @@ const OPEN_LINE = 'ex-open-line';
 /** An outside work's own Details panel (Notion "Films outside the MCU",
  *  build 2; app.tsx's window.MCU_openOutside). */
 export const openOutsideWork = (id: string) => { if (window.MCU_openOutside) window.MCU_openOutside('work', id); };
+
+/** An open studio line on the complete guide (Explorations "Beyond the MCU",
+ *  Round 5, layout B): what the line is about, then its posters. A line with
+ *  several stories keeps each one's posters beside its text: one or two as
+ *  small posters on the right, more as a grid under it. */
+function LineBody({ id, films, phone, film }: {
+  id: StudioLine; films: OutsideFilm[]; phone: boolean; film: (f: OutsideFilm, small?: boolean) => React.ReactNode;
+}) {
+  const about = STUDIO_LINE_TEXT[id];
+  const para = (p: Loc, i: number) => <p key={i} className="m-0 max-w-[68ch] text-body text-pretty text-foreground">{loc(p)}</p>;
+  const grid = (fs: OutsideFilm[]) => (
+    <ul className={cn('m-0 grid list-none gap-y-6 p-0', phone ? 'grid-cols-3 gap-x-[17px]' : 'grid-cols-4 gap-x-4')}>{fs.map(f => film(f))}</ul>
+  );
+  return (
+    <>
+      {about.intro && <div className="flex flex-col gap-3">{about.intro.map(para)}</div>}
+      {about.stories ? about.stories.map(s => {
+        const fs = s.works.map(w => films.find(f => f.id === w)).filter((f): f is OutsideFilm => !!f);
+        const small = fs.length < 3;
+        const text = (
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <h4 className="m-0 text-body font-semibold text-pretty text-foreground">{loc(s.name)}</h4>
+            {para(s.text, 0)}
+          </div>
+        );
+        return (
+          <section key={s.works[0]} className={cn('ex-line-story flex', small ? 'items-start gap-6' : 'flex-col gap-4')}>
+            {text}
+            {small ? <ul className={cn('m-0 flex flex-none list-none p-0', phone ? 'flex-col gap-4' : 'gap-4')}>{fs.map(f => film(f, true))}</ul> : grid(fs)}
+          </section>
+        );
+      }) : grid(films)}
+      {about.outro && <div className="flex flex-col gap-3">{about.outro.map(para)}</div>}
+    </>
+  );
+}
 function OutsideRows({ films, lines: lineWord, grouped, phone }: { films: OutsideFilm[]; lines?: 'studio' | 'sony'; grouped?: boolean; phone: boolean }) {
   const lines = STUDIO_LINES.map(l => ({ ...l, films: films.filter(f => f.line === l.id) })).filter(l => l.films.length);
   const [open, setOpen] = React.useState<string | null>(null);
@@ -745,11 +789,8 @@ function OutsideRows({ films, lines: lineWord, grouped, phone }: { films: Outsid
     window.addEventListener(OPEN_LINE, on);
     return () => window.removeEventListener(OPEN_LINE, on);
   });
-  const row = (l: typeof lines[number]) => (
-    <AccordionRow key={l.id} id={l.id} kind="line" name={loc(l.name)} meta={lineWorks(l.films, l.animated) + ' · ' + loc(l.studio)}
-      thumbs={l.films.map(f => f.id)} open={open === l.id} onToggle={() => setOpen(open === l.id ? null : l.id)} phone={phone}>
-      {l.films.map(f => (
-        <li key={f.id} className="ex-outside min-w-0" data-film={f.id}>
+  const film = (f: OutsideFilm, small?: boolean) => (
+        <li key={f.id} className={cn('ex-outside min-w-0', small && (phone ? 'w-[71px]' : 'w-24'))} data-film={f.id}>
           {/* Its own Details panel (Notion "Films outside the MCU", build 2). */}
           <button type="button" onClick={() => openOutsideWork(f.id)}
             className="group/o flex w-full min-w-0 cursor-pointer flex-col gap-2 rounded-md text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
@@ -758,11 +799,17 @@ function OutsideRows({ films, lines: lineWord, grouped, phone }: { films: Outsid
             </span>
             <span className="flex flex-col">
               <span className="text-caption font-semibold text-foreground group-hover/o:text-(--brand-text)">{loc(f.name)}</span>
-              <span className="text-caption text-muted-foreground">{f.studio} · {f.year}</span>
+              <span className="text-caption text-muted-foreground">{small ? f.year : f.studio + ' · ' + f.year}</span>
             </span>
           </button>
         </li>
-      ))}
+  );
+  const row = (l: typeof lines[number]) => (
+    <AccordionRow key={l.id} id={l.id} kind="line" name={loc(l.name)} line={grouped ? loc(STUDIO_LINE_TEXT[l.id].line) : undefined}
+      meta={lineWorks(l.films, l.animated) + ' · ' + loc(l.studio)}
+      thumbs={l.films.map(f => f.id)} open={open === l.id} onToggle={() => setOpen(open === l.id ? null : l.id)} phone={phone}
+      body={grouped ? <LineBody id={l.id} films={l.films} phone={phone} film={film}/> : undefined}>
+      {l.films.map(f => film(f))}
     </AccordionRow>
   );
   if (grouped) {
@@ -805,7 +852,7 @@ function EraRows({ phone, h }: { phone: boolean; h: ExplainerHandlers }) {
   const byEra = E.eras.map((_, i) => window.TITLES.filter(t => eraOf[t.id] === i).sort((a, b) => a.chronOrder - b.chronOrder));
   return (
     <section id="ex-eras" className={cn('ex-eras flex scroll-mt-6 flex-col', phone ? 'mt-2' : 'mt-1')} aria-labelledby="ex-eras-title">
-      <h3 id="ex-eras-title" className={cn(EYEBROW, 'pb-1')}>{tr('explainer.erasTitle', { n: byEra.length, works: tr('explainer.filmsSeries', { n: window.TITLES.length }) })}</h3>
+      <h3 id="ex-eras-title" className={cn(EYEBROW, 'pb-1')}>{tr('explainer.erasTitle', { n: byEra.length, works: tr('explainer.titlesCount', { n: window.TITLES.length }) })}</h3>
       {byEra.map((titles, i) => {
         const seen = titles.filter(t => isSeen(t.id)).length;
         const meta = [tr('explainer.titlesCount', { n: titles.length }), E.years(i), tr('explainer.seenOf', { seen, n: titles.length })].filter(Boolean).join(' · ');
@@ -858,9 +905,9 @@ function chartYears() {
   }
   return { from, to, upcoming, today };
 }
-/** The years under both charts; phones drop 1990, which would touch 1986
- *  (the board's phone frames). */
-const YEAR_TICKS = (from: number, to: number, phone: boolean) => [from, ...(phone ? [2000, 2010, 2020] : [1990, 2000, 2010, 2020]).filter(y => y > from + 2 && y < to - 2), to];
+/** The years under both charts: the decades, less any that would touch the
+ *  first or the last year. */
+const YEAR_TICKS = (from: number, to: number) => [from, ...[1980, 1990, 2000, 2010, 2020].filter(y => y > from + 4 && y < to - 2), to];
 
 /** The hero's poster skyline (the approved board, "hero figure · poster
  *  skyline"): one column per release year, the MCU's posters stacked above
@@ -927,6 +974,9 @@ function Skyline({ phone, h }: { phone: boolean; h: ExplainerHandlers }) {
   const gapUp = PILL.up + PILL.h + PILL.clear;
   const gapDown = YEARS + 18 + 10;
   const below = maxDown * (ph + vg);
+  // "Upcoming", under the last years, goes below any outside posters its 62px
+  // would touch (the columns narrowed when the chart started in 1977).
+  const inTheWay = Math.max(0, ...cols.filter((_, i) => (years - i) * step < 62 + step).map(c => c.out.length));
   const axisY = above + gapUp;
   const height = axisY + gapDown + below;
   const reduced = !!(window.MCU_MOTION && window.MCU_MOTION.reduced());
@@ -1014,7 +1064,6 @@ function Skyline({ phone, h }: { phone: boolean; h: ExplainerHandlers }) {
       ? <button key={id} type="button" tabIndex={-1} {...common} className={cn(common.className, 'cursor-pointer')} onClick={() => h.onTitle(id)}>{img}{card}</button>
       : <button key={id} type="button" tabIndex={-1} {...common} data-sky-out="" className={cn(common.className, 'cursor-pointer')} onClick={() => openOutsideWork(id)}>{img}{card}</button>;
   };
-  const kindWord = (k: string) => tr(k === 'series' ? 'explainer.kindSeries' : 'explainer.kindFilm');
   const x = (year: number) => (year - from + 0.5) * step;
   // Phones open on the newest years; earlier ones are a swipe to the left.
   React.useLayoutEffect(() => {
@@ -1049,14 +1098,14 @@ function Skyline({ phone, h }: { phone: boolean; h: ExplainerHandlers }) {
           <div aria-hidden="true">
             <span className="absolute left-0 h-px bg-foreground" style={{ top: axisY, width: (upcoming - from) * step }}/>
             {upcoming <= to && <span className="absolute h-0 border-t border-dashed border-foreground" style={{ top: axisY, left: (upcoming - from) * step, right: 0 }}/>}
-            {YEAR_TICKS(from, to, phone).map(y => (
+            {YEAR_TICKS(from, to).map(y => (
               <React.Fragment key={y}>
                 <span className="absolute w-px bg-foreground" style={{ top: axisY, left: x(y), height: TICK }}/>
                 <span className="absolute text-caption font-medium text-muted-foreground tabular-nums"
                   style={{ top: axisY + YEARS, left: y === to ? undefined : x(y), right: y === to ? 0 : undefined, transform: y === from || y === to ? undefined : 'translateX(-50%)' }}>{y}</span>
               </React.Fragment>
             ))}
-            {upcoming <= to && !phone && <span className="absolute right-0 text-caption text-muted-foreground" style={{ top: axisY + gapDown + 4 }}>{tr('explainer.upcoming')}</span>}
+            {upcoming <= to && !phone && <span className="absolute right-0 text-caption text-muted-foreground" style={{ top: axisY + gapDown + 4 + inTheWay * (ph + vg) }}>{tr('explainer.upcoming')}</span>}
           </div>
           {/* Desktop's legend: a pill on each side of the line, at its left
               end, over the ticks (phones pin theirs over the scroller). */}
@@ -1116,7 +1165,7 @@ function lanesOrder(): string[] {
 /** Every studio line by release year (the approved board, "figure · studio
  *  line lanes"): the MCU on top, then each line from its first film to its
  *  last, a dot per year, bigger for more titles. A line's name opens its row
- *  below. The three crossings into the MCU (`spoils`) show in Rewatching. */
+ *  below. The crossings into the MCU (`spoils`) show in Rewatching. */
 function StudioLanes({ phone, spoils }: { phone: boolean; spoils: string[] }) {
   const sp = useSpoilers();
   const [ref, W] = useWidth<HTMLDivElement>();
@@ -1160,6 +1209,12 @@ function StudioLanes({ phone, spoils }: { phone: boolean; spoils: string[] }) {
   // row is the target, name to last ring; a click anywhere on it opens that line's accordion.
   // Phones keep the tap straight to the accordion, which lists the same titles.
   const [tipLine, setTipLine] = React.useState<{ i: number; px: number } | null>(null);
+  // The line under the pointer darkens and the rest of the chart steps back (Andre,
+  // 2026-12-28: "maybe that gets darker, or the other ones fade away a bit?"). Names keep
+  // their full strength, so they stay readable while you move down the list.
+  const hot = !phone && tipLine ? lines[tipLine.i].id : null;
+  const ease = 'transition-[opacity,stroke] duration-150 motion-reduce:transition-none';
+  const fade = (id: string) => cn(ease, hot && hot !== id && 'opacity-25');
   const rowAt = (y: number) => {
     const i = Math.round((y - rowY(0)) / (rowY(1) - rowY(0)));
     return i >= 0 && i < lines.length && Math.abs(y - rowY(i)) <= (rowY(1) - rowY(0)) / 2 ? i : -1;
@@ -1174,7 +1229,6 @@ function StudioLanes({ phone, spoils }: { phone: boolean; spoils: string[] }) {
     if (phone || !tipLine || (e.target as HTMLElement).closest('button')) return;
     open(lines[tipLine.i].id);
   };
-  const kindWord = (k: string) => tr(k === 'series' ? 'explainer.kindSeries' : 'explainer.kindFilm');
   const lineCard = (i: number, px: number) => {
     const l = lines[i];
     const films = [...l.films].sort((a, b) => a.year - b.year);
@@ -1219,12 +1273,34 @@ function StudioLanes({ phone, spoils }: { phone: boolean; spoils: string[] }) {
         </span>
         <button type="button" onClick={onClick} data-lane={id}
           onFocus={() => { if (!phone && i >= 0) setTipLine({ i, px: 236 }); }} onBlur={() => setTipLine(null)}
-          className={cn('ex-lane-link min-w-0 cursor-pointer truncate rounded-sm text-left text-label font-medium text-foreground underline decoration-1 underline-offset-[3px] hover:text-(--brand-text)', mcu && 'font-semibold', FOCUS)}>
+          className={cn('ex-lane-link min-w-0 cursor-pointer truncate rounded-sm text-left text-label font-medium text-foreground underline decoration-1 underline-offset-[3px] hover:text-(--brand-text)', mcu && 'font-semibold', phone && 'bg-background', FOCUS)}>
           {phone ? name + ' · ' + count : name}
         </button>
         {!phone && <span className="ml-auto pl-3 text-label text-muted-foreground tabular-nums">{count}</span>}
       </div>
     );
+  };
+  // A line's crossing into the MCU, and its dot there. Several share a path, so they fade
+  // as one group (each fading alone would add up where they meet) and the hovered line's
+  // own is drawn again on top.
+  const joinPath = (j: typeof LINE_JOINS[number], onTop = false) => {
+    const li = lines.findIndex(l => l.id === j.line);
+    const t = titleById(j.title);
+    if (li < 0 || !t) return null;
+    // From the line's last title, or its own lane where it runs past the crossing.
+    const last = Math.min(t.year, Math.max(...lines[li].films.map(f => f.year)));
+    const y = rowY(li);
+    const dash = j.visit ? '3 3' : undefined;
+    return (
+      <g key={j.line} data-join={onTop ? undefined : j.line} data-join-hot={onTop ? j.line : undefined} stroke={`var(${j.color})`} strokeWidth={1.5} fill="none">
+        <line x1={x(last)} x2={x(t.year)} y1={y} y2={y} strokeDasharray={dash}/>
+        <line x1={x(t.year)} x2={x(t.year)} y1={y} y2={mcuY} strokeDasharray={dash}/>
+      </g>
+    );
+  };
+  const joinDot = (j: typeof LINE_JOINS[number]) => {
+    const t = titleById(j.title);
+    return t ? <circle key={j.line} cx={x(t.year)} cy={mcuY} r={3.5} fill={`var(${j.color})`}/> : null;
   };
   return (
     <figure className={cn('ex-lanes relative m-0 flex flex-col', phone ? 'my-4 gap-3' : 'left-1/2 my-8 w-[min(70rem,calc(100vw-2*var(--grid-margin)))] -translate-x-1/2 gap-4')}>
@@ -1235,20 +1311,9 @@ function StudioLanes({ phone, spoils }: { phone: boolean; spoils: string[] }) {
           <svg className="pointer-events-none absolute inset-0" width={W} height={height} aria-hidden="true" overflow="visible">
             <line x1={0} x2={W} y1={divider + 0.5} y2={divider + 0.5} stroke="var(--border)" strokeWidth={1}/>
             {/* Joins first, so the dots sit on top. */}
-            {crossings && LINE_JOINS.map(j => {
-              const li = lines.findIndex(l => l.id === j.line);
-              const t = titleById(j.title);
-              if (li < 0 || !t) return null;
-              const last = Math.max(...lines[li].films.map(f => f.year));
-              const y = rowY(li);
-              const dash = j.visit ? '3 3' : undefined;
-              return (
-                <g key={j.line} data-join={j.line} stroke={`var(${j.color})`} strokeWidth={1.5} fill="none">
-                  <line x1={x(last)} x2={x(t.year)} y1={y} y2={y} strokeDasharray={dash}/>
-                  <line x1={x(t.year)} x2={x(t.year)} y1={y} y2={mcuY} strokeDasharray={dash}/>
-                </g>
-              );
-            })}
+            {crossings && <g className={fade('joins')}>{LINE_JOINS.map(j => joinPath(j))}</g>}
+            {crossings && LINE_JOINS.filter(j => j.line === hot).map(j => joinPath(j, true))}
+            <g data-lane-line="mcu" className={fade('mcu')}>
             {/* The MCU: thick, solid to the last year with a release, then dashed. */}
             <line x1={x(mcuYears[0][0])} x2={x(Math.min(upcoming - 1, to))} y1={mcuY} y2={mcuY} stroke="var(--foreground)" strokeWidth={1.5}/>
             {upcoming <= to && <line x1={x(upcoming - 1)} x2={x(to)} y1={mcuY} y2={mcuY} stroke="var(--foreground)" strokeWidth={1.5} strokeDasharray="3 3"/>}
@@ -1256,17 +1321,17 @@ function StudioLanes({ phone, spoils }: { phone: boolean; spoils: string[] }) {
             {mcuYears.map(([y, n]) => (
               <circle key={y} cx={x(y)} cy={mcuY} r={dot(n, true) / 2} fill="var(--background)" stroke="var(--foreground)" strokeWidth={1.5} opacity={mcuSoon(y) ? 0.5 : 1}/>
             ))}
-            {crossings && LINE_JOINS.map(j => {
-              const t = titleById(j.title);
-              return t ? <circle key={j.line} cx={x(t.year)} cy={mcuY} r={3.5} fill={`var(${j.color})`}/> : null;
-            })}
+            </g>
+            {crossings && <g className={fade('joins')}>{LINE_JOINS.map(joinDot)}</g>}
+            {crossings && LINE_JOINS.filter(j => j.line === hot).map(joinDot)}
             {lines.map((l, i) => {
               const ys = perYear(l.films.map(f => f.year));
               const y = rowY(i);
+              const ink = hot === l.id ? 'var(--foreground)' : 'var(--muted-foreground)';
               return (
-                <g key={l.id} data-lane-line={l.id}>
-                  {ys.length > 1 && <line x1={x(ys[0][0])} x2={x(ys[ys.length - 1][0])} y1={y} y2={y} stroke="var(--muted-foreground)" strokeWidth={1.5}/>}
-                  {ys.map(([yr, n]) => <circle key={yr} cx={x(yr)} cy={y} r={dot(n, false) / 2} fill="var(--background)" stroke="var(--muted-foreground)" strokeWidth={1.5}/>)}
+                <g key={l.id} data-lane-line={l.id} className={fade(l.id)}>
+                  {ys.length > 1 && <line x1={x(ys[0][0])} x2={x(ys[ys.length - 1][0])} y1={y} y2={y} className={ease} stroke={ink} strokeWidth={1.5}/>}
+                  {ys.map(([yr, n]) => <circle key={yr} cx={x(yr)} cy={y} r={dot(n, false) / 2} fill="var(--background)" className={ease} stroke={ink} strokeWidth={1.5}/>)}
                 </g>
               );
             })}
@@ -1276,22 +1341,22 @@ function StudioLanes({ phone, spoils }: { phone: boolean; spoils: string[] }) {
           {label('mcu', tr('explainer.skyMcu'), window.TITLES.length, phone ? 0 : mcuY - 13.5, toEras, true)}
           {lines.map((l, i) => label(l.id, l.name, l.films.length, phone ? rowY(i) - 34 : rowY(i) - 13.5, () => open(l.id), false, i))}
           {!phone && tipLine && lineCard(tipLine.i, tipLine.px)}
-          {YEAR_TICKS(from, to, phone).map(y => (
+          {YEAR_TICKS(from, to).map(y => (
             <span key={y} aria-hidden="true" className="absolute text-caption text-muted-foreground tabular-nums"
               style={{ top: axisY + 6, left: y === to ? undefined : y === from ? x(y) - (phone ? 6 : 10) : x(y), right: y === to ? 0 : undefined, transform: y === from || y === to ? undefined : 'translateX(-50%)' }}>{y}</span>
           ))}
         </>}
       </div>
       <div className="ex-lanes-legend flex flex-col gap-1.5">
-        {crossings && LINE_JOINS.map(j => (
-          <p key={j.line} className="m-0 flex items-start gap-2 text-label text-muted-foreground" data-legend={j.line}>
+        {crossings && JOIN_LEGENDS.map(k => LINE_JOINS.find(j => j.legend === k)!).map(j => (
+          <p key={j.legend} className="m-0 flex items-start gap-2 text-label text-muted-foreground" data-legend={j.legend}>
             <svg width="20" height="18" viewBox="0 0 20 18" className="flex-none" aria-hidden="true">
               <line x1="0" x2="20" y1="9" y2="9" stroke={`var(${j.color})`} strokeWidth="1.5" strokeDasharray={j.visit ? '3 3' : undefined}/>
             </svg>
-            <span>{tr('explainer.legend.' + j.line)}</span>
+            <span>{tr('explainer.legend.' + j.legend)}</span>
           </p>
         ))}
-        <p className="m-0 text-label text-muted-foreground">{tr('explainer.legend.note')}</p>
+        <p className="m-0 text-label text-muted-foreground">{(crossings ? tr('explainer.legend.dashed') + ' ' : '') + tr('explainer.legend.note')}</p>
       </div>
     </figure>
   );

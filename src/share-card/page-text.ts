@@ -230,6 +230,8 @@ export function pageTexts(cat: Catalog, loc: LocaleTables, lang: AddressLang = '
       // line, so searches for "Earth-616" find it (Notion "Earth-616",
       // Andre, 2026-12-06): "Reality: Sacred Timeline (Earth-616)".
       + `<p>${esc(tr('reality.line', { reality: tr('reality.' + t.reality) + (t.reality === '616' ? ` (${tr('lanes.sub.616')})` : '') }))}</p>`
+      // Not on Marvel's own list, as the details say it (Title.offTimeline).
+      + (t.offTimeline ? `<p>${esc(tr('title.offTimeline'))}</p>` : '')
       // Its English name, where Brazil's differs, so searches for it still
       // find the Portuguese page ("Título original: Avengers: Doomsday").
       + (pt && titleName(t) !== t.title ? `<p>${esc(tr('page.originalTitle', { name: t.title }))}</p>` : '')

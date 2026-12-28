@@ -1,6 +1,9 @@
 const QA_PORT = +process.env.PORT || 8197; // regress/quick give each check its own port
 const base = require('fs').readFileSync(__dirname + '/test-jit2.js', 'utf8');
-const head = base.slice(0, base.indexOf('(async () => {'));
+// Phase 1 all seen and Phase 2 one title short, as the seed had it before the
+// One-Shots and Netflix's seasons joined those phases (2026-12-27).
+const JOINED = ['one-shot-consultant', 'one-shot-funny-thing', 'one-shot-item-47', 'one-shot-agent-carter', 'one-shot-all-hail-the-king', 'daredevil-netflix', 'jessica-jones', 'daredevil-netflix-s2'];
+const head = base.slice(0, base.indexOf('(async () => {')).replace("'avengers':'seen',", m => m + JOINED.map(id => "'" + id + "':'seen',").join(''));
 eval(head + `
 const ART = "Object.defineProperty(window, 'MEDIA', { configurable: true, set(v) { v.posters = {}; this.__m = v; }, get() { return this.__m; } });";
 // Count running flip animations shortly after an action, and whether a leaving layer exists (and where).
@@ -198,10 +201,10 @@ const settled = (page) => page.evaluate(() => ({ layer: !!document.querySelector
   if (out.pastHalfway.halfway || !/Marked as seen/.test(out.pastHalfway.toast || '')) errors.push('a mark past halfway showed the halfway toast: ' + JSON.stringify(out.pastHalfway));
   out.halfErrors = errors; await ctx.close();
   // Small win: halfway through a phase (Notion "Small win: halfway through a
-  // phase"). Phase 1 has 6 titles and 2 are seen, so the third is halfway: the
+  // phase"). Phase 1 has 9 titles and 4 are seen, so the fifth is halfway: the
   // toast with one star pop, and never the confetti with it.
   ({ ctx, page, errors } = await ctxPage(browser, { viewport: { width: 1440, height: 900 } }, NOWELCOME + ART
-    + "localStorage.setItem('mcu.collection.v1', JSON.stringify({version:1, states:{'iron-man':'seen','incredible-hulk':'seen'}}));"));
+    + "localStorage.setItem('mcu.collection.v1', JSON.stringify({version:1, states:{'iron-man':'seen','incredible-hulk':'seen','one-shot-consultant':'seen','one-shot-funny-thing':'seen'}}));"));
   const phaseLottie = lottieGets(page);
   await page.goto('http://127.0.0.1:' + QA_PORT + '/'); await require('./ready').appReady(page);
   await page.locator('.nav-tabs button', { hasText: 'Titles' }).click(); await starPopFetched(page);
@@ -211,12 +214,12 @@ const settled = (page) => page.evaluate(() => ({ layer: !!document.querySelector
   out.phaseHalfway.pops = await page.evaluate(() => ({ pops: document.querySelectorAll('.mcu-starpop').length, confetti: !!document.querySelector('.mcu-confetti') }));
   await page.screenshot({ path: path.join(S, 'shots', 'cel-d-phasehalf.png'), clip: { x: 420, y: 640, width: 600, height: 260 } });
   { const h = out.phaseHalfway;
-    if (!h.cls || !/Halfway through Phase 1!/.test(h.toast) || !/3 of 6 Phase 1 titles seen/.test(h.toast)) errors.push('halfway through a phase did not show its toast: ' + JSON.stringify(h));
+    if (!h.cls || !/Halfway through Phase 1!/.test(h.toast) || !/5 of 9 Phase 1 titles seen/.test(h.toast)) errors.push('halfway through a phase did not show its toast: ' + JSON.stringify(h));
     else if (!h.pop || h.pop.svg !== 1 || h.pops.pops !== 1 || h.pops.confetti) errors.push('halfway through a phase did not play exactly one star pop: ' + JSON.stringify(h)); }
   if (!phaseLottie.some(u => /small-win/.test(u))) errors.push('one title short of a phase halfway did not fetch the star pop: ' + phaseLottie.join(', '));
   // Past halfway: an ordinary toast.
   await page.waitForTimeout(1800);
-  await row('Thor').locator('.tsa-btn.seen').click(); await page.waitForTimeout(300);
+  await row('The First Avenger').locator('.tsa-btn.seen').click(); await page.waitForTimeout(300);
   out.pastPhaseHalf = await page.evaluate(() => { const t = document.querySelector('.mcu-toast'); return t ? t.className.includes('small-win') : null; });
   if (out.pastPhaseHalf !== false) errors.push('a mark past a phase halfway showed a small win');
   out.phaseHalfErrors = errors; await ctx.close();

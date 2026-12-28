@@ -11,10 +11,26 @@ isolation and nothing it touches goes stale. Facts follow
 [AGENTS.md](../../../AGENTS.md): never invent one; what can't be confirmed is
 left out or marked as announced, and listed on the ticket.
 
+## 0. Is it on Marvel's own list?
+
+Read Marvel's page again (`page` in `docs/official-timeline.json`), never
+from memory or from our own list. marvel.com refuses scripts: open it in a
+browser, or read the newest Wayback Machine copy.
+
+- Compare every entry with `titles` in that file, not only the title you came
+  for. An entry we don't have is a finding for Andre, even when it has nothing
+  to do with this ticket. That is how Netflix's series went unnoticed from
+  January 2024 to December 2026.
+- Update the file: the names as the page writes them, their catalog ids,
+  `pageDate` and `readOn`.
+- A title that is out and not on the list needs its reason in `notListed`.
+- A decision to leave something out goes in `docs/decisions.md` with its date,
+  so nobody has to find it again.
+
 ## 1. The title itself
 
 - `src/data/data.ts`, `TITLES`: a permanent id (never renamed or reused),
-  `type` (film, series, special), `phase` (7 is "After Secret Wars"),
+  `type` (film, series, special, short), `phase` (7 is "After Secret Wars"),
   `release` (a day, or `YYYY-MM` when only the month is known), `reality`,
   `story` and `storyNote` (released titles only), `accent`, `cast`, `credits`
   for a recast. Keep the rows in release order within their phase.
@@ -23,6 +39,7 @@ left out or marked as announced, and listed on the ticket.
   end, in release order.
 - Ratings (`IMDB_RATINGS`, `RT_SCORES`) and `RUNTIMES` (from
   `tools/refresh-runtimes.cjs`, or by hand from TMDB with the same shape).
+  Rotten Tomatoes doesn't score the Marvel One-Shots.
 - Characters: new ones in `CHARACTERS` (one identity, one id), with a
   portrait in `media-data.ts`; `src/data/leads.ts` for the title's leads.
 - `src/data/media-data.ts`: the poster, then `node tools/poster-colors.cjs`.
@@ -62,7 +79,9 @@ notes and in `docs/CATALOG-AUDIT.md`), even when the answer is "no change":
   titles or connections (compute from `window.TITLES` rather than
   hard-coding a number; where a number has to stay, as What If…?'s ring in
   test-labels, update it with a dated note). `grep` for the old total and
-  for wording such as "films and series".
+  for wording such as "films and series". A work outside the MCU also needs
+  its place in `src/data/studio-line-text.ts` (`qa/test-studiolines.js` fails
+  without it).
 - **Link previews and site files**: they are built from the data
   (`scripts/og-previews.js`, `src/share-card/`), so the title's own card,
   the cards of its characters and of any guide that gained a stop, the

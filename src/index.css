@@ -58,6 +58,7 @@
 @source "./app/countdown.tsx";
 @source "./app/theme-lab.tsx";
 @source "./app/poster.tsx";
+@source "./app/poster-view.tsx";
 @source "./app/unfold-sheet.tsx";
 @source "./app/explainer.tsx";
 @source "./app/explainer-earths.tsx";

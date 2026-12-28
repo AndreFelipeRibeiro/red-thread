@@ -45,7 +45,7 @@ const tr = (key: string, vars?: Record<string, unknown>) => I18N.tr(key, vars);
 const phaseLabel = (n) => I18N.upper(tr('phase.label', { n }));
 const typeLabel = (type) => tr('type.' + type + '.one');
 // Each type's plural, for the filter chips and the empty-result line.
-const TYPE_PLURAL = { film: 'type.films', series: 'type.series', special: 'type.specials' };
+const TYPE_PLURAL = { film: 'type.films', series: 'type.series', special: 'type.specials', short: 'type.shorts' };
 // Both are read as bare names by the other files in src/app, which found them
 // in the shared global scope while every file was its own classic script.
 // Inside a module they are no longer global, so publish them as the names
@@ -303,7 +303,7 @@ function eraRunsFor(order, pos) {
   return runs.map((r, k) => ({ e: r.e, x0: k === 0 ? -1e6 : (runs[k - 1].hi + r.lo) / 2, x1: k === runs.length - 1 ? 1e6 : (r.hi + runs[k + 1].lo) / 2 }));
 }
 // An era's name, its short form (only where a name truncates: Pós-Ultimato),
-// and its years ("Before 2012", "2012–2015", "2028 on").
+// and its years ("Before 2012", "2012–2016", "2028 on").
 function eraName(i, short = false) {
   return tr((short ? 'era.short.' : 'era.') + i);
 }
@@ -1607,7 +1607,7 @@ function readURLState() {
     const next = [...new Set(toks.filter(x => x[0] !== 'e'))].sort().concat(era ? [era] : []);
     if (next.length) out.phase = next.join(',');
   }
-  const ty = q.get('type'); if (ty === 'film' || ty === 'series' || ty === 'special') out.type = ty;
+  const ty = q.get('type'); if (ty === 'film' || ty === 'series' || ty === 'special' || ty === 'short') out.type = ty;
   const b = q.get('budget'); if (['low', 'mid', 'high', 'mega'].indexOf(b) !== -1) out.budget = b;
   const rl = q.get('release'); if (rl === 'released' || rl === 'coming') out.release = rl;
   // One reality or several (reality=tva,828), as Filters' Where section sets.
@@ -5007,7 +5007,7 @@ function App() {
       if (nums.length > 1) parts.push(tr('ctx.phases', { list: nums.reduce((runs, n, i) => (i && n === nums[i - 1] + 1 ? [...runs.slice(0, -1), runs[runs.length - 1].split('–')[0] + '–' + n] : [...runs, String(n)]), []).join(', ') }));
       toks.filter(n => nums.length < 2 || n[0] === 'e').forEach(n => parts.push(window.MCU_whenLabel ? window.MCU_whenLabel(n) : tr('phase.label', { n })));
     }
-    if (typeFilter !== 'all') parts.push(tr(typeFilter === 'film' ? 'type.films' : typeFilter === 'special' ? 'type.specials' : 'type.series'));
+    if (typeFilter !== 'all') parts.push(tr(TYPE_PLURAL[typeFilter]));
     if (budgetFilter !== 'all') parts.push(tr('budget.' + budgetFilter));
     if (releaseFilter !== 'all') parts.push(tr(releaseFilter === 'coming' ? 'filter.release.comingChip' : 'filter.release.chip'));
     if (realityFilter !== 'all' && realityFilter !== 'none') realityFilter.split(',').forEach(id => parts.push(tr('reality.' + id)));
@@ -7068,8 +7068,11 @@ function App() {
   // state the first had just cleared, decide nothing was in its way, and close
   // two layers at once.
   const detailsOpen = !isTouch && !!(drawerId || selectedId);
+  // A work, person or studio line outside the MCU has the same drawer, but no
+  // title of its own to select, so it's asked for by name.
+  const outsideOpen = !isTouch && !drawerId && !settingsOpen && !!outsideNow;
   useEffect(() => {
-    if (!detailsOpen && !highlightedChar && !guide) return undefined;
+    if (!detailsOpen && !outsideOpen && !highlightedChar && !guide) return undefined;
     const onKey = (e) => {
       if (e.key !== 'Escape' || e.defaultPrevented || pair) return;
       const t = e.target instanceof Element ? e.target : null;
@@ -7078,6 +7081,12 @@ function App() {
       if (document.querySelector('.sort-order-pop, .acct-pop, .filters-pop, .ss-pop, .bulk-more-pop, .g-pop, .m-sheet, [role="dialog"], [aria-modal="true"]')) return;
       // The thread or trail first: back to the details they replaced.
       if (detailsOpen && explore) { exploreLeave(); return; }
+      if (outsideOpen) {
+        // A studio line's thread steps back to the work it was opened from.
+        const back = outsideNow.kind === 'line' && outsideNav(outsideNow).back;
+        if (back) back.onBack(); else { setSelectedId(null); showOutside(null); }
+        return;
+      }
       if (detailsOpen) { setSelectedId(null); setDrawerId(null); return; }
       if (guide) { closeGuide(); return; }
       unpinCharacter();
@@ -7086,7 +7095,7 @@ function App() {
     // re-renders between listeners), so an open menu is still visible here.
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [detailsOpen, highlightedChar, pair, guide, explore]);
+  }, [detailsOpen, outsideOpen, outsideNow, highlightedChar, pair, guide, explore]);
   useEffect(() => { setPair(null); }, [basePositions]);
   // Labels steer clear of the cards that are lit; dimmed ones may sit under them.
   const labelAvoidIds = useMemo(() => {
@@ -7905,6 +7914,7 @@ function App() {
         {/* Dev and preview builds only (theme-lab.tsx). */}
         <window.ThemeLab/>
         <window.ShareImageHost touch/>
+        <window.PosterViewHost touch/>
         <window.SignInNudge touch/>
         <window.BulkConfirm touch/>
         {welcome && welcomeReady && !sheet && !drawerTitle && !pickerOpen && <window.AboutSheet welcome onExplore={welcomeExplore} onGuides={welcomeGuides} onClose={() => setWelcome(false)}/>}
@@ -8047,6 +8057,7 @@ function App() {
       {/* Dev and preview builds only (theme-lab.tsx). */}
       <window.ThemeLab/>
       <window.ShareImageHost touch={false}/>
+      <window.PosterViewHost touch={false}/>
       <window.SignInNudge touch={false}/>
       <window.BulkConfirm touch={false}/>
       {(aboutOpen || (welcome && welcomeReady)) && !pickerOpen && <window.AboutDialog welcome={welcome && !aboutOpen} onExplore={welcomeExplore} onGuides={welcomeGuides} onTour={TOUR_ON ? startTour : undefined}

@@ -112,10 +112,10 @@ const checks = {
       const by = {}; window.TITLES.forEach(t => { const r = t.reality || '616'; by[r] = (by[r] || 0) + 1; });
       return { all: window.TITLES.length, main: by['616'] || 0, text: document.querySelector('#ex-ch-2').innerText, facts: document.querySelector('#ex-earth-616').innerText };
     });
-    const WORDS = { 62: 'Sixty-two', 63: 'Sixty-three', 64: 'Sixty-four', 65: 'Sixty-five' };
-    if (!c.text.includes(`The MCU’s ${c.all} films and shows`)) errors.push(`counts: the catalog has ${c.all} titles, chapter 2 says "${c.text.slice(0, 160)}"`);
+    const WORDS = { 79: 'Seventy-nine', 80: 'Eighty', 81: 'Eighty-one', 82: 'Eighty-two', 83: 'Eighty-three', 88: 'Eighty-eight', 89: 'Eighty-nine', 90: 'Ninety', 91: 'Ninety-one' };
+    if (!c.text.includes(`The MCU’s ${c.all} titles`)) errors.push(`counts: the catalog has ${c.all} titles, chapter 2 says "${c.text.slice(0, 160)}"`);
     if (!c.text.includes(WORDS[c.main] || '?')) errors.push(`counts: ${c.main} titles are on Earth-616, chapter 2 says "${c.text.slice(0, 200)}"`);
-    if (!c.facts.includes(`${c.main} films and shows`)) errors.push(`counts: Earth-616's "See it in" doesn't say ${c.main}`);
+    if (!c.facts.includes(`${c.main} titles`)) errors.push(`counts: Earth-616's "See it in" doesn't say ${c.main}`);
     if (c.all - c.main !== 10 && /remaining ten/.test(c.text)) errors.push(`counts: ${c.all - c.main} titles are on the other five, the text says ten`);
     errors.push(...e.map(x => 'counts console: ' + x));
     await ctx.close();

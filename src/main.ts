@@ -59,6 +59,7 @@ import './app/tracking';
 // Share (V4): the one share helper and button, used by the views below.
 import './app/share';
 import './app/share-image'; // the share card (Share 2/3), drawn on demand
+import './app/poster-view'; // the Details panel's poster, larger
 import './app/celebrate';
 import './app/account';
 import './app/about';

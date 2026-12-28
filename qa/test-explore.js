@@ -65,8 +65,8 @@ const SURFACES = [
       return { label: (r.querySelector('.td-acc-cast .td-acc-label') || {}).textContent || null,
         note: (r.querySelector('.td-acc-cast .td-acc-note') || {}).textContent || null, people };
     }, root);
-    expect(cast.label === 'Cast and connections · 4' && /^\d+ connected titles$/.test(cast.note || ''), `${label}: cast heading: ${JSON.stringify(cast)}`);
-    expect(cast.people.length === 4 && cast.people.every((p) => p.open === 'false' && p.posters === 0),
+    expect(cast.label === 'Cast and connections · 5' && /^\d+ connected titles$/.test(cast.note || ''), `${label}: cast heading: ${JSON.stringify(cast)}`);
+    expect(cast.people.length === 5 && cast.people.every((p) => p.open === 'false' && p.posters === 0),
       `${label}: everyone should start closed (Andre, 2026-11-16): ${JSON.stringify(cast.people)}`);
     // Open the first person: as many posters as "in N more".
     await page.locator(`${root} .cast-person .cast-chev`).first().click(); await page.waitForTimeout(300);

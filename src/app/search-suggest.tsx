@@ -316,7 +316,7 @@ function ssOutside(q) {
   const lang = ssLang(), out = [];
   // A name typed in full ("venom", "wolverine", "demolidor") goes first.
   const exact = names => names.some(n => sameName(n, q));
-  // A studio line's name ("x-men", "spider-verse", "netflix", "aranhaverso")
+  // A studio line's name ("x-men", "spider-verse", "aranhaverso")
   // lists every work in it (Andre, 2026-12-19: "Match line names"). Its works
   // share one score, the line's or its best-named work's, so they read in
   // release order behind a name typed in full.
@@ -791,7 +791,10 @@ function ssBuild(query, outsideAll = false, spoilersOpen = ssHeld, ask = true) {
   // People: best match, then most titles. Titles: best match, then release
   // order. Explainers, Earths, eras and moments: best match, then their own
   // order.
-  const rank = (a, b) => !!a.hero - !!b.hero || a.score - b.score || (a.kind === 'title' ? a.year - b.year : a.ord != null ? a.ord - b.ord : b.n - a.n) || I.compare(a.label, b.label);
+  // A character with the whole word comes before one it only starts: "peter"
+  // lists every Peter before Mike Peterson, whatever they count.
+  const part = (o) => o.kind === 'character' && !o.hero && !ssFold(o.label).split(/[^\p{L}\p{N}]+/u).includes(ssFold(query.trim()));
+  const rank = (a, b) => !!a.hero - !!b.hero || a.score - b.score || part(a) - part(b) || (a.kind === 'title' ? a.year - b.year : a.ord != null ? a.ord - b.ord : b.n - a.n) || I.compare(a.label, b.label);
   // Characters found by a hero name come after anyone found by their own, and
   // after the titles that hold it: "iron man" still opens the film.
   const named = out.some(o => o.kind === 'character' && !o.hero);

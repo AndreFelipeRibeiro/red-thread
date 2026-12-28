@@ -203,8 +203,8 @@ A batch that adds, removes or reclassifies a title, in the MCU catalog
 and later the Works and Earths databases), finds every number shown on a page
 that counts titles, works, Earths or studio lines and updates it in the same
 batch, in English and Portuguese. Look in the Explainers' text (for example
-"the 72 this explainer counts"), section kickers and eyebrows ("144 films and
-series"), per-line counts, guide and page text, `llms.txt`/`llms-full.txt`,
+"the 99 titles this explainer counts"), section kickers and eyebrows ("177
+titles"), per-line counts, guide and page text, `llms.txt`/`llms-full.txt`,
 link previews and structured data, What's new, and the Figma boards that
 show the copy. **Before every push, whatever the batch holds,**
 `node tools/release-check.cjs --copy` exits 0: it compares the typed counts,

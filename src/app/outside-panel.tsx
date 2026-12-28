@@ -25,6 +25,7 @@ import { STUDIO_LINES, type Loc, type StudioLine } from '../data/explainers-data
 import { thingPath, type AddressLang } from '../share-card/addresses';
 import { useSpoilers, SpoilerRow } from './spoilers';
 import { Hourglass, ReleaseLine, RuntimeLine } from './title-details';
+import { PanelPoster } from './poster-view';
 
 const tr = (key: string, vars?: Record<string, unknown>) => window.MCU_I18N.tr(key, vars);
 const DIM = 'text-(--dim)';
@@ -107,7 +108,7 @@ function asTitle(w: OutsideWork): Title {
 // Where it meets the MCU: one row per MCU title
 // ---------------------------------------------------------------------------
 
-const KIND_ORDER: OutsideMeet['how'][] = ['earth', 'brought', 'in', 'out', 'variant', 'echo'];
+const KIND_ORDER: OutsideMeet['how'][] = ['earth', 'in', 'out', 'variant', 'echo'];
 
 /** The kinds that give the MCU title away: who turns up in it. */
 const givesAway = (k: OutsideMeet['how']) => k === 'in' || k === 'variant';
@@ -133,8 +134,7 @@ export function meetRows(w: OutsideWork): MeetRow[] {
 
 /** In First watch, before the MCU title is Seen: what of a row may stay. A
  *  crossing into the MCU title is its surprise (who turns up in it), so the
- *  "in" and "variant" kinds and every name go; that it becomes an Earth, carries the work
- *  on, takes people from it or nods to it stays, as Andre kept X2's "Becomes
+ *  "in" and "variant" kinds and every name go; that it becomes an Earth, takes people from it or nods to it stays, as Andre kept X2's "Becomes
  *  an Earth" (2026-12-18). Null when nothing is left. */
 function firstWatchRow(r: MeetRow): MeetRow | null {
   const kinds = r.kinds.filter((k) => !givesAway(k));
@@ -155,7 +155,6 @@ function meetNote(r: MeetRow, work: OutsideWork, open: boolean): string {
   const who = names(r);
   const parts: string[] = [];
   if (r.kinds.indexOf('earth') !== -1 && r.earth) parts.push(tr(open ? 'outside.note.earth' : 'outside.note.earthFirst', { title, earth: earthName(r.earth) }));
-  if (r.kinds.indexOf('brought') !== -1) parts.push(who.length ? tr('outside.note.broughtWho', { title, names: listOf(who) }) : tr('outside.note.brought', { title, work: workName(work) }));
   if (r.kinds.indexOf('in') !== -1 && who.length) parts.push(tr('outside.note.in', { title, names: listOf(who), n: who.length }));
   if (r.kinds.indexOf('out') !== -1) parts.push(who.length && open ? tr('outside.note.outWho', { title, names: listOf(who), n: who.length }) : tr('outside.note.out', { title }));
   if (r.kinds.indexOf('variant') !== -1 && who.length) parts.push(tr('outside.note.variant', { title, names: listOf(who) }));
@@ -392,7 +391,7 @@ export function OutsideWorkBody({ id, surface, headingRef, headingId, nav }: {
       <div className={cn('td-head', `td-${surface}`, drawer ? 'drawer-header border-b border-border px-6 pt-6 pb-[18px]' : 'm-cast-hero-wrap mb-[18px]')}>
         {nav.back && <BackRow label={nav.back.label} onBack={nav.back.onBack}/>}
         <div className={cn('td-hero flex items-start gap-3.5', drawer ? 'pr-[34px]' : 'gap-[13px]')}>
-          <PosterThumb path={w.poster} className="td-thumb h-[99px] w-[66px] flex-[0_0_66px] rounded-lg"/>
+          <PanelPoster name={name} path={w.poster}><PosterThumb path={w.poster} className="size-full"/></PanelPoster>
           <div className="td-hero-text min-w-0">
             <div className={cn('td-eyebrow text-label font-medium text-muted-foreground', drawer ? 'drawer-eyebrow mb-[7px]' : 'm-eyebrow')}>{lineName(w.line)} · {kindWord(w)}</div>
             <h2 className={cn('td-title m-0 mb-1.5 leading-[1.2] font-semibold tracking-tight text-pretty text-title rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50', drawer ? 'drawer-title' : 'm-dtitle mt-1.5')}
@@ -465,9 +464,9 @@ function Portrait({ c, className = '' }: { c: OutsideCharacter; className?: stri
 // ---------------------------------------------------------------------------
 
 /** The MCU titles a character appears in, from their works' meetings: the
- *  ones they cross into (or that carry them on), and the ones they come from. */
+ *  ones they cross into, and the ones they come from. */
 export function charCrossings(c: OutsideCharacter): Title[] {
-  return [...charMcu(c, ['in', 'brought']), ...charOrigins(c)];
+  return [...charMcu(c, ['in']), ...charOrigins(c)];
 }
 
 function charMcu(c: OutsideCharacter, hows: OutsideMeet['how'][]): Title[] {
@@ -479,10 +478,10 @@ function charMcu(c: OutsideCharacter, hows: OutsideMeet['how'][]): Title[] {
   return [...ids].map(mcuTitle).filter((t): t is Title => !!t);
 }
 
-/** The MCU titles they come from (Agents of S.H.I.E.L.D.'s Coulson, from The
- *  Avengers), but for one they also cross into (Tom Hardy's Eddie Brock). */
+/** The MCU titles they come from (the Vulture, from
+ *  Homecoming), but for one they also cross into (Tom Hardy's Eddie Brock). */
 const charOrigins = (c: OutsideCharacter): Title[] => {
-  const into = charMcu(c, ['in', 'brought']);
+  const into = charMcu(c, ['in']);
   return charMcu(c, ['out']).filter((t) => into.indexOf(t) === -1);
 };
 
@@ -747,7 +746,6 @@ function lineNote(r: LineMeet, title: Title, open: boolean): string {
   const works = listOf(r.works.map(workName));
   const parts: string[] = [];
   if (r.kinds.indexOf('earth') !== -1 && r.earth) parts.push(tr('outside.rev.earth', { title: name, earth: earthName(r.earth) }));
-  if (r.kinds.indexOf('brought') !== -1) parts.push(who.length && open ? tr('outside.rev.broughtWho', { title: name, names: listOf(who), works }) : tr('outside.rev.brought', { title: name, works }));
   if (open && r.kinds.indexOf('in') !== -1 && who.length) {
     // The MCU's own people (Ryan Reynolds's Wade) go last; one or two are
     // named with their actor and where they come from, as Round 4 writes it.

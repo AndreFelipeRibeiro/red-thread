@@ -15,7 +15,7 @@
 // for Avengers: Doomsday to be Seen in Rewatching too, or for its own "Show it"
 // (Andre, 2026-12-23: "Yes, add it folded", "Yes, add the button").
 //
-// Numbers typed here (72, 62, ten, six, and the "more than 40" in the intro)
+// Numbers typed here (99, 89, ten, six, and the "more than 40" in the intro)
 // are checked against the catalog by qa/test-everyearth.js.
 
 import type { Explainer, Loc } from './explainers-data';
@@ -261,8 +261,8 @@ export const EVERY_EARTH: Explainer = {
       spoils: [],
       blocks: [
         { read: [{ spoils: [], full: t(
-          'The MCU’s 72 films and shows, released and coming, are set on six Earths. Sixty-two of them happen on one, the Sacred Timeline. The other five share the remaining ten.',
-          'Os 72 filmes e séries do MCU, lançados e por vir, se passam em seis Terras. Sessenta e dois acontecem em uma só, a Linha do Tempo Sagrada. As outras cinco dividem os dez restantes.',
+          'The MCU’s 99 titles, released and coming, are set on six Earths. Eighty-nine of them happen on one, the Sacred Timeline. The other five share the remaining ten.',
+          'Os 99 títulos do MCU, lançados e por vir, se passam em seis Terras. Oitenta e nove acontecem em uma só, a Linha do Tempo Sagrada. As outras cinco dividem os dez restantes.',
         ) }] },
         { places: [
           {
@@ -280,7 +280,7 @@ export const EVERY_EARTH: Explainer = {
             ),
             facts: [
               { k: 'lives', v: t('Nearly everyone you know from the MCU', 'Quase todo mundo que você conhece do MCU') },
-              { k: 'see', v: t('62 films and shows, starting with Iron Man', '62 filmes e séries, a começar por Homem de Ferro') },
+              { k: 'see', v: t('89 titles, starting with Iron Man', '89 títulos, a começar por Homem de Ferro') },
               { k: 'number', v: t('Said on screen in Far From Home and Multiverse of Madness', 'Dito na tela em Longe de Casa e Multiverso da Loucura') },
             ],
             posters: ['iron-man', 'avengers', 'civil-war', 'black-panther', 'endgame'], of: 'catalog',
@@ -464,7 +464,7 @@ export const EVERY_EARTH: Explainer = {
           { id: 'none', title: t('The one who has none', 'A que não tem nenhuma'), picture: 'variants-none.jpg', spoils: [MOM], needs: [MOM],
             text: t('America Chavez says no other universe has a version of her. She has looked. She also never dreams, and Doctor Strange believes dreams show us the lives of our other selves.', 'America Chavez diz que nenhum outro universo tem uma versão dela. Ela já procurou. Ela também nunca sonha, e o Doutor Estranho acredita que os sonhos mostram a vida das nossas outras versões.') },
           { id: 'left', title: t('People who left their universe', 'Quem deixou seu universo'), picture: 'variants-left.jpg', spoils: ['loki-s1', 'loki-s2'], needs: ['loki-s1', 'loki-s2'],
-            text: t('The TVA’s workers believed they were created there. In fact they’re variants, with lives on the timeline they no longer remember. Mobius’s other self is Don, who sells Jet Skis in Cleveland and is raising his children alone. He Who Remains, who founded the TVA, began as a scientist in the 31st century. His own variants went to war with each other, and he built the TVA so it wouldn’t happen again.', 'Quem trabalha na AVT acreditava que tinha sido criado lá. Na verdade, são variantes, com vidas na linha do tempo de que não se lembram mais. A outra versão de Mobius é Don, que vende jet skis em Cleveland e cria os filhos sozinho. Aquele que Permanece, que fundou a AVT, começou como cientista no século 31. As próprias variantes dele entraram em guerra umas com as outras, e ele construiu a AVT para que isso não se repetisse.') },
+            text: t('The TVA’s workers believed they were created there. In fact they’re variants, with lives on the timeline they no longer remember. Mobius’s other self is Don, who sells Jet Skis in Cleveland and is raising his children alone. He Who Remains, who founded the TVA, began as a scientist in the 31st century. His own variants went to war with each other, and he built the TVA so it wouldn’t happen again.', 'Quem trabalha na AVT acreditava que tinha sido criado lá. Na verdade, são variantes, com vidas na linha do tempo de que não se lembram mais. A outra versão de Mobius é Don, que vende jet skis em Cleveland e cria os filhos sozinho. Aquele Que Permanece, que fundou a AVT, começou como cientista no século 31. As próprias variantes dele entraram em guerra umas com as outras, e ele construiu a AVT para que isso não se repetisse.') },
           { id: 'watch', title: t('Those who watch', 'Os que observam'), picture: 'variants-watch.jpg', spoils: ['what-if-s3'],
             text: t('The Watcher of What If…? observes every branch without belonging to any of them. He isn’t the only Watcher. Season 3 introduces three more, and tells us his name is Uatu. We’ve never been shown another version of him, and nobody has said if there is one.', 'O Vigia de What If…? observa todas as ramificações sem pertencer a nenhuma. Ele não é o único Vigia. A terceira temporada apresenta mais três e conta que o nome dele é Uatu. Nunca vimos outra versão dele, e ninguém disse se existe uma.'),
             textFirst: t('The Watcher of What If…? observes every branch without belonging to any of them.', 'O Vigia de What If…? observa todas as ramificações sem pertencer a nenhuma.') },
@@ -722,7 +722,7 @@ export const EVERY_EARTH: Explainer = {
             ], posters: ['fantastic-four-2015'] },
           { id: '688', look: 'line', year: 2018, name: N('688'), whose: t('Sony’s Spider-Man Universe', 'O Universo Homem-Aranha da Sony'), kind: 'makers', short: { n: same('688'), name: t('Sony’s Spider-Man Universe', 'O Universo Homem-Aranha da Sony') },
             picture: '688.jpg', focus: '50% 40%', spoils: [],
-            text: t('This Earth has Spider-Man’s enemies and almost no Spider-Man. Eddie Brock shares his body with an alien called Venom. Michael Morbius cures his blood disease and wakes up needing blood. Kraven hunts criminals.', 'Esta Terra tem os inimigos do Homem-Aranha e quase nada de Homem-Aranha. Eddie Brock divide o corpo com um alienígena chamado Venom. Michael Morbius cura sua doença no sangue e acorda precisando de sangue. Kraven caça criminosos.'),
+            text: t('This Earth has Spider-Man’s enemies and almost no Spider-Man. Eddie Brock shares his body with an alien called Venom. Michael Morbius treats his blood disease and wakes up needing blood. Kraven hunts criminals.', 'Esta Terra tem os inimigos do Homem-Aranha e quase nada de Homem-Aranha. Eddie Brock divide o corpo com um alienígena chamado Venom. Michael Morbius trata sua doença no sangue e acorda precisando de sangue. Kraven caça criminosos.'),
             facts: [
               { k: 'lives', v: t('Venom, Morbius, Madame Web, Kraven', 'Venom, Morbius, Madame Teia, Kraven') },
               { k: 'see', v: t('Three Venom films, Morbius, Madame Web and Kraven the Hunter', 'Três filmes do Venom, Morbius, Madame Teia e Kraven: O Caçador') },
@@ -742,7 +742,7 @@ export const EVERY_EARTH: Explainer = {
         ] },
         { aside: {
           title: t('What about the Marvel TV shows?', 'E as séries da Marvel na TV?'),
-          body: t('Agents of S.H.I.E.L.D. and Agent Carter grew out of the MCU’s films, and Netflix’s Daredevil and The Punisher carry on in Daredevil: Born Again. None of these shows gets a separate Earth on this page.', 'Agentes da S.H.I.E.L.D. e Agente Carter nasceram dos filmes do MCU, e Demolidor e O Justiceiro, da Netflix, continuam em Demolidor: Renascido. Nenhuma dessas séries ganha uma Terra separada nesta página.'),
+          body: t('Netflix’s six series, from Daredevil to The Punisher, are on Marvel’s official timeline, so they belong to the Sacred Timeline. Agents of S.H.I.E.L.D. and Agent Carter grew out of the MCU’s films, so Red Thread counts them there too, though Marvel hasn’t put them on that timeline. Marvel Television’s other four series, and Marvel’s early TV series and TV films, don’t get an Earth on this page.', 'As seis séries da Netflix, de Demolidor a O Justiceiro, estão na linha do tempo oficial da Marvel, então pertencem à Linha do Tempo Sagrada. Agentes da S.H.I.E.L.D. e Agente Carter nasceram dos filmes do MCU, então o Red Thread também as conta nela, embora a Marvel não as tenha colocado na linha do tempo oficial. As outras quatro séries da Marvel Television e as primeiras séries e telefilmes da Marvel não ganham uma Terra nesta página.'),
         } },
       ],
     },
@@ -775,7 +775,7 @@ export const EVERY_EARTH: Explainer = {
             { n: t('No number', 'Sem número'), kind: 'none', poster: 'iron-man-hulk-heroes-united', film: t('The two Heroes United films (2013 and 2014)', 'Os dois filmes Super-Heróis Unidos (2013 e 2014)'), text: t('Iron Man teams up with the Hulk, then with Captain America.', 'O Homem de Ferro se une ao Hulk, depois ao Capitão América.') },
             { n: t('No number', 'Sem número'), kind: 'none', poster: 'frost-fight', film: t('Marvel Super Hero Adventures: Frost Fight! (2015)', 'Aventuras dos Super-Heróis da Marvel: A Luta no Gelo (2015)'), text: t('Loki and a frost giant try to steal Santa’s power, and the Avengers go after them.', 'Loki e um gigante de gelo tentam roubar o poder do Papai Noel, e os Vingadores vão atrás deles.') },
             { n: same('12041'), kind: 'books', poster: 'hulk-where-monsters-dwell', film: t('Hulk: Where Monsters Dwell (2016)', 'O Incrível Hulk: Onde os Monstros Habitam (2016)'), text: t('Doctor Strange sends the Hulk into a world of nightmares on Halloween.', 'O Doutor Estranho manda o Hulk para um mundo de pesadelos no Halloween.') },
-            { n: same('18878'), kind: 'books', poster: 'marvel-rising-secret-warriors', film: t('Marvel Rising: Secret Warriors (2018)', 'Marvel Rising: Guerreiros Secretos (2018)'), text: t('Ms. Marvel and Squirrel Girl are best friends learning to be heroes.', 'Ms. Marvel e a Garota-Esquilo são melhores amigas aprendendo a ser heroínas.') },
+            { n: same('18878'), kind: 'books', poster: 'marvel-rising-secret-warriors', film: t('Marvel Rising: Secret Warriors (2018)', 'Marvel Rising: Guerreiros Secretos (2018)'), text: t('Ms. Marvel and Squirrel Girl are best friends learning to be heroes.', 'Ms. Marvel e a Garota Esquilo são melhores amigas aprendendo a ser heroínas.') },
           ] },
         ] },
       ],

@@ -128,6 +128,20 @@ const READ_WORK = () => {
       errors.push(...e.map(x => 'x2 console: ' + x));
       await ctx.close();
     }
+    // Desktop, Escape: a studio line's thread steps back to the work it was
+    // opened from, and the next press closes the panel (Escape did nothing
+    // outside the MCU until 2026-12-28).
+    {
+      const { ctx, page, errors: e } = await open(browser, DESK, { url: 'titles/x2' });
+      const now = () => page.evaluate(() => ({ line: !!document.querySelector('.drawer.open .o-line'), work: !!document.querySelector('.drawer.open .o-work'), open: !!document.querySelector('.drawer.open'), path: location.pathname + location.search }));
+      const press = async () => { await page.keyboard.press('Escape'); await page.waitForTimeout(600); return now(); };
+      await page.locator('.o-line-btn').click(); await page.waitForTimeout(500);
+      const steps = [await now(), await press(), await press()];
+      out.escape = steps;
+      if (!steps[0].line || !steps[1].work || steps[1].line || steps[2].open || /x2/.test(steps[2].path)) errors.push(`escape: ${JSON.stringify(steps)}`);
+      errors.push(...e.map(x => 'escape console: ' + x));
+      await ctx.close();
+    }
     // Desktop, Rewatching.
     {
       const { ctx, page, errors: e } = await open(browser, DESK, { url: 'titles/x2', mode: 'rewatch' });
@@ -204,7 +218,7 @@ const READ_WORK = () => {
       const cut = () => [...document.querySelectorAll('.o-line .ex-row span, .o-work .o-cast-row span')].filter(s => s.textContent.trim() && getComputedStyle(s).textOverflow === 'ellipsis' && s.scrollWidth > s.clientWidth + 1).map(s => s.textContent.trim());
       let lines = 0;
       // One work per line, and Deadpool 2 for the longest cast name.
-      for (const id of ['x2', 'legion', 'fantastic-four-2005', 'daredevil-2003', 'spider-man-2002', 'morbius', 'blade-1998', 'hulk-2003', 'agent-carter', 'jessica-jones', 'across-the-spider-verse', 'planet-hulk', 'deadpool-2']) {
+      for (const id of ['x2', 'legion', 'fantastic-four-2005', 'daredevil-2003', 'spider-man-2002', 'morbius', 'blade-1998', 'hulk-2003', 'runaways', 'incredible-hulk-1977', 'across-the-spider-verse', 'planet-hulk', 'deadpool-2']) {
         await page.evaluate(i => window.MCU_openOutside('work', i), id);
         await page.waitForSelector(`.o-work[data-outside="${id}"] .o-line-btn`);
         const b = await page.evaluate(() => {

@@ -52,7 +52,7 @@ export type Loc = { en: string; 'pt-BR': string };
  *  chapter 4 lists them as rows (Explorations 🚧 33, Round 5). The names and
  *  studios are Marvel on screen: Works'. */
 export type StudioLine = 'fox-x-men' | 'fox-x-men-tv' | 'fox-fantastic-four' | 'fox-daredevil-elektra' | 'sony-spider-man'
-  | 'sony-spider-man-universe' | 'new-line-blade' | 'before-mcu' | 'marvel-tv' | 'netflix-defenders' | 'sony-animation' | 'marvel-animated';
+  | 'sony-spider-man-universe' | 'new-line-blade' | 'before-mcu' | 'marvel-tv' | 'early-tv' | 'sony-animation' | 'marvel-animated';
 
 export const STUDIO_LINES: { id: StudioLine; name: Loc; studio: Loc; animated?: true }[] = [
   // Live action, then animated (Andre, 2026-12-17: "Keep live, then animated");
@@ -66,7 +66,7 @@ export const STUDIO_LINES: { id: StudioLine; name: Loc; studio: Loc; animated?: 
   { id: 'new-line-blade', name: { en: 'New Line’s Blade', 'pt-BR': 'O Blade da New Line' }, studio: { en: 'New Line Cinema and Spike', 'pt-BR': 'New Line Cinema e Spike' } },
   { id: 'before-mcu', name: { en: 'Other studios', 'pt-BR': 'Outros estúdios' }, studio: { en: 'Universal, Lionsgate, Sony and others', 'pt-BR': 'Universal, Lionsgate, Sony e outros' } },
   { id: 'marvel-tv', name: { en: 'Marvel Television', 'pt-BR': 'Marvel Television' }, studio: { en: 'ABC, Hulu and Freeform', 'pt-BR': 'ABC, Hulu e Freeform' } },
-  { id: 'netflix-defenders', name: { en: 'Netflix’s Defenders', 'pt-BR': 'Os Defensores da Netflix' }, studio: { en: 'Netflix', 'pt-BR': 'Netflix' } },
+  { id: 'early-tv', name: { en: 'Early Marvel TV', 'pt-BR': 'Os primeiros anos na TV' }, studio: { en: 'CBS, NBC, Fox and others', 'pt-BR': 'CBS, NBC, Fox e outros' } },
   { id: 'sony-animation', name: { en: 'Spider-Verse', 'pt-BR': 'Aranhaverso' }, studio: { en: 'Sony Pictures Animation', 'pt-BR': 'Sony Pictures Animation' }, animated: true },
   { id: 'marvel-animated', name: { en: 'Marvel’s animated films', 'pt-BR': 'Filmes animados da Marvel' }, studio: { en: 'Lionsgate and Marvel Animation', 'pt-BR': 'Lionsgate e Marvel Animation' }, animated: true },
 ];
@@ -82,20 +82,29 @@ export const LANE_POSTERS: Record<StudioLine | 'mcu', string[]> = {
   'fox-daredevil-elektra': ['daredevil-2003', 'elektra-2005'],
   'fox-fantastic-four': ['fantastic-four-2005', 'fantastic-four-rise-of-the-silver-surfer', 'fantastic-four-2015'],
   'marvel-animated': ['ultimate-avengers', 'planet-hulk', 'hulk-vs'],
-  'marvel-tv': ['agents-of-shield', 'agent-carter', 'runaways'],
-  'netflix-defenders': ['daredevil-netflix', 'jessica-jones', 'luke-cage'],
+  'marvel-tv': ['inhumans', 'runaways', 'cloak-and-dagger'],
+  'early-tv': ['incredible-hulk-1977', 'spider-man-toei', 'dr-strange-1978'],
   'fox-x-men-tv': ['legion', 'the-gifted'],
   'sony-spider-man-universe': ['venom-2018', 'morbius', 'spider-noir'],
   'sony-animation': ['into-the-spider-verse', 'across-the-spider-verse'],
 };
 
 /** Where a line crosses into the MCU, on the lanes chart: the MCU title, and
- *  the join's color variable. Sony's Spider-Men only visit (dashed). */
-export const LINE_JOINS: { line: StudioLine; title: string; color: string; visit?: true }[] = [
-  { line: 'fox-x-men', title: 'deadpool-3', color: '--reality-10005' },
-  { line: 'netflix-defenders', title: 'daredevil-born-again', color: '--status-watch' },
-  { line: 'sony-spider-man', title: 'no-way-home', color: '--reality-visited', visit: true },
+ *  the join's color variable. `visit` is dashed: a character comes over, not
+ *  the whole line. Joins with the same `legend` share one line under the
+ *  chart (explainer.legend.<legend>). The Vulture, who goes the other way, is
+ *  left out (Notion "say what world each studio line is about", 2026-12-23). */
+export const LINE_JOINS: { line: StudioLine; title: string; color: string; visit?: true; legend: string }[] = [
+  { line: 'new-line-blade', title: 'deadpool-3', color: '--reality-10005', visit: true, legend: 'deadpool-visits' },
+  { line: 'fox-daredevil-elektra', title: 'deadpool-3', color: '--reality-10005', visit: true, legend: 'deadpool-visits' },
+  { line: 'fox-fantastic-four', title: 'deadpool-3', color: '--reality-10005', visit: true, legend: 'deadpool-visits' },
+  // After the visits, so its solid line covers their dashes where they meet.
+  { line: 'fox-x-men', title: 'deadpool-3', color: '--reality-10005', legend: 'fox-x-men' },
+  { line: 'sony-spider-man', title: 'no-way-home', color: '--reality-visited', visit: true, legend: 'no-way-home-visits' },
+  { line: 'sony-spider-man-universe', title: 'no-way-home', color: '--reality-visited', visit: true, legend: 'no-way-home-visits' },
 ];
+/** The legend's order: the solid line first. */
+export const JOIN_LEGENDS = ['fox-x-men', 'deadpool-visits', 'no-way-home-visits'];
 
 /** A Marvel film or series made outside the MCU: shown with its TMDB poster,
  *  not a link. Shaped so it can move unchanged into the full inventory
@@ -261,7 +270,7 @@ export type ExplainerBlock =
   /** Chapter 4's studio line rows: the films, and how the count line names
    *  their lines ("3 studio lines", or "3 Sony lines" in Every Spider-Man). */
   | { outside: OutsideFilm[]; lines?: 'studio' | 'sony';
-      /** The complete guide's "All 74, line by line": its heading, and the
+      /** The complete guide's "All 78, line by line": its heading, and the
        *  rows split into live action, then animated. */
       grouped?: true }
   | { stops: ExplainerStop[] }
@@ -474,14 +483,14 @@ export const MULTIVERSE: Explainer = {
       },
       blocks: [
         { p: {
-          en: 'The MCU’s 72 films and shows, released and coming, are set on six Earths. Nearly all of them happen on one, the Sacred Timeline. The other five share the remaining ten. Two of the six are special cases: the TVA is outside time, and What If…? is many Earths.',
-          'pt-BR': 'Os 72 filmes e séries do MCU, lançados e por vir, se passam em seis Terras. Quase todos acontecem em uma só, a Linha do Tempo Sagrada. As outras cinco dividem os dez restantes. Duas das seis são casos especiais: a AVT fica fora do tempo, e What If…? são muitas Terras.',
+          en: 'The MCU’s 99 titles, released and coming, are set on six Earths. Nearly all of them happen on one, the Sacred Timeline. The other five share the remaining ten. Two of the six are special cases: the TVA is outside time, and What If…? is many Earths.',
+          'pt-BR': 'Os 99 títulos do MCU, lançados e por vir, se passam em seis Terras. Quase todos acontecem em uma só, a Linha do Tempo Sagrada. As outras cinco dividem os dez restantes. Duas das seis são casos especiais: a AVT fica fora do tempo, e What If…? são muitas Terras.',
         } },
         { entries: [
           {
             earth: '616',
             name: { en: 'Earth-616, the Sacred Timeline', 'pt-BR': 'Terra-616, a Linha do Tempo Sagrada' },
-            studio: { en: 'Marvel Studios', 'pt-BR': 'Marvel Studios' },
+            studio: { en: 'Marvel Studios and Marvel Television', 'pt-BR': 'Marvel Studios e Marvel Television' },
             blurb: {
               en: 'The main timeline, from Iron Man to Avengers: Secret Wars. Almost every MCU film and show happens here, and it is the line the TVA protects.',
               'pt-BR': 'A linha do tempo principal, de Homem de Ferro a Vingadores: Guerras Secretas. Quase todo filme e série do MCU acontece aqui, e é a linha que a AVT protege.',
@@ -667,8 +676,8 @@ export const MULTIVERSE: Explainer = {
       spoils: [],
       blocks: [
         { p: {
-          en: 'The MCU, the Marvel Cinematic Universe, is the shared story Marvel Studios began with Iron Man in 2008: the films and Disney+ shows that follow one continuity. Those are the 72 this explainer counts.',
-          'pt-BR': 'O MCU, o Universo Cinematográfico Marvel, é a história compartilhada que a Marvel Studios começou com Homem de Ferro em 2008: os filmes e as séries do Disney+ que seguem uma só continuidade. São os 72 que este explicativo conta.',
+          en: 'The MCU, the Marvel Cinematic Universe, is the shared story Marvel Studios began with Iron Man in 2008: the films and series that follow one continuity. Those are the 99 titles this explainer counts.',
+          'pt-BR': 'O MCU, o Universo Cinematográfico Marvel, é a história compartilhada que a Marvel Studios começou com Homem de Ferro em 2008: os filmes e as séries que seguem uma só continuidade. São os 99 títulos que este explicativo conta.',
         } },
         // "Three" is typed: the studio lines the filter below keeps (ship-batch,
         // "Counts in copy").
@@ -937,8 +946,8 @@ export const SPIDER_MAN: Explainer = {
       spoils: [],
       blocks: [
         { p: {
-          en: 'The MCU, the Marvel Cinematic Universe, is the shared story Marvel Studios began with Iron Man in 2008: the films and Disney+ shows that follow one continuity.',
-          'pt-BR': 'O MCU, o Universo Cinematográfico Marvel, é a história compartilhada que a Marvel Studios começou com Homem de Ferro em 2008: os filmes e as séries do Disney+ que seguem uma só continuidade.',
+          en: 'The MCU, the Marvel Cinematic Universe, is the shared story Marvel Studios began with Iron Man in 2008: the films and series that follow one continuity.',
+          'pt-BR': 'O MCU, o Universo Cinematográfico Marvel, é a história compartilhada que a Marvel Studios começou com Homem de Ferro em 2008: os filmes e as séries que seguem uma só continuidade.',
         } },
         { p: {
           en: 'Sony’s other Spider-Man films tell their own stories, and none of them is part of the MCU.',
@@ -974,7 +983,7 @@ export const SPIDER_MAN: Explainer = {
 /** The complete guide to every Marvel film and series (Notion "The Complete
  *  Guide: build", the approved board "✅ The Complete Guide", 1130:37112): the
  *  MCU first, then every studio line outside it. Its counts are typed from the
- *  catalog (72) and Marvel on screen: Works (74 in 12 lines, 2026-12-17):
+ *  catalog (99) and Marvel on screen: Works (78 in 12 lines, 2026-12-28):
  *  recheck them whenever either changes. */
 export const COMPLETE: Explainer = {
   // Renamed from complete-guide before anyone used it (Andre, 2026-12-17:
@@ -983,21 +992,21 @@ export const COMPLETE: Explainer = {
   // middleware.ts redirects them (2026-12-21). Permanent from here on.
   id: 'every-marvel-film-and-series',
   published: '2026-12-17',
-  minutes: 5,
+  minutes: 10,
   title: { en: 'The complete guide to every Marvel film and series', 'pt-BR': 'O guia completo de todos os filmes e séries da Marvel' },
   intro: {
-    en: 'Every Marvel film and series in one place: the MCU’s 72 titles first, then 74 more from 12 other studio lines.',
-    'pt-BR': 'Todos os filmes e séries da Marvel em um só lugar: primeiro os 72 títulos do MCU, depois mais 74 de 12 outras linhas de estúdio.',
+    en: 'Every Marvel film and series in one place: the MCU’s 99 titles first, then 78 more from 12 other studio lines.',
+    'pt-BR': 'Todos os filmes e séries da Marvel em um só lugar: primeiro os 99 títulos do MCU, depois mais 78 de 12 outras linhas de estúdio.',
   },
   introSpoils: [],
   dek: {
-    en: 'The MCU’s 72 titles first, then 74 more from 12 other studio lines.',
-    'pt-BR': 'Primeiro os 72 títulos do MCU, depois mais 74 de 12 outras linhas de estúdio.',
+    en: 'The MCU’s 99 titles first, then 78 more from 12 other studio lines.',
+    'pt-BR': 'Primeiro os 99 títulos do MCU, depois mais 78 de 12 outras linhas de estúdio.',
   },
   dekSpoils: [],
   promo: {
-    en: 'Every Marvel film and series in one place: the MCU’s 72 titles first, then 74 more from 12 other studio lines.',
-    'pt-BR': 'Todos os filmes e séries da Marvel em um só lugar: primeiro os 72 títulos do MCU, depois mais 74 de 12 outras linhas de estúdio.',
+    en: 'Every Marvel film and series in one place: the MCU’s 99 titles first, then 78 more from 12 other studio lines.',
+    'pt-BR': 'Todos os filmes e séries da Marvel em um só lugar: primeiro os 99 títulos do MCU, depois mais 78 de 12 outras linhas de estúdio.',
   },
   promoSpoils: [],
   art: ['iron-man', 'x-men-2000', 'spider-man-2002'],
@@ -1012,16 +1021,16 @@ export const COMPLETE: Explainer = {
       spoils: [],
       blocks: [
         { p: {
-          en: 'The MCU, the Marvel Cinematic Universe, is the shared story Marvel Studios began with Iron Man in 2008. Red Thread counts 72 films and series so far, including the ones dated through 2028, and they all build on one another.',
-          'pt-BR': 'O MCU, o Universo Cinematográfico Marvel, é a história compartilhada que a Marvel Studios começou com Homem de Ferro em 2008. O Red Thread conta 72 filmes e séries até agora, incluindo os que já têm data até 2028, e todos se apoiam uns nos outros.',
+          en: 'The MCU, the Marvel Cinematic Universe, is the shared story Marvel Studios began with Iron Man in 2008. Red Thread counts 99 titles so far: films, series, specials and shorts, including the ones dated through 2028. Most of them build on one another.',
+          'pt-BR': 'O MCU, o Universo Cinematográfico Marvel, é a história compartilhada que a Marvel Studios começou com Homem de Ferro em 2008. O Red Thread conta 99 títulos até agora: filmes, séries, especiais e curtas, incluindo os que já têm data até 2028. Quase todos se apoiam uns nos outros.',
         } },
         { p: {
           en: 'It began with Iron Man, not Spider-Man or the X-Men, because in the 1990s Marvel had licensed the film rights to many of its best-known characters to other studios: Spider-Man to Sony, the X-Men and the Fantastic Four to Fox, Blade to New Line. Those studios kept their characters to themselves, so Marvel Studios started with heroes it still held or had won back, Iron Man among them.',
           'pt-BR': 'Começou com Homem de Ferro, e não com o Homem-Aranha ou os X-Men, porque nos anos 1990 a Marvel tinha licenciado os direitos de cinema de muitos dos seus personagens mais conhecidos para outros estúdios: o Homem-Aranha para a Sony, os X-Men e o Quarteto Fantástico para a Fox, Blade para a New Line. Esses estúdios guardavam os personagens para si, então a Marvel Studios começou com heróis que ainda tinha ou que havia recuperado, entre eles o Homem de Ferro.',
         } },
         { p: {
-          en: 'Over time, Marvel brought many of them back. Sony agreed in 2015 to share Spider-Man, Disney bought Fox’s film and TV studios in 2019, and the characters from Netflix’s series came back to Marvel after their shows ended. Each deal opened the door to crossovers, and to stories with more characters in them.',
-          'pt-BR': 'Com o tempo, a Marvel trouxe muitos deles de volta. A Sony aceitou dividir o Homem-Aranha em 2015, a Disney comprou os estúdios de cinema e TV da Fox em 2019, e os personagens das séries da Netflix voltaram para a Marvel depois que elas terminaram. Cada acordo abriu caminho para crossovers, e para histórias com mais personagens.',
+          en: 'Over time, Marvel brought many of them back. Sony agreed in 2015 to share Spider-Man, and Disney bought Fox’s film and TV studios in 2019. Each deal opened the door to crossovers, and to stories with more characters in them. Netflix’s six series, from Daredevil to The Punisher, and the five Marvel One-Shots, short films of 4 to 15 minutes, count here too, because Marvel has them on the MCU’s official timeline. Agents of S.H.I.E.L.D. and Agent Carter count as well: both are set in the MCU and follow people from its films, though Marvel hasn’t put them on that timeline.',
+          'pt-BR': 'Com o tempo, a Marvel trouxe muitos deles de volta. A Sony aceitou dividir o Homem-Aranha em 2015, e a Disney comprou os estúdios de cinema e TV da Fox em 2019. Cada acordo abriu caminho para crossovers, e para histórias com mais personagens. As seis séries da Netflix, de Demolidor a O Justiceiro, e os cinco Marvel One-Shots, curtas de 4 a 15 minutos, também contam aqui, porque a Marvel os inclui na linha do tempo oficial do MCU. Agentes da S.H.I.E.L.D. e Agente Carter também contam: as duas se passam no MCU e acompanham pessoas dos filmes, embora a Marvel não as tenha colocado nessa linha do tempo.',
         } },
         { p: {
           en: 'Red Thread groups them in seven story eras, from First heroes to After Secret Wars, in story order. These are the only titles you can mark Seen, and the only ones your progress counts.',
@@ -1029,8 +1038,8 @@ export const COMPLETE: Explainer = {
         } },
         { eras: true },
         { p: {
-          en: 'These 72 are the heart of Red Thread. You can follow them in story order, by release, or in The Multiverse, where every Earth and timeline gets its own lane. Mark the ones you’ve seen, and Red Thread keeps track of how far you are.',
-          'pt-BR': 'Estes 72 são o coração do Red Thread. Você pode segui-los na ordem da história, por lançamento ou em O Multiverso, onde cada Terra e linha do tempo tem sua própria faixa. Marque os que já viu, e o Red Thread acompanha até onde você chegou.',
+          en: 'These 99 are the heart of Red Thread. You can follow them in story order, by release, or in The Multiverse, where every Earth and timeline gets its own lane. Mark the ones you’ve seen, and Red Thread keeps track of how far you are.',
+          'pt-BR': 'Estes 99 são o coração do Red Thread. Você pode segui-los na ordem da história, por lançamento ou em O Multiverso, onde cada Terra e linha do tempo tem sua própria faixa. Marque os que já viu, e o Red Thread acompanha até onde você chegou.',
         } },
         { aside: {
           title: { en: 'One timeline, then many', 'pt-BR': 'Uma linha do tempo, depois muitas' },
@@ -1047,12 +1056,16 @@ export const COMPLETE: Explainer = {
       spoils: [],
       blocks: [
         { p: {
-          en: 'Marvel characters were on screen long before 2008, and they still are outside the MCU. Twelve other studio lines have made 74 films and series since 1986, from New Line’s Blade to Sony’s Spider-Verse. It leaves out animated series and shorts made outside the MCU, and TV from before 2000.',
-          'pt-BR': 'Os personagens da Marvel estavam nas telas muito antes de 2008, e continuam fora do MCU. Doze outras linhas de estúdio fizeram 74 filmes e séries desde 1986, do Blade da New Line ao Aranhaverso da Sony. Ficam de fora as séries animadas e os curtas feitos fora do MCU, e a TV anterior a 2000.',
+          en: 'Marvel characters were on screen long before 2008, and they still are outside the MCU. Twelve other studio lines have made 78 films and series since 1977, from New Line’s Blade to Sony’s Spider-Verse. Outside the MCU, this page leaves out animated series, shorts and the Captain America film serial from 1944.',
+          'pt-BR': 'Os personagens da Marvel estavam nas telas muito antes de 2008, e continuam fora do MCU. Doze outras linhas de estúdio fizeram 78 filmes e séries desde 1977, do Blade da New Line ao Aranhaverso da Sony. Fora do MCU, esta página deixa de lado as séries animadas, os curtas e o seriado de cinema do Capitão América, de 1944.',
         } },
         { p: {
-          en: 'You can watch any of these lines without the others, though one line can hold more than one story. None of them count toward your progress, and they can’t be marked Seen on our site.',
-          'pt-BR': 'Você pode ver qualquer uma dessas linhas sem as outras, embora uma mesma linha possa ter mais de uma história. Nenhuma delas conta no seu progresso, e elas não podem ser marcadas como Visto no site.',
+          en: 'A studio line isn’t always one world. Fox’s X-Men films share a story across 20 years, while Sony started Spider-Man over with a new cast. Open a line below to see what it’s about, and which of its titles belong together.',
+          'pt-BR': 'Uma linha de estúdio nem sempre é um só mundo. Os filmes dos X-Men da Fox dividem uma história ao longo de 20 anos, enquanto a Sony recomeçou o Homem-Aranha com um novo elenco. Abra uma linha abaixo para ver do que ela trata e quais dos seus títulos andam juntos.',
+        } },
+        { p: {
+          en: 'You can watch any of these lines without the others. None of them count toward your progress, and they can’t be marked Seen on our site.',
+          'pt-BR': 'Você pode ver qualquer uma dessas linhas sem as outras. Nenhuma delas conta no seu progresso, e elas não podem ser marcadas como Visto no site.',
         } },
         { lanes: true, spoils: ['no-way-home', 'deadpool-3'] },
         { outside: OUTSIDE_MCU, grouped: true },
@@ -1061,8 +1074,7 @@ export const COMPLETE: Explainer = {
     {
       title: { en: 'Where the lines meet the MCU', 'pt-BR': 'Onde as linhas encontram o MCU' },
       // Which lines cross, and where, is part of the story (the approved
-      // First watch frame); Born Again carrying on Netflix's Daredevil is
-      // its premise. Homecoming for the Vulture, who turns up in Morbius.
+      // First watch frame). Homecoming for the Vulture, who turns up in Morbius.
       spoils: ['no-way-home', 'deadpool-3', 'homecoming'],
       summaryFirst: {
         en: 'Several of these lines cross into the MCU years later. Which ones, and where, is part of the story, so this chapter waits for Rewatching. The story keeps going: Avengers: Doomsday opened on December 18, 2026, and Avengers: Secret Wars comes out on December 17, 2027.',
@@ -1070,12 +1082,12 @@ export const COMPLETE: Explainer = {
       },
       blocks: [
         { p: {
-          en: 'Several of these lines meet the MCU, some of them years after their own films. The three biggest meetings come first.',
-          'pt-BR': 'Várias dessas linhas encontram o MCU, algumas delas anos depois dos próprios filmes. Os três encontros maiores vêm primeiro.',
+          en: 'Several of these lines meet the MCU, some of them years after their own films. The two biggest meetings come first.',
+          'pt-BR': 'Várias dessas linhas encontram o MCU, algumas delas anos depois dos próprios filmes. Os dois encontros maiores vêm primeiro.',
         } },
         { p: {
-          en: 'Fox’s X-Men join the MCU in Deadpool & Wolverine, in 2024, from their own Earth, Earth-10005. Netflix’s Daredevil and the Punisher carry on in Daredevil: Born Again, in 2025. And two of Sony’s Spider-Men visit the MCU in Spider-Man: No Way Home, in 2021.',
-          'pt-BR': 'Os X-Men da Fox entram no MCU em Deadpool & Wolverine, em 2024, vindos da sua própria Terra, a Terra-10005. O Demolidor e o Justiceiro da Netflix continuam em Demolidor: Renascido, em 2025. E dois dos Homens-Aranha da Sony visitam o MCU em Homem-Aranha: Sem Volta para Casa, em 2021.',
+          en: 'Fox’s X-Men join the MCU in Deadpool & Wolverine, in 2024, from their own Earth, Earth-10005. And two of Sony’s Spider-Men visit the MCU in Spider-Man: No Way Home, in 2021.',
+          'pt-BR': 'Os X-Men da Fox entram no MCU em Deadpool & Wolverine, em 2024, vindos da sua própria Terra, a Terra-10005. E dois dos Homens-Aranha da Sony visitam o MCU em Homem-Aranha: Sem Volta para Casa, em 2021.',
         } },
         { p: {
           en: 'Deadpool & Wolverine also brings back heroes from three smaller lines: Wesley Snipes’s Blade, Jennifer Garner’s Elektra, and Chris Evans’s Johnny Storm. Venom’s visit is an accident. The spell in No Way Home pulls Eddie Brock into the MCU, then sends him home. In Morbius, the Vulture from Spider-Man: Homecoming goes the other way and ends up in Sony’s world.',
@@ -1090,8 +1102,8 @@ export const COMPLETE: Explainer = {
           'pt-BR': 'E tem mais. Vingadores: Doutor Destino, que estreou em 17 de dezembro de 2026, traz de volta os X-Men da Fox: Professor X, Magneto, Fera, Noturno, Mística e Ciclope, ao lado dos Vingadores e do Quarteto Fantástico. Vingadores: Guerras Secretas vem em seguida, em 16 de dezembro de 2027, e fecha a Saga do Multiverso.',
         } },
         { p: {
-          en: 'Forty years after Howard the Duck, more of Marvel’s characters share one story than ever before.',
-          'pt-BR': 'Quarenta anos depois de Howard, o Super-Herói, mais personagens da Marvel dividem uma mesma história do que nunca.',
+          en: 'Nearly fifty years after the first title on this page, more of Marvel’s characters share one story than ever before.',
+          'pt-BR': 'Quase cinquenta anos depois do primeiro título desta página, mais personagens da Marvel dividem uma mesma história do que nunca.',
         } },
         { banner: 'multiverse-explained', posters: ['loki-s1', 'what-if', 'multiverse-madness', 'loki-s2', 'deadpool-3', 'what-if-s2'] },
       ],
@@ -1542,7 +1554,7 @@ export const EXPLAINER_PROMO: { on: boolean; id: string } = { on: false, id: 'mu
  *  "Explainers' Outside the MCU: related studio line rows and the complete
  *  guide banner"). Its button opens the complete guide (COMPLETE, above);
  *  the guide's own page doesn't show it. The outside counts are typed from
- *  Marvel on screen: Works (74 works in 12 studio lines, 2026-12-17):
+ *  Marvel on screen: Works (78 works in 12 studio lines, 2026-12-28):
  *  recheck them whenever Works changes. The MCU's count is the catalog's. */
 export const COMPLETE_GUIDE: {
   on: boolean; id: string; outside: number; lines: number;
@@ -1553,7 +1565,7 @@ export const COMPLETE_GUIDE: {
   outside: OUTSIDE_MCU.length,
   lines: STUDIO_LINES.length,
   // One poster from each of six lines, as the banner draws them: OUTSIDE_MCU ids.
-  posters: ['x-men-2000', 'spider-man-2002', 'venom-2018', 'into-the-spider-verse', 'blade-1998', 'daredevil-netflix'],
+  posters: ['x-men-2000', 'spider-man-2002', 'venom-2018', 'into-the-spider-verse', 'blade-1998', 'fantastic-four-2005'],
   // Phones show four.
-  phonePosters: ['x-men-2000', 'spider-man-2002', 'into-the-spider-verse', 'daredevil-netflix'],
+  phonePosters: ['x-men-2000', 'spider-man-2002', 'into-the-spider-verse', 'blade-1998'],
 };

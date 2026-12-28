@@ -77,15 +77,15 @@ eval(head + `
     ['Spider-Man, Rewatching', 'spider-man', {}, s => [
       [s.picks.length === 7 && !s.held, 'all seven should show: ' + s.picks.join()],
     ]],
-    ['Street level, series', 'street-level', {}, s => [
-      [s.picks.join() === 'daredevil-netflix,the-punisher-netflix', 'picks ' + s.picks.join()],
-      [s.metas[0] === '2015–2018 · Series · Netflix · 3 seasons, 39 episodes', 'meta ' + s.metas[0]],
-      [s.afterStops, 'the section should end the guide'],
-    ]],
-    ['Captain America, Portuguese phone', 'captain-america', { lang: 'pt-BR', phone: true }, s => [
+    // Its picks were Netflix's Daredevil and The Punisher, which are stops
+    // since 2026-12-27.
+    ['Street level, none left', 'street-level', {}, s => [[!s.has, 'no section expected']]],
+    // Agent Carter was its pick; it's an MCU title since 2026-12-28.
+    ['Captain America, none left', 'captain-america', {}, s => [[!s.has, 'no section expected']]],
+    ['Spider-Man, Portuguese phone', 'spider-man', { lang: 'pt-BR', phone: true }, s => [
       [s.title === 'Também vale assistir · fora do MCU', 'title ' + s.title],
-      [s.picks.join() === 'agent-carter', 'picks ' + s.picks.join()],
-      [/^Opcional: não faz parte das 9 paradas/.test(s.note.replace(/^.*?\\. /, '')), 'note ' + s.note],
+      [s.picks.length === 7, 'all seven should show: ' + s.picks.join()],
+      [/Opcional: não faz parte das \\d+ paradas/.test(s.note) || /não fazem parte das \\d+ paradas/.test(s.note), 'note ' + s.note],
     ]],
     ['a guide without picks', 'iron-man', {}, s => [[!s.has, 'no section expected']]],
   ];

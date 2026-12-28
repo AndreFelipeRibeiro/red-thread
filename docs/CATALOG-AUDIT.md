@@ -840,3 +840,76 @@ approved the picks ("Yes to all"). What changed in the catalog:
   and the links to the MCU that were missing or wrong.
 - **Not proven, so not claimed**: that 1610, 65 and 928 can be read on screen.
   The clips we have don't show the frames.
+
+## The titles check — 2026-12-27
+
+Every official title was checked three ways, separately: Marvel's and Disney's
+own pages, independent lists built from nothing, and the site's own data. The
+full table and its sources are on Notion's titles-check ticket; the sources per
+title are in `docs/CATALOG-SOURCES.json`.
+
+*(Counts as of 2026-12-27; the next section adds nine titles.)*
+
+- **In the MCU: 72 → 90 titles.** Netflix's six series, one title per season
+  (13), and the five Marvel One-Shots (5, a new kind, `short`). All 18 are on
+  Marvel's "Complete MCU Timeline" (page of October 22, 2026). The other 72
+  stay.
+- **Outside the MCU: 74 → 80 works, still 12 studio lines.** Netflix's six left
+  for the catalog, with their line, and Early Marvel TV joined: 12 live-action
+  series and TV films, from The Amazing Spider-Man (1977) to Mutant X (2001).
+- **Story years** for the Netflix seasons and the One-Shots follow the site's
+  own Story order. Marvel's list is an order, not dates, so each year is our
+  reading of the season's own dates and its place in that order. Most have no
+  second source: treat them as estimates. The "Assembled" era now runs to 2016,
+  because Iron Fist and The Defenders come just before Civil War.
+- **Phases**: the seasons released before Captain America: Civil War are in
+  Phase 2 (Daredevil 1 and 2, Jessica Jones 1), the other ten in Phase 3. Marvel
+  gives them no phase; ours goes by release.
+- **No Rotten Tomatoes score for the One-Shots**: it doesn't score them.
+- **People**: 36 characters joined the catalog with them (117 → 153). Claire
+  Temple, Vanessa, Poindexter, Cottonmouth and Alexandra came last, from TMDB's
+  cast of each season.
+- **Not in, because the evidence is mixed**: the Marvel Zombies specials and
+  Zodiac.
+- **Guides**: Street level takes Daredevil's three seasons, The
+  Punisher's two and The Defenders as stops (11 stops). The Iron Man,
+  Captain America and Hulk guides name one One-Shot each; their stops didn't
+  change.
+
+## Agents of S.H.I.E.L.D. and Agent Carter — 2026-12-28
+
+Andre's decision: both count in the MCU, with a small note that Marvel doesn't
+list them. Marvel's timeline page was read again the same day: none of Marvel
+Television's six ABC, Hulu and Freeform series is on it.
+
+- **In the MCU: 90 → 99 titles** (43 films, 48 series, 3 specials, 5 shorts), 89
+  of them on the Sacred Timeline. Seven seasons and two seasons, one title each.
+- **Outside the MCU: 80 → 78 works, still 12 studio lines**, 437 characters.
+  Marvel Television keeps Inhumans, Runaways, Cloak & Dagger and Helstrom.
+- **People**: 21 joined the catalog (153 → 174). Twelve had a page outside the
+  MCU and keep its address. Howard Stark is one person played by two actors
+  (Dominic Cooper, John Slattery) and is now also in the nine films, shorts and
+  What If…? seasons that credit either of them; James D'Arcy's Jarvis is also in
+  Endgame and What If…? Season 3.
+- **Sources**: release dates, episodes, running times, posters and casts from
+  TMDB; IMDb from its ratings file (one score per show); Rotten Tomatoes from
+  each season's own page. Read 2026-12-28.
+- **Phases** go by release, as Netflix's do: seasons before Captain America:
+  Civil War are in Phase 2, later ones in Phase 3. Marvel gives them none.
+- **Story years**: Agent Carter's are stated (1946, 1947). S.H.I.E.L.D.'s come
+  from the films each season runs beside (Season 1 beside The Dark World and The
+  Winter Soldier, 2 beside Age of Ultron, 3 beside Civil War, 4 beside Doctor
+  Strange, 5 up to Infinity War): estimates.
+- **Seasons 6 and 7 sit before Infinity War.** Season 6 opens a year after
+  Season 5 and never mentions the Snap; its showrunner, Jed Whedon, said they
+  "made the decision to just be pre-snap" ([TV
+  Guide](https://www.tvguide.com/news/marvels-agents-of-shield-season-6-takes-place-before-thanos-snap),
+  May 2019). The dates don't add up, and nobody at Marvel has explained them.
+  Season 7 follows straight on and is mostly time travel.
+- **The Agent Carter One-Shot stays before the series**, where Marvel's list has
+  it, straight after The First Avenger. A showrunner of the series called it
+  "sort of the end" of theirs, so no order is clean.
+- **First watch** hides Nick Fury in Season 1, Coulson in Seasons 6 and 7, and
+  the other returns, until each season is Seen.
+- **Renamed**: the One-Shot is "Agent Carter (One-Shot)", to tell it from the
+  series.

@@ -28,6 +28,10 @@ something needs doing.
   and a source for every fact (AGENTS.md: never invent one). A score that
   doesn't exist yet stays out and is said on the ticket. Runtimes change the
   guides' hours, so run the check again afterwards.
+- **Marvel's official timeline**: a title on Marvel's list and not in the
+  catalog, or the other way round, or a reading older than 35 days. Read the
+  page again and update `docs/official-timeline.json`
+  ([catalog-change](../catalog-change/SKILL.md), step 0).
 - **Counts**: change the number in both languages, or the pattern in the
   script's `COUNTS` when the sentence was rewritten. A new typed count gets a
   row in `COUNTS` in the same change.

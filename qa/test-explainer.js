@@ -51,7 +51,7 @@
 //   outside work below it, the Skip button goes to Beyond the MCU;
 // - seven era rows counting the catalog; the lanes, one per studio line with
 //   the MCU on top, the crossings in Rewatching only; a line's name opens its
-//   row in "All 74, line by line" (live action, then animated: 12 lines, 74
+//   row in "All 78, line by line" (live action, then animated: 12 lines, 78
 //   works); no complete guide banner on its own page, The Multiverse,
 //   explained's banner at its end; More explainers: Every Spider-Man and
 //   Every Earth, coming soon;
@@ -654,15 +654,16 @@ const SPOILERS = () => {
       const r = await page.evaluate(READ_GUIDE);
       out[label] = { ...r, lines: r.lines.length };
       if (r.h1 !== 'The complete guide to every Marvel film and series' || r.path !== '/guides/' + GUIDE) errors.push(`${label}: "${r.h1}" at ${r.path}`);
-      if (r.sky !== r.titles + 74 || r.skyMcu !== r.titles) errors.push(`${label}: skyline ${r.sky} posters (${r.skyMcu} MCU), expected ${r.titles} + 74`);
+      if (r.sky !== r.titles + 78 || r.skyMcu !== r.titles) errors.push(`${label}: skyline ${r.sky} posters (${r.skyMcu} MCU), expected ${r.titles} + 78`);
       if (r.skip !== 'Skip to Beyond the MCU' || r.spoilerCard) errors.push(`${label}: hero button "${r.skip}", Spoilers card ${r.spoilerCard}`);
       if (r.eras !== 7 || r.eraTotal !== r.titles) errors.push(`${label}: ${r.eras} era rows holding ${r.eraTotal} titles`);
       if (r.lanes !== 13) errors.push(`${label}: ${r.lanes} lane names, expected the MCU and 12 lines`);
-      const crossings = mode === 'rewatch' ? 3 : 0;
-      if (r.joins !== crossings || r.legend !== crossings) errors.push(`${label}: ${r.joins} joins and ${r.legend} legend lines in ${mode}, expected ${crossings}`);
+      // Six lines meet the MCU, told in three legend lines (2026-12-27).
+      const [joins, legend] = mode === 'rewatch' ? [6, 3] : [0, 0];
+      if (r.joins !== joins || r.legend !== legend) errors.push(`${label}: ${r.joins} joins and ${r.legend} legend lines in ${mode}, expected ${joins} and ${legend}`);
       const total = r.lines.reduce((a, l) => a + Number(l.split(':')[1]), 0);
-      if (r.lines.length !== 12 || total !== 74 || r.lines[0] !== 'fox-x-men:13' || r.lines[11] !== 'marvel-animated:15') errors.push(`${label}: line rows ${r.lines.join()}`);
-      if (r.groups.join(' / ') !== 'Live action · 10 lines, 57 films and series / Animated films · 2 lines, 17 films') errors.push(`${label}: groups ${r.groups.join(' / ')}`);
+      if (r.lines.length !== 12 || total !== 78 || r.lines[0] !== 'fox-x-men:13' || r.lines[11] !== 'marvel-animated:15') errors.push(`${label}: line rows ${r.lines.join()}`);
+      if (r.groups.join(' / ') !== 'Live action · 10 lines, 61 films and series / Animated films · 2 lines, 17 films') errors.push(`${label}: groups ${r.groups.join(' / ')}`);
       if (r.guideBanner || !r.next) errors.push(`${label}: complete guide banner ${r.guideBanner}, Multiverse banner ${r.next}`);
       if (r.cards.join() !== 'marvels-earths,every-loki') errors.push(`${label}: More explainers ${r.cards.join()}`);
       if (mode === 'first' ? !(r.reveal && r.ch3First) : (r.reveal || r.ch3First)) errors.push(`${label}: chapter 3 first ${r.ch3First}, Show this chapter ${r.reveal}`);
@@ -674,7 +675,7 @@ const SPOILERS = () => {
         await page.locator('.ex-lane-link[data-lane="marvel-tv"]').click(); await page.waitForTimeout(900);
         const row = await page.evaluate(() => { const l = document.querySelector('.ex-outside-all [data-line="marvel-tv"]'); return { open: !!l.dataset.open, films: l.querySelectorAll('[data-film]').length, top: Math.round(l.getBoundingClientRect().top) }; });
         out.laneLink = row;
-        if (!row.open || row.films !== 6 || row.top < -2 || row.top > 200) errors.push(`${label}: Marvel Television's lane opened ${JSON.stringify(row)}`);
+        if (!row.open || row.films !== 4 || row.top < -2 || row.top > 200) errors.push(`${label}: Marvel Television's lane opened ${JSON.stringify(row)}`);
         await page.locator('.ex-skyline button[data-sky="endgame"]').click(); await page.waitForTimeout(800);
         const t = await page.evaluate(() => location.pathname);
         if (!/^\/titles\/endgame/.test(t)) errors.push(`${label}: Endgame's skyline poster opened ${t}`);

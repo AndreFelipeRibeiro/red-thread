@@ -47,6 +47,7 @@ type ThemeModule = typeof import('../theme');
 type SettingsModule = typeof import('../app/settings');
 type ShareModule = typeof import('../app/share');
 type ShareImageModule = typeof import('../app/share-image');
+type PosterViewModule = typeof import('../app/poster-view');
 
 /** The i18n runtime (i18n.js), a classic script so the startup screen can
  *  speak the visitor's language before the bundle arrives. */
@@ -338,6 +339,7 @@ declare global {
     ShareIcon: ShareModule['ShareIcon'];
     MCU_SHARE: ShareModule['MCU_SHARE'];
     ShareImageHost: ShareImageModule['ShareImageHost'];
+    PosterViewHost: PosterViewModule['PosterViewHost'];
     MCU_SHARE_IMAGE: ShareImageModule['MCU_SHARE_IMAGE'];
     useFitSteps: Mobile['useFitSteps'];
     useReorderAnimation: Mobile['useReorderAnimation'];

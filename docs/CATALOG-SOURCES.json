@@ -673,6 +673,266 @@
       ],
       "castCheckedAt": "2026-12-06",
       "castEvidence": "David Jonsson as T'Challa's son (TheWrap, AV Club); Letitia Wright returning (AV Club). Winston Duke and Denzel Washington are reported only, so left out."
+    },
+    "daredevil-netflix": {
+      "imdbUrl": "https://www.imdb.com/title/tt3322312/",
+      "imdbScope": "series",
+      "rtUrl": "https://www.rottentomatoes.com/tv/daredevil/s01",
+      "rtScope": "season",
+      "ratingStatus": "reviewed",
+      "castSources": [
+        "https://en.wikipedia.org/wiki/Daredevil_season_1"
+      ]
+    },
+    "jessica-jones": {
+      "imdbUrl": "https://www.imdb.com/title/tt2357547/",
+      "imdbScope": "series",
+      "rtUrl": "https://www.rottentomatoes.com/tv/marvels_jessica_jones/s01",
+      "rtScope": "season",
+      "ratingStatus": "reviewed",
+      "castSources": [
+        "https://en.wikipedia.org/wiki/Jessica_Jones_season_1"
+      ]
+    },
+    "daredevil-netflix-s2": {
+      "imdbUrl": "https://www.imdb.com/title/tt3322312/",
+      "imdbScope": "series",
+      "rtUrl": "https://www.rottentomatoes.com/tv/daredevil/s02",
+      "rtScope": "season",
+      "ratingStatus": "reviewed",
+      "castSources": [
+        "https://en.wikipedia.org/wiki/Daredevil_season_2"
+      ]
+    },
+    "luke-cage": {
+      "imdbUrl": "https://www.imdb.com/title/tt3322314/",
+      "imdbScope": "series",
+      "rtUrl": "https://www.rottentomatoes.com/tv/luke_cage/s01",
+      "rtScope": "season",
+      "ratingStatus": "reviewed",
+      "castSources": [
+        "https://en.wikipedia.org/wiki/Luke_Cage_season_1"
+      ]
+    },
+    "iron-fist": {
+      "imdbUrl": "https://www.imdb.com/title/tt3322310/",
+      "imdbScope": "series",
+      "rtUrl": "https://www.rottentomatoes.com/tv/marvels_iron_fist/s01",
+      "rtScope": "season",
+      "ratingStatus": "reviewed",
+      "castSources": [
+        "https://en.wikipedia.org/wiki/Iron_Fist_season_1"
+      ]
+    },
+    "the-defenders": {
+      "imdbUrl": "https://www.imdb.com/title/tt4230076/",
+      "imdbScope": "series",
+      "rtUrl": "https://www.rottentomatoes.com/tv/marvels_the_defenders/s01",
+      "rtScope": "season",
+      "ratingStatus": "reviewed",
+      "castSources": [
+        "https://en.wikipedia.org/wiki/The_Defenders_(miniseries)"
+      ]
+    },
+    "the-punisher-netflix": {
+      "imdbUrl": "https://www.imdb.com/title/tt5675620/",
+      "imdbScope": "series",
+      "rtUrl": "https://www.rottentomatoes.com/tv/marvels_the_punisher/s01",
+      "rtScope": "season",
+      "ratingStatus": "reviewed",
+      "castSources": [
+        "https://en.wikipedia.org/wiki/The_Punisher_season_1"
+      ]
+    },
+    "jessica-jones-s2": {
+      "imdbUrl": "https://www.imdb.com/title/tt2357547/",
+      "imdbScope": "series",
+      "rtUrl": "https://www.rottentomatoes.com/tv/marvels_jessica_jones/s02",
+      "rtScope": "season",
+      "ratingStatus": "reviewed",
+      "castSources": [
+        "https://en.wikipedia.org/wiki/Jessica_Jones_season_2"
+      ]
+    },
+    "luke-cage-s2": {
+      "imdbUrl": "https://www.imdb.com/title/tt3322314/",
+      "imdbScope": "series",
+      "rtUrl": "https://www.rottentomatoes.com/tv/luke_cage/s02",
+      "rtScope": "season",
+      "ratingStatus": "reviewed",
+      "castSources": [
+        "https://en.wikipedia.org/wiki/Luke_Cage_season_2"
+      ]
+    },
+    "iron-fist-s2": {
+      "imdbUrl": "https://www.imdb.com/title/tt3322310/",
+      "imdbScope": "series",
+      "rtUrl": "https://www.rottentomatoes.com/tv/marvels_iron_fist/s02",
+      "rtScope": "season",
+      "ratingStatus": "reviewed",
+      "castSources": [
+        "https://en.wikipedia.org/wiki/Iron_Fist_season_2"
+      ]
+    },
+    "daredevil-netflix-s3": {
+      "imdbUrl": "https://www.imdb.com/title/tt3322312/",
+      "imdbScope": "series",
+      "rtUrl": "https://www.rottentomatoes.com/tv/daredevil/s03",
+      "rtScope": "season",
+      "ratingStatus": "reviewed",
+      "castSources": [
+        "https://en.wikipedia.org/wiki/Daredevil_season_3"
+      ]
+    },
+    "the-punisher-netflix-s2": {
+      "imdbUrl": "https://www.imdb.com/title/tt5675620/",
+      "imdbScope": "series",
+      "rtUrl": "https://www.rottentomatoes.com/tv/marvels_the_punisher/s02",
+      "rtScope": "season",
+      "ratingStatus": "reviewed",
+      "castSources": [
+        "https://en.wikipedia.org/wiki/The_Punisher_season_2"
+      ]
+    },
+    "jessica-jones-s3": {
+      "imdbUrl": "https://www.imdb.com/title/tt2357547/",
+      "imdbScope": "series",
+      "rtUrl": "https://www.rottentomatoes.com/tv/marvels_jessica_jones/s03",
+      "rtScope": "season",
+      "ratingStatus": "reviewed",
+      "castSources": [
+        "https://en.wikipedia.org/wiki/Jessica_Jones_season_3"
+      ]
+    },
+    "one-shot-consultant": {
+      "imdbUrl": "https://www.imdb.com/title/tt2011118/",
+      "imdbScope": "movie",
+      "ratingStatus": "IMDb reviewed; Rotten Tomatoes gives the One-Shots no Tomatometer",
+      "castSources": [
+        "https://en.wikipedia.org/wiki/Marvel_One-Shots"
+      ]
+    },
+    "one-shot-funny-thing": {
+      "imdbUrl": "https://www.imdb.com/title/tt2011109/",
+      "imdbScope": "movie",
+      "ratingStatus": "IMDb reviewed; Rotten Tomatoes gives the One-Shots no Tomatometer",
+      "castSources": [
+        "https://en.wikipedia.org/wiki/Marvel_One-Shots"
+      ]
+    },
+    "one-shot-item-47": {
+      "imdbUrl": "https://www.imdb.com/title/tt2247732/",
+      "imdbScope": "movie",
+      "ratingStatus": "IMDb reviewed; Rotten Tomatoes gives the One-Shots no Tomatometer",
+      "castSources": [
+        "https://en.wikipedia.org/wiki/Item_47"
+      ]
+    },
+    "one-shot-agent-carter": {
+      "imdbUrl": "https://www.imdb.com/title/tt3067038/",
+      "imdbScope": "movie",
+      "ratingStatus": "IMDb reviewed; Rotten Tomatoes gives the One-Shots no Tomatometer",
+      "castSources": [
+        "https://en.wikipedia.org/wiki/Agent_Carter_(film)"
+      ]
+    },
+    "one-shot-all-hail-the-king": {
+      "imdbUrl": "https://www.imdb.com/title/tt3438640/",
+      "imdbScope": "movie",
+      "ratingStatus": "IMDb reviewed; Rotten Tomatoes gives the One-Shots no Tomatometer",
+      "castSources": [
+        "https://en.wikipedia.org/wiki/All_Hail_the_King"
+      ]
+    },
+    "agent-carter": {
+      "imdbUrl": "https://www.imdb.com/title/tt3475734/",
+      "imdbScope": "series",
+      "rtUrl": "https://www.rottentomatoes.com/tv/marvels_agent_carter/s01",
+      "rtScope": "season",
+      "ratingStatus": "reviewed",
+      "castSources": [
+        "https://en.wikipedia.org/wiki/Agent_Carter_season_1"
+      ]
+    },
+    "agent-carter-s2": {
+      "imdbUrl": "https://www.imdb.com/title/tt3475734/",
+      "imdbScope": "series",
+      "rtUrl": "https://www.rottentomatoes.com/tv/marvels_agent_carter/s02",
+      "rtScope": "season",
+      "ratingStatus": "reviewed",
+      "castSources": [
+        "https://en.wikipedia.org/wiki/Agent_Carter_season_2"
+      ]
+    },
+    "agents-of-shield": {
+      "imdbUrl": "https://www.imdb.com/title/tt2364582/",
+      "imdbScope": "series",
+      "rtUrl": "https://www.rottentomatoes.com/tv/marvels_agents_of_shield/s01",
+      "rtScope": "season",
+      "ratingStatus": "reviewed",
+      "castSources": [
+        "https://en.wikipedia.org/wiki/Agents_of_S.H.I.E.L.D._season_1"
+      ]
+    },
+    "agents-of-shield-s2": {
+      "imdbUrl": "https://www.imdb.com/title/tt2364582/",
+      "imdbScope": "series",
+      "rtUrl": "https://www.rottentomatoes.com/tv/marvels_agents_of_shield/s02",
+      "rtScope": "season",
+      "ratingStatus": "reviewed",
+      "castSources": [
+        "https://en.wikipedia.org/wiki/Agents_of_S.H.I.E.L.D._season_2"
+      ]
+    },
+    "agents-of-shield-s3": {
+      "imdbUrl": "https://www.imdb.com/title/tt2364582/",
+      "imdbScope": "series",
+      "rtUrl": "https://www.rottentomatoes.com/tv/marvels_agents_of_shield/s03",
+      "rtScope": "season",
+      "ratingStatus": "reviewed",
+      "castSources": [
+        "https://en.wikipedia.org/wiki/Agents_of_S.H.I.E.L.D._season_3"
+      ]
+    },
+    "agents-of-shield-s4": {
+      "imdbUrl": "https://www.imdb.com/title/tt2364582/",
+      "imdbScope": "series",
+      "rtUrl": "https://www.rottentomatoes.com/tv/marvels_agents_of_shield/s04",
+      "rtScope": "season",
+      "ratingStatus": "reviewed",
+      "castSources": [
+        "https://en.wikipedia.org/wiki/Agents_of_S.H.I.E.L.D._season_4"
+      ]
+    },
+    "agents-of-shield-s5": {
+      "imdbUrl": "https://www.imdb.com/title/tt2364582/",
+      "imdbScope": "series",
+      "rtUrl": "https://www.rottentomatoes.com/tv/marvels_agents_of_shield/s05",
+      "rtScope": "season",
+      "ratingStatus": "reviewed",
+      "castSources": [
+        "https://en.wikipedia.org/wiki/Agents_of_S.H.I.E.L.D._season_5"
+      ]
+    },
+    "agents-of-shield-s6": {
+      "imdbUrl": "https://www.imdb.com/title/tt2364582/",
+      "imdbScope": "series",
+      "rtUrl": "https://www.rottentomatoes.com/tv/marvels_agents_of_shield/s06",
+      "rtScope": "season",
+      "ratingStatus": "reviewed",
+      "castSources": [
+        "https://en.wikipedia.org/wiki/Agents_of_S.H.I.E.L.D._season_6"
+      ]
+    },
+    "agents-of-shield-s7": {
+      "imdbUrl": "https://www.imdb.com/title/tt2364582/",
+      "imdbScope": "series",
+      "rtUrl": "https://www.rottentomatoes.com/tv/marvels_agents_of_shield/s07",
+      "rtScope": "season",
+      "ratingStatus": "reviewed",
+      "castSources": [
+        "https://en.wikipedia.org/wiki/Agents_of_S.H.I.E.L.D._season_7"
+      ]
     }
   },
   "heldBack": {

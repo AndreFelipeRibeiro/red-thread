@@ -20,7 +20,8 @@ import type { Title } from '../types/catalog';
 // Read from the English title, so a poster looks the same in every language.
 const SKIP = new Set(['the', 'of', 'a', 'an', 'and', 'by', 'vol']);
 function words(s: string): string[] {
-  return s.replace(/[^\p{L}\p{N}\s-]/gu, ' ').split(/[\s-]+/)
+  // An acronym is one word ("S.H.I.E.L.D." gives one S).
+  return s.replace(/(?:\p{L}\.){2,}/gu, (a) => a.replace(/\./g, '').toLowerCase()).replace(/[^\p{L}\p{N}\s-]/gu, ' ').split(/[\s-]+/)
     .flatMap((w) => w.split(/(?<=\p{Ll})(?=\p{Lu})/u)).filter(Boolean);
 }
 function monogram(name: string): string {

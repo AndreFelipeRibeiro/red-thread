@@ -39,6 +39,9 @@ const snip = (page, sel) => page.evaluate((sel) => {
 const playing = (page, sel) => page.evaluate((sel) => document.querySelector(sel + ' .video-snippet video').dispatchEvent(new Event('playing')), sel);
 const openTurn = async (page, n, title) => {
   await page.locator('.time-dot[data-title="' + title + '"]').click(); await page.waitForTimeout(1400);
+  // With Reduce motion, a jump can leave the pill under an edge chip until the
+  // pointer moves over the map, which a real visitor's has to.
+  await page.mouse.move(700, 300); await page.waitForTimeout(300);
   await page.hover('.era-turn[data-turn="' + n + '"] .era-turn-info');
 };
 (async () => {

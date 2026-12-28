@@ -78,8 +78,9 @@ const KNOWN_GAPS = {
   '/guides/collections': ['llms'],
   // Titles in no guide: llms-full.txt names a title only as a guide's stop
   // (or, since Outside the MCU build 4, as an MCU title an outside work
-  // meets: She-Hulk passes that way).
+  // meets). She-Hulk passed that way until Netflix's Daredevil joined the MCU.
   '/titles/secret-invasion': ['llms'],
+  '/titles/she-hulk': ['llms'],
   '/titles/wonder-man': ['llms'],
   '/titles/visionquest': ['llms'],
   '/titles/daredevil-born-again-s3': ['llms'],
@@ -87,6 +88,27 @@ const KNOWN_GAPS = {
   '/titles/x-men': ['llms'],
   '/titles/ghost-rider': ['llms'],
   '/titles/black-panther-3': ['llms'],
+  '/titles/jessica-jones': ['llms'],
+  '/titles/jessica-jones-s2': ['llms'],
+  '/titles/jessica-jones-s3': ['llms'],
+  '/titles/luke-cage': ['llms'],
+  '/titles/luke-cage-s2': ['llms'],
+  '/titles/iron-fist': ['llms'],
+  '/titles/iron-fist-s2': ['llms'],
+  '/titles/one-shot-consultant': ['llms'],
+  '/titles/one-shot-funny-thing': ['llms'],
+  '/titles/one-shot-item-47': ['llms'],
+  '/titles/one-shot-agent-carter': ['llms'],
+  '/titles/one-shot-all-hail-the-king': ['llms'],
+  '/titles/agents-of-shield': ['llms'],
+  '/titles/agents-of-shield-s2': ['llms'],
+  '/titles/agents-of-shield-s3': ['llms'],
+  '/titles/agents-of-shield-s4': ['llms'],
+  '/titles/agents-of-shield-s5': ['llms'],
+  '/titles/agents-of-shield-s6': ['llms'],
+  '/titles/agents-of-shield-s7': ['llms'],
+  '/titles/agent-carter': ['llms'],
+  '/titles/agent-carter-s2': ['llms'],
 };
 
 const errors = [];

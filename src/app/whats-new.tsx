@@ -17,10 +17,12 @@ export type Release = { version: number; month: string; items: Localized[] };
 
 export const RELEASES: Release[] = [
   { version: 7, month: '2026-12', items: [
+    { en: "27 more titles in the MCU: Netflix's six Marvel series and the five Marvel One-Shots, now that Marvel lists them on its official timeline, plus Agents of S.H.I.E.L.D. and Agent Carter. Each season is its own title. They start as unseen, so your progress may go down until you mark the ones you've watched",
+      'pt-BR': 'Mais 27 títulos no MCU: as seis séries da Marvel na Netflix e os cinco curtas Marvel One-Shot, agora que a Marvel os inclui na sua linha do tempo oficial, além de Agentes da S.H.I.E.L.D. e Agente Carter. Cada temporada é um título. Eles entram como não vistos, então seu progresso pode diminuir até você marcar os que já assistiu' },
     { en: "Explainers, a new way to understand Marvel: in-depth reads on the big questions, from The Multiverse, explained and A comprehensive guide to Marvel's Earths to Every Spider-Man and Every Loki in the MCU, on a new Guides page with Collections",
       'pt-BR': 'Explicativos, um novo jeito de entender a Marvel: leituras a fundo sobre as grandes perguntas, de O Multiverso, explicado e Um guia completo das Terras da Marvel a Todos os Homens-Aranha e Todos os Lokis do MCU, numa nova página de Guias com Coleções' },
-    { en: "Marvel beyond the MCU: every film, series and character from Fox's X-Men to Sony's Spider-Man gets its own page showing where it meets the MCU, plus the complete guide to all of them",
-      'pt-BR': 'A Marvel além do MCU: cada filme, série e personagem, dos X-Men da Fox ao Homem-Aranha da Sony, ganha uma página que mostra onde encontra o MCU, além do guia completo de todos eles' },
+    { en: "Marvel beyond the MCU: every film, series and character, from the 1977 Hulk series to Fox's X-Men and Sony's Spider-Man, gets its own page showing where it meets the MCU, plus the complete guide to all of them",
+      'pt-BR': 'A Marvel além do MCU: cada filme, série e personagem, da série do Hulk de 1977 aos X-Men da Fox e ao Homem-Aranha da Sony, ganha uma página que mostra onde encontra o MCU, além do guia completo de todos eles' },
     { en: "Whole studio lines at a glance: open Fox's X-Men or the Spider-Verse as a stack of posters, and find any of it straight from search",
       'pt-BR': 'Linhas de estúdio inteiras num relance: abra os X-Men da Fox ou o Aranhaverso como uma pilha de pôsteres, e encontre tudo direto na busca' },
     { en: "Watch without spoilers: in First watch, guides and Explainers keep the surprises until you've seen the titles, and Rewatching shows everything",

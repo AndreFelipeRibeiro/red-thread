@@ -1,7 +1,9 @@
 // Marvel's films and series made outside the MCU, and the people in them:
-// the 74 works and 424 characters that Notion keeps in "Marvel on screen:
+// the 78 works and 437 characters that Notion keeps in "Marvel on screen:
 // Works" and "Marvel on screen: Characters" (the content pass of 2026-12-18,
-// checked against TMDB and a second source). Kept apart from the MCU catalog
+// checked against TMDB and a second source; the titles check of 2026-12-27
+// moved Netflix's six series into the MCU and added early TV; Agents of
+// S.H.I.E.L.D. and Agent Carter followed on 2026-12-28). Kept apart from the MCU catalog
 // in data.ts: nothing here is on the MCU timeline.
 //
 // Generated, not written by hand. To change a fact, change it in Notion, then
@@ -14,7 +16,7 @@
 // - Ids are permanent and never a catalog id: Nicolas Cage's Ghost Rider is
 //   ghost-rider-2007, because ghost-rider is the MCU's.
 // - A character that is the MCU's own person (Same as MCU: same) keeps the
-//   catalog's CHARACTERS key as its id (matt, fisk, frank, peggy, deadpool,
+//   catalog's CHARACTERS key as its id (deadpool,
 //   peter-raimi, peter-webb).
 // - Facts, not plot: synopses set a work up and stop. What a First watch
 //   visitor must not read sits in `meets` and in the Earths' `spoils`, which
@@ -46,12 +48,11 @@ export type OutsideEarth = {
  *  - earth: it becomes an MCU Earth in `title`.
  *  - in: its people come into the MCU title.
  *  - out: MCU people, or a scene, come into the work from the MCU title.
- *  - brought: the MCU carries it on in the title.
  *  - variant: the MCU title has another version of its character, played by
  *    the same performer (Anson Mount's Black Bolt), who doesn't cross over.
  *  - echo: a nod in the work to the MCU title, no crossing. */
 export type OutsideMeet = {
-  how: 'earth' | 'in' | 'out' | 'brought' | 'variant' | 'echo';
+  how: 'earth' | 'in' | 'out' | 'variant' | 'echo';
   /** A catalog title id. */
   title: string;
   earth?: string;
@@ -83,8 +84,7 @@ export type OutsideWork = {
   synopsis: Loc;
   /** OUTSIDE_EARTHS ids. Empty where no Earth is named. */
   earths: string[];
-  /** brought-in: the MCU has taken it in (Fox's X-Men as Earth-10005, the
-   *  Netflix Daredevil and Punisher carried on). */
+  /** brought-in: the MCU has taken it in (Fox's X-Men as Earth-10005). */
   status: 'outside' | 'brought-in';
   meets: OutsideMeet[];
   /** Catalog titles that bring back a character from it (the explainers'
@@ -160,9 +160,11 @@ export const OUTSIDE_EARTHS: OutsideEarth[] = [
   { id: '18878', number: '18878', name: { en: 'Earth-18878', 'pt-BR': 'Terra-18878' }, numberLine: { en: 'Not said on screen; the name fan-run wikis use', 'pt-BR': 'Não é dito na tela; o nome usado pelas wikis de fãs' }, named: 'wiki', tier: 'outside' },
 ];
 
-/** Marvel Television's series made as part of the MCU, which Marvel hasn't
- *  said still count (Andre, 2026-12-26). Helstrom was never one of them. */
-export const MADE_FOR_MCU: ReadonlySet<string> = new Set(['agents-of-shield', 'agent-carter', 'inhumans', 'runaways', 'cloak-and-dagger']);
+/** Marvel Television's series made as part of the MCU, but not on Marvel's
+ *  timeline and with nobody from the films, so they stay outside (Andre,
+ *  2026-12-26 and 28). Helstrom was never one of them.
+ *  Agents of S.H.I.E.L.D. and Agent Carter are MCU titles since 2026-12-28. */
+export const MADE_FOR_MCU: ReadonlySet<string> = new Set(['inhumans', 'runaways', 'cloak-and-dagger']);
 
 export const OUTSIDE_WORKS: OutsideWork[] = [
   // Sony's Spider-Man.
@@ -599,24 +601,6 @@ export const OUTSIDE_WORKS: OutsideWork[] = [
   },
   // Marvel Television.
   {
-    id: 'agents-of-shield', line: 'marvel-tv', kind: 'series', tmdb: 1403, name: { en: 'Agents of S.H.I.E.L.D.', 'pt-BR': 'Agentes da S.H.I.E.L.D.' }, studio: 'ABC', year: 2013, poster: '/cXiETfFK1BTLest5fhTLfDLRdL6.jpg', released: '2013-09-24', lastAired: '2020-08-12', seasons: 7, episodes: 136, genres: ['Drama', 'Science Fiction', 'Fantasy', 'Action', 'Adventure'], earths: [], status: 'outside',
-    synopsis: {
-      en: 'With superhumans and aliens now public knowledge, Agent Phil Coulson assembles a small S.H.I.E.L.D. team: Melinda May, Grant Ward, Leo Fitz and Jemma Simmons. Joined by Skye, a hacker they recruit, they travel the world investigating strange new cases, many tied to a secretive program called Centipede.',
-      'pt-BR': 'Com super-humanos e alienígenas agora conhecidos pelo público, o agente Phil Coulson monta uma pequena equipe da S.H.I.E.L.D. com Melinda May, Grant Ward, Leo Fitz e Jemma Simmons. Ao lado de Skye, uma hacker recrutada por eles, o grupo investiga casos estranhos pelo mundo, muitos ligados a um programa secreto chamado Centopeia.',
-    },
-    meets: [{ how: 'out', title: 'avengers', chars: ['phil-coulson-gregg'], mcuChars: ['fury', 'hill'] }, { how: 'out', title: 'thor', mcuChars: ['sif'] }],
-    cast: ['phil-coulson-gregg', 'daisy-johnson-bennet', 'jemma-simmons-henstridge', 'melinda-may-wen', 'alphonso-mack-mackenzie-simmons', 'leo-fitz-caestecker', 'grant-ward-dalton'],
-  },
-  {
-    id: 'agent-carter', line: 'marvel-tv', kind: 'series', tmdb: 61550, name: { en: 'Agent Carter', 'pt-BR': 'Agente Carter' }, studio: 'ABC', year: 2015, poster: '/7kqIsjjDMZA5GRMH5VCdQYZJqc6.jpg', released: '2015-01-06', lastAired: '2016-03-01', seasons: 2, episodes: 18, genres: ['Drama', 'Science Fiction', 'Fantasy'], earths: [], status: 'outside',
-    synopsis: {
-      en: 'In 1946 New York, Peggy Carter is stuck doing office work at the SSR, where her male colleagues overlook her. When Howard Stark is accused of selling deadly weapons to America\'s enemies, she secretly works with his butler, Edwin Jarvis, to clear his name.',
-      'pt-BR': 'Na Nova York de 1946, Peggy Carter fica presa a tarefas de escritório na agência secreta SSR, onde é ignorada pelos colegas homens. Quando Howard Stark é acusado de vender armas letais a inimigos dos Estados Unidos, ela passa a trabalhar em segredo com o mordomo dele, Edwin Jarvis, para limpar seu nome.',
-    },
-    meets: [{ how: 'out', title: 'cap-first-avenger', chars: ['peggy', 'howard-stark-cooper'] }, { how: 'in', title: 'endgame', chars: ['edwin-jarvis-d-arcy'] }],
-    cast: ['peggy', 'edwin-jarvis-d-arcy', 'daniel-sousa-gjokaj', 'jack-thompson-murray', 'dottie-underwood-regan', 'whitney-frost-everett', 'howard-stark-cooper'],
-  },
-  {
     id: 'inhumans', line: 'marvel-tv', kind: 'series', tmdb: 68716, name: { en: 'Inhumans', 'pt-BR': 'Inumanos' }, studio: 'ABC', year: 2017, poster: '/zKfGip55oJ9tdzhyd9ayGyFFhuo.jpg', released: '2017-09-29', lastAired: '2017-11-10', seasons: 1, episodes: 8, genres: ['Drama', 'Science Fiction', 'Fantasy', 'Action', 'Adventure'], earths: [], status: 'outside',
     synopsis: {
       en: 'On the Moon, in the hidden city of Attilan, the Inhuman royal family is overthrown in a coup led by Maximus, brother of King Black Bolt, whose voice can level buildings. Scattered across Hawaii, Black Bolt, Queen Medusa and their family fight to reunite and take back their home.',
@@ -652,60 +636,115 @@ export const OUTSIDE_WORKS: OutsideWork[] = [
     meets: [],
     cast: ['daimon-helstrom-austen', 'ana-helstrom-lemmon', 'victoria-helstrom-marvel', 'henry-wisdom', 'louise-hastings-carryl', 'gabriella-rosetti-guerra'],
   },
-  // Netflix's Defenders.
+  // Early Marvel TV: the live-action series and TV films before 2000, and
+  // Mutant X (Notion "V7 - Titles check", 2026-12-27).
   {
-    id: 'daredevil-netflix', line: 'netflix-defenders', kind: 'series', tmdb: 61889, name: { en: 'Daredevil', 'pt-BR': 'Demolidor' }, studio: 'Netflix', year: 2015, poster: '/QWbPaDxiB6LW2LjASknzYBvjMj.jpg', released: '2015-04-10', lastAired: '2018-10-19', seasons: 3, episodes: 39, genres: ['Crime', 'Drama', 'Action', 'Adventure'], earths: [], status: 'brought-in', returnsIn: ['daredevil-born-again'],
+    id: 'amazing-spider-man-1977', line: 'early-tv', kind: 'series', tmdb: 4552, name: { en: 'The Amazing Spider-Man', 'pt-BR': 'Homem-Aranha' }, studio: 'CBS', year: 1977, poster: '/kUTCJhSnH3Dt0KVzcQp8DnbmsjN.jpg', released: '1977-09-14', lastAired: '1979-07-06', seasons: 2, episodes: 13, genres: ['Action', 'Adventure', 'Science Fiction'], earths: [], status: 'outside',
     synopsis: {
-      en: 'Blinded as a boy in an accident that sharpened his other senses, Matt Murdock opens a small law firm in Hell\'s Kitchen with his friend Foggy Nelson. By night, he fights the neighborhood\'s crime as a masked vigilante, which puts him in the path of the rising crime lord Wilson Fisk.',
-      'pt-BR': 'Cego desde a infância por um acidente que aguçou seus outros sentidos, Matt Murdock abre um pequeno escritório de advocacia em Hell\'s Kitchen com o amigo Foggy Nelson. À noite, ele combate o crime do bairro como um vigilante mascarado, e isso o coloca no caminho de Wilson Fisk, um chefão do crime em ascensão.',
-    },
-    meets: [{ how: 'brought', title: 'daredevil-born-again', chars: ['matt', 'fisk', 'karen-page-woll', 'foggy-nelson-henson', 'frank'] }, { how: 'in', title: 'no-way-home', chars: ['matt'] }, { how: 'in', title: 'she-hulk', chars: ['matt'] }, { how: 'in', title: 'hawkeye', chars: ['fisk'] }, { how: 'in', title: 'echo', chars: ['fisk'] }],
-    cast: ['matt', 'karen-page-woll', 'foggy-nelson-henson', 'frank', 'fisk', 'mitchell-ellison-cantor', 'elektra-natchios-yung', 'sgt-brett-mahoney-johnson'],
-  },
-  {
-    id: 'jessica-jones', line: 'netflix-defenders', kind: 'series', tmdb: 38472, name: { en: 'Jessica Jones', 'pt-BR': 'Jessica Jones' }, studio: 'Netflix', year: 2015, poster: '/oxnWofiE9fHOgUfs9NJa6nG6NTR.jpg', released: '2015-11-20', lastAired: '2019-06-14', seasons: 3, episodes: 39, genres: ['Science Fiction', 'Fantasy', 'Drama'], earths: [], status: 'outside',
-    synopsis: {
-      en: 'With super strength and a drinking problem, former hero Jessica Jones runs Alias Investigations, a one-woman detective agency in New York. A missing-girl case leads her back to Kilgrave, a man who can control minds and who once controlled hers.',
-      'pt-BR': 'Com superforça e um problema com a bebida, a ex-heroína Jessica Jones comanda a Alias Investigations, uma agência de detetive de uma mulher só em Nova York. O caso de uma jovem desaparecida a leva de volta a Kilgrave, um homem capaz de controlar mentes que um dia controlou a dela.',
+      en: 'Graduate student Peter Parker gains the powers of a spider and becomes Spider-Man. He sells photos of his alter ego to J. Jonah Jameson at the Daily Bugle, while taking on criminals around New York.',
+      'pt-BR': 'O estudante de pós-graduação Peter Parker ganha os poderes de uma aranha e se torna o Homem-Aranha. Ele vende fotos do seu alter ego a J. Jonah Jameson, do Clarim Diário, enquanto enfrenta criminosos em Nova York.',
     },
     meets: [],
-    cast: ['jessica-jones-ritter', 'patricia-trish-walker-taylor', 'malcolm-ducasse-darville', 'jeryn-jeri-hogarth-moss', 'oscar-arocho-ramirez', 'kilgrave-tennant', 'luke-cage-colter'],
+    cast: ['peter-parker-hammond', 'j-jonah-jameson-simon', 'rita-conway-fields', 'julie-masters-bry', 'barbera-pataki'],
   },
   {
-    id: 'luke-cage', line: 'netflix-defenders', kind: 'series', tmdb: 62126, name: { en: 'Luke Cage', 'pt-BR': 'Luke Cage' }, studio: 'Netflix', year: 2016, poster: '/yzM1hMB3PUJqbISX0f421b3xOjB.jpg', released: '2016-09-30', lastAired: '2018-06-22', seasons: 2, episodes: 26, genres: ['Drama', 'Action', 'Adventure', 'Crime'], earths: [], status: 'outside',
+    id: 'incredible-hulk-1977', line: 'early-tv', kind: 'series', tmdb: 648, name: { en: 'The Incredible Hulk', 'pt-BR': 'O Incrível Hulk' }, studio: 'CBS', year: 1977, poster: '/8q7uFuNuMWTWfcpnCpBuZa3KZXx.jpg', released: '1977-11-04', lastAired: '1982-05-12', seasons: 5, episodes: 82, genres: ['Action', 'Adventure', 'Science Fiction', 'Drama'], earths: [], status: 'outside',
     synopsis: {
-      en: 'Luke Cage, an escaped convict with unbreakable skin and great strength, keeps his head down in Harlem, sweeping floors at Pop\'s barbershop. When the crime boss Cornell "Cottonmouth" Stokes brings violence to the neighborhood, Luke is pushed to use his powers to protect it.',
-      'pt-BR': 'Luke Cage, um ex-presidiário foragido de pele indestrutível e força enorme, leva uma vida discreta no Harlem, varrendo o chão da barbearia do Pop. Quando o chefão do crime Cornell "Cottonmouth" Stokes leva a violência ao bairro, Luke é forçado a usar seus poderes para protegê-lo.',
+      en: 'After an overdose of gamma radiation, Dr. David Banner turns into a huge green creature whenever he loses his temper. Believed dead, he travels the United States under false names in search of a cure, with tabloid reporter Jack McGee on his trail.',
+      'pt-BR': 'Depois de uma overdose de radiação gama, o Dr. David Banner se transforma em uma enorme criatura verde sempre que perde a calma. Dado como morto, ele viaja pelos Estados Unidos com nomes falsos em busca de uma cura, com o repórter sensacionalista Jack McGee no seu encalço.',
     },
     meets: [],
-    cast: ['luke-cage-colter', 'mariah-dillard-woodard', 'misty-knight-missick', 'hernan-shades-alvarez-rossi', 'detective-mark-bailey-swain', 'sugar-ringgold'],
+    cast: ['david-banner-bixby', 'hulk-ferrigno', 'jack-mcgee-colvin'],
   },
   {
-    id: 'iron-fist', line: 'netflix-defenders', kind: 'series', tmdb: 62127, name: { en: 'Iron Fist', 'pt-BR': 'Punho de Ferro' }, studio: 'Netflix', year: 2017, poster: '/4l6KD9HhtD6nCDEfg10Lp6C6zah.jpg', released: '2017-03-17', lastAired: '2018-09-07', seasons: 2, episodes: 23, genres: ['Action', 'Adventure', 'Drama', 'Science Fiction', 'Fantasy'], earths: [], status: 'outside',
+    id: 'spider-man-toei', line: 'early-tv', kind: 'series', tmdb: 2640, name: { en: 'Spider-Man', 'pt-BR': 'Spider-Man' }, studio: 'Tokyo Channel 12', year: 1978, poster: '/w5pTlusOFWrOib6XX3iCMjHSzB1.jpg', released: '1978-05-17', lastAired: '1979-03-14', seasons: 1, episodes: 41, genres: ['Action', 'Adventure', 'Science Fiction', 'Family'], earths: [], status: 'outside',
     synopsis: {
-      en: 'Presumed dead for 15 years after a plane crash in the Himalayas, Danny Rand returns to New York, trained in martial arts in the mystical K\'un-Lun and wielding the power of the Iron Fist. He tries to reclaim his family\'s company, now run by Ward and Joy Meachum.',
-      'pt-BR': 'Dado como morto há 15 anos depois de um acidente de avião no Himalaia, Danny Rand volta a Nova York treinado em artes marciais na mística K\'un-Lun e com o poder do Punho de Ferro. Ele tenta recuperar a empresa da família, agora comandada por Ward e Joy Meachum.',
+      en: 'In this Japanese series, motorcycle racer Takuya Yamashiro gets spider powers from Garia, the last warrior of Planet Spider. As Spider-Man, with a spaceship that turns into the giant robot Leopardon, he fights Professor Monster and his Iron Cross Army.',
+      'pt-BR': 'Nesta série japonesa, o piloto de motocicletas Takuya Yamashiro recebe poderes de aranha de Garia, o último guerreiro do Planeta Aranha. Como Spider-Man, com uma nave que vira o robô gigante Leopardon, ele enfrenta o Professor Monstro e seu Exército da Cruz de Ferro.',
     },
     meets: [],
-    cast: ['danny-rand-jones', 'colleen-wing-henwick', 'joy-meachum-stroup', 'ward-meachum-pelphrey', 'davos-dhawan', 'harold-meachum-wenham', 'madame-gao-ho', 'misty-knight-missick'],
+    cast: ['takuya-yamashiro-todo', 'monster-ando', 'amazoness-kagawa', 'juzo-mamiya-nakaya'],
   },
   {
-    id: 'the-defenders', line: 'netflix-defenders', kind: 'series', tmdb: 62285, name: { en: 'The Defenders', 'pt-BR': 'Os Defensores' }, studio: 'Netflix', year: 2017, poster: '/49XzINhH4LFsgz7cx6TOPcHUJUL.jpg', released: '2017-08-18', lastAired: '2017-08-18', seasons: 1, episodes: 8, genres: ['Science Fiction', 'Fantasy', 'Action', 'Adventure', 'Crime'], earths: [], status: 'outside',
+    id: 'dr-strange-1978', line: 'early-tv', kind: 'film', tmdb: 50468, name: { en: 'Dr. Strange', 'pt-BR': 'Doutor Estranho' }, studio: 'CBS', year: 1978, poster: '/hEyHVgBE28Jl13h2Qpbr3LH77sP.jpg', released: '1978-09-06', runtime: 93, genres: ['Action', 'Adventure', 'Fantasy', 'Science Fiction'], earths: [], status: 'outside',
     synopsis: {
-      en: 'Daredevil, Jessica Jones, Luke Cage and Iron Fist each follow a separate case to the same place: the Hand, an ancient criminal organization led by the mysterious Alexandra. To stop its plan for New York, the four reluctant heroes must learn to fight as a team.',
-      'pt-BR': 'Demolidor, Jessica Jones, Luke Cage e Punho de Ferro seguem casos diferentes que levam ao mesmo lugar: o Tentáculo, uma antiga organização criminosa liderada pela misteriosa Alexandra. Para deter seus planos para Nova York, os quatro heróis relutantes precisam aprender a lutar juntos.',
+      en: 'Psychiatrist Stephen Strange tries to help Clea Lake, a patient haunted by nightmares. They lead him to Thomas Lindmer, the aging Sorcerer Supreme, who needs a successor, and to the sorceress Morgan le Fay.',
+      'pt-BR': 'O psiquiatra Stephen Strange tenta ajudar Clea Lake, uma paciente atormentada por pesadelos. Eles o levam a Thomas Lindmer, o envelhecido Mago Supremo, que precisa de um sucessor, e à feiticeira Morgana le Fay.',
     },
     meets: [],
-    cast: ['matt', 'jessica-jones-ritter', 'luke-cage-colter', 'danny-rand-jones', 'elektra-natchios-yung', 'madame-gao-ho', 'malcolm-ducasse-darville', 'karen-page-woll', 'foggy-nelson-henson', 'colleen-wing-henwick', 'misty-knight-missick'],
+    cast: ['stephen-strange-hooten', 'thomas-lindmer-mills', 'morgan-le-fay-walter', 'clea-lake-martin', 'wong-kusatsu', 'frank-taylor-sterling'],
   },
   {
-    id: 'the-punisher-netflix', line: 'netflix-defenders', kind: 'series', tmdb: 67178, name: { en: 'The Punisher', 'pt-BR': 'O Justiceiro' }, studio: 'Netflix', year: 2017, poster: '/tM6xqRKXoloH9UchaJEyyRE9O1w.jpg', released: '2017-11-17', lastAired: '2019-01-18', seasons: 2, episodes: 26, genres: ['Action', 'Adventure', 'Crime', 'Drama'], earths: [], status: 'brought-in', returnsIn: ['daredevil-born-again'],
+    id: 'captain-america-1979', line: 'early-tv', kind: 'film', tmdb: 197467, name: { en: 'Captain America', 'pt-BR': 'Capitão América' }, studio: 'CBS', year: 1979, poster: '/gNGq4u0cymxZqGADZrx7AWrSB5m.jpg', released: '1979-01-19', runtime: 97, genres: ['Action', 'Adventure', 'Science Fiction'], earths: [], status: 'outside',
     synopsis: {
-      en: 'Months after taking revenge on the gangs behind his family\'s murder, Frank Castle lives under the radar in New York, believed dead. A former NSA analyst called Micro draws him into a conspiracy tied to Frank\'s old Marine unit in Afghanistan, while Homeland Security agent Dinah Madani digs into the same case.',
-      'pt-BR': 'Meses depois de se vingar das gangues responsáveis pela morte da família, Frank Castle vive escondido em Nova York, dado como morto. Um ex-analista da NSA conhecido como Micro o envolve numa conspiração ligada à antiga unidade de Frank no Afeganistão, enquanto a agente da Segurança Interna Dinah Madani investiga o mesmo caso.',
+      en: 'Steve Rogers, a former Marine turned artist, is badly hurt in an attempt on his life. A serum his late father developed saves him and makes him stronger and faster, and the government asks him to become Captain America.',
+      'pt-BR': 'Steve Rogers, um ex-fuzileiro naval que virou artista, fica gravemente ferido em um atentado. Um soro criado por seu falecido pai salva sua vida e o deixa mais forte e mais rápido, e o governo pede que ele se torne o Capitão América.',
     },
-    meets: [{ how: 'brought', title: 'daredevil-born-again', chars: ['frank'] }, { how: 'brought', title: 'punisher-one-last-kill', chars: ['frank'] }],
-    cast: ['frank', 'david-lieberman-moss-bachrach', 'billy-russo-barnes', 'dinah-madani-revah', 'lewis-wilson-webber', 'curtis-hoyle-moore', 'sgt-brett-mahoney-johnson'],
+    meets: [],
+    cast: ['steve-rogers-brown', 'simon-mills-birman', 'wendy-day-menzies', 'harley-legault', 'lou-brackett-forrest'],
+  },
+  {
+    id: 'captain-america-2-1979', line: 'early-tv', kind: 'film', tmdb: 197481, name: { en: 'Captain America II: Death Too Soon', 'pt-BR': 'Capitão América II' }, studio: 'CBS', year: 1979, poster: '/pocmh0P8Ddf5w33pP3Vuqm0JRP9.jpg', released: '1979-11-23', runtime: 88, genres: ['Action', 'Drama', 'Science Fiction'], earths: [], status: 'outside',
+    synopsis: {
+      en: 'A revolutionary known as Miguel kidnaps a scientist whose drug speeds up aging and threatens to use it on Portland, Oregon. Captain America goes looking for him.',
+      'pt-BR': 'Um revolucionário conhecido como Miguel sequestra um cientista cuja droga acelera o envelhecimento e ameaça usá-la em Portland, no Oregon. O Capitão América sai atrás dele.',
+    },
+    meets: [],
+    cast: ['steve-rogers-brown', 'simon-mills-birman', 'wendy-day-sellecca', 'miguel-lee', 'ian-ilson-cary', 'helen-moore-justice'],
+  },
+  {
+    id: 'hulk-returns-1988', line: 'early-tv', kind: 'film', tmdb: 26881, name: { en: 'The Incredible Hulk Returns', 'pt-BR': 'A Volta do Incrível Hulk' }, studio: 'NBC', year: 1988, poster: '/rDAWdpW0uzUj9c4YPeuanPGWHBq.jpg', released: '1988-05-22', runtime: 94, genres: ['Action', 'Drama', 'Adventure'], earths: [], status: 'outside',
+    synopsis: {
+      en: 'David Banner hasn\'t turned into the Hulk for two years, and the machine he hopes will cure him is almost ready. Then his former student Donald Blake turns up with a magic hammer that summons Thor.',
+      'pt-BR': 'David Banner não se transforma no Hulk há dois anos, e a máquina que ele espera que o cure está quase pronta. É quando seu ex-aluno Donald Blake aparece com um martelo mágico que invoca Thor.',
+    },
+    meets: [],
+    cast: ['david-banner-bixby', 'hulk-ferrigno', 'thor-kramer', 'donald-blake-levitt', 'maggie-shaw-purcell', 'jack-mcgee-colvin'],
+  },
+  {
+    id: 'hulk-trial-1989', line: 'early-tv', kind: 'film', tmdb: 26883, name: { en: 'The Trial of the Incredible Hulk', 'pt-BR': 'O Julgamento do Incrível Hulk' }, studio: 'NBC', year: 1989, poster: '/jaaeLvonWry3TdTXaGSu2VveNEG.jpg', released: '1989-05-07', runtime: 95, genres: ['Action', 'Adventure', 'Drama', 'Fantasy', 'Science Fiction'], earths: [], status: 'outside',
+    synopsis: {
+      en: 'David Banner is arrested for a crime he tried to stop. His lawyer is Matt Murdock, who is blind and fights crime at night as Daredevil, and who is after the man behind it all: Wilson Fisk.',
+      'pt-BR': 'David Banner é preso por um crime que tentou impedir. Seu advogado é Matt Murdock, que é cego, combate o crime à noite como Demolidor e está atrás do homem por trás de tudo: Wilson Fisk.',
+    },
+    meets: [],
+    cast: ['david-banner-bixby', 'hulk-ferrigno', 'matt-murdock-smith', 'wilson-fisk-rhys-davies', 'ellie-mendez-dubois', 'christa-klein-everhard'],
+  },
+  {
+    id: 'hulk-death-1990', line: 'early-tv', kind: 'film', tmdb: 19593, name: { en: 'The Death of the Incredible Hulk', 'pt-BR': 'A Morte do Incrível Hulk' }, studio: 'NBC', year: 1990, poster: '/6q6CviMLR97ssODmKhxgyxQuoYp.jpg', released: '1990-02-18', runtime: 95, genres: ['Action', 'Drama', 'Science Fiction'], earths: [], status: 'outside',
+    synopsis: {
+      en: 'Posing as a janitor, David Banner sneaks into the laboratory of Dr. Ronald Pratt, whose research could hold a cure. Pratt and his wife, Amy, agree to help him, but spies are after the same work.',
+      'pt-BR': 'Fingindo ser faxineiro, David Banner entra escondido no laboratório do Dr. Ronald Pratt, cuja pesquisa pode trazer a cura. Pratt e a esposa, Amy, aceitam ajudá-lo, mas espiões estão atrás do mesmo trabalho.',
+    },
+    meets: [],
+    cast: ['david-banner-bixby', 'hulk-ferrigno', 'jasmin-gracen', 'ronald-pratt-sterling', 'amy-pratt-tarbuck', 'kasha-katsulas'],
+  },
+  {
+    id: 'generation-x-1996', line: 'early-tv', kind: 'film', tmdb: 26623, name: { en: 'Generation X', 'pt-BR': 'Geração X' }, studio: 'Fox', year: 1996, poster: '/9LeTRxm04eW6Ls4429DTT4MU9b7.jpg', released: '1996-02-20', runtime: 87, genres: ['Action', 'Science Fiction'], earths: [], status: 'outside',
+    synopsis: {
+      en: 'Teenager Jubilation Lee, a mutant who makes fireworks with her hands, joins Emma Frost and Sean Cassidy\'s school, where young mutants learn to control their powers. Then a scientist obsessed with dreams starts to haunt hers.',
+      'pt-BR': 'A adolescente Jubilation Lee, uma mutante que solta fogos de artifício pelas mãos, entra na escola de Emma Frost e Sean Cassidy, onde jovens mutantes aprendem a controlar seus poderes. Até que um cientista obcecado por sonhos começa a assombrar os dela.',
+    },
+    meets: [],
+    cast: ['emma-frost-hughes', 'sean-cassidy-ratchford', 'jubilation-lee-mccomb', 'angelo-espinosa-rodriguez', 'mondo-robinson', 'monet-st-croix-amarilis', 'russel-tresh-frewer'],
+  },
+  {
+    id: 'nick-fury-1998', line: 'early-tv', kind: 'film', tmdb: 27460, name: { en: 'Nick Fury: Agent of S.H.I.E.L.D.', 'pt-BR': 'Nick Fury: Agente da S.H.I.E.L.D.' }, studio: 'Fox', year: 1998, poster: '/4T0YjvnBaMASZkkRKxMIe6IoWO0.jpg', released: '1998-05-26', runtime: 91, genres: ['Action', 'Science Fiction'], earths: [], status: 'outside',
+    synopsis: {
+      en: 'Nick Fury, retired and living in the Yukon, is asked back to S.H.I.E.L.D. when Hydra returns. It\'s now led by the children of his old enemy Baron von Strucker, and they threaten Manhattan with a deadly virus.',
+      'pt-BR': 'Aposentado e vivendo no Yukon, Nick Fury é chamado de volta à S.H.I.E.L.D. quando a Hidra retorna. Ela agora é comandada pelos filhos de seu velho inimigo, o Barão von Strucker, que ameaçam Manhattan com um vírus mortal.',
+    },
+    meets: [],
+    cast: ['nick-fury-hasselhoff', 'valentina-allegra-de-fontaine-rinna', 'andrea-von-strucker-hess', 'alexander-pierce-roberts', 'timothy-dugan-chalk', 'kate-neville-waterhouse', 'gabriel-jones-canada'],
+  },
+  {
+    id: 'mutant-x', line: 'early-tv', kind: 'series', tmdb: 1449, name: { en: 'Mutant X', 'pt-BR': 'Mutante X' }, studio: 'Fireworks Entertainment', year: 2001, poster: '/yiKg027jdpkSsguVBI9WqliNWez.jpg', released: '2001-10-06', lastAired: '2004-05-17', seasons: 3, episodes: 66, genres: ['Action', 'Adventure', 'Science Fiction', 'Mystery'], earths: [], status: 'outside',
+    synopsis: {
+      en: 'Adam Kane leads Mutant X, a team of people whose powers come from secret government experiments in genetics. They search for others like them and protect them from Mason Eckhart. It shares only its name with Marvel\'s comic Mutant X.',
+      'pt-BR': 'Adam Kane lidera o Mutante X, uma equipe de pessoas cujos poderes vêm de experimentos genéticos secretos do governo. Eles procuram outros como eles e os protegem de Mason Eckhart. A série só divide o nome com o quadrinho Mutante X, da Marvel.',
+    },
+    meets: [],
+    cast: ['adam-kane-shea', 'shalimar-fox-pratt', 'brennan-mulwray-webster', 'jesse-kilmartin-march', 'emma-delauro-smith', 'mason-eckhart-mccamus', 'lexa-pierce-cliche'],
   },
   // Marvel's animated films.
   {
@@ -933,12 +972,12 @@ export const OUTSIDE_CHARACTERS: OutsideCharacter[] = [
   { id: 'dr-allen-nelson', name: 'Dr. Allen', actor: 'Tim Blake Nelson', tmdbPerson: 1462, portrait: '/rWuTGiAMaaHIJ30eRkQS23LbRSW.jpg', line: 'fox-fantastic-four', works: ['fantastic-four-2015'] },
   // Fox's Daredevil and Elektra.
   { id: 'matt-murdock-affleck', name: 'Matt Murdock', aka: { en: 'Daredevil', 'pt-BR': 'Demolidor' }, actor: 'Ben Affleck', tmdbPerson: 880, portrait: '/aTcqu8cI4wMohU17xTdqmXKTGrw.jpg', line: 'fox-daredevil-elektra', works: ['daredevil-2003'], identity: 'matt' },
-  { id: 'elektra-natchios-garner', name: 'Elektra Natchios', aka: { en: 'Elektra', 'pt-BR': 'Elektra' }, actor: 'Jennifer Garner', tmdbPerson: 9278, portrait: '/eiX083VOa0RCGSgwENZgVi5MgDi.jpg', line: 'fox-daredevil-elektra', works: ['daredevil-2003', 'elektra-2005'], crosses: true },
+  { id: 'elektra-natchios-garner', name: 'Elektra Natchios', aka: { en: 'Elektra', 'pt-BR': 'Elektra' }, actor: 'Jennifer Garner', tmdbPerson: 9278, portrait: '/eiX083VOa0RCGSgwENZgVi5MgDi.jpg', line: 'fox-daredevil-elektra', works: ['daredevil-2003', 'elektra-2005'], identity: 'elektra-natchios-yung', crosses: true },
   { id: 'bullseye-farrell', name: 'Bullseye', actor: 'Colin Farrell', tmdbPerson: 72466, portrait: '/5FdalJbrbZ5UCsED5rFrXpvbqJa.jpg', line: 'fox-daredevil-elektra', works: ['daredevil-2003'] },
   { id: 'wilson-fisk-duncan', name: 'Wilson Fisk', aka: { en: 'Kingpin', 'pt-BR': 'Rei do Crime' }, actor: 'Michael Clarke Duncan', tmdbPerson: 61981, portrait: '/3RX8OBqt3gbvFwKYZqiom4O3Ta6.jpg', line: 'fox-daredevil-elektra', works: ['daredevil-2003'] },
   { id: 'ben-urich-pantoliano', name: 'Ben Urich', actor: 'Joe Pantoliano', tmdbPerson: 532, portrait: '/3OHUI3nX4SYGGItDk3xqeIvWtIf.jpg', line: 'fox-daredevil-elektra', works: ['daredevil-2003'] },
-  { id: 'foggy-nelson-favreau', name: 'Foggy Nelson', actor: 'Jon Favreau', tmdbPerson: 15277, portrait: '/8MtRRnEHaBSw8Ztdl8saXiw1egP.jpg', line: 'fox-daredevil-elektra', works: ['daredevil-2003'] },
-  { id: 'karen-page-pompeo', name: 'Karen Page', actor: 'Ellen Pompeo', tmdbPerson: 9280, portrait: '/yPd4G2RcjXQPNWkKUPbWh5v1flC.jpg', line: 'fox-daredevil-elektra', works: ['daredevil-2003'] },
+  { id: 'foggy-nelson-favreau', name: 'Foggy Nelson', actor: 'Jon Favreau', tmdbPerson: 15277, portrait: '/8MtRRnEHaBSw8Ztdl8saXiw1egP.jpg', line: 'fox-daredevil-elektra', works: ['daredevil-2003'], identity: 'foggy-nelson-henson' },
+  { id: 'karen-page-pompeo', name: 'Karen Page', actor: 'Ellen Pompeo', tmdbPerson: 9280, portrait: '/yPd4G2RcjXQPNWkKUPbWh5v1flC.jpg', line: 'fox-daredevil-elektra', works: ['daredevil-2003'], identity: 'karen-page-woll' },
   { id: 'abby-zien', name: 'Abby', actor: 'Kirsten Zien', tmdbPerson: 60715, portrait: '/eQZtLsjTxfQx8ikPCLXeWDzPUFd.jpg', line: 'fox-daredevil-elektra', works: ['elektra-2005'] },
   { id: 'mark-visnjic', name: 'Mark', actor: 'Goran Višnjić', tmdbPerson: 5725, portrait: '/2jFpq46QPjCbRmmGYdW9WSVC47W.jpg', line: 'fox-daredevil-elektra', works: ['elektra-2005'] },
   { id: 'kirigi-lee', name: 'Kirigi', actor: 'Will Yun Lee', tmdbPerson: 10884, portrait: '/zR29E2BHrp6PF7bxD6bVq0nDZXm.jpg', line: 'fox-daredevil-elektra', works: ['elektra-2005'] },
@@ -1047,19 +1086,6 @@ export const OUTSIDE_CHARACTERS: OutsideCharacter[] = [
   { id: 'marcus-van-sciver-jackson', name: 'Marcus Van Sciver', actor: 'Neil Jackson', tmdbPerson: 20289, portrait: '/gzRKy6Q4lU2euuBh1bXXQMFDyRk.jpg', line: 'new-line-blade', works: ['blade-the-series'] },
   { id: 'vanessa-brooks-bennett', name: 'Vanessa Brooks', actor: 'Sonja Bennett', tmdbPerson: 58800, portrait: '/iiMEEWt10g9w9pWOEFG8M0GxDSn.jpg', line: 'new-line-blade', works: ['blade-the-series'] },
   // Marvel Television.
-  { id: 'phil-coulson-gregg', name: 'Phil Coulson', actor: 'Clark Gregg', tmdbPerson: 9048, portrait: '/7t2uHG5m4CN2lyYnGfZO54Hn3O0.jpg', line: 'marvel-tv', works: ['agents-of-shield'], crosses: true },
-  { id: 'daisy-johnson-bennet', name: 'Daisy Johnson', aka: { en: 'Quake', 'pt-BR': 'Tremor' }, actor: 'Chloe Bennet', tmdbPerson: 1181303, portrait: '/xVBralOFNCG3sXTcrd4d0wgaB42.jpg', line: 'marvel-tv', works: ['agents-of-shield'] },
-  { id: 'jemma-simmons-henstridge', name: 'Jemma Simmons', actor: 'Elizabeth Henstridge', tmdbPerson: 1223886, portrait: '/ohoSW1kYL3GMlFgGWuLEC1IzjmE.jpg', line: 'marvel-tv', works: ['agents-of-shield'] },
-  { id: 'melinda-may-wen', name: 'Melinda May', actor: 'Ming-Na Wen', tmdbPerson: 21702, portrait: '/eqCzFF83It56cUdjpskzvg8jgq.jpg', line: 'marvel-tv', works: ['agents-of-shield'] },
-  { id: 'leo-fitz-caestecker', name: 'Leo Fitz', actor: 'Iain De Caestecker', tmdbPerson: 956764, portrait: '/1xYV3gY412Sy2f5LE2gi5is0GaV.jpg', line: 'marvel-tv', works: ['agents-of-shield'] },
-  { id: 'grant-ward-dalton', name: 'Grant Ward', actor: 'Brett Dalton', tmdbPerson: 1181302, portrait: '/tetrTHW9QZoQRiuzPQa5JETQCJv.jpg', line: 'marvel-tv', works: ['agents-of-shield'] },
-  { id: 'alphonso-mack-mackenzie-simmons', name: 'Alphonso \'Mack\' Mackenzie', actor: 'Henry Simmons', tmdbPerson: 67913, portrait: '/mnjj5br0CGvYVdHrERhRHulLUfU.jpg', line: 'marvel-tv', works: ['agents-of-shield'] },
-  { id: 'peggy', name: 'Peggy Carter', actor: 'Hayley Atwell', tmdbPerson: 39459, portrait: '/nFgUcsA4j2NnMRLLtOLPahSXtPo.jpg', line: 'marvel-tv', works: ['agent-carter'], identity: 'peggy', mcu: 'peggy', same: 'same', crosses: true },
-  { id: 'edwin-jarvis-d-arcy', name: 'Edwin Jarvis', actor: 'James D\'Arcy', tmdbPerson: 19655, portrait: '/6CInTvBeLwXLx2id9TgaULaVEO4.jpg', line: 'marvel-tv', works: ['agent-carter'], crosses: true },
-  { id: 'daniel-sousa-gjokaj', name: 'Daniel Sousa', actor: 'Enver Gjokaj', tmdbPerson: 1224022, portrait: '/gL6ddPdRVTwaNGIGGz1EC6UeHqj.jpg', line: 'marvel-tv', works: ['agent-carter'] },
-  { id: 'jack-thompson-murray', name: 'Jack Thompson', actor: 'Chad Michael Murray', tmdbPerson: 62747, portrait: '/jIkzUQUVLkgn3HFMFRJBDAD0OLj.jpg', line: 'marvel-tv', works: ['agent-carter'] },
-  { id: 'dottie-underwood-regan', name: 'Dottie Underwood', actor: 'Bridget Regan', tmdbPerson: 1222298, portrait: '/ri1kEBkWa9ShTYbV2iJAFa0V4VU.jpg', line: 'marvel-tv', works: ['agent-carter'] },
-  { id: 'whitney-frost-everett', name: 'Whitney Frost', actor: 'Wynn Everett', tmdbPerson: 203734, portrait: '/hWLWcoqXumM9NY9vfByvQmmcFdb.jpg', line: 'marvel-tv', works: ['agent-carter'] },
   { id: 'blackagar-boltagon-mount', name: 'Blackagar Boltagon', aka: { en: 'Black Bolt', 'pt-BR': 'Raio Negro' }, actor: 'Anson Mount', tmdbPerson: 56675, portrait: '/A4YBdwnzJKRcZXfodjT4UalHOK9.jpg', line: 'marvel-tv', works: ['inhumans'] },
   { id: 'medusalith-amaquelin-swan', name: 'Medusalith Amaquelin', aka: { en: 'Medusa', 'pt-BR': 'Medusa' }, actor: 'Serinda Swan', tmdbPerson: 86268, portrait: '/mA4qtNZnn0A2oT1s4IIHseO8oiu.jpg', line: 'marvel-tv', works: ['inhumans'] },
   { id: 'maximus-boltagon-rheon', name: 'Maximus Boltagon', actor: 'Iwan Rheon', tmdbPerson: 221978, portrait: '/xF8bGBL6nUYH9QrXAbah1VQIHU4.jpg', line: 'marvel-tv', works: ['inhumans'] },
@@ -1084,39 +1110,66 @@ export const OUTSIDE_CHARACTERS: OutsideCharacter[] = [
   { id: 'henry-wisdom', name: 'Henry', aka: { en: 'Caretaker', 'pt-BR': 'Caretaker' }, actor: 'Robert Wisdom', tmdbPerson: 21505, portrait: '/5fd8CwnL2YpWyq2G9WooejgnKiX.jpg', line: 'marvel-tv', works: ['helstrom'] },
   { id: 'louise-hastings-carryl', name: 'Louise Hastings', actor: 'June Carryl', tmdbPerson: 19979, portrait: '/7p0lxKz4KGfUPc8r5q5j7N8vy5N.jpg', line: 'marvel-tv', works: ['helstrom'] },
   { id: 'gabriella-rosetti-guerra', name: 'Gabriella Rosetti', actor: 'Ariana Guerra', tmdbPerson: 1702392, portrait: '/1bZcu30gkzKkLHRKgz5b2dg59et.jpg', line: 'marvel-tv', works: ['helstrom'] },
-  // Netflix's Defenders.
-  { id: 'matt', name: 'Matt Murdock', aka: { en: 'Daredevil', 'pt-BR': 'Demolidor' }, actor: 'Charlie Cox', tmdbPerson: 23458, portrait: '/91fFBazOvuNjwjcES2b199Ukspn.jpg', line: 'netflix-defenders', works: ['daredevil-netflix', 'the-defenders'], identity: 'matt', mcu: 'matt', same: 'same', crosses: true },
-  { id: 'karen-page-woll', name: 'Karen Page', actor: 'Deborah Ann Woll', tmdbPerson: 212154, portrait: '/btTnyvRLXOH0pz2SLBwyKbmnFhX.jpg', line: 'netflix-defenders', works: ['daredevil-netflix', 'the-defenders'], crosses: true },
-  { id: 'foggy-nelson-henson', name: 'Foggy Nelson', actor: 'Elden Henson', tmdbPerson: 20220, portrait: '/8U5g30U76UJe0erbJdWjGLVz7NF.jpg', line: 'netflix-defenders', works: ['daredevil-netflix', 'the-defenders'], crosses: true },
-  { id: 'fisk', name: 'Wilson Fisk', aka: { en: 'Kingpin', 'pt-BR': 'Rei do Crime' }, actor: 'Vincent D\'Onofrio', tmdbPerson: 7132, portrait: '/qkyiLolEqYMGH25xD4sFIXAjZQB.jpg', line: 'netflix-defenders', works: ['daredevil-netflix'], identity: 'fisk', mcu: 'fisk', same: 'same', crosses: true },
-  { id: 'sgt-brett-mahoney-johnson', name: 'Sgt. Brett Mahoney', actor: 'Royce Johnson', tmdbPerson: 1580404, portrait: '/4okawO40v1qfTMJCUm9adg150MQ.jpg', line: 'netflix-defenders', works: ['daredevil-netflix', 'the-punisher-netflix'] },
-  { id: 'mitchell-ellison-cantor', name: 'Mitchell Ellison', actor: 'Geoffrey Cantor', tmdbPerson: 944717, portrait: '/z9yI8sMuqx0vM2BYFadPKue3GsV.jpg', line: 'netflix-defenders', works: ['daredevil-netflix'] },
-  { id: 'jessica-jones-ritter', name: 'Jessica Jones', actor: 'Krysten Ritter', tmdbPerson: 78080, portrait: '/sOlFqP13d3GFp7ccCHgcfTgWIWu.jpg', line: 'netflix-defenders', works: ['jessica-jones', 'the-defenders'] },
-  { id: 'patricia-trish-walker-taylor', name: 'Patricia \'Trish\' Walker', actor: 'Rachael Taylor', tmdbPerson: 19538, portrait: '/9K3u4xM3fnyzulvqT0cVg8s2mKt.jpg', line: 'netflix-defenders', works: ['jessica-jones'] },
-  { id: 'malcolm-ducasse-darville', name: 'Malcolm Ducasse', actor: 'Eka Darville', tmdbPerson: 966554, portrait: '/7tNdST92WSTGHmEJbExaRlQHWcW.jpg', line: 'netflix-defenders', works: ['jessica-jones', 'the-defenders'] },
-  { id: 'jeryn-jeri-hogarth-moss', name: 'Jeryn \'Jeri\' Hogarth', actor: 'Carrie-Anne Moss', tmdbPerson: 530, portrait: '/9zya72vRZYBQILfetACsnmCBgdj.jpg', line: 'netflix-defenders', works: ['jessica-jones'] },
-  { id: 'kilgrave-tennant', name: 'Kilgrave', actor: 'David Tennant', tmdbPerson: 20049, portrait: '/syFdcmvI86Pn5YYfZLZlbkvCsj3.jpg', line: 'netflix-defenders', works: ['jessica-jones'] },
-  { id: 'oscar-arocho-ramirez', name: 'Oscar Arocho', actor: 'J.R. Ramirez', tmdbPerson: 1467350, portrait: '/nNSMr1fuFjRFTu6QcxPCZGkyyI9.jpg', line: 'netflix-defenders', works: ['jessica-jones'] },
-  { id: 'luke-cage-colter', name: 'Luke Cage', actor: 'Mike Colter', tmdbPerson: 450, portrait: '/9LG9AzoY2ak6M2kwhKlGkLOUUot.jpg', line: 'netflix-defenders', works: ['jessica-jones', 'luke-cage', 'the-defenders'] },
-  { id: 'mariah-dillard-woodard', name: 'Mariah Dillard', actor: 'Alfre Woodard', tmdbPerson: 1981, portrait: '/erXesg092Pi7SHKEK2UHeimPPKf.jpg', line: 'netflix-defenders', works: ['luke-cage'] },
-  { id: 'misty-knight-missick', name: 'Misty Knight', actor: 'Simone Missick', tmdbPerson: 1034765, portrait: '/15IVj29u7NJgRoVnulCgbb9c8FA.jpg', line: 'netflix-defenders', works: ['luke-cage', 'iron-fist', 'the-defenders'] },
-  { id: 'hernan-shades-alvarez-rossi', name: 'Hernan ‘Shades’ Alvarez', actor: 'Theo Rossi', tmdbPerson: 51995, portrait: '/344QE41Jileu4OE41cmYgBxc5BF.jpg', line: 'netflix-defenders', works: ['luke-cage'] },
-  { id: 'detective-mark-bailey-swain', name: 'Detective Mark Bailey', actor: 'Justin Swain', tmdbPerson: 1945811, portrait: '/ch9tTkyuMr6eWThtM9FYQV7v5e6.jpg', line: 'netflix-defenders', works: ['luke-cage'] },
-  { id: 'sugar-ringgold', name: 'Sugar', actor: 'Sean Ringgold', tmdbPerson: 208709, portrait: '/amErsgNKPMz7ngUYLPRXnvAZgYC.jpg', line: 'netflix-defenders', works: ['luke-cage'] },
-  { id: 'danny-rand-jones', name: 'Danny Rand', aka: { en: 'Iron Fist', 'pt-BR': 'Punho de Ferro' }, actor: 'Finn Jones', tmdbPerson: 1223787, portrait: '/rKzzQ7oc80xDYDmZykBjmXWt0VZ.jpg', line: 'netflix-defenders', works: ['iron-fist', 'the-defenders'] },
-  { id: 'colleen-wing-henwick', name: 'Colleen Wing', actor: 'Jessica Henwick', tmdbPerson: 1202689, portrait: '/ayMJbMeg68uJyirPKmcAtHYML8r.jpg', line: 'netflix-defenders', works: ['iron-fist', 'the-defenders'] },
-  { id: 'joy-meachum-stroup', name: 'Joy Meachum', actor: 'Jessica Stroup', tmdbPerson: 55463, portrait: '/wZcYo2LWjSvrlMncHCAkIRCV2oY.jpg', line: 'netflix-defenders', works: ['iron-fist'] },
-  { id: 'ward-meachum-pelphrey', name: 'Ward Meachum', actor: 'Tom Pelphrey', tmdbPerson: 207442, portrait: '/eRmK7HvM5FK1Czx9oQspRERbf0o.jpg', line: 'netflix-defenders', works: ['iron-fist'] },
-  { id: 'davos-dhawan', name: 'Davos', actor: 'Sacha Dhawan', tmdbPerson: 55472, portrait: '/luEzDiMKYLW0rOXbLtAHG3BJsVY.jpg', line: 'netflix-defenders', works: ['iron-fist'] },
-  { id: 'harold-meachum-wenham', name: 'Harold Meachum', actor: 'David Wenham', tmdbPerson: 1371, portrait: '/F7CWSqUE75HtrcdqIQ7UMZ9aTX.jpg', line: 'netflix-defenders', works: ['iron-fist'] },
-  { id: 'elektra-natchios-yung', name: 'Elektra Natchios', actor: 'Élodie Yung', tmdbPerson: 78147, portrait: '/oRs65jexRkX8D4GRsHj5sb7E9Mx.jpg', line: 'netflix-defenders', works: ['daredevil-netflix', 'the-defenders'] },
-  { id: 'madame-gao-ho', name: 'Madame Gao', actor: 'Wai Ching Ho', tmdbPerson: 1269910, portrait: '/hgPvheRhKwhx98c1vK29JztF5rB.jpg', line: 'netflix-defenders', works: ['iron-fist', 'the-defenders'] },
-  { id: 'frank', name: 'Frank Castle', aka: { en: 'Punisher', 'pt-BR': 'Justiceiro' }, actor: 'Jon Bernthal', tmdbPerson: 19498, portrait: '/aSH27tGD4PJoCO54RQnARSSSIQy.jpg', line: 'netflix-defenders', works: ['daredevil-netflix', 'the-punisher-netflix'], identity: 'frank', mcu: 'frank', same: 'same', crosses: true },
-  { id: 'billy-russo-barnes', name: 'Billy Russo', actor: 'Ben Barnes', tmdbPerson: 25130, portrait: '/k0tAM9XK0s4n0VQq1jX5cGf9uAa.jpg', line: 'netflix-defenders', works: ['the-punisher-netflix'] },
-  { id: 'dinah-madani-revah', name: 'Dinah Madani', actor: 'Amber Rose Revah', tmdbPerson: 574378, portrait: '/cThPovs1j59Vs5iejgLqUZRBchv.jpg', line: 'netflix-defenders', works: ['the-punisher-netflix'] },
-  { id: 'curtis-hoyle-moore', name: 'Curtis Hoyle', actor: 'Jason R. Moore', tmdbPerson: 555252, portrait: '/acAKyP5gCMaw4Hwdc8MFn53tZah.jpg', line: 'netflix-defenders', works: ['the-punisher-netflix'] },
-  { id: 'david-lieberman-moss-bachrach', name: 'David Lieberman', actor: 'Ebon Moss-Bachrach', tmdbPerson: 21042, portrait: '/bpynXAyo75U5c3nkPHAEGv37OXK.jpg', line: 'netflix-defenders', works: ['the-punisher-netflix'] },
-  { id: 'lewis-wilson-webber', name: 'Lewis Wilson', actor: 'Daniel Webber', tmdbPerson: 234548, portrait: '/ldOZipwbPQP7AXoQTQHXQymwu9q.jpg', line: 'netflix-defenders', works: ['the-punisher-netflix'] },
+  // Early Marvel TV.
+  { id: 'peter-parker-hammond', name: 'Peter Parker', aka: { en: 'Spider-Man', 'pt-BR': 'Homem-Aranha' }, actor: 'Nicholas Hammond', tmdbPerson: 29095, portrait: '/H1OuDU9pbRxgdrfXtXPZvQX8KU.jpg', line: 'early-tv', works: ['amazing-spider-man-1977'], identity: 'peter' },
+  { id: 'j-jonah-jameson-simon', name: 'J. Jonah Jameson', actor: 'Robert F. Simon', tmdbPerson: 106506, portrait: '/3pIfE1s5WxdAWlcAnpPR0X4HpiH.jpg', line: 'early-tv', works: ['amazing-spider-man-1977'] },
+  { id: 'rita-conway-fields', name: 'Rita Conway', actor: 'Chip Fields', tmdbPerson: 127737, portrait: '/b7ukuXWamfYVg90izZPJzkClL55.jpg', line: 'early-tv', works: ['amazing-spider-man-1977'] },
+  { id: 'julie-masters-bry', name: 'Julie Masters', actor: 'Ellen Bry', tmdbPerson: 1216952, portrait: '/hXay7n5gTLFep5JcfpnIYyGmwMk.jpg', line: 'early-tv', works: ['amazing-spider-man-1977'] },
+  { id: 'barbera-pataki', name: 'Captain Barbera', actor: 'Michael Pataki', tmdbPerson: 15993, portrait: '/sBhGgVS3o8oWiD85lmh4W3n15OK.jpg', line: 'early-tv', works: ['amazing-spider-man-1977'] },
+  { id: 'david-banner-bixby', name: 'David Banner', actor: 'Bill Bixby', tmdbPerson: 19138, portrait: '/eKcpqTutiVxQeAPbwupjSV5DXE.jpg', line: 'early-tv', works: ['incredible-hulk-1977', 'hulk-returns-1988', 'hulk-trial-1989', 'hulk-death-1990'], identity: 'bruce' },
+  { id: 'hulk-ferrigno', name: 'The Hulk', actor: 'Lou Ferrigno', tmdbPerson: 19137, portrait: '/obTtRrm8EbDzuiKpLjAd9s1i9v5.jpg', line: 'early-tv', works: ['incredible-hulk-1977', 'hulk-returns-1988', 'hulk-trial-1989', 'hulk-death-1990'], identity: 'bruce' },
+  { id: 'jack-mcgee-colvin', name: 'Jack McGee', actor: 'Jack Colvin', tmdbPerson: 19139, portrait: '/muGB3L9Nn7CAVeKnZwm79BVr1P3.jpg', line: 'early-tv', works: ['incredible-hulk-1977', 'hulk-returns-1988'] },
+  { id: 'takuya-yamashiro-todo', name: 'Takuya Yamashiro', aka: { en: 'Spider-Man', 'pt-BR': 'Homem-Aranha' }, actor: 'Shinji Tôdô', tmdbPerson: 1621846, portrait: '/4IA6EicobzmOzJIMSBnjoFxs4Ww.jpg', line: 'early-tv', works: ['spider-man-toei'] },
+  { id: 'monster-ando', name: 'Professor Monster', actor: 'Mitsuo Andō', tmdbPerson: 1322280, portrait: '/ezGGNzTfSScyiCiEsBkrJGsxwNX.jpg', line: 'early-tv', works: ['spider-man-toei'] },
+  { id: 'amazoness-kagawa', name: 'Amazoness', actor: 'Yukie Kagawa', tmdbPerson: 142408, portrait: '/3hnbWL7TwpGWxb6RFFm08ohCAft.jpg', line: 'early-tv', works: ['spider-man-toei'] },
+  { id: 'juzo-mamiya-nakaya', name: 'Jūzō Mamiya', actor: 'Noboru Nakaya', tmdbPerson: 140106, portrait: '/wZluvwUD2iCUukV5Ph6CUDHpALu.jpg', line: 'early-tv', works: ['spider-man-toei'] },
+  { id: 'stephen-strange-hooten', name: 'Stephen Strange', aka: { en: 'Doctor Strange', 'pt-BR': 'Doutor Estranho' }, actor: 'Peter Hooten', tmdbPerson: 91624, portrait: '/lpl3ymXsh58rUmqRycJWgveSJOd.jpg', line: 'early-tv', works: ['dr-strange-1978'], identity: 'strange' },
+  { id: 'thomas-lindmer-mills', name: 'Thomas Lindmer', actor: 'John Mills', tmdbPerson: 11859, portrait: '/jMqhI1NeTwgdKsrj9vMshk1r5hP.jpg', line: 'early-tv', works: ['dr-strange-1978'] },
+  { id: 'morgan-le-fay-walter', name: 'Morgan le Fay', actor: 'Jessica Walter', tmdbPerson: 41232, portrait: '/dR7b2FmJGgjfSpwfz3AZzm6X13O.jpg', line: 'early-tv', works: ['dr-strange-1978'] },
+  { id: 'clea-lake-martin', name: 'Clea Lake', actor: 'Anne-Marie Martin', tmdbPerson: 9986, portrait: '/gEbQH0lKltnDdStdrXAP5ZjTy4l.jpg', line: 'early-tv', works: ['dr-strange-1978'] },
+  { id: 'wong-kusatsu', name: 'Wong', actor: 'Clyde Kusatsu', tmdbPerson: 2249, portrait: '/5dTSe1F9cnReZGHYzbCbVy7vbcf.jpg', line: 'early-tv', works: ['dr-strange-1978'], identity: 'wong' },
+  { id: 'frank-taylor-sterling', name: 'Dr. Frank Taylor', actor: 'Philip Sterling', tmdbPerson: 22437, portrait: '/r9i8O4VJfQRdkjPfzsVRRdMbBVH.jpg', line: 'early-tv', works: ['dr-strange-1978'] },
+  { id: 'steve-rogers-brown', name: 'Steve Rogers', aka: { en: 'Captain America', 'pt-BR': 'Capitão América' }, actor: 'Reb Brown', tmdbPerson: 61144, portrait: '/qffYtpWE8PmbTpLlEuhh2YUG7Gl.jpg', line: 'early-tv', works: ['captain-america-1979', 'captain-america-2-1979'], identity: 'steve' },
+  { id: 'simon-mills-birman', name: 'Dr. Simon Mills', actor: 'Len Birman', tmdbPerson: 136104, portrait: '/7GuXOQXUVafIkW1goUMDfwGBov4.jpg', line: 'early-tv', works: ['captain-america-1979', 'captain-america-2-1979'] },
+  { id: 'wendy-day-menzies', name: 'Dr. Wendy Day', actor: 'Heather Menzies', tmdbPerson: 92691, portrait: '/dqvVyBGvfelVSSHR6azFAUn4Xfu.jpg', line: 'early-tv', works: ['captain-america-1979'] },
+  { id: 'harley-legault', name: 'Harley', actor: 'Lance LeGault', tmdbPerson: 119776, portrait: '/dQOCLWXsB1VKFtg4TZqC9QCxpLJ.jpg', line: 'early-tv', works: ['captain-america-1979'] },
+  { id: 'lou-brackett-forrest', name: 'Lou Brackett', actor: 'Steve Forrest', tmdbPerson: 44998, portrait: '/gIAQMiYS5n9ULS7D363kJvStqlR.jpg', line: 'early-tv', works: ['captain-america-1979'] },
+  { id: 'wendy-day-sellecca', name: 'Dr. Wendy Day', actor: 'Connie Sellecca', tmdbPerson: 115343, portrait: '/q05JJcAJjC51Jh6Jd50AqYUWrrE.jpg', line: 'early-tv', works: ['captain-america-2-1979'] },
+  { id: 'miguel-lee', name: 'Miguel', actor: 'Christopher Lee', tmdbPerson: 113, portrait: '/dA26fBr3t7mKqjn3OYW6kbD1LXM.jpg', line: 'early-tv', works: ['captain-america-2-1979'] },
+  { id: 'ian-ilson-cary', name: 'Professor Ian Ilson', actor: 'Christopher Cary', tmdbPerson: 19427, portrait: '/8OtPURlaSjcpcTZW6I00BawCmGP.jpg', line: 'early-tv', works: ['captain-america-2-1979'] },
+  { id: 'helen-moore-justice', name: 'Helen Moore', actor: 'Katherine Justice', tmdbPerson: 40445, portrait: '/17y0DmMxswYmv30wol0vYI884Ow.jpg', line: 'early-tv', works: ['captain-america-2-1979'] },
+  { id: 'thor-kramer', name: 'Thor', actor: 'Eric Allan Kramer', tmdbPerson: 41125, portrait: '/nqa9idbLT0AdhrIIu0o8bbxvoBk.jpg', line: 'early-tv', works: ['hulk-returns-1988'], identity: 'thor' },
+  { id: 'donald-blake-levitt', name: 'Donald Blake', actor: 'Steve Levitt', tmdbPerson: 78384, portrait: '/iIKahZI4i1aOjQpyJJC4O6XBeE0.jpg', line: 'early-tv', works: ['hulk-returns-1988'] },
+  { id: 'maggie-shaw-purcell', name: 'Maggie Shaw', actor: 'Lee Purcell', tmdbPerson: 41246, portrait: '/m3Hg7Ww0Sfd8UzqExtbuXpKqB8y.jpg', line: 'early-tv', works: ['hulk-returns-1988'] },
+  { id: 'matt-murdock-smith', name: 'Matt Murdock', aka: { en: 'Daredevil', 'pt-BR': 'Demolidor' }, actor: 'Rex Smith', tmdbPerson: 87028, portrait: '/xxwTepFwKpYkJeky40PuxMBcHDl.jpg', line: 'early-tv', works: ['hulk-trial-1989'], identity: 'matt' },
+  { id: 'wilson-fisk-rhys-davies', name: 'Wilson Fisk', actor: 'John Rhys-Davies', tmdbPerson: 655, portrait: '/qpXl1YnqQsUKYEDm3BB2zK5wbhe.jpg', line: 'early-tv', works: ['hulk-trial-1989'], identity: 'fisk' },
+  { id: 'ellie-mendez-dubois', name: 'Ellie Mendez', actor: 'Marta DuBois', tmdbPerson: 175628, portrait: '/kUmj0ooPSyrEEVg7MMAYFkgrO6a.jpg', line: 'early-tv', works: ['hulk-trial-1989'] },
+  { id: 'christa-klein-everhard', name: 'Christa Klein', actor: 'Nancy Everhard', tmdbPerson: 64778, portrait: '/nnusgoUuzDD4vXfl2wmg6I7ebeF.jpg', line: 'early-tv', works: ['hulk-trial-1989'] },
+  { id: 'jasmin-gracen', name: 'Jasmin', actor: 'Elizabeth Gracen', tmdbPerson: 154716, portrait: '/9UjiQnswCcHrRjzHzFOzOE0QDYA.jpg', line: 'early-tv', works: ['hulk-death-1990'] },
+  { id: 'ronald-pratt-sterling', name: 'Dr. Ronald Pratt', actor: 'Philip Sterling', tmdbPerson: 22437, portrait: '/r9i8O4VJfQRdkjPfzsVRRdMbBVH.jpg', line: 'early-tv', works: ['hulk-death-1990'] },
+  { id: 'amy-pratt-tarbuck', name: 'Amy Pratt', actor: 'Barbara Tarbuck', tmdbPerson: 31391, portrait: '/nSy8TAenwwnHNXU6ECxNFeJAHnE.jpg', line: 'early-tv', works: ['hulk-death-1990'] },
+  { id: 'kasha-katsulas', name: 'Kasha', actor: 'Andreas Katsulas', tmdbPerson: 43773, portrait: '/nUWW0rW02JEVxIvu8y0Y4W0oK41.jpg', line: 'early-tv', works: ['hulk-death-1990'] },
+  { id: 'emma-frost-hughes', name: 'Emma Frost', actor: 'Finola Hughes', tmdbPerson: 66881, portrait: '/6VQEOrue9NrsC2VnkhzO6R8udWR.jpg', line: 'early-tv', works: ['generation-x-1996'], identity: 'emma' },
+  { id: 'sean-cassidy-ratchford', name: 'Sean Cassidy', aka: { en: 'Banshee', 'pt-BR': 'Banshee' }, actor: 'Jeremy Ratchford', tmdbPerson: 44205, portrait: '/lpqoU3SIc2QB3JwfA2D8U85hHg5.jpg', line: 'early-tv', works: ['generation-x-1996'] },
+  { id: 'jubilation-lee-mccomb', name: 'Jubilation Lee', aka: { en: 'Jubilee', 'pt-BR': 'Jubileu' }, actor: 'Heather McComb', tmdbPerson: 22248, portrait: '/AhZ4n5qfZ4j0H6A1GQkMAeSOpcU.jpg', line: 'early-tv', works: ['generation-x-1996'] },
+  { id: 'angelo-espinosa-rodriguez', name: 'Angelo Espinosa', aka: { en: 'Skin', 'pt-BR': 'Skin' }, actor: 'Agustin Rodriguez', tmdbPerson: 41740, portrait: '/pWZWlsvers3LZbcr6bafOpoMr0b.jpg', line: 'early-tv', works: ['generation-x-1996'] },
+  { id: 'mondo-robinson', name: 'Mondo', actor: 'Bumper Robinson', tmdbPerson: 35111, portrait: '/9KU72zZXIfsGAPgHmhlJmTYvor9.jpg', line: 'early-tv', works: ['generation-x-1996'] },
+  { id: 'monet-st-croix-amarilis', name: 'Monet St. Croix', aka: { en: 'M', 'pt-BR': 'M' }, actor: 'Amarilis', tmdbPerson: 95827, line: 'early-tv', works: ['generation-x-1996'] },
+  { id: 'russel-tresh-frewer', name: 'Russel Tresh', actor: 'Matt Frewer', tmdbPerson: 40009, portrait: '/ouicMpmW9O01nB1c7BzoOBHipKw.jpg', line: 'early-tv', works: ['generation-x-1996'] },
+  { id: 'nick-fury-hasselhoff', name: 'Nick Fury', actor: 'David Hasselhoff', tmdbPerson: 28238, portrait: '/gRcqYNBUQWFxRoAVRNY7xHzOONP.jpg', line: 'early-tv', works: ['nick-fury-1998'], identity: 'fury' },
+  { id: 'valentina-allegra-de-fontaine-rinna', name: 'Valentina Allegra de Fontaine', actor: 'Lisa Rinna', tmdbPerson: 97783, portrait: '/e1reRbSRgIEUDp56LwyEgID2sfc.jpg', line: 'early-tv', works: ['nick-fury-1998'] },
+  { id: 'andrea-von-strucker-hess', name: 'Andrea von Strucker', aka: { en: 'Viper', 'pt-BR': 'Víbora' }, actor: 'Sandra Hess', tmdbPerson: 59642, portrait: '/qqXxOm6UzrjxQ4yQ9jhApHw8ZXD.jpg', line: 'early-tv', works: ['nick-fury-1998'] },
+  { id: 'alexander-pierce-roberts', name: 'Alexander Pierce', actor: 'Neil Roberts', tmdbPerson: 97784, portrait: '/veUDk8f5qcYmGmCNRfKm4MwFC19.jpg', line: 'early-tv', works: ['nick-fury-1998'] },
+  { id: 'timothy-dugan-chalk', name: 'Timothy Dugan', actor: 'Garry Chalk', tmdbPerson: 26089, portrait: '/jESGnBSP0OjFxJejN1OPsjXA9sJ.jpg', line: 'early-tv', works: ['nick-fury-1998'] },
+  { id: 'kate-neville-waterhouse', name: 'Kate Neville', actor: 'Tracy Waterhouse', tmdbPerson: 177579, portrait: '/4IEjzCIRiI10TOGNXbiLK820PFh.jpg', line: 'early-tv', works: ['nick-fury-1998'] },
+  { id: 'gabriel-jones-canada', name: 'Gabriel Jones', actor: 'Ron Canada', tmdbPerson: 85170, portrait: '/2B8fFweT0PGcA1sj3duMzPpLgD6.jpg', line: 'early-tv', works: ['nick-fury-1998'] },
+  { id: 'adam-kane-shea', name: 'Adam Kane', actor: 'John Shea', tmdbPerson: 78439, portrait: '/hw8bJ85kNBx0cz5Ml2X5vqMP7bu.jpg', line: 'early-tv', works: ['mutant-x'] },
+  { id: 'shalimar-fox-pratt', name: 'Shalimar Fox', actor: 'Victoria Pratt', tmdbPerson: 20980, portrait: '/ej5U4JNHrhu85QSPXpON3Q0WxdF.jpg', line: 'early-tv', works: ['mutant-x'] },
+  { id: 'brennan-mulwray-webster', name: 'Brennan Mulwray', actor: 'Victor Webster', tmdbPerson: 1215144, portrait: '/16bNzaHZRXLGB8T6nByDCGY6lhI.jpg', line: 'early-tv', works: ['mutant-x'] },
+  { id: 'jesse-kilmartin-march', name: 'Jesse Kilmartin', actor: 'Forbes March', tmdbPerson: 1224338, portrait: '/i9K15EaIPs33OX2nL7UdRSFuV3J.jpg', line: 'early-tv', works: ['mutant-x'] },
+  { id: 'emma-delauro-smith', name: 'Emma DeLauro', actor: 'Lauren Lee Smith', tmdbPerson: 52394, portrait: '/9rpryFGqrUUafGRMhnd6fQAlzHc.jpg', line: 'early-tv', works: ['mutant-x'] },
+  { id: 'mason-eckhart-mccamus', name: 'Mason Eckhart', actor: 'Tom McCamus', tmdbPerson: 64712, portrait: '/t9OjLyV9i0LilORn3kBp1YXwMYD.jpg', line: 'early-tv', works: ['mutant-x'] },
+  { id: 'lexa-pierce-cliche', name: 'Lexa Pierce', actor: 'Karen Cliche', tmdbPerson: 139419, portrait: '/xt2sJAOSoYXnDV541SQmWsHXMlT.jpg', line: 'early-tv', works: ['mutant-x'] },
   // Before the MCU.
   { id: 'beverly-switzler-thompson', name: 'Beverly Switzler', actor: 'Lea Thompson', tmdbPerson: 1063, portrait: '/85E9NTEfkRdUdK4kTrrnk5of25w.jpg', line: 'before-mcu', works: ['howard-the-duck'] },
   { id: 'dr-walter-jenning-jones', name: 'Dr. Walter Jenning', actor: 'Jeffrey Jones', tmdbPerson: 4004, portrait: '/zLodpqWUb9OzQLpK1ZY9im1Lh0p.jpg', line: 'before-mcu', works: ['howard-the-duck'] },
@@ -1187,7 +1240,7 @@ export const OUTSIDE_CHARACTERS: OutsideCharacter[] = [
   { id: 't-challa-sams', name: 'T\'Challa', aka: { en: 'Black Panther', 'pt-BR': 'Pantera Negra' }, actor: 'Jeffrey D. Sams', tmdbPerson: 103898, portrait: '/tEjdUfCEiX7ZrPm2HTGs5Y1Sn7V.jpg', line: 'marvel-animated', works: ['ultimate-avengers-2'] },
   { id: 'tony-stark-worden-2', name: 'Tony Stark', aka: { en: 'Iron Man', 'pt-BR': 'Homem de Ferro' }, actor: 'Marc Worden', tmdbPerson: 31536, portrait: '/d91IoBbnS5HX2I8lzGosvc39PgS.jpg', line: 'marvel-animated', works: ['the-invincible-iron-man'], identity: 'tony' },
   { id: 'li-mei-yeo', name: 'Li Mei', actor: 'Gwendoline Yeo', tmdbPerson: 46774, portrait: '/qcT51wtWxdS51q9FQcDC455HrqY.jpg', line: 'marvel-animated', works: ['the-invincible-iron-man'] },
-  { id: 'howard-stark-mccook', name: 'Howard Stark', actor: 'John McCook', tmdbPerson: 105179, portrait: '/oGk0S0V8EoXXlIinU3rGMUSPbsH.jpg', line: 'marvel-animated', works: ['the-invincible-iron-man'] },
+  { id: 'howard-stark-mccook', name: 'Howard Stark', actor: 'John McCook', tmdbPerson: 105179, portrait: '/oGk0S0V8EoXXlIinU3rGMUSPbsH.jpg', line: 'marvel-animated', works: ['the-invincible-iron-man'], identity: 'howard-stark-cooper' },
   { id: 'the-mandarin-tatasciore', name: 'The Mandarin', actor: 'Fred Tatasciore', tmdbPerson: 60279, portrait: '/8YCIAGSWcxeTmPfOWMtVjLSwGOH.jpg', line: 'marvel-animated', works: ['the-invincible-iron-man'] },
   { id: 'virginia-pepper-potts-gabrielli', name: 'Virginia \'Pepper\' Potts', actor: 'Elisa Gabrielli', tmdbPerson: 64445, portrait: '/kPUwjZbbRbOVTYuVVAKNI5wqagA.jpg', line: 'marvel-animated', works: ['the-invincible-iron-man'], identity: 'pepper' },
   { id: 'james-rhodey-rhodes-saulsberry', name: 'James \'Rhodey\' Rhodes', actor: 'Rodney Saulsberry', tmdbPerson: 159068, portrait: '/oq8ppTU9gFt6pju7Kkxd2CfuciJ.jpg', line: 'marvel-animated', works: ['the-invincible-iron-man'], identity: 'rhodey' },
@@ -1265,10 +1318,10 @@ export const OUTSIDE_CHARACTERS: OutsideCharacter[] = [
   { id: 'bruce-banner-burch', name: 'Bruce Banner', actor: 'Jesse Burch', tmdbPerson: 1214389, portrait: '/6H8a2ulXIDnwfjHdSKz2cJYt8y3.jpg', line: 'marvel-animated', works: ['hulk-where-monsters-dwell'], identity: 'bruce' },
   { id: 'warwolf-bosco', name: 'Warwolf', actor: 'Edward Bosco', tmdbPerson: 1697431, portrait: '/bdeYwiVuyStWiKRztvq0zixMbcU.jpg', line: 'marvel-animated', works: ['hulk-where-monsters-dwell'] },
   { id: 'nina-price-zanni', name: 'Nina Price', actor: 'Chiara Zanni', tmdbPerson: 33053, portrait: '/dq1rqHIpRV9F5guFupyxglIix4a.jpg', line: 'marvel-animated', works: ['hulk-where-monsters-dwell'] },
-  { id: 'zombie-jasper-sitwell-vaughn', name: 'Zombie Jasper Sitwell', actor: 'Mike Vaughn', tmdbPerson: 1464399, portrait: '/dos8n3mIUphmxFUOgyZQPzJ4i1N.jpg', line: 'marvel-animated', works: ['hulk-where-monsters-dwell'] },
+  { id: 'zombie-jasper-sitwell-vaughn', name: 'Zombie Jasper Sitwell', actor: 'Mike Vaughn', tmdbPerson: 1464399, portrait: '/dos8n3mIUphmxFUOgyZQPzJ4i1N.jpg', line: 'marvel-animated', works: ['hulk-where-monsters-dwell'], identity: 'jasper-sitwell-hernandez' },
   { id: 'nightmare-waterson', name: 'Nightmare', actor: 'Matthew Waterson', tmdbPerson: 1662744, portrait: '/eqL4KlMVQrL5yZrF1YDXKz5gHIj.jpg', line: 'marvel-animated', works: ['hulk-where-monsters-dwell'] },
   { id: 'carol-danvers-raver', name: 'Carol Danvers', aka: { en: 'Captain Marvel', 'pt-BR': 'Capitã Marvel' }, actor: 'Kim Raver', tmdbPerson: 17836, portrait: '/o9OYkG0b48125tim78ebyGeC4lO.jpg', line: 'marvel-animated', works: ['marvel-rising-secret-warriors'], identity: 'carol' },
-  { id: 'daisy-johnson-bennet-2', name: 'Daisy Johnson', aka: { en: 'Quake', 'pt-BR': 'Tremor' }, actor: 'Chloe Bennet', tmdbPerson: 1181303, portrait: '/xVBralOFNCG3sXTcrd4d0wgaB42.jpg', line: 'marvel-animated', works: ['marvel-rising-secret-warriors'] },
+  { id: 'daisy-johnson-bennet-2', name: 'Daisy Johnson', aka: { en: 'Quake', 'pt-BR': 'Tremor' }, actor: 'Chloe Bennet', tmdbPerson: 1181303, portrait: '/xVBralOFNCG3sXTcrd4d0wgaB42.jpg', line: 'marvel-animated', works: ['marvel-rising-secret-warriors'], identity: 'daisy-johnson-bennet' },
   { id: 'doreen-green-vayntrub', name: 'Doreen Green', aka: { en: 'Squirrel Girl', 'pt-BR': 'Garota Esquilo' }, actor: 'Milana Vayntrub', tmdbPerson: 1454946, portrait: '/i5Cou9ExwTZvRRtl79V75CsI7oC.jpg', line: 'marvel-animated', works: ['marvel-rising-secret-warriors'] },
   { id: 'kamala-khan-khavari', name: 'Kamala Khan', aka: { en: 'Ms. Marvel', 'pt-BR': 'Ms. Marvel' }, actor: 'Kathreen Khavari', tmdbPerson: 1290937, portrait: '/maa5uhT9np44gi1lNWBAbOyOrWv.jpg', line: 'marvel-animated', works: ['marvel-rising-secret-warriors'], identity: 'kamala' },
   { id: 'america-chavez-ramirez', name: 'America Chavez', actor: 'Cierra Ramirez', tmdbPerson: 1389750, portrait: '/8CSdcCyr3E2kB5wOpYPNyYtVHgG.jpg', line: 'marvel-animated', works: ['marvel-rising-secret-warriors'] },
@@ -1282,6 +1335,4 @@ export const OUTSIDE_CHARACTERS: OutsideCharacter[] = [
   { id: 'piotr-rasputin-kapicic', name: 'Piotr Rasputin', aka: { en: 'Colossus', 'pt-BR': 'Colossus' }, actor: 'Stefan Kapičić', tmdbPerson: 80507, portrait: '/6qHO7ckiyjLNOmW0v5RZj1MpLBj.jpg', line: 'fox-x-men', works: ['deadpool-2016', 'deadpool-2'], crosses: true },
   { id: 'dopinder-soni', name: 'Dopinder', actor: 'Karan Soni', tmdbPerson: 1109702, portrait: '/t3eNrzRKy3wTVCUiEp002UXbjxX.jpg', line: 'fox-x-men', works: ['deadpool-2016', 'deadpool-2'], crosses: true },
   { id: 'yukio-kutsuna', name: 'Yukio', actor: 'Shioli Kutsuna', tmdbPerson: 230660, portrait: '/5EdMbcRIemzLszjEr36Ic0Obmdb.jpg', line: 'fox-x-men', works: ['deadpool-2'], crosses: true },
-  // Marvel Television.
-  { id: 'howard-stark-cooper', name: 'Howard Stark', actor: 'Dominic Cooper', tmdbPerson: 55470, portrait: '/wFPdARerxpaAaHucYGTSNqViWpn.jpg', line: 'marvel-tv', works: ['agent-carter'], crosses: true },
 ];
