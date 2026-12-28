@@ -226,7 +226,7 @@ const CANVAS = () => {
     // The zoom control rests hidden and shows while zooming (a double-tap here).
     const z0 = await page.evaluate(() => document.querySelector('.zoom-ctl').classList.contains('rest'));
     const vp = await page.evaluate(() => { const r = document.querySelector('.viewport').getBoundingClientRect(); return { x: r.left + 12, y: r.top + 12 }; });
-    await page.touchscreen.tap(vp.x, vp.y); await page.waitForTimeout(120); await page.touchscreen.tap(vp.x, vp.y); await page.waitForTimeout(300);
+    await require('./ready').doubleTap(page, vp.x, vp.y); await page.waitForTimeout(300);
     const z1 = await page.evaluate(() => document.querySelector('.zoom-ctl').classList.contains('rest'));
     await page.waitForTimeout(1900);
     const z2 = await page.evaluate(() => document.querySelector('.zoom-ctl').classList.contains('rest'));

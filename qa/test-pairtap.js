@@ -133,7 +133,7 @@ const SMALL = { viewport: { width: 375, height: 667 }, hasTouch: true, isMobile:
   await mv.page.keyboard.press('Escape'); await mv.page.waitForTimeout(900);
   // A double tap on the empty canvas: the phone's overview zoom.
   const empty = await mv.page.evaluate(() => { for (let y = 180; y < innerHeight - 220; y += 12) for (let x = 20; x < innerWidth - 20; x += 12) { const el = document.elementFromPoint(x, y); if (el && (el.classList.contains('canvas') || el.classList.contains('viewport'))) return [x, y]; } return null; });
-  if (empty) { await mv.page.touchscreen.tap(empty[0], empty[1]); await mv.page.waitForTimeout(120); await mv.page.touchscreen.tap(empty[0], empty[1]); await mv.page.waitForTimeout(1800); }
+  if (empty) { await require('./ready').doubleTap(mv.page, empty[0], empty[1]); await mv.page.waitForTimeout(1800); }
   const mvPt = R.multiverseLine = await mv.page.evaluate(() => {
     const ts = [0.5, 0.35, 0.65, 0.25, 0.75, ...Array.from({ length: 19 }, (_, i) => (i + 1) / 20)];
     for (const h of document.querySelectorAll('path[data-hit]')) for (const t of ts) {

@@ -243,7 +243,7 @@ export function VideoSnippet({ snip, sound = false, inView = false, className }:
       )}
       <img src={snip.still} alt="" draggable={false}
         className={cn('video-snippet-cover absolute inset-0 z-1 size-full object-cover', playing && 'opacity-0 transition-opacity duration-(--motion-base) ease-standard')}/>
-      {sound && playingId && (
+      {sound && !snip.silent && playingId && (
         <button type="button" onClick={toggleSound} aria-pressed={!muted}
           aria-label={tr(muted ? 'snippet.turnOn' : 'snippet.turnOff')}
           className="video-snippet-sound absolute bottom-2.5 left-2.5 z-2 inline-flex h-6 cursor-pointer items-center gap-1.5 rounded-full bg-(--on-image-ground) px-2.5 text-caption font-semibold text-(--on-image) outline-none animate-[m-fade-in_var(--motion-base)_var(--ease-standard)] focus-visible:ring-3 focus-visible:ring-ring/50">

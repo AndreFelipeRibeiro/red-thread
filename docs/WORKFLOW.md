@@ -118,10 +118,41 @@ ticket's Idea line names a longer one ("Library states").
 | Explorations page | Figma Explorations (HI-FI), one page per ticket, the newest at the top of the page list. An explainer (In depth) gets its page under the `EXPLAINERS` divider instead, below the feature rounds and above the Archive divider, newest on top there, numbered in the same sequence (`✅ 17 · Multiverse explainer`; Andre, 2026-12-14) | `🚧 NN · <short name>` while its rounds are open, `✅ NN · <short name>` once the page has its approved board: the next two-digit number (`✅ 07 · Fewer labels`; [STANDARDS.md](STANDARDS.md), "Figma"; see "The page's mark" below) |
 | Exploration frames | On that page | `A · v1`, `B · v1`…; a new round of the same option is `A · v2` |
 | State frames | A ticket that draws several states, each with no alternatives | `<component> · <state> · v1` (`Guide card · not followed · v1`) |
-| The approved board | On that page, on top: one section holding every approved state, from every round and direction | `✅ <short name> · approved` (`✅ Fewer labels · approved`); the frames inside keep their round names (`B · v2`) |
+| The approved board | On that page, first, on the left: one section holding every approved state, from every round and direction | `✅ <short name> · approved` (`✅ Fewer labels · approved`); the frames inside keep their round names (`B · v2`) |
 | Approved version | Figma's version history of the Explorations file | `<short name> · approved YYYY-MM-DD` |
 | Shipped page | Where it was in the page list, once its design ships: an approved page is never moved under the Archive divider | Unchanged (`✅ NN · <short name>`), with a `Shipped` note on the page |
 | Archived page | Below the Archive divider: only a page with no approved direction (dropped explorations, a page before a reboot) | `Archive · <short name> · <date>` |
+
+**How a page is laid out** (Andre, 2026-12-28: "let's have them organized
+right to left, as opposed to top/bottom. That means we start with the latest
+on the further left, and the older versions are to the right"). It applies
+to every Figma file with rounds, and Andre's portfolio follows the same rule:
+
+| Order, from the left | What | Color |
+| --- | --- | --- |
+| 1 | The round to look at now, or the ✅ board once there is one, then its `Changed in build` card | White |
+| 2 | `Iterations · history, not for build`: every earlier round, newest on its left, oldest on its right | Gray, `#E4E4E7` |
+
+- **One row.** Every section's top sits at y 0, and the rounds inside the
+  gray area share one top too. Nothing is stacked under anything else.
+- **Spacing.** 1500 px between the current round and the gray area; inside
+  it, 240 px of padding and 400 px between rounds.
+- **The gray area starts with the second round**, whether the page is 🚧 or
+  ✅, so the only white round is the one to review.
+- **A new round** goes on the far left. The round it follows moves into the
+  gray area as its first one, whole: its notes, comments and Today frames
+  come along. The page grows to the left, so older rounds stay where they
+  are.
+- **Section names** say the round, what it is and where it stands:
+  `Round 3 · Your three comments · For review`, then `· Commented`,
+  `· Not picked` or `approved, moved to the approved board`.
+- **Move sections, never copies**, so comments stay attached to their
+  frames. Save a named version before moving anything. Figma's canvas ends
+  about 65,000 px from its center on each side.
+- **The layer list matches**: the current round on top, the gray area under
+  it.
+- **Pages from before this rule** stay top to bottom, and are rearranged when
+  they get their next round. 48 and 49 were the first two.
 
 **One approved board per page** (Andre, 2026-11-30: "Only one section per
 page should be marked as approved, with only the exception in cases
@@ -141,7 +172,7 @@ created"). It applies to every Figma file with rounds, Explorations first:
    moves to the board and loses the suffix.
 2. **Consolidate before Build.** Before a design goes to Build, every state
    approved so far, from every round and direction, goes into that one
-   board on top of the page: the full approved set in one place. Earlier
+   board, first on the page: the full approved set in one place. Earlier
    rounds keep their frames and lose their ✅. The ticket's **Figma** field
    and the Trail's Design line link the board, and Design approved names
    the Figma version saved with it. Two more rules for the board (Andre,
@@ -156,7 +187,7 @@ created"). It applies to every Figma file with rounds, Explorations first:
      rounds only described in notes. A screen added this way is labeled
      as added at consolidation, so Andre sees what he hasn't reviewed.
    - **Only the design to build.** No Today, as-is or as-built frames on
-     the board. They stay in the rounds below.
+     the board. They stay in the gray area.
 3. **Keep it whole.** A later round that approves more states adds them to
    the board, replacing what they supersede, so the board is always the
    whole approved design and the only place Build reads from.
@@ -169,14 +200,13 @@ created"). It applies to every Figma file with rounds, Explorations first:
    access in one place to both the final designs and the past iterations
    … perhaps we find a way of better delineating within that page what
    was approved, versus the iteration 'playground'"). Once a page has its
-   ✅ board, everything else on the page goes into one gray section below
-   it, `Iterations · history, not for build` (fill `#E4E4E7`, 240 px
-   padding, about 1,000 px under the board): every round, its Today and
+   ✅ board, everything else on the page goes into the gray section to its
+   right, `Iterations · history, not for build` ("How a page is laid out",
+   above): every round, its Today and
    as-built frames, notes, `Parts · …` and the page's `Archive · …`
-   options. The board stays on white, on top, and on top of the layer
+   options. The board stays on white, on the left, and on top of the layer
    list. A page header frame and loose components stay outside. A later
-   round on an approved page is drawn inside Iterations, on top of it.
-   Pages still marked 🚧 keep their rounds loose until the board exists.
+   round on an approved page is drawn inside Iterations, on its left.
 6. **Changed in build** (Andre, 2026-12-07, approving the orchestrator's
    proposal: how to tell what was approved in concepting from what was
    refined during the build). The board is never redrawn to match the
@@ -265,7 +295,7 @@ name starts with its state:
 UI and interaction work only. A board that shows the system itself, such as
 tokens, colors and foundations, goes on the Design System's **Previews**
 page (`454:672`, right after Changelog). Each preview gets one section,
-newest on top, and is archived once it ships. The difference from Drafts:
+newest on the left, and is archived once it ships. The difference from Drafts:
 a draft is a component, variant or state being built, and it becomes a
 library node at the Library stage. A preview is a board to look at and
 decide on, and it never becomes a node itself.
@@ -521,8 +551,8 @@ it turns on "Show updates for all pages"; the default view lists only the
 current page.
 
 Archiving a shipped direction happens on its own page (Andre, 2026-12-07: "These should've stayed on that list of pages above, with their numbers and green check mark and all"): the approved
-board stays on white on top, with Changed in build beside it; every earlier
-round goes inside the gray Iterations section (rule 5); a named version is
+board stays on white on the left, with Changed in build beside it; every
+earlier round goes inside the gray Iterations section (rule 5); a named version is
 saved; a `Shipped` note names the choice, the ticket, the commit and the
 library components. The page keeps its number and ✅ in the page list. Only
 pages with no approved direction (dropped explorations, drafts, a page

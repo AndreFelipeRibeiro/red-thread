@@ -202,10 +202,10 @@ const LINEFIT = () => {
     // Double-tap on empty canvas: the overview (Notion "Explore E 5/5"), where
     // each card shows its title alone, larger; again, back to reading.
     const bg = await page.evaluate(() => { for (let y = 200; y < innerHeight - 200; y += 20) for (let x = 20; x < innerWidth - 20; x += 20) { const e = document.elementFromPoint(x, y); if (e && !e.closest('.card') && e.closest('.viewport')) return { x, y }; } return null; });
-    await page.touchscreen.tap(bg.x, bg.y); await page.waitForTimeout(120); await page.touchscreen.tap(bg.x, bg.y); await page.waitForTimeout(900);
+    await require('./ready').doubleTap(page, bg.x, bg.y); await page.waitForTimeout(900);
     const ov = out.phoneOverview = await page.evaluate(TEXT);
     expect(ov.title === '24px' && !ov.line && !ov.out.length, `phone: overview card text after a double-tap: ${JSON.stringify(ov)}`);
-    await page.touchscreen.tap(bg.x, bg.y); await page.waitForTimeout(120); await page.touchscreen.tap(bg.x, bg.y); await page.waitForTimeout(900);
+    await require('./ready').doubleTap(page, bg.x, bg.y); await page.waitForTimeout(900);
     // A card fully on screen, away from the chrome: a tap opens its details
     // straight away, with no pop card or ring; it is outlined and what it
     // doesn't connect to dims behind the sheet.

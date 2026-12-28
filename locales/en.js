@@ -958,7 +958,6 @@ window.MCU_LOCALES.en = {
     'explainer.how.screen': 'On a TVA screen',
     'explainer.how.outside': 'Outside the MCU',
     'explainer.who.voice': 'Voice · art from the show',
-    'explainer.who.visitor': '{earth} · visitor',
     'explainer.outsideLines': { one: '{n} studio line', other: '{n} studio lines' },
     'explainer.outsideSonyLines': { one: '{n} Sony line', other: '{n} Sony lines' },
     'explainer.animatedFilms': { one: '{n} animated film', other: '{n} animated films' },
@@ -1004,6 +1003,20 @@ window.MCU_LOCALES.en = {
     'explainer.legend.dashed': 'Dashed lines are visits.',
     'explainer.legend.note': 'A bigger dot means more titles that year; faded ones are still to come. Tap a line’s name to open its titles below.',
     'explainer.showChapter': 'Show this chapter',
+    // What waits in How magic works, said on the first thing it opens: a card
+    // or a profile ("More after"), or a row or a note where something is
+    // missing, by what it is ("A clip and a note").
+    'explainer.moreAfter': 'More after',
+    'explainer.moreAboutAria': 'Show more about {name}',
+    'explainer.opens.clip': 'a clip',
+    'explainer.opens.note': 'a note',
+    'explainer.opens.photo': 'a photo',
+    'explainer.opens.person': 'one more person',
+    'explainer.opens.text': 'A little more here',
+    'explainer.opens.oneFrom': 'One more from {title}',
+    'explainer.opens.it': 'Opens once you mark it as Seen.',
+    'explainer.opens.one': 'Opens once you mark {title} as Seen.',
+    'explainer.opens.more': 'Opens once you mark {titles} as Seen.',
     'explainer.comingSoon': 'Coming soon',
     'explainer.seeAll': 'See all',
     // Every Earth in Marvel's films and series (src/app/explainer-earths.tsx).

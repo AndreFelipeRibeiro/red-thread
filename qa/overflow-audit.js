@@ -102,6 +102,7 @@ eval(head + `
     { id: 'explainer-spider-man', go: '/guides/every-spider-man', all: true },
     { id: 'explainer-loki', go: '/guides/every-loki', all: true },
     { id: 'explainer-earths', go: '/guides/marvels-earths', all: true },
+    { id: 'explainer-magic', go: '/guides/how-magic-works', all: true },
     { id: 'explainer-complete', go: '/guides/every-marvel-film-and-series', all: true },
     { id: 'outside-title', go: '/titles/x2', all: true },
   ];

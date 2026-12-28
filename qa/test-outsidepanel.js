@@ -303,16 +303,15 @@ const READ_WORK = () => {
     // An explainer's outside poster opens its panel.
     {
       const { ctx, page, errors: e } = await open(browser, DESK, { url: '?guide=every-spider-man' });
-      const row = page.locator('.ex-outside-line[data-line="sony-spider-man"] .ex-outside-row');
-      if (await row.count()) {
-        await row.first().click(); await page.waitForTimeout(300);
-        const first = page.locator('.ex-outside-line[data-line="sony-spider-man"] .ex-outside button').first();
-        const id = await page.locator('.ex-outside-line[data-line="sony-spider-man"] .ex-outside').first().getAttribute('data-film');
+      const card = page.locator('.ex-outside-grid .ex-outside');
+      if (await card.count()) {
+        const first = card.locator('button').first();
+        const id = await card.first().getAttribute('data-film');
         await first.click(); await page.waitForTimeout(600);
         const w = await page.evaluate(READ_WORK);
         out.explainer = { id, opened: w && w.id };
         if (!w || w.id !== id) errors.push(`explainer: the ${id} poster opened ${w && w.id}`);
-      } else errors.push('explainer: no Sony Spider-Man row');
+      } else errors.push('explainer: no grid of films outside the MCU');
       errors.push(...e.map(x => 'explainer console: ' + x));
       await ctx.close();
     }

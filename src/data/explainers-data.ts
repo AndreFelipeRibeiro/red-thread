@@ -45,6 +45,7 @@
 
 import { OUTSIDE_WORKS } from './outside-data';
 import { EVERY_EARTH, earthsBlockSpoils, type EarthsBlock } from './every-earth-data';
+import { MAGIC } from './magic-data';
 
 export type Loc = { en: string; 'pt-BR': string };
 
@@ -169,15 +170,22 @@ export type EarthGlimpse = {
   /** reality.<id>, or none for the Earths outside the MCU. */
   earth?: string;
   name?: Loc;
-  how: GlimpseHow;
+  /** The small line over the name: how the Earth is met, or, for anything
+   *  that isn't an Earth (How magic works), the words themselves. */
+  how: GlimpseHow | Loc;
+  howFirst?: Loc;
   blurb: Loc;
   chars?: string[];
   /** The catalog title it's seen in, and its poster. */
   seenIn?: string;
+  /** The title it names instead in First watch. */
+  seenInFirst?: string;
   /** Said after the title's name ("(Encore cut)"). */
   seenNote?: Loc;
   /** A round picture beside the heading, as in an Earth entry. */
   portrait?: string;
+  /** First watch leaves the whole card out until these are Seen. */
+  needs?: string[];
 } & FirstWatchItem;
 
 /** A group of glimpses. A group whose very subject is a spoiler (No Way
@@ -191,22 +199,37 @@ export type GlimpseGroup = {
   spoils?: string[];
   titleFirst?: Loc;
   subFirst?: Loc;
+  /** The line while First watch leaves some of its cards out (`needs`),
+   *  when `sub` counts them. */
+  subHeld?: Loc;
+  /** With `spoils`: what its row calls the cards it holds back. */
+  oneMore?: Loc;
+  /** A clip over the cards, held back with them. */
+  clip?: { id: string; caption: Loc };
 };
 
 /** One card in the hero's who's who: a person and the Earth they're from.
  *  `card` is a 4:5 picture in src/assets/portraits/. `role` says what the
  *  line under the name is: none, the Earth's Reality tag; `voice`, the tag
  *  and "Voice · art from the show" (an animated character, shown in art from
- *  their show, named by who voices them); `visitor`, "<Earth> · visitor" in
- *  place of the tag. A card whose very presence spoils a title has `spoils`,
+ *  their show, named by who voices them). A card whose very presence spoils a title has `spoils`,
  *  and First watch leaves it out until those titles are Seen. */
 export type WhoCard = {
-  name: string | Loc; earth: string; card: string; role?: 'voice' | 'visitor'; spoils?: string[];
+  name: string | Loc; earth: string; card: string; role?: 'voice'; spoils?: string[];
   /** The profile further down the page it goes to (Every Loki, where several
    *  people share an Earth); without it, the Earth's entry or glimpse. */
   at?: string;
   /** Who plays them, under the Reality tag. */
   by?: Loc;
+};
+
+/** One card in the hero's strip of an explainer about kinds of something (How
+ *  magic works, "44 · Magic · Round 7"): the kind, who is known for it, and
+ *  the chapter it goes to (0-based). `first` is what First watch shows until
+ *  `needs` are Seen. */
+export type KindCard = {
+  chapter: number; name: Loc; card: string; line: Loc;
+  first?: { card?: string; line: Loc; needs: string[] };
 };
 
 /** The hero's who's who (Every Spider-Man, "✅ 35 · Spider-Man actor
@@ -216,7 +239,7 @@ export type WhoCard = {
 export type WhoStrip = {
   title: Loc;
   titleFirst?: Loc;
-  cards: WhoCard[];
+  cards: (WhoCard | KindCard)[];
   held?: {
     name: Loc; note: Loc; body: Loc;
     /** Once some of the cards show (Every Loki): the name by how many are
@@ -234,46 +257,87 @@ export type WhoStrip = {
 export type Profile = {
   id: string;
   picture: string;
-  earth: string;
+  /** Another picture in First watch, until `spoils` is Seen. */
+  pictureFirst?: string;
+  /** Their Reality tag, on a page that is about Earths or variants. */
+  earth?: string;
+  /** Who they are in the catalog: their name opens their Character panel, and
+   *  shows their card on hover. Their own page links here too
+   *  (lib/explainer-links.ts). */
+  char?: string;
   name: Loc;
+  nameFirst?: Loc;
   by: Loc;
   text: Loc;
   textFirst?: Loc;
   facts: { label: Loc; value: Loc; first?: Loc; hold?: true }[];
+  /** Where they appear, as rows of posters under the facts (Every Spider-Man,
+   *  Round 4, approved 2026-12-28), each with its label: catalog or
+   *  OUTSIDE_MCU ids. A poster opens its title. */
+  titles?: { label: Loc; ids: string[] }[];
   needs?: string[];
+  /** With `needs`: its own row in First watch, by name, and what opens it when
+   *  "mark it as Seen" isn't exact (The Multiverse's ways to end a universe). */
+  wait?: { name: Loc; note?: Loc };
   spoils: string[];
 };
 
-/** The part of a paragraph that names a guide, and the guide it opens. */
-export type GuideLink = { guide: string; text: Loc };
+/** The part of a paragraph that names a guide or another explainer, and
+ *  which one it opens. */
+export type GuideLink = ({ guide: string } | { explainer: string }) & { text: Loc };
 
+/** Someone with a card but no profile (Every Spider-Man's Spider-People): a
+ *  picture in src/assets/earths/, their name and where they're from. The card
+ *  opens their Earth on Marvel's Earths. */
+export type EarthPerson = { earth: string; name: string; picture: string; from: Loc };
+
+/** `until` on a block is stricter than `needs`: it waits for these titles to
+ *  be Seen in Rewatching too, or for "Show it" (Avengers: Doomsday, while
+ *  it's new). */
 export type ExplainerBlock =
-  | { p: Loc; link?: GuideLink }
+  /** With `spoils`, or `until`, `pFirst` stands in until they're Seen; with
+   *  `needs`, First watch leaves the paragraph out. */
+  | { p: Loc; link?: GuideLink; pFirst?: Loc; spoils?: string[]; needs?: string[]; until?: string[] }
   /** A Video Snippet by its id (snippets-data.ts), with a line under it. In
    *  First watch it stays out until every title in `needs` is Seen. */
-  | { clip: string; caption: Loc; needs: string[] }
+  | { clip: string; caption: Loc; needs?: string[]; until?: string[] }
   /** A film still (src/assets/portraits/), 16:9, held back like a clip. */
   | { still: string; caption: Loc; needs: string[] }
-  | { profiles: Profile[] }
-  /** The gray row that stands in for profiles First watch holds back: shown
-   *  until `needs` is Seen, and, with `after`, only once those are. */
-  | { held: { name: Loc; note: Loc }; needs: string[]; after?: string[] }
+  /** `more`: what a row calls the ones it holds back, by how many. */
+  | { profiles: Profile[]; until?: string[]; more?: Loc[] }
+  /** The gray row for what waits in both modes, until `until` is Seen. Every
+   *  other row and "Show it" is placed by the page (explainer.tsx,
+   *  placeWaits), from what each piece waits for. */
+  | { held: { name: Loc;
+      /** First watch's name for it, and Rewatching's own line. */
+      nameFirst?: Loc; note?: Loc }; until: string[] }
   | { spine: true }
   | { quote: Loc; spoils?: string[]; quoteFirst?: Loc }
   | { aside: { title: Loc; body: Loc; titleFirst?: Loc; bodyFirst?: Loc;
+    /** More of the body, a sentence for each story. First watch adds each one
+     *  once its own titles are Seen; the note's "More after" names the rest. */
+    parts?: { text: Loc; needs: string[] }[];
     /** A link under the body that opens another explainer. */
     link?: { explainer: string; label: Loc } }; spoils?: string[];
-    /** First watch leaves the whole note out until these are Seen. */
-    needs?: string[] }
+    /** First watch leaves the whole note out until these are Seen. With
+     *  `until`, Rewatching shows it closed; First watch doesn't mention it,
+     *  unless it's `named`: closed under its own title in both. */
+    needs?: string[]; until?: string[]; named?: true;
+    /** What its row calls it, instead of "a note". */
+    oneMore?: Loc }
   | { entries: EarthEntry[] }
   | { groups: GlimpseGroup[] }
   /** Chapter 4's studio line rows: the films, and how the count line names
    *  their lines ("3 studio lines", or "3 Sony lines" in Every Spider-Man). */
   | { outside: OutsideFilm[]; lines?: 'studio' | 'sony';
+      /** One grid of posters under this heading, with no studio line rows
+       *  (Every Spider-Man, Round 4). */
+      title?: Loc;
       /** The complete guide's "All 78, line by line": its heading, and the
        *  rows split into live action, then animated. */
       grouped?: true }
   | { stops: ExplainerStop[] }
+  | { earthPeople: EarthPerson[] }
   /** The complete guide's seven era rows: the MCU's titles by story era,
    *  with how many you've seen. */
   | { eras: true }
@@ -299,8 +363,12 @@ export type ExplainerChapter = {
   titleFirst?: Loc;
   /** The spoiler-free summary that stands in for the chapter's paragraphs
    *  in First watch, with "Show this chapter" under it; present when `spoils`
-   *  isn't empty. */
+   *  isn't empty, unless the page's paragraphs each carry their own
+   *  (`layout: 'kinds'`). */
   summaryFirst?: Loc;
+  /** What the row says that stands in for everything the chapter leaves out
+   *  in First watch, when one title opens it all. */
+  row?: Loc;
   /** Every Earth: the chapter's name in the chapter guide. */
   short?: Loc;
   /** Every Earth: "7 places" beside it in the contents, not "7 Earths". */
@@ -345,7 +413,11 @@ export type Explainer = {
    *  counts only their titles, and the hero button follows their steps
    *  (trail.pin) instead of opening the Multiverse map. `name` is the short
    *  name the button uses ("Follow Peter's steps", the approved board). */
-  subject?: { char: string; name: Loc };
+  subject?: { char: string; name: Loc;
+    /** No row of titles in the hero: the page covers many more than the ones
+     *  the index counts, and shows them all lower down (Every Spider-Man;
+     *  Andre, 2026-12-28). */
+    noIndex?: true };
   /** The hero's who's who, under the intro. */
   who?: WhoStrip;
   chapters: ExplainerChapter[];
@@ -357,8 +429,11 @@ export type Explainer = {
    *  set it (Andre, 2026-12-20). */
   updated?: string;
   /** Every Earth's layout (explainer-earths.tsx): wide pictures, the index
-   *  inside the contents, the chapter guide. */
-  layout?: 'earths';
+   *  inside the contents, the chapter guide. `kinds` (How magic works): the
+   *  hero's cards are kinds, not people, so it has no index of Earths and no
+   *  map button; it has the chapter guide, Marvel's Earths' large chapter
+   *  openings and posters (Andre, 2026-12-28), and its pieces open one by one. */
+  layout?: 'earths' | 'kinds';
   /** The titles its Spoilers card names while any of them is unseen, when the
    *  page gives away more than a card can list. */
   notice?: string[];
@@ -369,7 +444,10 @@ export type Explainer = {
    *  posters: files in src/assets/portraits/, or catalog title ids. `cover`
    *  is the tile's and the phone card's, `card` the desktop card's three;
    *  each has a First watch version until `spoils` is Seen. */
-  pictures?: { cover: string; coverFirst: string; card: string[]; cardFirst: string[]; spoils: string[] };
+  pictures?: { cover: string; coverFirst: string; card: string[]; cardFirst: string[]; spoils: string[];
+    /** One poster for the phone card and a page's link, where `cover` is too
+     *  busy to read. */
+    small?: string };
   /** Four posters, 2 by 2, for its Explainer tile (catalog or OUTSIDE_MCU
    *  ids); without it the tile shows art[0]. */
   tileArt?: string[];
@@ -385,7 +463,8 @@ export const OUTSIDE_MCU: OutsideFilm[] = OUTSIDE_WORKS;
 export const MULTIVERSE: Explainer = {
   id: 'multiverse-explained',
   published: '2026-12-14',
-  minutes: 8,
+  updated: '2026-12-28',
+  minutes: 9,
   title: { en: 'The Multiverse, explained', 'pt-BR': 'O Multiverso, explicado' },
   intro: {
     en: 'The multiverse is every way the story could have gone, each one a universe of its own. For years the MCU keeps to a single timeline, the Sacred Timeline. Then Loki breaks it open, and other universes start spilling into it.',
@@ -470,6 +549,16 @@ export const MULTIVERSE: Explainer = {
             'pt-BR': 'Quando uma linha do tempo se ramifica, os dois lados guardam o mesmo passado. Quanto mais tarde eles se separam, mais ainda podem ter em comum, até as mesmas pessoas levando quase a mesma vida. Uma separação mais antiga teve mais tempo para criar diferenças. Os filmes não dizem que toda Terra começou como uma ramificação, então algumas talvez nunca tenham tido um passado em comum.',
           },
         }, spoils: [] },
+        // What Loki's first season tells last, so it waits for the season in
+        // Rewatching too (Andre, 2026-12-28: "should only be unlocked for
+        // people who marked those as seen").
+        { aside: {
+          title: { en: 'Why there was only one timeline', 'pt-BR': 'Por que só havia uma linha do tempo' },
+          body: {
+            en: 'The Sacred Timeline was one man’s plan. Long ago, versions of He Who Remains from different universes went to war. He ended the war, cut his own timeline off from the rest, and built the TVA so no other could grow.',
+            'pt-BR': 'A Linha do Tempo Sagrada era o plano de um homem só. Muito tempo atrás, versões de Aquele Que Permanece de universos diferentes entraram em guerra. Ele pôs fim à guerra, isolou a própria linha do tempo das outras e criou a AVT para que nenhuma outra pudesse crescer.',
+          },
+        }, until: ['loki-s1'], named: true },
       ],
     },
     {
@@ -629,6 +718,11 @@ export const MULTIVERSE: Explainer = {
             // Who the visitors are is the spoiler, so First watch shows the
             // group's heading and this line only.
             spoils: ['no-way-home'],
+            oneMore: { en: 'a clip and two Earths', 'pt-BR': 'um vídeo e duas Terras' },
+            clip: { id: 'multiverse-rooftop', caption: {
+              en: 'Spider-Man: No Way Home. Peter Parker meets two more Peter Parkers.',
+              'pt-BR': 'Homem-Aranha: Sem Volta para Casa. Peter Parker encontra mais dois Peter Parkers.',
+            } },
             subFirst: { en: 'No Way Home brings visitors from other Earths onto the Sacred Timeline. Who they are is the film’s to tell.', 'pt-BR': 'Sem Volta para Casa traz visitantes de outras Terras para a Linha do Tempo Sagrada. Quem eles são, o filme conta.' },
             items: [
               {
@@ -667,6 +761,90 @@ export const MULTIVERSE: Explainer = {
             ],
           },
         ] },
+        // Where to read about the rest, right after the Earths seen in passing
+        // (Andre, 2026-12-28: "a promo banner after chapter 3 on this new
+        // Multiverse page, to promote the every earth explainer"). None of the
+        // posters repeats the complete guide's banner at the end.
+        { banner: 'marvels-earths', posters: ['logan', 'across-the-spider-verse', 'avengers', 'loki-s1', 'deadpool-3', 'what-if'] },
+      ],
+    },
+    {
+      title: { en: 'What can end a universe', 'pt-BR': 'O que pode acabar com um universo' },
+      // Each way is its own film's or season's to give away; First watch names
+      // the title and keeps the way.
+      spoils: ['multiverse-madness', 'deadpool-3', 'what-if', 'loki-s1'],
+      blocks: [
+        { p: {
+          en: 'A universe isn’t safe just because it exists. The MCU keeps finding ways to lose one.',
+          'pt-BR': 'Um universo não está a salvo só porque existe. O MCU vive encontrando maneiras de perder um.',
+        } },
+        { profiles: [
+          { id: 'incursion', picture: 'multiverse-incursion.jpg', needs: ['multiverse-madness'], spoils: [], facts: [],
+            wait: { name: { en: 'One way, in Doctor Strange in the Multiverse of Madness', 'pt-BR': 'Uma maneira, em Doutor Estranho no Multiverso da Loucura' } },
+            name: { en: 'Two universes collide', 'pt-BR': 'Dois universos colidem' },
+            by: { en: 'Doctor Strange in the Multiverse of Madness', 'pt-BR': 'Doutor Estranho no Multiverso da Loucura' },
+            text: {
+              en: 'When the boundary between two universes wears away, they run into each other, and one or both are destroyed. That’s an incursion. People cause them, by crossing over and interfering. The film has three, and a different Doctor Strange is behind each.',
+              'pt-BR': 'Quando a fronteira entre dois universos se desgasta, eles se chocam, e um deles ou os dois são destruídos. Isso é uma incursão. Quem as causa são as pessoas, ao atravessar e interferir. O filme tem três, e por trás de cada uma há um Doutor Estranho diferente.',
+            } },
+          { id: 'anchor', picture: 'multiverse-anchor.jpg', needs: ['deadpool-3'], spoils: [], facts: [],
+            wait: { name: { en: 'Another, in Deadpool & Wolverine', 'pt-BR': 'Outra, em Deadpool & Wolverine' } },
+            name: { en: 'It loses the person holding it together', 'pt-BR': 'Ele perde a pessoa que o sustenta' },
+            by: { en: 'Deadpool & Wolverine', 'pt-BR': 'Deadpool & Wolverine' },
+            text: {
+              en: 'A TVA agent named Paradox tells Wade Wilson about anchor beings, people so important that their universe fades once they die. In Wade’s, it was Logan. The fading is slow, so Paradox wants to speed it up.',
+              'pt-BR': 'Um agente da AVT chamado Paradox conta a Wade Wilson sobre os seres âncora, pessoas tão importantes que o universo delas começa a se apagar quando elas morrem. No de Wade, era Logan. O fim é lento, então Paradox quer apressá-lo.',
+            } },
+          { id: 'from-inside', picture: 'multiverse-what-if.jpg', needs: ['what-if'], spoils: [], facts: [],
+            wait: { name: { en: 'Another, in What If…?', 'pt-BR': 'Outra, em What If…?' }, note: { en: 'Opens once you mark season 1 as Seen.', 'pt-BR': 'Abre quando você marcar a 1ª temporada como vista.' } },
+            name: { en: 'Someone breaks it from inside', 'pt-BR': 'Alguém o quebra por dentro' },
+            by: { en: 'What If…? season 1', 'pt-BR': 'What If…?, temporada 1' },
+            text: {
+              en: 'Doctor Strange can’t accept Christine Palmer’s death and keeps trying to undo it. When he finally does, he breaks time, and his whole universe goes with it.',
+              'pt-BR': 'O Doutor Estranho não aceita a morte de Christine Palmer e continua tentando desfazê-la. Quando enfim consegue, ele quebra o tempo, e o universo inteiro vai junto.',
+            } },
+          { id: 'erased', picture: 'multiverse-pruned.jpg', needs: ['loki-s1'], spoils: [], facts: [],
+            wait: { name: { en: 'Another, in Loki', 'pt-BR': 'Outra, em Loki' }, note: { en: 'Opens once you mark season 1 as Seen.', 'pt-BR': 'Abre quando você marcar a 1ª temporada como vista.' } },
+            name: { en: 'The TVA erases it', 'pt-BR': 'A AVT o apaga' },
+            by: { en: 'Loki, season 1', 'pt-BR': 'Loki, temporada 1' },
+            text: {
+              en: 'For most of the TVA’s history, a new branch was erased soon after it began. Whoever and whatever it pruned went to the Void, at the end of time.',
+              'pt-BR': 'Durante a maior parte da história da AVT, uma nova ramificação era apagada pouco depois de começar. Tudo e todos que ela podava iam para o Vazio, no fim dos tempos.',
+            } },
+        ] },
+        // Its ending, so it stays folded until it's Seen, in Rewatching too.
+        { profiles: [
+          { id: 'doom', picture: 'magic-doom.jpg', spoils: [], facts: [],
+            name: { en: 'Doctor Doom ends the rest', 'pt-BR': 'O Doutor Destino acaba com o resto' },
+            by: { en: 'Avengers: Doomsday', 'pt-BR': 'Vingadores: Doutor Destino' },
+            text: {
+              en: 'Doctor Doom brings the multiverse down. Universes keep colliding until only Earth-616 and Earth-828 are left, and when those two meet, he turns what remains into one place: Battleworld.',
+              'pt-BR': 'O Doutor Destino derruba o multiverso. Os universos vão colidindo até restarem só a Terra-616 e a Terra-828, e, quando as duas se encontram, ele transforma o que sobra em um só lugar: o Battleworld.',
+            } },
+        ], until: ['doomsday'] },
+        { held: {
+          name: { en: 'One more, in Avengers: Doomsday', 'pt-BR': 'Mais uma, em Vingadores: Doutor Destino' },
+          nameFirst: { en: 'The last one, in Avengers: Doomsday', 'pt-BR': 'A última, em Vingadores: Doutor Destino' },
+          note: { en: 'This one stays folded, so it doesn’t give the film away. It opens once you mark it as Seen.', 'pt-BR': 'Esta fica fechada, para não entregar o filme. Ela abre quando você marcar como visto.' },
+        }, until: ['doomsday'] },
+      ],
+    },
+    {
+      title: { en: 'Where to start', 'pt-BR': 'Por onde começar' },
+      // Its stops carry their own spoils.
+      spoils: [],
+      blocks: [
+        { p: {
+          en: 'Four films and shows take you into the Multiverse. Watch them in this order and the rest of the era makes sense.',
+          'pt-BR': 'Quatro filmes e séries levam você para dentro do Multiverso. Assista nesta ordem e o resto da era faz sentido.',
+        } },
+        { stops: [
+          { title: 'loki-s1', why: { en: 'Where the timeline branches.', 'pt-BR': 'Onde a linha do tempo se ramifica.' }, spoils: [] },
+          { title: 'what-if', why: { en: 'The branches, one moment at a time.', 'pt-BR': 'As ramificações, um momento de cada vez.' }, spoils: [] },
+          { title: 'no-way-home', why: { en: 'Two other Spider-Men come to visit.', 'pt-BR': 'Dois outros Homens-Aranha vêm visitar.' },
+            whyFirst: { en: 'Peter asks Doctor Strange for help, and other universes answer.', 'pt-BR': 'Peter pede ajuda ao Doutor Estranho, e outros universos respondem.' }, spoils: ['no-way-home'] },
+          { title: 'multiverse-madness', why: { en: 'Strange walks into Earth-838.', 'pt-BR': 'Strange entra na Terra-838.' }, spoils: [] },
+        ] },
       ],
     },
     {
@@ -691,35 +869,29 @@ export const MULTIVERSE: Explainer = {
         { outside: OUTSIDE_MCU.filter((f) => f.line === 'fox-x-men' || f.line === 'sony-spider-man' || f.line === 'sony-animation') },
       ],
     },
-    {
-      title: { en: 'Where to start', 'pt-BR': 'Por onde começar' },
-      // Its stops carry their own spoils.
-      spoils: [],
-      blocks: [
-        { p: {
-          en: 'Four films and shows take you into the Multiverse. Watch them in this order and the rest of the era makes sense.',
-          'pt-BR': 'Quatro filmes e séries levam você para dentro do Multiverso. Assista nesta ordem e o resto da era faz sentido.',
-        } },
-        { stops: [
-          { title: 'loki-s1', why: { en: 'Where the timeline branches.', 'pt-BR': 'Onde a linha do tempo se ramifica.' }, spoils: [] },
-          { title: 'what-if', why: { en: 'The branches, one moment at a time.', 'pt-BR': 'As ramificações, um momento de cada vez.' }, spoils: [] },
-          { title: 'no-way-home', why: { en: 'Two other Spider-Men come to visit.', 'pt-BR': 'Dois outros Homens-Aranha vêm visitar.' },
-            whyFirst: { en: 'Peter asks Doctor Strange for help, and other universes answer.', 'pt-BR': 'Peter pede ajuda ao Doutor Estranho, e outros universos respondem.' }, spoils: ['no-way-home'] },
-          { title: 'multiverse-madness', why: { en: 'Strange walks into Earth-838.', 'pt-BR': 'Strange entra na Terra-838.' }, spoils: [] },
-        ] },
-      ],
-    },
   ],
 };
 
 // Every Spider-Man in the MCU (Notion "In depth: Every Spider-Man in the MCU",
 // V6 Batch 18). Board: Explorations "✅ Every Spider-Man · approved", Figma
 // version "Every Spider-Man · approved 2026-12-15". The hero index is the
-// approved Option C: Peter's 11 films and shows, grouped by Earth.
+// approved Option C: Peter's 11 films and shows. Told person by person since
+// Round 4 (Explorations "29 · Every Spider-Man", 1700:10805, approved with its
+// words 2026-12-28; pt approved the same day).
+const APPEARS: Loc = { en: 'Appears in', 'pt-BR': 'Aparece em' };
+const CHANGED: Loc = { en: 'What changed', 'pt-BR': 'O que mudou' };
+const WEBS: Loc = { en: 'Webs', 'pt-BR': 'Teias' };
+const THE_WAY: Loc = { en: 'Shows him the way', 'pt-BR': 'Quem mostra o caminho' };
+const FOLLOW: Loc = { en: 'Follow him here', 'pt-BR': 'Vêm atrás dele' };
+const OWN_FILMS: Loc = { en: 'His own films, outside the MCU', 'pt-BR': 'Os filmes dele, fora do MCU' };
+const BUILT_THEM: Loc = { en: 'Web-shooters he built himself', 'pt-BR': 'Lançadores de teia que ele mesmo construiu' };
+const THAMES: Loc = { en: 'Voiced by Hudson Thames', 'pt-BR': 'Voz de Hudson Thames' };
+
 export const SPIDER_MAN: Explainer = {
   id: 'every-spider-man',
   published: '2026-12-15',
-  minutes: 6,
+  updated: '2026-12-28',
+  minutes: 7,
   title: { en: 'Every Spider-Man in the MCU', 'pt-BR': 'Todos os Homens-Aranha do MCU' },
   intro: {
     en: 'Peter Parker is Spider-Man on more than one Earth. The MCU follows three of them in films and shows of their own, and two more come to visit in Spider-Man: No Way Home. Here is who each one is, and where to meet him.',
@@ -756,21 +928,24 @@ export const SPIDER_MAN: Explainer = {
   ],
   spineNotes: [],
   sagas: [],
-  subject: { char: 'peter', name: { en: 'Peter', 'pt-BR': 'Peter' } },
+  subject: { char: 'peter', name: { en: 'Peter', 'pt-BR': 'Peter' }, noIndex: true },
+  // Friendly Neighborhood's portal is a small part of the page, so the
+  // Spoilers card names the two that matter most first.
+  notice: ['no-way-home', 'what-if'],
   // Explorations "✅ 35 · Spider-Man actor photos", the approved board
   // (Andre, 2026-12-17). The two Sony Peters are No Way Home's to show.
   who: {
     title: { en: 'The five Peters', 'pt-BR': 'Os cinco Peters' },
     titleFirst: { en: 'The Peters', 'pt-BR': 'Os Peters' },
     cards: [
-      { name: 'Tom Holland', earth: '616', card: 'card-holland.jpg' },
-      { name: 'Hudson Thames', earth: 'whatif', card: 'card-zombie-hunter.jpg', role: 'voice' },
-      { name: 'Hudson Thames', earth: '86445', card: 'card-earth-86445.jpg', role: 'voice' },
-      { name: 'Tobey Maguire', earth: '96283', card: 'card-maguire.jpg', role: 'visitor', spoils: ['no-way-home'] },
-      { name: 'Andrew Garfield', earth: '120703', card: 'card-garfield.jpg', role: 'visitor', spoils: ['no-way-home'] },
+      { at: 'holland', name: 'Tom Holland', earth: '616', card: 'card-holland.jpg' },
+      { at: 'zombie-hunter', name: 'Hudson Thames', earth: 'whatif', card: 'card-zombie-hunter.jpg', role: 'voice' },
+      { at: 'earth-86445', name: 'Hudson Thames', earth: '86445', card: 'card-earth-86445.jpg', role: 'voice' },
+      { at: 'maguire', name: 'Tobey Maguire', earth: '96283', card: 'card-maguire.jpg', spoils: ['no-way-home'] },
+      { at: 'garfield', name: 'Andrew Garfield', earth: '120703', card: 'card-garfield.jpg', spoils: ['no-way-home'] },
     ],
     held: {
-      name: { en: 'More to come', 'pt-BR': 'Tem mais' },
+      name: { en: 'And more', 'pt-BR': 'Tem mais' },
       note: { en: 'Hidden in First watch', 'pt-BR': 'Ocultos no Primeira vez' },
       body: {
         en: 'Shown here once you’ve seen Spider-Man: No Way Home.',
@@ -781,21 +956,25 @@ export const SPIDER_MAN: Explainer = {
   chapters: [
     {
       title: { en: 'One name, five Peter Parkers', 'pt-BR': 'Um nome, cinco Peter Parkers' },
-      // The two Sony Spider-Men in No Way Home, in the heading too.
+      // The two Sony Spider-Men in No Way Home, in the heading too. Its
+      // paragraphs carry their own First watch words, so it has no summary.
       spoils: ['no-way-home'],
-      titleFirst: { en: 'One name, many Earths', 'pt-BR': 'Um nome, muitas Terras' },
-      summaryFirst: {
-        en: 'Peter Parker is Spider-Man on more than one Earth: Tom Holland’s on the Sacred Timeline, and two animated Peters, one in What If…? and one on Earth-86445.',
-        'pt-BR': 'Peter Parker é o Homem-Aranha em mais de uma Terra: o de Tom Holland, na Linha do Tempo Sagrada, e dois Peters animados, um em What If…? e outro na Terra-86445.',
-      },
+      titleFirst: { en: 'One name, many Peter Parkers', 'pt-BR': 'Um nome, muitos Peter Parkers' },
       blocks: [
         { p: {
-          en: 'Spider-Man joins the MCU in Captain America: Civil War, in 2016, after Sony Pictures, which holds his film rights, agreed to share him with Marvel Studios. Since then the MCU has met five Peter Parkers. Three have films and shows of their own: Tom Holland’s on the Sacred Timeline, an animated Peter who fights through a zombie outbreak in What If…?, and another animated Peter on Earth-86445, mentored by Norman Osborn.',
-          'pt-BR': 'O Homem-Aranha chega ao MCU em Capitão América: Guerra Civil, em 2016, depois que a Sony Pictures, dona dos direitos dele no cinema, aceitou dividi-lo com a Marvel Studios. Desde então o MCU já conheceu cinco Peter Parkers. Três têm filmes e séries próprios: o de Tom Holland, na Linha do Tempo Sagrada, um Peter animado que enfrenta um surto de zumbis em What If…?, e outro Peter animado na Terra-86445, orientado por Norman Osborn.',
-        } },
+          en: 'Spider-Man joins the MCU in Captain America: Civil War, in 2016, after Sony Pictures, which holds his film rights, agreed to share him with Marvel Studios. Since then the MCU has met five Peter Parkers. Three have films and shows of their own.',
+          'pt-BR': 'O Homem-Aranha chega ao MCU em Capitão América: Guerra Civil, em 2016, depois que a Sony Pictures, dona dos direitos dele no cinema, aceitou dividi-lo com a Marvel Studios. Desde então o MCU já conheceu cinco Peter Parkers. Três têm filmes e séries próprios.',
+        }, pFirst: {
+          en: 'Spider-Man joins the MCU in Captain America: Civil War, in 2016, after Sony Pictures, which holds his film rights, agreed to share him with Marvel Studios. Three Peter Parkers have films and shows of their own.',
+          'pt-BR': 'O Homem-Aranha chega ao MCU em Capitão América: Guerra Civil, em 2016, depois que a Sony Pictures, dona dos direitos dele no cinema, aceitou dividi-lo com a Marvel Studios. Três Peter Parkers têm filmes e séries próprios.',
+        }, spoils: ['no-way-home'] },
         { p: {
-          en: 'The other two come from Sony’s earlier films. Tobey Maguire’s and Andrew Garfield’s Spider-Men cross into Spider-Man: No Way Home, and that one film is all the MCU shows of them.',
-          'pt-BR': 'Os outros dois vêm dos filmes anteriores da Sony. Os Homens-Aranha de Tobey Maguire e de Andrew Garfield atravessam para Homem-Aranha: Sem Volta para Casa, e esse filme é tudo o que o MCU mostra deles.',
+          en: 'The other two come from Sony’s earlier films. Tobey Maguire’s and Andrew Garfield’s Spider-Men cross into Spider-Man: No Way Home.',
+          'pt-BR': 'Os outros dois vêm dos filmes anteriores da Sony. Os Homens-Aranha de Tobey Maguire e de Andrew Garfield atravessam para Homem-Aranha: Sem Volta para Casa.',
+        }, needs: ['no-way-home'] },
+        { clip: 'spider-man-civil-war', caption: {
+          en: 'Captain America: Civil War. Peter Parker’s first fight beside the Avengers.',
+          'pt-BR': 'Capitão América: Guerra Civil. A primeira luta de Peter Parker ao lado dos Vingadores.',
         } },
         { quote: {
           en: 'Every one of them is Peter Parker. What changes is the Earth he lives on, and who shows him the way.',
@@ -804,92 +983,81 @@ export const SPIDER_MAN: Explainer = {
         { aside: {
           title: { en: 'A note on names and numbers', 'pt-BR': 'Uma nota sobre nomes e números' },
           body: {
-            en: 'All five are called Peter Parker on screen, so this explainer tells them apart by the actor who plays them, or by their Earth. Only Earth-616 has its number said on screen, in Spider-Man: Far From Home and Doctor Strange in the Multiverse of Madness. The other Earths keep the numbers Marvel’s books or fan-run lists give them, as in The Multiverse, explained.',
-            'pt-BR': 'Os cinco se chamam Peter Parker na tela, então este explicativo os diferencia pelo ator que os interpreta, ou pela Terra deles. Só a Terra-616 tem o número dito na tela, em Homem-Aranha: Longe de Casa e Doutor Estranho no Multiverso da Loucura. As outras Terras ficam com os números que os livros da Marvel ou as listas de fãs lhes dão, como em O Multiverso, explicado.',
+            en: 'All five are called Peter Parker on screen, so this explainer tells them apart by the actor who plays them, or by their Earth. Only Earth-616 has its number said on screen. The other Earths keep the numbers Marvel’s books or fan-run lists give them.',
+            'pt-BR': 'Os cinco se chamam Peter Parker na tela, então este explicativo os diferencia pelo ator que os interpreta, ou pela Terra deles. Só a Terra-616 tem o número dito na tela. As outras Terras ficam com os números que os livros da Marvel ou as listas de fãs lhes dão.',
           },
           // "All five" counts No Way Home's visitors.
           bodyFirst: {
-            en: 'Every Peter here is called Peter Parker on screen, so this explainer tells them apart by the actor who plays them, or by their Earth. Only Earth-616 has its number said on screen, in Spider-Man: Far From Home and Doctor Strange in the Multiverse of Madness. The other Earths keep the numbers Marvel’s books or fan-run lists give them, as in The Multiverse, explained.',
-            'pt-BR': 'Todos os Peters daqui se chamam Peter Parker na tela, então este explicativo os diferencia pelo ator que os interpreta, ou pela Terra deles. Só a Terra-616 tem o número dito na tela, em Homem-Aranha: Longe de Casa e Doutor Estranho no Multiverso da Loucura. As outras Terras ficam com os números que os livros da Marvel ou as listas de fãs lhes dão, como em O Multiverso, explicado.',
+            en: 'Every Peter here is called Peter Parker on screen, so this explainer tells them apart by the actor who plays them, or by their Earth. Only Earth-616 has its number said on screen. The other Earths keep the numbers Marvel’s books or fan-run lists give them.',
+            'pt-BR': 'Todos os Peters daqui se chamam Peter Parker na tela, então este explicativo os diferencia pelo ator que os interpreta, ou pela Terra deles. Só a Terra-616 tem o número dito na tela. As outras Terras ficam com os números que os livros da Marvel ou as listas de fãs lhes dão.',
           },
         }, spoils: ['no-way-home'] },
       ],
     },
     {
-      title: { en: 'Spider-Men with films and shows of their own', 'pt-BR': 'Homens-Aranha com filmes e séries próprios' },
-      // No Way Home's spell and where it leaves Peter (Brand New Day "on his
-      // own"); the zombie Peter surviving What If…?'s episode.
-      spoils: ['no-way-home', 'what-if'],
-      summaryFirst: {
-        en: 'Three Peter Parkers have films and shows of their own: Tom Holland’s on the Sacred Timeline, a Peter in What If…?’s zombie branch, and the animated Peter of Earth-86445, mentored by Norman Osborn.',
-        'pt-BR': 'Três Peter Parkers têm filmes e séries próprios: o de Tom Holland, na Linha do Tempo Sagrada, um Peter na ramificação zumbi de What If…? e o Peter animado da Terra-86445, orientado por Norman Osborn.',
-      },
+      title: { en: 'The MCU’s own Spider-Men', 'pt-BR': 'Os Homens-Aranha do MCU' },
+      // What each Peter gives away is on his own profile.
+      spoils: [],
       blocks: [
         { p: {
           en: 'Three Peter Parkers have stories of their own in the MCU, 11 films and shows between them. Most belong to one of them: Tom Holland’s, on the Sacred Timeline.',
           'pt-BR': 'Três Peter Parkers têm histórias próprias no MCU, 11 filmes e séries entre eles. A maioria é de um deles: o de Tom Holland, na Linha do Tempo Sagrada.',
         } },
-        { entries: [
-          {
-            earth: '616',
-            name: { en: 'Tom Holland’s Spider-Man', 'pt-BR': 'O Homem-Aranha de Tom Holland' },
-            studio: { en: 'Marvel Studios and Sony Pictures', 'pt-BR': 'Marvel Studios e Sony Pictures' },
-            blurb: {
-              en: 'A teenager from Queens whom Tony Stark recruits in Captain America: Civil War. He fights beside the Avengers in Infinity War and Endgame, takes a school trip to Europe in Far From Home, and asks Doctor Strange for a spell in No Way Home that opens the way to other Earths. In Spider-Man: Brand New Day he protects New York on his own.',
-              'pt-BR': 'Um adolescente do Queens que Tony Stark recruta em Capitão América: Guerra Civil. Ele luta ao lado dos Vingadores em Guerra Infinita e Ultimato, faz uma viagem escolar pela Europa em Longe de Casa e, em Sem Volta para Casa, pede ao Doutor Estranho um feitiço que abre caminho para outras Terras. Em Homem-Aranha: Um Novo Dia, ele protege Nova York sozinho.',
-            },
-            chars: ['peter', 'tony', 'happy', 'strange'],
-            posters: ['homecoming', 'no-way-home', 'brand-new-day'],
-            portrait: 'circle-peter.jpg',
+        { profiles: [
+          { id: 'holland', picture: 'card-holland.jpg', earth: '616', char: 'peter',
+            name: { en: 'Tom Holland’s Spider-Man', 'pt-BR': 'O Homem-Aranha de Tom Holland' }, by: { en: 'Tom Holland', 'pt-BR': 'Tom Holland' },
             // The spell, and Brand New Day "on his own", give No Way Home away.
             spoils: ['no-way-home'],
-            blurbFirst: {
+            text: {
+              en: 'A teenager from Queens whom Tony Stark recruits in Captain America: Civil War. He fights beside the Avengers in Infinity War and Endgame. In No Way Home he asks Doctor Strange for a spell that opens the way to other Earths, and by the end nobody remembers Peter Parker. In Brand New Day he protects New York on his own.',
+              'pt-BR': 'Um adolescente do Queens que Tony Stark recruta em Capitão América: Guerra Civil. Ele luta ao lado dos Vingadores em Guerra Infinita e Ultimato. Em Sem Volta para Casa, pede ao Doutor Estranho um feitiço que abre caminho para outras Terras e, no fim, ninguém se lembra de Peter Parker. Em Um Novo Dia, ele protege Nova York sozinho.',
+            },
+            textFirst: {
               en: 'A teenager from Queens whom Tony Stark recruits in Captain America: Civil War. He fights beside the Avengers in Infinity War and Endgame, takes a school trip to Europe in Far From Home, and asks Doctor Strange for help in No Way Home. Spider-Man: Brand New Day picks up his story from there.',
               'pt-BR': 'Um adolescente do Queens que Tony Stark recruta em Capitão América: Guerra Civil. Ele luta ao lado dos Vingadores em Guerra Infinita e Ultimato, faz uma viagem escolar pela Europa em Longe de Casa e, em Sem Volta para Casa, pede ajuda ao Doutor Estranho. Homem-Aranha: Um Novo Dia continua a história dele a partir daí.',
             },
-          },
-          {
-            earth: 'whatif',
+            facts: [
+              { label: THE_WAY, value: { en: 'Tony Stark', 'pt-BR': 'Tony Stark' } },
+              { label: WEBS, value: BUILT_THEM },
+            ],
+            titles: [{ label: APPEARS, ids: ['civil-war', 'homecoming', 'infinity-war', 'endgame', 'far-from-home', 'no-way-home', 'brand-new-day'] }] },
+          { id: 'zombie-hunter', picture: 'card-zombie-hunter.jpg', earth: 'whatif',
             name: { en: 'Peter Parker, zombie hunter', 'pt-BR': 'Peter Parker, caçador de zumbis' },
-            nameFirst: { en: 'Peter Parker, in a zombie outbreak', 'pt-BR': 'Peter Parker, num surto de zumbis' },
-            studio: { en: 'Marvel Studios Animation', 'pt-BR': 'Marvel Studios Animation' },
-            blurb: {
-              en: 'In one branch of What If…?, a virus turns most of the Avengers into zombies, and Peter is one of the few heroes still standing. Marvel Zombies goes back to that world, and to him, years later.',
-              'pt-BR': 'Numa ramificação de What If…?, um vírus transforma a maioria dos Vingadores em zumbis, e Peter é um dos poucos heróis que continuam de pé. Marvel Zumbis volta a esse mundo, e a ele, anos depois.',
-            },
-            chars: ['peter', 'scott', 'hope', 'kamala'],
-            posters: ['what-if', 'marvel-zombies'],
-            portrait: 'circle-zombie-hunter.jpg',
-            portraitNote: { en: 'Art from the show · voiced by Hudson Thames', 'pt-BR': 'Arte da série · voz de Hudson Thames' },
+            nameFirst: { en: 'The Peter of What If…?', 'pt-BR': 'O Peter de What If…?' }, by: THAMES,
             // That he's still standing, and back in Marvel Zombies.
             spoils: ['what-if'],
-            blurbFirst: {
-              en: 'In one branch of What If…?, a virus spreads through the Avengers and turns heroes into zombies, and Peter is caught in the middle of it. Marvel Zombies goes back to that world years later.',
-              'pt-BR': 'Numa ramificação de What If…?, um vírus se espalha entre os Vingadores e transforma heróis em zumbis, e Peter fica no meio disso. Marvel Zumbis volta a esse mundo anos depois.',
+            text: {
+              en: 'In What If…? season 1, episode 5, a virus turns most of the Avengers into zombies, and Peter is one of the few heroes still standing. He sets out with the other survivors to find a cure. Marvel Zombies goes back to that world, and to him, years later.',
+              'pt-BR': 'No episódio 5 da primeira temporada de What If…?, um vírus transforma a maioria dos Vingadores em zumbis, e Peter é um dos poucos heróis que continuam de pé. Ele parte com os outros sobreviventes em busca de uma cura. Marvel Zumbis volta a esse mundo, e a ele, anos depois.',
             },
-          },
-          {
-            earth: '86445',
-            name: { en: 'The Peter of Earth-86445', 'pt-BR': 'O Peter da Terra-86445' },
-            studio: { en: 'Marvel Studios Animation', 'pt-BR': 'Marvel Studios Animation' },
-            blurb: {
-              en: 'An animated Earth where Norman Osborn, not Tony Stark, mentors Peter Parker. Your Friendly Neighborhood Spider-Man follows his first year: a new school, new friends, an internship at Oscorp and his first fights. He crosses paths with Doctor Strange on day one, and later with Daredevil. Season 2 arrives January 13, 2027.',
-              'pt-BR': 'Uma Terra animada em que Norman Osborn, e não Tony Stark, orienta Peter Parker. Seu Amigão da Vizinhança: Homem-Aranha acompanha o primeiro ano dele: escola nova, amigos novos, um estágio na Oscorp e as primeiras lutas. Ele cruza com o Doutor Estranho no primeiro dia e, mais tarde, com o Demolidor. A segunda temporada chega em 13 de janeiro de 2027.',
+            textFirst: {
+              en: 'In What If…? season 1, episode 5, a virus spreads through the Avengers and turns heroes into zombies, and Peter is caught in the middle of it. Marvel Zombies goes back to that world years later.',
+              'pt-BR': 'No episódio 5 da primeira temporada de What If…?, um vírus se espalha entre os Vingadores e transforma heróis em zumbis, e Peter fica no meio disso. Marvel Zumbis volta a esse mundo anos depois.',
             },
-            chars: ['peter', 'strange', 'matt'],
-            posters: ['friendly-spidey', 'friendly-spidey-s2'],
-            portrait: 'circle-earth-86445.jpg',
-            portraitNote: { en: 'Art from the show · voiced by Hudson Thames', 'pt-BR': 'Arte da série · voz de Hudson Thames' },
-            spoils: [],
-          },
+            facts: [{ label: CHANGED, hold: true, value: { en: 'Janet van Dyne brings a virus back from the Quantum Realm.', 'pt-BR': 'Janet van Dyne traz um vírus do Reino Quântico.' } }],
+            titles: [{ label: APPEARS, ids: ['what-if', 'marvel-zombies'] }] },
+          { id: 'earth-86445', picture: 'card-earth-86445.jpg', earth: '86445',
+            name: { en: 'The Peter of Earth-86445', 'pt-BR': 'O Peter da Terra-86445' }, by: THAMES,
+            // Where his spider comes from.
+            spoils: ['friendly-spidey'],
+            text: {
+              en: 'Your Friendly Neighborhood Spider-Man follows his first year: a new school, new friends, an internship at Oscorp and his first fights. He crosses paths with Daredevil too. Season 2 arrives January 13, 2027.',
+              'pt-BR': 'Seu Amigão da Vizinhança: Homem-Aranha acompanha o primeiro ano dele: escola nova, amigos novos, um estágio na Oscorp e as primeiras lutas. Ele também cruza com o Demolidor. A segunda temporada chega em 13 de janeiro de 2027.',
+            },
+            facts: [
+              { label: CHANGED, hold: true, value: { en: 'The spider that bites him falls out of a portal Doctor Strange opened.', 'pt-BR': 'A aranha que o pica cai de um portal aberto pelo Doutor Estranho.' } },
+              { label: THE_WAY, value: { en: 'Norman Osborn, not Tony Stark', 'pt-BR': 'Norman Osborn, e não Tony Stark' } },
+              { label: WEBS, value: { en: 'Web-shooters, clumsy ones at first', 'pt-BR': 'Lançadores de teia, meio desajeitados no começo' } },
+            ],
+            titles: [{ label: APPEARS, ids: ['friendly-spidey', 'friendly-spidey-s2'] }] },
         ] },
         { aside: {
           title: { en: 'One voice, two Peters', 'pt-BR': 'Uma voz, dois Peters' },
           body: {
-            en: 'Hudson Thames voices both animated Peter Parkers, in What If…?, Marvel Zombies and Your Friendly Neighborhood Spider-Man. They are still two different people: the zombie hunter lives in a branch of the What If…? multiverse, and the Peter of Earth-86445 has an Earth of his own.',
-            'pt-BR': 'Hudson Thames dá voz aos dois Peter Parkers animados, em What If…?, Marvel Zumbis e Seu Amigão da Vizinhança: Homem-Aranha. Ainda assim, são duas pessoas diferentes: o caçador de zumbis vive numa ramificação do multiverso de What If…?, e o Peter da Terra-86445 tem uma Terra só dele.',
+            en: 'Hudson Thames voices both animated Peter Parkers. They are still two different people: the zombie hunter lives in a branch of the What If…? multiverse, and the Peter of Earth-86445 has an Earth of his own.',
+            'pt-BR': 'Hudson Thames dá voz aos dois Peter Parkers animados. Ainda assim, são duas pessoas diferentes: o caçador de zumbis vive numa ramificação do multiverso de What If…?, e o Peter da Terra-86445 tem uma Terra só dele.',
           },
-          // Voicing Peter in Marvel Zombies says he survives What If…?.
+          // The zombie hunter by name says he survives What If…?.
           bodyFirst: {
             en: 'Hudson Thames voices both animated Peter Parkers, the one in What If…? and the one in Your Friendly Neighborhood Spider-Man. They are still two different people: one lives in a branch of the What If…? multiverse, and the Peter of Earth-86445 has an Earth of his own.',
             'pt-BR': 'Hudson Thames dá voz aos dois Peter Parkers animados, o de What If…? e o de Seu Amigão da Vizinhança: Homem-Aranha. Ainda assim, são duas pessoas diferentes: um vive numa ramificação do multiverso de What If…?, e o Peter da Terra-86445 tem uma Terra só dele.',
@@ -898,64 +1066,73 @@ export const SPIDER_MAN: Explainer = {
       ],
     },
     {
-      title: { en: 'Spider-Men seen only in passing', 'pt-BR': 'Homens-Aranha vistos só de passagem' },
+      title: { en: 'Spider-Men who come to visit', 'pt-BR': 'Homens-Aranha que vêm visitar' },
       // The heading says more Spider-Men turn up, which is No Way Home's.
       spoils: ['no-way-home'],
       titleFirst: { en: 'Other Earths, in passing', 'pt-BR': 'Outras Terras, de passagem' },
-      summaryFirst: {
-        en: 'Other Earths the MCU only brushes past.',
-        'pt-BR': 'Outras Terras por onde o MCU só passa de raspão.',
-      },
+      row: { en: 'Who comes to visit', 'pt-BR': 'Quem vem visitar' },
       blocks: [
         { p: {
-          en: 'Two more Spider-Men only turn up inside Tom Holland’s story. A spell gone wrong in No Way Home pulls them onto the Sacred Timeline, along with enemies from their own films. Their Earths are never shown, and their films are outside the MCU.',
-          'pt-BR': 'Mais dois Homens-Aranha só aparecem dentro da história de Tom Holland. Um feitiço que dá errado em Sem Volta para Casa os puxa para a Linha do Tempo Sagrada, junto com inimigos dos filmes deles. As Terras deles nunca aparecem, e os filmes deles estão fora do MCU.',
+          en: 'Two more Spider-Men turn up inside Tom Holland’s story. A spell gone wrong in No Way Home pulls them onto the Sacred Timeline, along with enemies from their own films.',
+          'pt-BR': 'Mais dois Homens-Aranha aparecem dentro da história de Tom Holland. Um feitiço que dá errado em Sem Volta para Casa os puxa para a Linha do Tempo Sagrada, junto com inimigos dos filmes deles.',
+        }, pFirst: {
+          en: 'Other Earths the MCU only brushes past.',
+          'pt-BR': 'Outras Terras por onde o MCU só passa de raspão.',
+        }, spoils: ['no-way-home'] },
+        { clip: 'spider-man-three', needs: ['no-way-home'], caption: {
+          en: 'Spider-Man: No Way Home. Three Peter Parkers fight side by side.',
+          'pt-BR': 'Homem-Aranha: Sem Volta para Casa. Três Peter Parkers lutam lado a lado.',
         } },
-        { groups: [
-          {
-            title: { en: 'Visitors to the Sacred Timeline', 'pt-BR': 'Visitantes da Linha do Tempo Sagrada' },
-            sub: { en: 'These Spider-Men come to the Sacred Timeline in No Way Home. Their own Earth is never shown.', 'pt-BR': 'Estes Homens-Aranha vêm para a Linha do Tempo Sagrada em Sem Volta para Casa. A Terra deles nunca aparece.' },
-            // Who the visitors are is the spoiler, so First watch shows the
-            // group's heading and this line only.
-            spoils: ['no-way-home'],
-            subFirst: { en: 'No Way Home brings visitors from other Earths onto the Sacred Timeline. Who they are is the film’s to tell.', 'pt-BR': 'Sem Volta para Casa traz visitantes de outras Terras para a Linha do Tempo Sagrada. Quem eles são, o filme conta.' },
-            items: [
-              {
-                earth: '96283', how: 'visitors', seenIn: 'no-way-home', chars: ['peter-raimi'], portrait: 'circle-peter-raimi.jpg',
-                blurb: {
-                  en: 'Tobey Maguire’s Spider-Man, from Sam Raimi’s trilogy. He crosses into No Way Home, and so do his old enemies Doctor Octopus, the Green Goblin and Sandman.',
-                  'pt-BR': 'O Homem-Aranha de Tobey Maguire, da trilogia de Sam Raimi. Ele atravessa para Sem Volta para Casa, assim como seus velhos inimigos Doutor Octopus, Duende Verde e Homem-Areia.',
-                },
-              },
-              {
-                earth: '120703', how: 'visitors', seenIn: 'no-way-home', chars: ['peter-webb'], portrait: 'circle-peter-webb.jpg',
-                blurb: {
-                  en: 'Andrew Garfield’s Spider-Man, from Marc Webb’s two films. He crosses into No Way Home too, and so do Electro and the Lizard.',
-                  'pt-BR': 'O Homem-Aranha de Andrew Garfield, dos dois filmes de Marc Webb. Ele também atravessa para Sem Volta para Casa, assim como Electro e o Lagarto.',
-                },
-              },
+        { profiles: [
+          { id: 'maguire', picture: 'card-maguire.jpg', earth: '96283', char: 'peter-raimi',
+            name: { en: 'Tobey Maguire’s Spider-Man', 'pt-BR': 'O Homem-Aranha de Tobey Maguire' }, by: { en: 'Tobey Maguire', 'pt-BR': 'Tobey Maguire' },
+            needs: ['no-way-home'], spoils: [],
+            text: {
+              en: 'The Peter of Sam Raimi’s three films. He’s older now than in his last one, and still Spider-Man.',
+              'pt-BR': 'O Peter dos três filmes de Sam Raimi. Está mais velho do que no último deles, e continua sendo o Homem-Aranha.',
+            },
+            facts: [
+              { label: WEBS, value: { en: 'They come out of his wrists', 'pt-BR': 'Saem dos próprios pulsos' } },
+              { label: FOLLOW, value: { en: 'Doctor Octopus, the Green Goblin and Sandman', 'pt-BR': 'Doutor Octopus, Duende Verde e Homem-Areia' } },
             ],
-          },
+            titles: [{ label: APPEARS, ids: ['no-way-home'] }, { label: OWN_FILMS, ids: ['spider-man-2002', 'spider-man-2', 'spider-man-3'] }] },
+          { id: 'garfield', picture: 'card-garfield.jpg', earth: '120703', char: 'peter-webb',
+            name: { en: 'Andrew Garfield’s Spider-Man', 'pt-BR': 'O Homem-Aranha de Andrew Garfield' }, by: { en: 'Andrew Garfield', 'pt-BR': 'Andrew Garfield' },
+            needs: ['no-way-home'], spoils: [],
+            text: {
+              en: 'The Peter of Marc Webb’s two films. He couldn’t save Gwen Stacy. In No Way Home, he saves MJ.',
+              'pt-BR': 'O Peter dos dois filmes de Marc Webb. Ele não conseguiu salvar Gwen Stacy. Em Sem Volta para Casa, salva MJ.',
+            },
+            facts: [
+              { label: WEBS, value: BUILT_THEM },
+              { label: FOLLOW, value: { en: 'Electro and the Lizard', 'pt-BR': 'Electro e o Lagarto' } },
+            ],
+            titles: [{ label: APPEARS, ids: ['no-way-home'] }, { label: OWN_FILMS, ids: ['amazing-spider-man', 'amazing-spider-man-2'] }] },
         ] },
       ],
     },
     {
-      title: { en: 'Outside the MCU', 'pt-BR': 'Fora do MCU' },
+      title: { en: 'Spider-People outside the MCU', 'pt-BR': 'Pessoas-Aranha fora do MCU' },
       // Facts only: which crossing happens where is the titles' to tell
       // (V6 orchestrator, 2026-12-17, after Beyond MCU Round 2).
       spoils: [],
       blocks: [
         { p: {
-          en: 'The MCU, the Marvel Cinematic Universe, is the shared story Marvel Studios began with Iron Man in 2008: the films and series that follow one continuity.',
-          'pt-BR': 'O MCU, o Universo Cinematográfico Marvel, é a história compartilhada que a Marvel Studios começou com Homem de Ferro em 2008: os filmes e as séries que seguem uma só continuidade.',
-        } },
-        { p: {
-          en: 'Sony’s other Spider-Man films tell their own stories, and none of them is part of the MCU.',
-          'pt-BR': 'Os outros filmes do Homem-Aranha da Sony contam as próprias histórias, e nenhum deles faz parte do MCU.',
-        } },
-        // Sony's three Spider-Man lines: live action, the Spider-Man Universe
-        // and the animated films (🚧 33, Round 5).
-        { outside: OUTSIDE_MCU.filter((f) => f.line === 'sony-spider-man' || f.line === 'sony-spider-man-universe' || f.line === 'sony-animation'), lines: 'sony' },
+          en: 'Sony’s other Spider-Man films and series tell their own stories, and none of them is part of the MCU. Here are seven more people who wear the mask in them. Marvel’s Earths has each of their worlds.',
+          'pt-BR': 'Os outros filmes e séries do Homem-Aranha da Sony contam as próprias histórias, e nenhum deles faz parte do MCU. Aqui estão mais sete pessoas que usam a máscara neles. O guia das Terras da Marvel mostra o mundo de cada uma.',
+        }, link: { explainer: 'marvels-earths', text: { en: 'Marvel’s Earths', 'pt-BR': 'Terras da Marvel' } } },
+        { earthPeople: [
+          { earth: '1610', name: 'Miles Morales', picture: '1610.jpg', from: { en: 'Earth-1610 · Brooklyn', 'pt-BR': 'Terra-1610 · Brooklyn' } },
+          { earth: '65', name: 'Gwen Stacy', picture: '65.jpg', from: { en: 'Earth-65', 'pt-BR': 'Terra-65' } },
+          { earth: '616b', name: 'Peter B. Parker', picture: '616b.jpg', from: { en: 'Earth-616B', 'pt-BR': 'Terra-616B' } },
+          { earth: '928', name: 'Miguel O’Hara', picture: '928.jpg', from: { en: 'Earth-928 · Nueva York', 'pt-BR': 'Terra-928 · Nueva York' } },
+          { earth: '50101', name: 'Pavitr Prabhakar', picture: '50101.jpg', from: { en: 'Earth-50101 · Mumbattan', 'pt-BR': 'Terra-50101 · Mumbattan' } },
+          { earth: '138', name: 'Hobie Brown', picture: '138.jpg', from: { en: 'Earth-138 · London', 'pt-BR': 'Terra-138 · Londres' } },
+          { earth: '62533', name: 'Ben Reilly', picture: '62533.jpg', from: { en: 'Earth-62533 · 1930s', 'pt-BR': 'Terra-62533 · Anos 1930' } },
+        ] },
+        // Sony's own Spider-Man films and the Spider-Verse, as one grid.
+        { outside: OUTSIDE_MCU.filter((f) => f.kind === 'film' && (f.line === 'sony-spider-man' || f.line === 'sony-animation')),
+          title: { en: 'Marvel films outside the MCU', 'pt-BR': 'Filmes da Marvel fora do MCU' } },
       ],
     },
     {
@@ -1120,15 +1297,17 @@ export const COMPLETE: Explainer = {
 // which the original Loki's story moves past New York, so the Spoilers card
 // names the four titles the approved board names.
 const POWERS: Loc = { en: 'Powers', 'pt-BR': 'Poderes' };
-const APPEARS: Loc = { en: 'Appears in', 'pt-BR': 'Aparece em' };
-const CHANGED: Loc = { en: 'What changed', 'pt-BR': 'O que mudou' };
 const TO_VOID_HE: Loc = { en: 'How he got to the Void', 'pt-BR': 'Como chegou ao Vazio' };
 const TO_VOID_SHE: Loc = { en: 'How she got to the Void', 'pt-BR': 'Como chegou ao Vazio' };
 const NEVER_SAYS: Loc = { en: 'The series never says.', 'pt-BR': 'A série nunca diz.' };
 const HIDDLESTON: Loc = { en: 'Tom Hiddleston', 'pt-BR': 'Tom Hiddleston' };
 const HIDDLESTON_VOICE: Loc = { en: 'Voiced by Tom Hiddleston', 'pt-BR': 'Voz de Tom Hiddleston' };
-const AFTER_LOKI: Loc = { en: 'Shown here once you’ve seen Loki, season 1.', 'pt-BR': 'Aparece aqui depois que você assistir à primeira temporada de Loki.' };
-const AFTER_LOKI_MANY: Loc = { en: 'Shown here once you’ve seen Loki, season 1.', 'pt-BR': 'Aparecem aqui depois que você assistir à primeira temporada de Loki.' };
+
+/** What a row calls the Lokis it holds back, by how many. */
+const MORE_LOKIS: Loc[] = [
+  { en: 'one more Loki', 'pt-BR': 'mais um Loki' }, { en: 'two more Lokis', 'pt-BR': 'mais dois Lokis' }, { en: 'three more Lokis', 'pt-BR': 'mais três Lokis' },
+  { en: 'four more Lokis', 'pt-BR': 'mais quatro Lokis' }, { en: 'five more Lokis', 'pt-BR': 'mais cinco Lokis' },
+];
 
 const LOKI_NAMES = {
   original: { en: 'The original Loki', 'pt-BR': 'O Loki original' },
@@ -1266,7 +1445,7 @@ export const LOKI: Explainer = {
           'pt-BR': 'Vingadores: Ultimato. O Tesseract desliza até os pés de Loki na Torre Stark, e ele o usa para fugir.',
         } },
         { profiles: [
-          { id: 'original', picture: 'loki-original.jpg', earth: '616', name: LOKI_NAMES.original, by: HIDDLESTON,
+          { id: 'original', char: 'loki', picture: 'loki-original.jpg', earth: '616', name: LOKI_NAMES.original, by: HIDDLESTON,
             spoils: ['infinity-war'],
             text: {
               en: 'Born to Laufey, king of the Frost Giants, and raised by Odin as Thor’s brother. After New York he goes home to Asgard as a prisoner. He takes the throne by posing as Odin, helps get Asgard’s people away from Hela, and is killed by Thanos at the start of Avengers: Infinity War.',
@@ -1319,8 +1498,8 @@ export const LOKI: Explainer = {
           en: 'Loki, season 1. Mobius says the variant they’re hunting is a Loki. Sylvie takes off her hood, and the two Lokis argue on Lamentis-1.',
           'pt-BR': 'Loki, primeira temporada. Mobius diz que a variante que eles caçam é um Loki. Sylvie tira o capuz, e os dois Lokis discutem em Lamentis-1.',
         } },
-        { profiles: [
-          { id: 'sylvie', picture: 'loki-sylvie.jpg', earth: 'tva', name: LOKI_NAMES.sylvie, by: LOKI_BY.sylvie,
+        { more: MORE_LOKIS, profiles: [
+          { id: 'sylvie', char: 'sylvie', picture: 'loki-sylvie.jpg', earth: 'tva', name: LOKI_NAMES.sylvie, by: LOKI_BY.sylvie,
             needs: ['loki-s1'], spoils: [],
             text: {
               en: 'She was a child in Asgard when Ravonna Renslayer, then a TVA hunter, arrested her. She stole Renslayer’s TemPad, the device agents use to travel through time, and got away before her trial. She grew up hiding in places about to be destroyed, where nothing she did could change the timeline.',
@@ -1339,7 +1518,6 @@ export const LOKI: Explainer = {
             'pt-BR': 'A série nunca diz. Quando Sylvie pergunta por que foi levada, Renslayer responde que não se lembra.',
           },
         }, spoils: ['loki-s1'], needs: ['loki-s1'] },
-        { held: { name: { en: 'One more Loki', 'pt-BR': 'Mais um Loki' }, note: AFTER_LOKI }, needs: ['loki-s1'] },
       ],
     },
     {
@@ -1363,7 +1541,7 @@ export const LOKI: Explainer = {
           en: 'Loki, season 1, episode 5. President Loki’s army at the hatch, then the Lokis who live in the Void.',
           'pt-BR': 'Loki, primeira temporada, episódio 5. O exército do Presidente Loki na escotilha, e depois os Lokis que vivem no Vazio.',
         } },
-        { profiles: [
+        { more: MORE_LOKIS, profiles: [
           { id: 'classic', picture: 'loki-classic.jpg', earth: 'void', name: LOKI_NAMES.classic, by: LOKI_BY.classic,
             needs: ['loki-s1'], spoils: [],
             text: {
@@ -1424,7 +1602,6 @@ export const LOKI: Explainer = {
             'pt-BR': 'O Presidente Loki traz mais Lokis com ele. A figurinista Christine Wada chamou quatro deles de Glamshades, Poky, In Prison e Bicycle Loki. A AVT também guarda hologramas de mais alguns. A série nunca conta a história deles, então eles não entram nos onze.',
           },
         }, spoils: ['loki-s1'], needs: ['loki-s1'] },
-        { held: { name: { en: 'Five more Lokis', 'pt-BR': 'Mais cinco Lokis' }, note: AFTER_LOKI_MANY }, needs: ['loki-s1'] },
       ],
     },
     {
@@ -1440,7 +1617,7 @@ export const LOKI: Explainer = {
           en: 'Change one of Odin’s decisions and Thor grows up an only child. That leaves a whole other life for Loki. What If…? follows three Lokis whose lives went another way. None of them is ever pruned, so none of them ends up in the Void.',
           'pt-BR': 'Mude uma única decisão de Odin, e Thor cresce como filho único. Sobra para Loki uma vida totalmente diferente. What If…? acompanha três Lokis cuja vida tomou outro rumo. Nenhum deles é podado, então nenhum vai parar no Vazio.',
         } },
-        { profiles: [
+        { more: MORE_LOKIS, profiles: [
           { id: 'ruler', picture: 'loki-ruler.jpg', earth: 'whatif', name: LOKI_NAMES.ruler, by: HIDDLESTON_VOICE,
             needs: ['what-if'], spoils: [],
             text: {
@@ -1486,10 +1663,6 @@ export const LOKI: Explainer = {
             'pt-BR': 'A segunda temporada mostra mais dois Lokis sem contar a história deles. Um ataca Nova York no 2012 da Capitã Carter (episódio 5), e o outro é um caubói (episódio 9).',
           },
         }, spoils: ['what-if', 'what-if-s2'], needs: ['what-if', 'what-if-s2'] },
-        { held: { name: { en: 'Three more Lokis', 'pt-BR': 'Mais três Lokis' },
-          note: { en: 'Shown here once you’ve seen What If…?.', 'pt-BR': 'Aparecem aqui depois que você assistir a What If…?.' } }, needs: ['what-if'] },
-        { held: { name: { en: 'One more Loki', 'pt-BR': 'Mais um Loki' },
-          note: { en: 'Shown here once you’ve seen What If…? season 2.', 'pt-BR': 'Aparece aqui depois que você assistir à segunda temporada de What If…?.' } }, needs: ['what-if-s2'], after: ['what-if'] },
       ],
     },
     {
@@ -1524,7 +1697,7 @@ export const LOKI: Explainer = {
   ],
 };
 
-export const EXPLAINERS: Explainer[] = [EVERY_EARTH, LOKI, COMPLETE, SPIDER_MAN, MULTIVERSE];
+export const EXPLAINERS: Explainer[] = [MAGIC, EVERY_EARTH, LOKI, COMPLETE, SPIDER_MAN, MULTIVERSE];
 
 /** An explainer still being written, shown as "Coming soon" under More
  *  explainers when a page has room. None is announced today (Every Earth was the last). */

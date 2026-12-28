@@ -79,9 +79,10 @@ const ROOT = path.join(S, '..');
 // The explainer pages are the ones EXPLAINERS lists, so only the source
 // above it counts: COMPLETE_GUIDE's id below it names a guide page that
 // isn't built yet (its banner opens the Guides page until then).
-// Every Earth is written in a file of its own; its page id is that file's first.
+// Every Earth and How magic works are written in files of their own; a page's
+// id is its file's first.
 const explainerPagesSrc = () => fs.readFileSync(path.join(ROOT, 'src/data/explainers-data.ts'), 'utf8').split(/^export const EXPLAINERS\b/m)[0]
-  + '\n' + (/^ {2}id: '[a-z0-9-]+',$/m.exec(fs.readFileSync(path.join(ROOT, 'src/data/every-earth-data.ts'), 'utf8')) || [''])[0];
+  + ['every-earth-data', 'magic-data'].map(f => '\n' + (/^ {2}id: '[a-z0-9-]+',$/m.exec(fs.readFileSync(path.join(ROOT, 'src/data/' + f + '.ts'), 'utf8')) || [''])[0]).join('');
 const SITE = process.env.SITE ? path.join(S, process.env.SITE) : path.join(ROOT, 'dist');
 const PUBLIC = 'https://redthread.tv';
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
@@ -455,7 +456,9 @@ const tagErrors = (html, label, url) => {
       'og/title/what-if.html': 'What If…? (2021): where it fits in the MCU timeline',
       'og/title/secret-wars.html': 'Avengers: Secret Wars (2027) release date and MCU timeline',
       'og/title/doomsday.html': 'Avengers: Doomsday (2026): where it fits in the MCU',
-      'og/title/agent-carter.html': 'Agent Carter (2015): is it part of the MCU? · Red Thread',
+      // In the MCU since 2026-12-28; Runaways is still outside it.
+      'og/title/agent-carter.html': 'Agent Carter (2015): when it’s set in the MCU timeline',
+      'og/title/runaways.html': 'Runaways (2017): is it part of the MCU? · Red Thread',
       'og/char/hill.html': 'Maria Hill (Cobie Smulders): every MCU appearance in order',
       'og/char/peter-raimi.html': 'Peter Parker (Tobey Maguire) in the MCU · Red Thread',
       'og/char/laura-keen.html': 'Laura (Dafne Keen) in Logan (2017) · Red Thread',

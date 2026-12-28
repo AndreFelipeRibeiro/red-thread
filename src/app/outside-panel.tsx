@@ -417,7 +417,7 @@ export function OutsideWorkBody({ id, surface, headingRef, headingId, nav }: {
         <div className="mt-3.5"><SpoilerRow spoils={workSpoils(w)} onTitle={nav.onTitle}/></div>
         {cast.length > 0 && (
           <section className="o-cast mt-3.5 border-t pt-3" aria-labelledby={`o-cast-${surface}`}>
-            <h3 id={`o-cast-${surface}`} className="m-0 mb-1.5 text-label font-medium text-muted-foreground">{tr('outside.cast')}</h3>
+            <h2 id={`o-cast-${surface}`} className="m-0 mb-1.5 text-label font-medium text-muted-foreground">{tr('outside.cast')}</h2>
             <ul className="-mx-2 m-0 flex list-none flex-col p-0">
               {cast.map((c) => (
                 <li key={c.id}>
@@ -539,7 +539,7 @@ export function OutsideCharBody({ id, surface, headingRef, headingId, nav }: {
       </div>
       {about && (
         <section className="flex flex-col gap-2" aria-labelledby={`o-about-${surface}`}>
-          <h3 id={`o-about-${surface}`} className={h3}>{tr('char.about', { name: c.name })}</h3>
+          <h2 id={`o-about-${surface}`} className={h3}>{tr('char.about', { name: c.name })}</h2>
           <p className="m-0 text-body leading-[1.5] text-foreground">{about}</p>
           {c.mcu && window.CHARACTERS[c.mcu] && sp.open(crossings.map((t) => t.id)) && (
             <p className="m-0 text-label text-muted-foreground">
@@ -552,7 +552,7 @@ export function OutsideCharBody({ id, surface, headingRef, headingId, nav }: {
       <window.ShareButton className="c-share h-10 w-full px-2.5" label={tr('share.charLabel', { name: c.name })}
         payload={() => ({ params: { char: c.id }, text: tr('share.charText', { name: c.name, n: total }) })}/>
       <section className="flex flex-col gap-1" aria-labelledby={`o-titles-${surface}`}>
-        <h3 id={`o-titles-${surface}`} className={cn(h3, 'mb-2')}>{tr('char.appearances')}</h3>
+        <h2 id={`o-titles-${surface}`} className={cn(h3, 'mb-2')}>{tr('char.appearances')}</h2>
         <ol className="-mx-2 my-0 flex list-none flex-col gap-1 p-0">
           {list.map((a, i) => (
             <li key={a.kind === 'work' ? a.work.id : a.title.id}>

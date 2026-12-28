@@ -132,8 +132,8 @@ export const SEARCH_DESCRIPTIONS: Record<string, Localized> = {
     'pt-BR': 'Quais são os Homens-Aranha do MCU? São cinco Peter Parkers, a começar pelo de Tom Holland: quem é cada um e onde ver.',
   },
   'multiverse-explained': {
-    en: 'How the multiverse works in the MCU, in 8 minutes: the Sacred Timeline, how it branches, and the Earths the films and series visit.',
-    'pt-BR': 'Como funciona o multiverso no MCU, em 8 minutos: a Linha do Tempo Sagrada, como ela se ramifica e as Terras que os filmes e séries visitam.',
+    en: 'How the multiverse works in the MCU, in 9 minutes: the Sacred Timeline, how it branches, and the Earths the films and series visit.',
+    'pt-BR': 'Como funciona o multiverso no MCU, em 9 minutos: a Linha do Tempo Sagrada, como ela se ramifica e as Terras que os filmes e séries visitam.',
   },
   'marvels-earths': {
     en: 'More than 40 numbered Earths from Marvel’s films and series: what’s different on each, who lives there, where to see it, and where its number comes from.',

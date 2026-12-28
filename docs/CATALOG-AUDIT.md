@@ -802,17 +802,18 @@ Notion "Avengers: Doomsday is out". Sources per fact are in
   Marvel source gives a year. Wikipedia's timeline says 2028, citing an
   article from May 2025, before the film.
 - **Tomatometer: 39%** from 369 reviews.
+- **IMDb: 6.6** from 261,442 ratings, read on its
+  [own page](https://www.imdb.com/title/tt21357150/) on 2026-12-28, after its
+  first ten days.
 - **Runtime: 152 minutes** (TMDB; Rotten Tomatoes and Wikipedia say 150).
 - **Where to watch: nothing yet** in the US or Brazil. The snapshot was
   refreshed for every released title the same day, the first time since
   2026-10-29. `tools/refresh-watch.cjs` (was `.js`) runs again, and looks the
   specials up as movies, as TMDB lists them.
-- **No IMDb rating yet**: reports in the first week ran from 6.9 to 7.1, and
-  IMDb blocks direct requests.
 - **Older gaps, still open**: I Am Groot Season 2's Rotten Tomatoes page shows
   75% next to 3 critic reviews. Three reviews can't make 75%, so it is most
   likely the audience score, and it stays out. The Punisher: One Last Kill's
-  IMDb rating still can't be read.
+  IMDb rating was added on 2026-12-28 ("Missing scores", below).
 
 ## The fact-check — 2026-12-26
 
@@ -913,3 +914,19 @@ Television's six ABC, Hulu and Freeform series is on it.
   the other returns, until each season is Seen.
 - **Renamed**: the One-Shot is "Agent Carter (One-Shot)", to tell it from the
   series.
+
+## Missing scores — 2026-12-28
+
+Every released title without an IMDb or a Rotten Tomatoes score, looked up again
+at the source (Andre, in chat, 2026-12-28).
+
+- **Added, IMDb:** Avengers: Doomsday 6.6 (261,442 ratings) and [The Punisher:
+  One Last Kill](https://www.imdb.com/title/tt36042156/) 7.0 (62,626 ratings).
+  Every released MCU title now has an IMDb score.
+- **No Tomatometer exists:** The Consultant, A Funny Thing Happened on the Way
+  to Thor's Hammer, Item 47 and the Agent Carter One-Shot have a page with no
+  critics' reviews. All Hail the King has no page. [I Am Groot Season
+  2](https://www.rottentomatoes.com/tv/i_am_groot/s02) has three reviews and no
+  score. Any percentage on those pages is the audience's, which we don't show.
+- **Not out yet:** Your Friendly Neighborhood Spider-Man Season 2, Daredevil:
+  Born Again Season 3, Secret Wars, X-Men, Ghost Rider and Black Panther 3.

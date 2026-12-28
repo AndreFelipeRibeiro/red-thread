@@ -17,19 +17,6 @@ separate product releases. The merge checkpoint is included explicitly.
 
 V7 started on 2026-12-20 (Andre: "everything related to beyond the MCU as well as the explainers should be tagged as v7"). `version/7.0` was cut from the V6 tip, `fdbde89`, and V7 batches count from 1. That work began under V6, and those entries keep their V6 headings: the Explainers and the Guides page with Collections (V6 Batches 16, 17, 18, 20, 21 and 22), First watch and Rewatching and the X-Men list (Batch 19), and Outside the MCU (Batch 23). Notion lists those tickets as Version V7. `version/6.0` is frozen at Batch 14 with Batch 15 (Video Snippets and turning points) re-applied, tagged `v6-final`, at `red-thread-v6.vercel.app`.
 
-## Not shipped yet — Netflix's series, the One-Shots and early Marvel TV
-
-Built on 2026-12-27 and 28 on the local branch `v7-netflix-series`, for Andre to
-look at. Nothing is committed or pushed.
-
-- **27 titles join the MCU**: Netflix's six series, one title per season (13), the five Marvel One-Shots, a new kind of title, Short, and Agents of S.H.I.E.L.D. (7 seasons) and Agent Carter (2). 99 titles in all: 43 films, 48 series, 3 specials and 5 shorts, with 174 characters.
-- **Agents of S.H.I.E.L.D. and Agent Carter say where they stand**: Marvel hasn't put them on its official timeline, so their details and pages say "Set in the MCU, but not on Marvel’s official timeline" (Andre, 2026-12-28).
-- **Outside the MCU, 78 works in 12 studio lines**: Netflix's line is gone, Marvel Television keeps four series (Inhumans, Runaways, Cloak & Dagger, Helstrom), and Early Marvel TV is new, 12 series and TV films from 1977 to 2001.
-- **The complete guide says what each studio line is about**, in both languages, and its charts start in 1977.
-- **Street level** has Daredevil, The Punisher and The Defenders as stops: 11 stops, about 88 and a half hours.
-- **Marvel's official timeline is in the repo** (`docs/official-timeline.json`), and `tools/release-check.cjs` compares the catalog with it.
-- Progress goes down for everyone who had finished: the new titles start as unseen. What's new says so.
-
 ## V7 Batch 9 — A faster first visit on phones, clearer dead ends, and a shorter rulebook
 
 Recorded: 2026-12-27 17:39 EST (-0500). Pushed to `version/7.0` (V7 staging) at 17:37 on 2026-12-27, [9ab2584](https://github.com/AndreFelipeRibeiro/red-thread/commit/9ab2584). Andre: "Ship Batch 9" (staging and the merge to `main`). Merged to `main` (production) at 17:38 as [8ca0aad](https://github.com/AndreFelipeRibeiro/red-thread/commit/8ca0aad), the tested tree. IndexNow: no page address changed, so nothing was sent.

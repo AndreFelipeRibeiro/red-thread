@@ -35,6 +35,9 @@ export type Spoilers = {
   pick: <T>(full: T, first: T | null | undefined, spoils?: string[] | null) => T;
   /** The titles in `ids` not marked Seen, in order. */
   unseen: (ids: string[]) => string[];
+  /** Every one of `ids` is marked Seen, or was asked for here with "Show it":
+   *  what waits in Rewatching too (explainers-data.ts, `until`). */
+  seen: (ids: string[]) => boolean;
   set: (mode: SpoilerMode) => void;
 };
 
@@ -57,6 +60,7 @@ export function useSpoilers(): Spoilers {
       mode, answered: mode !== null, rewatch: mode === 'rewatch', open,
       pick: (full, first, spoils) => (first != null && !open(spoils) ? first : full),
       unseen: (ids) => ids.filter((id) => !isSeen(id)),
+      seen: (ids) => ids.every((id) => isSeen(id) || shown.includes(id)),
       set: (m) => MCU_PREFS.setSpoilers(m),
     };
   }, [mode, isSeen, shown]);

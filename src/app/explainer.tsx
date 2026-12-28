@@ -29,21 +29,23 @@ import { Button } from '@/components/ui/button';
 import type { Title } from '../types/catalog';
 import {
   EXPLAINERS, EXPLAINER_PROMO, explainerById, type Explainer, type Loc, type EarthEntry, type EarthGlimpse,
-  type GlimpseGroup, type OutsideFilm, type ExplainerBlock, type WhoCard, STUDIO_LINES, JOIN_LEGENDS, OUTSIDE_MCU, COMPLETE_GUIDE,
-  type StudioLine, LANE_POSTERS, LINE_JOINS, COMING_SOON, type ComingSoon, type Profile, chapterSpoils,
+  type GlimpseGroup, type OutsideFilm, type ExplainerBlock, type WhoCard, type KindCard, STUDIO_LINES, JOIN_LEGENDS, OUTSIDE_MCU, COMPLETE_GUIDE,
+  type StudioLine, LANE_POSTERS, LINE_JOINS, COMING_SOON, type ComingSoon, type Profile, type EarthPerson, chapterSpoils,
 } from '@/data/explainers-data';
 import type { ExplainerStop, ExplainerChapter, GuideLink } from '@/data/explainers-data';
+import { placeSpoils } from '../data/every-earth-data';
 import { STUDIO_LINE_TEXT } from '@/data/studio-line-text';
 import { TURN_YEARS, turnLabelWith } from '@/data/eras-data';
-import { useSpoilers, SpoilerCard, ShowHere, ShownTitles } from './spoilers';
+import { useSpoilers, SpoilerCard, ShowHere, ShownTitles, type Spoilers } from './spoilers';
 import { VideoSnippet } from './snippet';
+import { noteBefore, playOpening, type Before } from './explainer-open';
 import { snippetById } from '@/data/snippets-data';
 import { realityText } from './title-details';
 import { portraitURL } from './portraits';
 import { EARTHS } from '@/data/earths-data';
 import { EarthPeek } from './earth-card';
 import { explainersFor, relatedExplainers, type LinkCatalog, type LinkPage } from '@/lib/explainer-links';
-import { ChapterMarks, ChapterPill, EarthTiles, EarthsArticle, ShownInChapters, useFold } from './explainer-earths';
+import { COLUMN, CharName, ChapterMarks, ChapterOpening, ChapterPill, EarthTiles, EarthsArticle, LONG_CHAPTER, ShownInChapters, StartPosters, earthPicture, useFold } from './explainer-earths';
 
 const tr = (key: string, vars?: Record<string, unknown>) => window.MCU_I18N.tr(key, vars);
 const loc = (l: Loc) => l[window.MCU_I18N.lang === 'pt-BR' ? 'pt-BR' : 'en'];
@@ -51,7 +53,7 @@ const FOCUS = 'outline-none focus-visible:ring-3 focus-visible:ring-ring/50';
 /** A poster that opens something lifts on hover, as the app's other cards
  *  do (Andre, 2026-12-14: "more clear hover states" on posters); the parent
  *  carries `group`. Still under Reduce motion, where only the shadow shows. */
-const LIFT = 'transition-[translate,box-shadow] duration-200 ease-out group-hover:-translate-y-1 group-hover:shadow-card-hover group-focus-visible:-translate-y-1 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0 motion-reduce:group-focus-visible:translate-y-0 [:root.reduce-motion_&]:transition-none [:root.reduce-motion_&]:group-hover:translate-y-0 [:root.reduce-motion_&]:group-focus-visible:translate-y-0';
+export const LIFT = 'transition-[translate,box-shadow] duration-200 ease-out group-hover:-translate-y-1 group-hover:shadow-card-hover group-focus-visible:-translate-y-1 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0 motion-reduce:group-focus-visible:translate-y-0 [:root.reduce-motion_&]:transition-none [:root.reduce-motion_&]:group-hover:translate-y-0 [:root.reduce-motion_&]:group-focus-visible:translate-y-0';
 
 export type ExplainerHandlers = {
   /** A catalog title: its details. */
@@ -102,8 +104,15 @@ const charTitles = (id: string) => window.TITLES.filter(t => t.cast.includes(id)
 const earthName = (earth: string) => tr('reality.' + earth);
 
 /** A headline whose hyphenated names stay whole: "Spider-Man" never breaks
- *  at its hyphen, which balanced lines would otherwise pick. */
-export const keepHyphens = (s: string) => s.split(/(\S+-\S+)/).map((w, i) => (i % 2 ? <span key={i} className="whitespace-nowrap">{w}</span> : w));
+ *  at its hyphen, which balanced lines would otherwise pick, and a
+ *  title ending in "in the MCU" that needs a second line breaks right before
+ *  it (Andre, 2026-12-28). In Portuguese "do MCU" and "no MCU" stay
+ *  together. */
+export const keepHyphens = (s: string): React.ReactNode => {
+  const whole = (t: string) => t.split(/(\S+-\S+|\b(?:do|no) MCU\b)/).map((w, i) => (i % 2 ? <span key={i} className="whitespace-nowrap">{w}</span> : w));
+  const end = s.match(/^(.+) (in the MCU)$/);
+  return end ? <><span className="inline-block">{whole(end[1])}</span> <span className="inline-block">{end[2]}</span></> : whole(s);
+};
 
 /** The day an explainer came out: "December 21, 2026" in the hero, "Dec 21,
  *  2026" on its tile and cards; in Portuguese "21 de dezembro de 2026" and
@@ -173,7 +182,7 @@ function CharLink({ id, onChar }: { id: string; onChar: (id: string) => void }) 
   const url = path ? (window.mediaURL('a', id, media.profile_base + path) || null) : null;
   const count = countLine(charTitles(id));
   return (
-    <button type="button" data-char={id} onClick={() => onChar(id)}
+    <button type="button" data-char={id} onClick={e => leaveForChar(e.currentTarget, id, onChar)}
       className={cn('ex-char inline-flex h-[2.375rem] max-w-full min-w-0 cursor-pointer items-center gap-2 rounded-full border bg-card py-1 pr-3 pl-1 text-left text-label shadow-xs hover:bg-accent', FOCUS)}
       style={{ '--match-color': c.color } as React.CSSProperties}
       aria-label={tr('explainer.charAria', { name, count })}>
@@ -230,6 +239,18 @@ export function scrollToPart(el: HTMLElement, smooth = true) {
   page.scrollTo({ top: page.scrollTop + el.getBoundingClientRect().top - page.getBoundingClientRect().top - room, behavior: still ? 'auto' : 'smooth' });
 }
 
+/** Jump to a part of the page: it scrolls there, and the focus goes to the
+ *  part's heading, so keyboard and screen reader users go on from there. Every
+ *  link down an Explainer uses this one. */
+export function goToPart(el: HTMLElement | null) {
+  if (!el) return;
+  scrollToPart(el);
+  const head = el.querySelector<HTMLElement>('h2, h3, h4') || el;
+  if (!head.hasAttribute('tabindex')) head.tabIndex = -1;
+  head.style.outline = 'none';
+  head.focus({ preventScroll: true });
+}
+
 /** Back from the Multiverse to the explainer, at the section the link was in:
  *  its page on Guides, then the section once it's drawn. */
 function backTo(exId: string, at: string | null) {
@@ -269,6 +290,14 @@ function backToast(from: { ex: string; at: string | null }) {
     icon: <span className="block size-8 overflow-hidden rounded-md"><AnyPoster id={ex.art[0]} className="w-8"/></span>,
     action: { label: tr('toast.backToExplainer'), aria: tr('toast.backToExplainerAria', { name }), run: () => backTo(from.ex, from.at) },
   });
+}
+/** Open a character from an Explainer: their panel, and the toast with the way
+ *  back to the part `el` is in. The panel shows over another view, so without
+ *  it there is no return to the page. */
+export function leaveForChar(el: HTMLElement | null, id: string, onChar: (id: string) => void) {
+  const from = el && leaving(el);
+  onChar(id);
+  if (from) backToast(from);
 }
 function earthDest(id: string, onTitle: (id: string) => void): EarthDest | null {
   const e = EARTHS.find(x => x.id === id);
@@ -334,10 +363,11 @@ export function withEarths(text: string, onTitle: (id: string) => void): React.R
 }
 
 /** A paragraph that names a guide: the name opens it. */
-function withGuide(text: string, link: GuideLink, onGuide: (id: string) => void): React.ReactNode {
+function withGuide(text: string, link: GuideLink, h: ExplainerHandlers): React.ReactNode {
   const name = loc(link.text), at = text.indexOf(name);
-  if (at < 0) return text;
-  return <>{text.slice(0, at)}<button type="button" data-guide={link.guide} onClick={() => onGuide(link.guide)}
+  const guide = 'guide' in link ? link.guide : undefined;
+  if (at < 0 || (guide && !h.onGuide)) return text;
+  return <>{text.slice(0, at)}<button type="button" data-guide={guide} data-explainer-word={'explainer' in link ? link.explainer : undefined} onClick={() => ('guide' in link ? h.onGuide!(link.guide) : h.onExplainer(link.explainer))}
     className={cn('ex-guide-word inline cursor-pointer rounded-sm p-0 text-left text-inherit underline decoration-current/40 decoration-1 underline-offset-[3px] hover:decoration-current', FOCUS)}>{name}</button>{text.slice(at + name.length)}</>;
 }
 
@@ -350,7 +380,11 @@ export function PullQuote({ text, phone, className }: { text: string; phone: boo
   );
 }
 
-const EYEBROW = 'm-0 text-caption font-semibold tracking-[.04em] text-muted-foreground uppercase';
+/** Small labels are in capitals on every Explainer ("In this explainer",
+ *  "Comes from", "Key characters"); titles, captions and the chapter line stay
+ *  in sentence case (Andre, 2026-12-28: "Let's go with capitals everywhere"). */
+export const CAPITALS = 'tracking-[.04em] uppercase';
+export const EYEBROW = cn('m-0 text-caption font-semibold text-muted-foreground', CAPITALS);
 /** The reading text, in the intro's gray rather than black (Andre,
  *  2026-12-15: "a dark grey as opposed to the current black"). */
 // Reading paragraphs wrap naturally; everything shorter on the page is
@@ -530,7 +564,7 @@ function EntryHead({ ex, earth, name, onTitle }: { ex: Explainer; earth: string;
 }
 
 function EarthEntryBlock({ ex, e: full, phone, h }: { ex: Explainer; e: EarthEntry; phone: boolean; h: ExplainerHandlers }) {
-  const e = useFirstItem(full);
+  const e = useFirstItem(full), wait = React.useContext(Waits).get(full);
   const head = (
     <>
       <EntryHead ex={ex} earth={e.earth} name={e.name ? loc(e.name) : earthName(e.earth)} onTitle={h.onTitle}/>
@@ -555,6 +589,7 @@ function EarthEntryBlock({ ex, e: full, phone, h }: { ex: Explainer; e: EarthEnt
             ? <div className="flex flex-wrap gap-2">{e.chars.map(id => <CharLink key={id} id={id} onChar={h.onChar}/>)}</div>
             : e.note && <p className="m-0 text-body text-pretty text-muted-foreground">{loc(e.note)}</p>}
         </div>
+        {wait && <MoreAfter ids={wait.ids} about={e.name ? loc(e.name) : earthName(e.earth)} h={h} className="pt-4"/>}
       </div>
       <div className={cn('flex flex-none gap-2', phone ? '' : 'w-[15.5rem]')}>
         {e.posters.map(id => <PosterButton key={id} id={id} onTitle={h.onTitle} className={phone ? 'w-16' : 'w-[4.75rem]'}/>)}
@@ -563,19 +598,49 @@ function EarthEntryBlock({ ex, e: full, phone, h }: { ex: Explainer; e: EarthEnt
   );
 }
 
+/** A title in a card's footer: its poster, a small line over it ("Seen in"),
+ *  and its name; it opens the title's page. */
+function SeenButton({ id, label, name, className, h }: { id: string; label: React.ReactNode; name: string; className?: string; h: ExplainerHandlers }) {
+  return (
+    <button type="button" className={cn('ex-seen group flex cursor-pointer items-center gap-2.5 rounded-md text-left', FOCUS, className)} onClick={() => h.onTitle(id)}>
+      <RoundedPoster id={id} className={cn('w-7 flex-none', LIFT)}/>
+      <span className="flex min-w-0 flex-col">
+        <span className="text-caption text-muted-foreground">{label}</span>
+        <span className="text-caption font-semibold text-foreground group-hover:text-(--brand-text)">{name}</span>
+      </span>
+    </button>
+  );
+}
+
+/** The footer of a card or a note that says more once a title is Seen
+ *  (Explorations "Show it · Round 1", option A): the title, and "Show it". */
+export function MoreAfter({ ids, about, note, h, className }: { ids: string[]; about: string; note?: Loc; h: ExplainerHandlers; className?: string }) {
+  return (
+    <div className={cn('ex-more-after mt-auto flex items-center gap-3 pt-1', className)}>
+      <SeenButton id={ids[0]} h={h} className="min-w-0 flex-1" name={waitNames(ids) + (note ? ' ' + loc(note) : '')}
+        label={<span className="flex items-center gap-1"><EyeOffIcon className="size-3.25 flex-none" aria-hidden="true"/>{tr('explainer.moreAfter')}</span>}/>
+      <ShowButton needs={ids} label={moreAbout(about)}/>
+    </div>
+  );
+}
+
 const HOW_KEY: Record<string, string> = { visited: 'explainer.how.visited', visitors: 'explainer.how.visitors', screen: 'explainer.how.screen', outside: 'explainer.how.outside' };
 function Glimpse({ g: full, phone, h }: { g: EarthGlimpse; phone: boolean; h: ExplainerHandlers }) {
+  const sp = useSpoilers();
   const g = useFirstItem(full);
-  const seen = g.seenIn ? titleById(g.seenIn) : null;
+  const how = sp.pick(g.how, g.howFirst, g.spoils);
+  const seenIn = sp.pick(g.seenIn, g.seenInFirst, g.spoils);
+  const seen = seenIn ? titleById(seenIn) : null;
+  const wait = React.useContext(Waits).get(full);
   const name = g.name ? loc(g.name) : g.earth ? earthName(g.earth) : '';
   const head = (
     <>
-      <p className={EYEBROW}>{tr(HOW_KEY[g.how])}</p>
+      <p className={EYEBROW}>{typeof how === 'string' ? tr(HOW_KEY[how]) : loc(how)}</p>
       <h4 className="m-0 text-heading font-semibold text-foreground">{name}</h4>
     </>
   );
   return (
-    <article id={g.earth ? 'ex-glimpse-' + g.earth : undefined} className="ex-glimpse flex min-w-0 scroll-mt-6 flex-col gap-2 rounded-[10px] bg-muted p-4">
+    <article id={g.earth ? 'ex-glimpse-' + g.earth : undefined} className="ex-glimpse flex min-w-0 scroll-mt-6 flex-col gap-2 rounded-[14px] bg-muted p-4">
       {g.portrait ? (
         <div className="ex-glimpse-who flex items-center gap-3">
           <Face file={g.portrait} className={phone ? 'size-14' : 'size-16'}/>
@@ -584,38 +649,36 @@ function Glimpse({ g: full, phone, h }: { g: EarthGlimpse; phone: boolean; h: Ex
       ) : head}
       <p className="m-0 text-body text-pretty text-muted-foreground">{withEarths(loc(g.blurb), h.onTitle)}</p>
       {g.chars && <div className="flex flex-wrap gap-2">{g.chars.map(id => <CharLink key={id} id={id} onChar={h.onChar}/>)}</div>}
-      {seen && (
-        <button type="button" className={cn('ex-seen group mt-auto flex cursor-pointer items-center gap-2.5 rounded-md pt-1 text-left', FOCUS)} onClick={() => h.onTitle(seen.id)}>
-          <RoundedPoster id={seen.id} className={cn('w-7 flex-none', LIFT)}/>
-          <span className="flex min-w-0 flex-col">
-            <span className="text-caption text-muted-foreground">{tr('explainer.seenIn')}</span>
-            <span className="text-caption font-semibold text-foreground group-hover:text-(--brand-text)">{window.MCU_I18N.titleName(seen)}{g.seenNote ? ' ' + loc(g.seenNote) : ''}</span>
-          </span>
-        </button>
-      )}
+      {wait ? <MoreAfter ids={wait.ids} about={name} note={wait.ids[0] === g.seenIn ? g.seenNote : undefined} h={h}/>
+        : seen && <SeenButton id={seen.id} label={tr('explainer.seenIn')} name={window.MCU_I18N.titleName(seen) + (g.seenNote ? ' ' + loc(g.seenNote) : '')} className="mt-auto pt-1" h={h}/>}
     </article>
   );
 }
 
 function GlimpseGroups({ groups, phone, h }: { groups: GlimpseGroup[]; phone: boolean; h: ExplainerHandlers }) {
-  const sp = useSpoilers();
+  const sp = useSpoilers(), waits = React.useContext(Waits);
   return (
     <>
       {groups.map((gr, i) => {
         // A group whose subject is the spoiler shows only its First watch
         // heading and line, without its items, until its titles are Seen.
         const first = !sp.open(gr.spoils);
+        const items = gr.items.filter(g => sp.open(g.needs));
+        const sub = first ? gr.subFirst : items.length < gr.items.length ? gr.subHeld : undefined;
         return (
           <section key={i} className={cn('flex scroll-mt-6 flex-col gap-3', phone ? 'pt-6' : 'pt-8')} data-first={first || undefined}
             id={gr.items.some(g => g.earth) ? 'ex-group-' + gr.items.find(g => g.earth)!.earth : undefined}
             data-group-earths={gr.items.map(g => g.earth).filter(Boolean).join(' ') || undefined}>
             <h3 className="m-0 text-heading font-semibold text-foreground">{loc(first && gr.titleFirst ? gr.titleFirst : gr.title)}</h3>
-            <p className="m-0 text-body text-pretty text-muted-foreground">{loc(first && gr.subFirst ? gr.subFirst : gr.sub)}</p>
+            <p className="m-0 text-body text-pretty text-muted-foreground">{loc(sub || gr.sub)}</p>
+            {!first && gr.clip && <div className={phone ? 'pb-1' : 'pb-3'}><Clip id={gr.clip.id} caption={loc(gr.clip.caption)}/></div>}
             {!first && (
               <div className={cn('grid gap-6', phone ? 'grid-cols-1 gap-3' : 'grid-cols-2')}>
-                {gr.items.map((g, j) => <Glimpse key={j} g={g} phone={phone} h={h}/>)}
+                {items.map(g => <Glimpse key={gr.items.indexOf(g)} g={g} phone={phone} h={h}/>)}
               </div>
             )}
+            {waits.has(gr) && <WaitRow wait={waits.get(gr)!}/>}
+            {gr.items.filter(g => !items.includes(g) && waits.has(g)).map(g => <WaitRow key={gr.items.indexOf(g)} wait={waits.get(g)!}/>)}
           </section>
         );
       })}
@@ -705,7 +768,7 @@ function AccordionRow({ id, name, line, meta, thumbs, open, onToggle, phone, kin
       </button>
       {open && body && <div id={listId} role="group" aria-label={name} className="flex flex-col gap-6 pt-2 pb-8">{body}</div>}
       {open && !body && (
-        <ul id={listId} aria-label={name} className={cn('m-0 grid list-none gap-y-6 p-0 pt-2 pb-6', phone ? 'grid-cols-3 gap-x-[17px]' : 'grid-cols-4 gap-x-4')}>
+        <ul id={listId} aria-label={name} className={cn(OUTSIDE_GRID, 'pt-2 pb-6', outsideColumns(phone))}>
           {children}
         </ul>
       )}
@@ -733,17 +796,51 @@ const OPEN_LINE = 'ex-open-line';
  *  build 2; app.tsx's window.MCU_openOutside). */
 export const openOutsideWork = (id: string) => { if (window.MCU_openOutside) window.MCU_openOutside('work', id); };
 
+/** A work outside the MCU in a grid: its poster, name, studio and year. It
+ *  opens its own Details panel (Notion "Films outside the MCU", build 2).
+ *  `small` is the narrow one beside a story's text, with the year alone. */
+function OutsideCard({ f, small, phone }: { f: OutsideFilm; small?: boolean; phone?: boolean }) {
+  return (
+    <li className={cn('ex-outside min-w-0', small && (phone ? 'w-[71px]' : 'w-24'))} data-film={f.id}>
+      <button type="button" onClick={() => openOutsideWork(f.id)}
+        className="group/o flex w-full min-w-0 cursor-pointer flex-col gap-2 rounded-md text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+        <span className={cn(ROUNDED, 'aspect-[2/3] w-full transition-shadow group-hover/o:shadow-card-hover')}>
+          <img src={posterBase() + f.poster} alt="" loading="lazy"/>
+        </span>
+        <span className="flex flex-col">
+          <span className="text-caption font-semibold text-foreground max-[429px]:[:lang(pt)_&_.whitespace-nowrap]:whitespace-normal group-hover/o:text-(--brand-text)">{keepHyphens(loc(f.name))}</span>
+          <span className="text-caption text-muted-foreground">{small ? f.year : f.studio + ' · ' + f.year}</span>
+        </span>
+      </button>
+    </li>
+  );
+}
+
+/** The grid of a studio line's works, open or on its own. */
+const OUTSIDE_GRID = 'm-0 grid list-none gap-y-6 p-0';
+const outsideColumns = (phone: boolean) => (phone ? 'grid-cols-3 gap-x-[17px]' : 'grid-cols-4 gap-x-4');
+
+/** Works outside the MCU as one grid under a heading (Every Spider-Man). */
+function OutsideGrid({ films, title, phone }: { films: OutsideFilm[]; title: string; phone: boolean }) {
+  return (
+    <section className={cn('ex-outside-grid flex flex-col gap-4', phone ? 'pt-2' : 'pt-3')} aria-labelledby="ex-outside">
+      <h3 id="ex-outside" className={EYEBROW}>{title}</h3>
+      <ul className={cn(OUTSIDE_GRID, outsideColumns(phone))}>{films.map(f => <OutsideCard key={f.id} f={f}/>)}</ul>
+    </section>
+  );
+}
+
 /** An open studio line on the complete guide (Explorations "Beyond the MCU",
  *  Round 5, layout B): what the line is about, then its posters. A line with
  *  several stories keeps each one's posters beside its text: one or two as
  *  small posters on the right, more as a grid under it. */
-function LineBody({ id, films, phone, film }: {
-  id: StudioLine; films: OutsideFilm[]; phone: boolean; film: (f: OutsideFilm, small?: boolean) => React.ReactNode;
+function LineBody({ id, films, phone }: {
+  id: StudioLine; films: OutsideFilm[]; phone: boolean;
 }) {
   const about = STUDIO_LINE_TEXT[id];
   const para = (p: Loc, i: number) => <p key={i} className="m-0 max-w-[68ch] text-body text-pretty text-foreground">{loc(p)}</p>;
   const grid = (fs: OutsideFilm[]) => (
-    <ul className={cn('m-0 grid list-none gap-y-6 p-0', phone ? 'grid-cols-3 gap-x-[17px]' : 'grid-cols-4 gap-x-4')}>{fs.map(f => film(f))}</ul>
+    <ul className={cn(OUTSIDE_GRID, outsideColumns(phone))}>{fs.map(f => <OutsideCard key={f.id} f={f}/>)}</ul>
   );
   return (
     <>
@@ -760,7 +857,7 @@ function LineBody({ id, films, phone, film }: {
         return (
           <section key={s.works[0]} className={cn('ex-line-story flex', small ? 'items-start gap-6' : 'flex-col gap-4')}>
             {text}
-            {small ? <ul className={cn('m-0 flex flex-none list-none p-0', phone ? 'flex-col gap-4' : 'gap-4')}>{fs.map(f => film(f, true))}</ul> : grid(fs)}
+            {small ? <ul className={cn('m-0 flex flex-none list-none p-0', phone ? 'flex-col gap-4' : 'gap-4')}>{fs.map(f => <OutsideCard key={f.id} f={f} small phone={phone}/>)}</ul> : grid(fs)}
           </section>
         );
       }) : grid(films)}
@@ -789,27 +886,12 @@ function OutsideRows({ films, lines: lineWord, grouped, phone }: { films: Outsid
     window.addEventListener(OPEN_LINE, on);
     return () => window.removeEventListener(OPEN_LINE, on);
   });
-  const film = (f: OutsideFilm, small?: boolean) => (
-        <li key={f.id} className={cn('ex-outside min-w-0', small && (phone ? 'w-[71px]' : 'w-24'))} data-film={f.id}>
-          {/* Its own Details panel (Notion "Films outside the MCU", build 2). */}
-          <button type="button" onClick={() => openOutsideWork(f.id)}
-            className="group/o flex w-full min-w-0 cursor-pointer flex-col gap-2 rounded-md text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
-            <span className={cn(ROUNDED, 'aspect-[2/3] w-full transition-shadow group-hover/o:shadow-card-hover')}>
-              <img src={posterBase() + f.poster} alt="" loading="lazy"/>
-            </span>
-            <span className="flex flex-col">
-              <span className="text-caption font-semibold text-foreground group-hover/o:text-(--brand-text)">{loc(f.name)}</span>
-              <span className="text-caption text-muted-foreground">{small ? f.year : f.studio + ' · ' + f.year}</span>
-            </span>
-          </button>
-        </li>
-  );
   const row = (l: typeof lines[number]) => (
     <AccordionRow key={l.id} id={l.id} kind="line" name={loc(l.name)} line={grouped ? loc(STUDIO_LINE_TEXT[l.id].line) : undefined}
       meta={lineWorks(l.films, l.animated) + ' · ' + loc(l.studio)}
       thumbs={l.films.map(f => f.id)} open={open === l.id} onToggle={() => setOpen(open === l.id ? null : l.id)} phone={phone}
-      body={grouped ? <LineBody id={l.id} films={l.films} phone={phone} film={film}/> : undefined}>
-      {l.films.map(f => film(f))}
+      body={grouped ? <LineBody id={l.id} films={l.films} phone={phone}/> : undefined}>
+      {l.films.map(f => <OutsideCard key={f.id} f={f}/>)}
     </AccordionRow>
   );
   if (grouped) {
@@ -823,7 +905,7 @@ function OutsideRows({ films, lines: lineWord, grouped, phone }: { films: Outsid
           const label = tr(g[0].animated ? 'explainer.groupAnimated' : 'explainer.groupLive', { lines: tr('explainer.linesCount', { n: g.length }), works: worksCount(gf) });
           return (
             <div key={i} className="ex-outside-group flex flex-col" role="group" aria-label={label}>
-              <p className="m-0 border-b border-border pt-4 pb-3 text-caption font-semibold text-muted-foreground">{label}</p>
+              <p className={cn(EYEBROW, 'border-b border-border pt-4 pb-3')}>{label}</p>
               {g.map(row)}
             </div>
           );
@@ -1199,10 +1281,7 @@ function StudioLanes({ phone, spoils }: { phone: boolean; spoils: string[] }) {
   const mcuYears = perYear(window.TITLES.map(t => t.year));
   const mcuSoon = (y: number) => window.TITLES.filter(t => t.year === y).every(t => (t.release || '') > today);
   const open = (id: string) => window.dispatchEvent(new CustomEvent(OPEN_LINE, { detail: id }));
-  const toEras = () => {
-    const el = document.getElementById('ex-eras');
-    if (el) scrollToPart(el);
-  };
+  const toEras = () => goToPart(document.getElementById('ex-eras'));
   // Desktop, mouse or keyboard: a bubble listing every title in the studio line under the
   // pointer (Andre, 2026-12-19: "a hover bubble that shows all the titles for each studio
   // line. Clicking the link would still shoot you down to the accordion section"). The whole
@@ -1428,17 +1507,18 @@ function ExplainerCard({ ex, soon, phone, onOpen }: { ex?: Explainer; soon?: Com
       ? <button type="button" className="ex-card-open cursor-pointer text-left outline-none after:absolute after:inset-0 after:rounded-[14px] focus-visible:after:ring-3 focus-visible:after:ring-ring/50" onClick={() => onOpen(ex.id)}>{title}</button>
       : title
   );
-  // Phones (Every Loki's board, Round 4): one poster beside the words.
+  // Phones (Every Loki's board, Round 4): one poster beside the words, level
+  // with their first line (Andre, 2026-12-27).
   if (phone) {
     return (
-      <article className="ex-card group relative flex min-w-0 items-center gap-3.5 rounded-[14px] border bg-card p-3.5" data-card={item.id} data-soon={soon ? '' : undefined}>
-        <span className="w-12 flex-none" aria-hidden="true"><CoverArt art={pics ? sp.pick(pics.cover, pics.coverFirst, pics.spoils) : item.art[0]} className="w-full"/></span>
+      <article className="ex-card group relative flex min-w-0 items-start gap-3.5 rounded-[14px] border bg-card p-3.5" data-card={item.id} data-soon={soon ? '' : undefined}>
+        <span className="w-12 flex-none" aria-hidden="true"><CoverArt art={pics ? pics.small || sp.pick(pics.cover, pics.coverFirst, pics.spoils) : item.art[0]} className="w-full"/></span>
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <p className="ex-card-kicker m-0 text-caption font-semibold text-(--brand-text)">{kicker}</p>
           <h3 className="m-0 text-heading font-semibold text-balance text-foreground">{open}</h3>
           <p className="m-0 text-caption text-balance text-muted-foreground">{dek}</p>
         </div>
-        {!soon && <ChevronRightIcon className="size-4 flex-none text-foreground" aria-hidden="true"/>}
+        {!soon && <ChevronRightIcon className="size-4 flex-none self-center text-foreground" aria-hidden="true"/>}
       </article>
     );
   }
@@ -1512,6 +1592,10 @@ const TAG_LINE = 'text-label [&_.reality-name]:first-letter:uppercase';
 /** "episode 7" and "season 3" stay on one line. */
 const withNumbers = (s: string) => s.replace(/(seasons?|episodes?|episódios?) (?=\d)/g, '$1\u00a0');
 
+// Notes, clips and large pictures share one corner on every Explainer, 14 px
+// on desktop and phones; `rounded-xl` grows with the text on phones. Posters,
+// chips and buttons keep theirs (Andre, 2026-12-28).
+
 /** A line under a clip or a still. */
 const CAPTION = 'm-0 text-label text-balance text-muted-foreground';
 
@@ -1522,39 +1606,43 @@ function Clip({ id, caption }: { id: string; caption: string }) {
   if (!snip) return null;
   return (
     <figure className="ex-clip m-0 flex flex-col gap-2.5" data-clip={id}>
-      <VideoSnippet snip={snip} sound inView className="mb-0 rounded-[12px]"/>
-      <figcaption className={CAPTION}>{caption}</figcaption>
+      <VideoSnippet snip={snip} sound inView className="mb-0 rounded-[14px]"/>
+      <figcaption className={CAPTION}>{keepHyphens(caption)}</figcaption>
     </figure>
   );
 }
 
 /** One person: the picture, their Reality tag, name and who plays them, a
- *  paragraph, and rows of facts. On phones the name sits beside the picture
+ *  paragraph, and rows of facts. With a Character panel (`char`), the name
+ *  shows their card on hover and opens the panel, on every Explainer. On phones the name sits beside the picture
  *  and the words run under both. `rule`: a line above, for every profile but
  *  the first shown; the first after a clip keeps more room instead. */
 function ProfileBlock({ p, rule, room, phone, h }: { p: Profile; rule: boolean; room: boolean; phone: boolean; h: ExplainerHandlers }) {
   const sp = useSpoilers();
   const open = sp.open(p.spoils);
   const facts = p.facts.filter(f => open || !f.hold);
+  const wait = React.useContext(Waits).get(p);
   const name = (
     <div className="flex min-w-0 flex-col gap-1">
-      <window.RealityTag reality={p.earth} always className={TAG_LINE}/>
-      <h3 className="m-0 text-title font-semibold text-balance text-foreground">{loc(p.name)}</h3>
+      {p.earth && <window.RealityTag reality={p.earth} always className={TAG_LINE}/>}
+      <h3 className="m-0 text-title font-semibold text-balance text-foreground max-[429px]:[:lang(pt)_&_.whitespace-nowrap]:whitespace-normal">{p.char && (open || !p.nameFirst) ? <CharName id={p.char} words={loc(p.name)} about={window.MCU_I18N.charName(p.char)} h={h}/> : keepHyphens(loc(!open && p.nameFirst ? p.nameFirst : p.name))}</h3>
       <p className="m-0 text-label text-muted-foreground">{loc(p.by)}</p>
     </div>
   );
-  const picture = <span className={cn('ex-profile-picture relative block aspect-[4/5] flex-none overflow-hidden rounded-[10px] bg-muted', phone ? 'w-30' : 'w-50')}><img src={portraitURL(p.picture)} alt="" loading="lazy" className="block size-full object-cover"/></span>;
+  const picture = <span className={cn('ex-profile-picture relative block aspect-[4/5] flex-none overflow-hidden rounded-[14px] bg-muted', phone ? 'w-30' : 'w-50')}><img src={portraitURL(!open && p.pictureFirst ? p.pictureFirst : p.picture)} alt="" loading="lazy" className="block size-full object-cover"/></span>;
   const words = (
     <>
       <p className={READ}>{withEarths(loc(!open && p.textFirst ? p.textFirst : p.text), h.onTitle)}</p>
-      <dl className={cn('m-0 flex flex-col', phone ? 'pt-1.5' : 'pt-3')}>
+      {(facts.length > 0 || wait) && <dl className={cn('m-0 flex flex-col', phone ? 'pt-1.5' : 'pt-3')}>
         {facts.map((f, i) => (
           <div key={f.label.en} className={cn('ex-fact flex gap-4 py-2.5', i > 0 && 'border-t border-border/70')}>
-            <dt className={cn('flex-none text-label leading-[1.45] font-semibold text-balance text-foreground', phone ? 'w-24' : 'w-28')}>{loc(f.label)}</dt>
-            <dd className="m-0 min-w-0 flex-1 text-body text-balance text-muted-foreground">{withNumbers(loc(!open && f.first ? f.first : f.value))}</dd>
+            <dt className={cn('w-32 flex-none text-label leading-[1.45] font-semibold text-balance text-foreground', CAPITALS)}>{loc(f.label)}</dt>
+            <dd className="m-0 min-w-0 flex-1 text-body text-balance text-muted-foreground">{keepHyphens(withNumbers(loc(!open && f.first ? f.first : f.value)))}</dd>
           </div>
         ))}
-      </dl>
+        {wait && <MoreAfterFact wait={wait} about={loc(!open && p.nameFirst ? p.nameFirst : p.name)} phone={phone} first={!facts.length}/>}
+      </dl>}
+      {p.titles && <TitleRows rows={p.titles} phone={phone} onTitle={h.onTitle}/>}
     </>
   );
   return (
@@ -1567,6 +1655,73 @@ function ProfileBlock({ p, rule, room, phone, h }: { p: Profile; rule: boolean; 
   );
 }
 
+/** Where a person appears, under their facts: a label over a row of small
+ *  posters, and a line between two rows (Every Spider-Man, Round 4). Seven
+ *  posters fit the column; on a narrower phone they shrink to fit. */
+function TitleRows({ rows, phone, onTitle }: { rows: NonNullable<Profile['titles']>; phone: boolean; onTitle: (id: string) => void }) {
+  return (
+    <div className={cn('ex-titles flex', phone ? 'gap-4 pt-0.5' : 'gap-5 pt-1')}>
+      {rows.map((r, i) => (
+        <section key={r.label.en} aria-label={loc(r.label)} className={cn('flex min-w-0 flex-col gap-2', i > 0 && cn('border-l border-border/70', phone ? 'pl-4' : 'pl-5'))}>
+          <p className={cn(EYEBROW, 'text-balance')} aria-hidden="true">{loc(r.label)}</p>
+          <div className="mt-auto flex gap-2">
+            {r.ids.map(id => titleById(id)
+              ? <PosterButton key={id} id={id} onTitle={onTitle} className={cn('min-w-0 shrink', phone ? 'w-11' : 'w-14.25')}/>
+              : <OutsidePoster key={id} id={id} className={cn('min-w-0 shrink', phone ? 'w-11' : 'w-14.25')}/>)}
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+/** A small poster of a film outside the MCU: opens its own Details panel. */
+function OutsidePoster({ id, className }: { id: string; className?: string }) {
+  const f = outsideWork(id);
+  if (!f) return null;
+  return (
+    <button type="button" data-outside={id} className={cn('ex-poster group flex-none cursor-pointer rounded-lg', FOCUS, className)} onClick={() => openOutsideWork(id)}
+      aria-label={tr('details.openTitle', { title: loc(f.name) })} title={loc(f.name)}>
+      <AnyPoster id={id} className={cn('w-full', LIFT)}/>
+    </button>
+  );
+}
+
+/** People with a card but no profile, four across (a strip on phones): each
+ *  opens their Earth on Marvel's Earths (Every Spider-Man, Round 4). */
+function EarthPeople({ people, phone }: { people: EarthPerson[]; phone: boolean }) {
+  const open = (earth: string) => (window as unknown as { MCU_openExplainer?: (id: string, chapter?: number, places?: string[]) => void }).MCU_openExplainer?.('marvels-earths', undefined, ['#ex-earth-' + earth]);
+  return (
+    <ul className={cn('ex-earth-people relative m-0 list-none p-0', phone ? '-mr-4 flex items-start gap-3 overflow-x-auto pr-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden' : 'grid grid-cols-4 gap-x-3.25 gap-y-7')}>
+      {people.map(p => (
+        <li key={p.earth} className={cn('ex-earth-person', phone && 'w-31 flex-none')} data-earth={p.earth}>
+          <button type="button" onClick={() => open(p.earth)} className={cn('group flex w-full cursor-pointer flex-col items-start gap-1.5 rounded-lg text-left', FOCUS)}>
+            <span className={cn(ROUNDED, 'mb-0.5 aspect-[4/5] w-full', LIFT)}><img src={earthPicture(p.picture)} alt="" loading="lazy" className="object-cover"/></span>
+            <span className="text-body font-semibold text-foreground group-hover:text-(--brand-text)">{p.name}</span>
+            <span className="text-caption text-muted-foreground">{loc(p.from)}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The last of a person's or an Earth's facts, when a title says more about
+ *  them: which, and "Show it". `stacked`: the label over the words. */
+export function MoreAfterFact({ wait, about, phone, stacked = false, first = false }: { wait: Wait; about: string; phone: boolean; stacked?: boolean; first?: boolean }) {
+  const over = phone || stacked;
+  return (
+    <div className={cn('ex-fact ex-more-after flex', stacked ? 'flex-col gap-1' : cn('gap-4 py-2.5', !first && 'border-t border-border/70', !phone && 'items-center'))}>
+      <dt className={cn('flex flex-none gap-1.5 font-semibold text-foreground', CAPITALS, stacked ? 'items-center text-caption' : cn('w-32 text-label leading-[1.45]', !phone && 'items-center'))}>
+        <EyeOffIcon className={cn('size-3.5 flex-none text-muted-foreground', phone && !stacked && 'mt-0.5')} aria-hidden="true"/>{tr('explainer.moreAfter')}
+      </dt>
+      <dd className={cn('m-0 flex min-w-0 flex-1 gap-3 text-balance text-muted-foreground', stacked ? 'text-label' : 'text-body', over ? 'flex-col items-start' : 'items-center justify-between')}>
+        <span>{keepHyphens(waitNames(wait.ids))}</span><ShowButton needs={wait.ids} label={moreAbout(about)}/>
+      </dd>
+    </div>
+  );
+}
+
 /** What First watch holds back, in a row of its own (library "Held row").
  *  With `needs`, "Show it" shows it in this chapter, on this visit. */
 export function HeldPeople({ name, note, needs }: { name: string; note: string; needs?: string[] }) {
@@ -1576,7 +1731,7 @@ export function HeldPeople({ name, note, needs }: { name: string; note: string; 
       <span className="flex h-12 w-8 flex-none items-center justify-center rounded-md bg-muted" aria-hidden="true"><EyeOffIcon className="size-4 text-muted-foreground"/></span>
       <span className="flex min-w-0 flex-col gap-0.5">
         <span className="text-body leading-[1.3] font-medium text-foreground">{name}</span>
-        <span className="text-label text-muted-foreground">{note}</span>
+        <span className="text-label text-pretty text-muted-foreground">{keepHyphens(note)}</span>
       </span>
     </div>
   );
@@ -1584,64 +1739,262 @@ export function HeldPeople({ name, note, needs }: { name: string; note: string; 
   return (
     <div className="ex-held-show flex items-center justify-between gap-x-6 gap-y-2 in-[.app.touch]:flex-col in-[.app.touch]:items-start">
       {row}
-      <Button variant="outline" size="sm" className="ex-show flex-none in-[.app.touch]:ml-13 in-[.app.touch]:h-11 in-[.app.touch]:px-4"
-        aria-label={tr('explainer.earths.showAria', { name })} onClick={() => show(needs)}>{tr('explainer.earths.show')}</Button>
+      <ShowButton needs={needs} label={showAria(name)} className="in-[.app.touch]:ml-13"/>
     </div>
   );
 }
 
+/** "Show one more person": a row's name, mid-sentence. */
+const showAria = (name: string) => tr('explainer.earths.showAria', { name: name[0].toLowerCase() + name.slice(1) });
+
+/** "Show it": shows what waits for these titles in this chapter, on this visit. */
+function ShowButton({ needs, label, className }: { needs: string[]; label: string; className?: string }) {
+  const show = React.useContext(ShowHere);
+  if (!show) return null;
+  return (
+    <Button variant="outline" size="sm" className={cn('ex-show flex-none text-foreground in-[.app.touch]:h-11 in-[.app.touch]:px-4', className)}
+      data-needs={needs.join(' ')} aria-label={label} onClick={() => show(needs)}>{tr('explainer.earths.show')}</Button>
+  );
+}
+
+// ---- "Show it" on the thing it opens ---------------------------------------
+// Every Explainer (Andre, 2026-12-27, on "Show it · Round 1": "I like A", then
+// "make sure that these types of change … cascade throughout the site"). A
+// chapter offers each title it waits for once, on the first thing that title
+// opens, so whatever else opens is still ahead of the reader: a card, a person,
+// an Earth or a note takes it in its own last line, and what is left out
+// altogether has a row in its place, by what it is. "Show this chapter" is for
+// a chapter whose own text is all that waits.
+
+/** The titles something waits for, and what its row is called. */
+type Wait = { ids: string[]; name: string };
+/** Where a chapter's "Show it" buttons go, by the block, person or card. */
+export const Waits = React.createContext<ReadonlyMap<object, Wait>>(new Map());
+
+/** A series is named by its season: "Loki, season 1". */
+const waitName = (id: string) => {
+  const season = /-s(\d+)$/.exec(id), series = id.replace(/-s\d+$/, '');
+  const t = (season && (titleById(series + '-s1') || titleById(series))) || titleById(id), said = t ? window.MCU_I18N.titleName(t) : id;
+  return season ? tr('explainer.earths.season', { title: said, n: season[1] }) : said;
+};
+/** "a, b and c". British English leaves the last comma out, as the page does. */
+const listed = (names: string[]) => new Intl.ListFormat(window.MCU_I18N.lang === 'pt-BR' ? 'pt-BR' : 'en-GB', { type: 'conjunction' }).format(names);
+const waitNames = (ids: string[]) => listed(ids.map(waitName));
+/** Mid-sentence, a name's article is lower case: "the Hood", "o Capuz". */
+const moreAbout = (name: string) => tr('explainer.moreAboutAria', { name: name.replace(/^(The|O|A|Os|As)(?= )/, m => m.toLowerCase()) });
+
+export function placeWaits(c: ExplainerChapter, sp: Spoilers): Map<object, Wait> {
+  /** `what`: what it is, by how many of `from`'s wait with it, when it's left
+   *  out rather than reworded. */
+  const pieces: { at: object; ids: string[]; what?: (n: number) => string; from: object; text?: true }[] = [];
+  const add = (at: object, needs: string[] | undefined, spoils: string[] | undefined, what?: (n: number) => string, from: object = at) => {
+    const gone = !sp.open(needs);
+    const ids = [...new Set((gone ? needs : sp.open(spoils) ? [] : spoils) || [])].filter(id => !sp.seen([id]));
+    if (ids.length) pieces.push({ at, ids, what: gone ? what : undefined, from, text: what ? undefined : true });
+  };
+  const said = (key: string, own?: Loc) => () => own ? loc(own) : tr('explainer.opens.' + key);
+  const counted = (key: string, own?: Loc[]) => (n: number) => own ? loc(own[Math.min(n, own.length) - 1]) : tr('explainer.opens.' + key);
+  // The chapter's own summary opens with the last of its titles, so a note
+  // that would open with it leaves the button to "Show this chapter".
+  const whole = (ids: string[] | undefined) => !!c.summaryFirst && !sp.open(c.spoils) && (c.spoils || []).every(id => sp.seen([id]) || (ids || []).includes(id));
+  for (const b of c.blocks) {
+    if ('until' in b && b.until) continue;
+    if ('p' in b) add(b, b.needs, b.pFirst && b.spoils);
+    else if ('read' in b) b.read.forEach(r => add(r, undefined, r.spoils));
+    else if ('quote' in b || 'lanes' in b) add(b, undefined, b.spoils);
+    else if ('clip' in b) add(b, b.needs, undefined, said('clip'));
+    else if ('still' in b) add(b, b.needs, undefined, said('photo'));
+    else if ('moment' in b) add(b, b.needs, undefined, said('clip'));
+    else if ('callout' in b) add(b, b.needs, undefined, said('note'));
+    else if ('aside' in b) {
+      const spoils = [...(b.spoils || []), ...(b.aside.parts || []).filter(x => !sp.open(x.needs)).flatMap(x => x.needs)];
+      if (b.needs || !whole(spoils)) add(b, b.needs, spoils, said('note', b.oneMore));
+    }
+    else if ('profiles' in b) b.profiles.forEach(p => add(p, p.needs, p.spoils, p.wait ? said('person', p.wait.name) : counted('person', b.more), p.wait ? p : b));
+    else if ('ways' in b) b.ways.forEach(w => add(w, w.needs, undefined, counted('note', b.more), b));
+    else if ('variants' in b) b.variants.forEach(v => add(v, v.needs, v.spoils, said('note', v.oneMore)));
+    else if ('entries' in b) b.entries.forEach(e => add(e, undefined, e.spoils, said('note')));
+    else if ('places' in b) {
+      if (!sp.open(b.needs)) add(b, b.needs, undefined, said('note', b.oneMore));
+      else b.places.forEach(p => add(p, undefined, placeSpoils(p), said('note')));
+    } else if ('groups' in b) {
+      b.groups.forEach(g => {
+        if (!sp.open(g.spoils)) add(g, g.spoils, undefined, said('person', g.oneMore));
+        else g.items.forEach(it => add(it, it.needs, it.spoils, counted('person'), it));
+      });
+    }
+  }
+  const out = new Map<object, Wait>(), offered = new Set<string>();
+  // Text has nowhere to put a button, so it only gets a row for a title that
+  // opens nothing else in the chapter.
+  for (const x of [...pieces.filter(p => !p.text), ...pieces.filter(p => p.text)]) {
+    if (x.ids.every(id => offered.has(id))) continue;
+    let name = tr('explainer.opens.text');
+    if (x.what) {
+      // Everything this press brings in that no earlier one would.
+      const with_ = pieces.filter(p => p.what && p.ids.every(id => x.ids.includes(id)) && !p.ids.every(id => offered.has(id)));
+      name = listed([...new Set(with_.map(p => p.from))].map(f => { const own = with_.filter(p => p.from === f); return own[0].what!(own.length); }));
+    }
+    if (x.what && c.row) name = loc(c.row);
+    x.ids.forEach(id => offered.add(id));
+    out.set(x.at, { ids: x.ids, name: name[0].toUpperCase() + name.slice(1) });
+  }
+  return out;
+}
+
+/** The row in the place of something that's left out. */
+export const WaitRow = ({ wait, note }: { wait: Wait; note?: string }) => <HeldPeople name={wait.name} note={note || heldNote(wait.ids)} needs={wait.ids}/>;
+/** The line under a row that has its own name, which already says the title. */
+const ownNote = (p: Profile) => p.wait && (p.wait.note ? loc(p.wait.note) : tr('explainer.opens.it'));
+
+/** A note that waits in Rewatching too, closed: its own box, without its
+ *  words, and with its title when it has one to show (`title`). */
+function ClosedNote({ until, title, phone, className }: { until: string[]; title?: string; phone: boolean; className?: string }) {
+  const name = title || tr('explainer.opens.oneFrom', { title: waitNames(until) });
+  return (
+    <div role="note" className={cn('ex-aside ex-more-after flex items-center gap-3.5 rounded-[14px] bg-muted py-5', phone ? 'px-4' : 'px-6', className)}>
+      <EyeOffIcon className="size-4 flex-none text-muted-foreground" aria-hidden="true"/>
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <h3 className="m-0 text-label font-semibold text-foreground">{name}</h3>
+        <p className="m-0 text-body text-pretty text-muted-foreground">{title ? heldNote(until) : tr('explainer.opens.it')}</p>
+      </div>
+      <ShowButton needs={until} label={showAria(name)}/>
+    </div>
+  );
+}
+/** Whether a note shows closed. In First watch it isn't mentioned at all,
+ *  unless its title may show. */
+const isClosed = (b: ExplainerBlock, sp: Spoilers) => 'aside' in b && !!b.until && (sp.rewatch || !!b.named) && !sp.seen(b.until);
+
 /** "Show this chapter", under the summary a chapter shows in First watch. */
 function ShowChapter({ c, phone }: { c: ExplainerChapter; phone: boolean }) {
   const show = React.useContext(ShowHere);
-  if (!show || !c.spoils) return null;
+  if (!show || !c.spoils || !c.summaryFirst) return null;
   return <Button variant="outline" className={cn('ex-reveal self-start', phone && 'w-full')} onClick={() => show(c.spoils!)}>{tr('explainer.showChapter')}</Button>;
 }
 
 const NONE: readonly string[] = [];
 
+/** Whether a block shows now, for the visitor's mode and what they've seen. */
+function showsNow(b: ExplainerBlock, sp: Spoilers): boolean {
+  if ('held' in b) return !sp.seen(b.until);
+  // A paragraph that waits has its own words until then.
+  if (!('p' in b) && !('fold' in b) && 'until' in b && b.until && !sp.seen(b.until)) return false;
+  return 'needs' in b ? sp.open(b.needs) : true;
+}
+
+/** A paragraph in the visitor's mode. */
+const paragraph = (b: Extract<ExplainerBlock, { p: Loc }>, sp: Spoilers) =>
+  loc(b.pFirst && !(sp.open(b.spoils) && (!b.until || sp.seen(b.until))) ? b.pFirst : b.p);
+
+/** What a gray row waits for, by name, when it doesn't say so itself. */
+const heldNote = (ids: string[]) => ids.length === 1 ? tr('explainer.opens.one', { title: waitName(ids[0]) }) : tr('explainer.opens.more', { titles: waitNames(ids) });
+
+const hasProfiles = (c: ExplainerChapter) => c.blocks.some(b => 'profiles' in b);
 /** Whether a page is told person by person (Every Loki): its chapters take
- *  the board's wider spacing, and its text the page's full width on phones. */
-const byPerson = (ex: Explainer) => ex.chapters.some(c => c.blocks.some(b => 'profiles' in b));
+ *  the board's wider spacing, and its text the page's full width on phones.
+ *  A page of Earth entries with one chapter of profiles (The Multiverse)
+ *  isn't; only that chapter is drawn this way. */
+const byPerson = (ex: Explainer) => ex.chapters.some(hasProfiles) && !ex.chapters.some(c => c.blocks.some(b => 'entries' in b));
+
+/** A long page told person by person: How magic works. */
+const isLong = (ex: Explainer) => ex.layout === 'kinds';
+const peopleGap = (phone: boolean) => (phone ? 'gap-7' : 'gap-9');
 
 /** A chapter of a page told person by person: the heading and its text as
- *  one group, then each block, held-back ones left out so they leave no gap. */
+ *  one group, then each block, held-back ones left out so they leave no gap.
+ *  `long` (How magic works; Andre, 2026-12-28): the large opening, everything
+ *  under it in the reading column, and Where to start as posters. */
 function PeopleChapter({ c, i, open, ex, phone, h }: { c: ExplainerChapter; i: number; open: boolean; ex: Explainer; phone: boolean; h: ExplainerHandlers }) {
   const sp = useSpoilers();
-  const shown = chapterBlocks(c, open).filter(b => ('held' in b ? !sp.open(b.needs) && sp.open(b.after) : 'needs' in b ? sp.open(b.needs) : true));
-  const text = shown.filter(b => 'p' in b), rest = shown.filter(b => !('p' in b));
-  // A row that holds something back brings its own "Show it".
-  const rows = rest.some(b => 'held' in b);
-  return (
+  const waits = React.useMemo(() => placeWaits(c, sp), [c, sp]);
+  const blocks = chapterBlocks(c, open);
+  const text = blocks.filter(b => 'p' in b && showsNow(b, sp));
+  const long = isLong(ex);
+  const posters = blocks.flatMap(b => (long && 'stops' in b ? [b.stops] : []));
+  const rest = blocks.filter(b => !('p' in b) && !(long && 'stops' in b) && (showsNow(b, sp) || waits.has(b) || isClosed(b, sp)));
+  const opening = (
     <>
-      <div className={cn('flex flex-col', phone ? 'gap-3.5' : 'gap-4.5')}>
-        <p className="m-0 text-caption font-semibold text-(--brand-text)">{tr('explainer.chapter', { n: i + 1 })}</p>
-        <h2 id={'ex-ch-title-' + (i + 1)} className={cn(CHAPTER_TITLE, 'text-balance')}>{chapterTitle(c, open)}</h2>
-        {text.map((b, j) => 'p' in b && <p key={j} className={READ}>{b.link && h.onGuide ? withGuide(loc(b.p), b.link, h.onGuide) : withEarths(loc(b.p), h.onTitle)}</p>)}
-        {!open && !rows && <ShowChapter c={c} phone={phone}/>}
-      </div>
-      {rest.map((b, j) => {
-        const media = j > 0 && 'clip' in rest[j - 1];
+      {text.map((b, j) => 'p' in b && <p key={j} className={READ}>{b.link ? withGuide(paragraph(b, sp), b.link, h) : withEarths(paragraph(b, sp), h.onTitle)}</p>)}
+      {!open && !waits.size && <ShowChapter c={c} phone={phone}/>}
+      {blocks.filter(b => 'p' in b && waits.has(b)).map(b => <WaitRow key={'p' + c.blocks.indexOf(b)} wait={waits.get(b)!}/>)}
+    </>
+  );
+  const body = (
+    <>
+      {rest.map((b, n) => {
+        // Its place in the chapter, so what's already there stays put when
+        // something above it opens.
+        const j = c.blocks.indexOf(b);
+        const media = n > 0 && 'clip' in rest[n - 1] && showsNow(rest[n - 1], sp);
+        if (!showsNow(b, sp)) return waits.has(b) ? <WaitRow key={'w' + j} wait={waits.get(b)!}/> : 'aside' in b && <ClosedNote key={'w' + j} until={b.until!} phone={phone}/>;
         if ('clip' in b) return <Clip key={j} id={b.clip} caption={loc(b.caption)}/>;
         if ('still' in b) {
           return (
             <figure key={j} className={cn('ex-still m-0 flex flex-col gap-2.5', phone ? 'pt-9' : 'pt-11')}>
-              <img src={portraitURL(b.still)} alt="" loading="lazy" className="block aspect-video w-full rounded-[12px] bg-muted object-cover"/>
+              <img src={portraitURL(b.still)} alt="" loading="lazy" className="block aspect-video w-full rounded-[14px] bg-muted object-cover"/>
               <figcaption className={CAPTION}>{loc(b.caption)}</figcaption>
             </figure>
           );
         }
-        if ('held' in b) return <HeldPeople key={j} name={loc(b.held.name)} note={loc(b.held.note)} needs={b.needs}/>;
-        if ('profiles' in b) return b.profiles.filter(p => sp.open(p.needs)).map((p, k) => <ProfileBlock key={p.id} p={p} rule={k > 0} room={k === 0 && media} phone={phone} h={h}/>);
+        if ('held' in b) return <HeldPeople key={j} name={loc(sp.rewatch || !b.held.nameFirst ? b.held.name : b.held.nameFirst)} note={sp.rewatch && b.held.note ? loc(b.held.note) : b.held.nameFirst ? tr('explainer.opens.it') : heldNote(b.until)} needs={b.until}/>;
+        if ('profiles' in b) {
+          const first = b.profiles.find(p => sp.open(p.needs));
+          // What opens later under other profiles takes their line above it.
+          const under = !!b.until && n > 0 && 'profiles' in rest[n - 1];
+          return <React.Fragment key={j}>{b.profiles.map(p => sp.open(p.needs) ? <ProfileBlock key={p.id} p={p} rule={p !== first || under} room={p === first && media} phone={phone} h={h}/>
+            : waits.has(p) && <WaitRow key={'w-' + p.id} wait={waits.get(p)!} note={ownNote(p)}/>)}</React.Fragment>;
+        }
         if ('stops' in b) return <div key={j} className="[&>ol]:mt-0"><Stops stops={b.stops} h={h}/></div>;
         return <Block key={j} b={b} ex={ex} phone={phone} h={h}/>;
       })}
     </>
   );
+  return (
+    <Waits.Provider value={waits}>
+      {long ? (
+        <>
+          <ChapterOpening n={i + 1} title={chapterTitle(c, open)} phone={phone}>{opening}</ChapterOpening>
+          {rest.length > 0 && <div className={cn('flex flex-col', peopleGap(phone), !phone && COLUMN)}>{body}</div>}
+          {posters.map((stops, j) => <StartPosters key={j} stops={stops} phone={phone} h={h}/>)}
+        </>
+      ) : (
+        <>
+          <div className={cn('flex flex-col', phone ? 'gap-3.5' : 'gap-4.5')}>
+            <p className="m-0 text-caption font-semibold text-(--brand-text)">{tr('explainer.chapter', { n: i + 1 })}</p>
+            <h2 id={'ex-ch-title-' + (i + 1)} className={cn(CHAPTER_TITLE, 'text-balance')}>{chapterTitle(c, open)}</h2>
+            {opening}
+          </div>
+          {body}
+        </>
+      )}
+    </Waits.Provider>
+  );
+}
+
+/** A chapter of any other page: its text, with each block at its own place. */
+function PlainChapter({ c, i, open, ex, phone, h }: { c: ExplainerChapter; i: number; open: boolean; ex: Explainer; phone: boolean; h: ExplainerHandlers }) {
+  const sp = useSpoilers();
+  const waits = React.useMemo(() => placeWaits(c, sp), [c, sp]);
+  return (
+    <Waits.Provider value={waits}>
+      <p className="m-0 text-caption font-semibold text-(--brand-text)">{tr('explainer.chapter', { n: i + 1 })}</p>
+      <h2 id={'ex-ch-title-' + (i + 1)} className={cn(CHAPTER_TITLE, phone && PHONE_INSET)}>{chapterTitle(c, open)}</h2>
+      {chapterBlocks(c, open).map((b, j) => 'until' in b && !showsNow(b, sp) ? (
+        isClosed(b, sp) && 'aside' in b && <ClosedNote key={j} until={b.until!} title={b.named && loc(b.aside.title)} phone={phone} className={phone ? 'mt-2' : 'mt-8'}/>
+      ) : (
+        <React.Fragment key={j}>
+          <Block b={b} ex={ex} phone={phone} h={h}/>
+          {!open && !waits.size && 'p' in b && b.p === c.summaryFirst && <ShowChapter c={c} phone={phone}/>}
+        </React.Fragment>
+      ))}
+    </Waits.Provider>
+  );
 }
 
 function Block({ b, ex, phone, h }: { b: ExplainerBlock; ex: Explainer; phone: boolean; h: ExplainerHandlers }) {
-  const sp = useSpoilers();
-  if ('p' in b) return <p className={cn(READ, phone && PHONE_INSET)}>{b.link && h.onGuide ? withGuide(loc(b.p), b.link, h.onGuide) : withEarths(loc(b.p), h.onTitle)}</p>;
+  const sp = useSpoilers(), wait = React.useContext(Waits).get(b);
+  if ('p' in b) return <p className={cn(READ, phone && PHONE_INSET)}>{b.link ? withGuide(loc(b.p), b.link, h) : withEarths(loc(b.p), h.onTitle)}</p>;
   if ('spine' in b) {
     // Desktop: the figure scrolls sideways only when the window is narrower
     // than it, never up and down (overflow-x alone would make it a vertical
@@ -1653,19 +2006,20 @@ function Block({ b, ex, phone, h }: { b: ExplainerBlock; ex: Explainer; phone: b
       </div>
     );
   }
-  if ('quote' in b) return <PullQuote text={loc(sp.pick(b.quote, b.quoteFirst, b.spoils))} phone={phone}/>;
+  if ('quote' in b) return <><PullQuote text={loc(sp.pick(b.quote, b.quoteFirst, b.spoils))} phone={phone}/>{wait && <WaitRow wait={wait}/>}</>;
   if ('aside' in b) {
     return (
-      <div role="note" className={cn('ex-aside flex flex-col gap-1.5 bg-muted', byPerson(ex) ? cn('rounded-[12px] py-5', phone ? 'px-4' : 'px-6') : cn('rounded-[14px]', phone ? 'mt-2 p-4' : 'mt-8 px-6 py-5'))}>
+      <div role="note" className={cn('ex-aside flex flex-col gap-1.5 rounded-[14px] bg-muted', byPerson(ex) ? cn('py-5', phone ? 'px-4' : 'px-6') : phone ? 'mt-2 p-4' : 'mt-8 px-6 py-5')}>
         <h3 className="m-0 text-label font-semibold text-foreground">{loc(sp.pick(b.aside.title, b.aside.titleFirst, b.spoils))}</h3>
         {/* On phones the aside's lines open up to the reading text's (Andre, 2026-12-15). */}
-        <p className={cn('m-0 text-body text-pretty text-muted-foreground', phone && 'leading-[var(--lh-read)]')}>{withEarths(loc(sp.pick(b.aside.body, b.aside.bodyFirst, b.spoils)), h.onTitle)}</p>
+        <p className={cn('m-0 text-body text-pretty text-muted-foreground', phone && 'leading-[var(--lh-read)]')}>{withEarths([sp.pick(b.aside.body, b.aside.bodyFirst, b.spoils), ...(b.aside.parts || []).filter(x => sp.open(x.needs)).map(x => x.text)].map(loc).join(' '), h.onTitle)}</p>
         {b.aside.link && (
           <button type="button" onClick={() => h.onExplainer(b.aside.link!.explainer)}
             className={cn('ex-aside-link mt-1 cursor-pointer self-start rounded-sm text-left text-body font-semibold text-foreground underline decoration-1 underline-offset-4 hover:text-(--brand-text)', FOCUS)}>
             {loc(b.aside.link.label)}
           </button>
         )}
+        {wait && <MoreAfter ids={wait.ids} about={loc(b.aside.title)} h={h}/>}
       </div>
     );
   }
@@ -1673,9 +2027,10 @@ function Block({ b, ex, phone, h }: { b: ExplainerBlock; ex: Explainer; phone: b
   if ('groups' in b) return <GlimpseGroups groups={b.groups} phone={phone} h={h}/>;
   // Every explainer's studio line rows end with the complete guide banner,
   // but the guide's own.
-  if ('outside' in b) return <><OutsideRows films={b.outside} lines={b.lines} grouped={b.grouped} phone={phone}/>{COMPLETE_GUIDE.on && ex.id !== COMPLETE_GUIDE.id && <GuideBanner phone={phone} onExplainer={h.onExplainer}/>}</>;
+  if ('outside' in b) return <>{b.title ? <OutsideGrid films={b.outside} title={loc(b.title)} phone={phone}/> : <OutsideRows films={b.outside} lines={b.lines} grouped={b.grouped} phone={phone}/>}{COMPLETE_GUIDE.on && ex.id !== COMPLETE_GUIDE.id && <GuideBanner phone={phone} onExplainer={h.onExplainer}/>}</>;
+  if ('earthPeople' in b) return <EarthPeople people={b.earthPeople} phone={phone}/>;
   if ('eras' in b) return <EraRows phone={phone} h={h}/>;
-  if ('lanes' in b) return <StudioLanes phone={phone} spoils={b.spoils}/>;
+  if ('lanes' in b) return <><StudioLanes phone={phone} spoils={b.spoils}/>{wait && <WaitRow wait={wait}/>}</>;
   if ('banner' in b) return <ExplainerBanner id={b.banner} posters={b.posters} phone={phone} onExplainer={h.onExplainer}/>;
   if ('stops' in b) return <Stops stops={b.stops} h={h}/>;
   // Every Earth's own blocks are explainer-earths.tsx's.
@@ -1684,10 +2039,7 @@ function Block({ b, ex, phone, h }: { b: ExplainerBlock; ex: Explainer; phone: b
 
 // ---- The page --------------------------------------------------------------
 
-const goEarth = (earth: string) => {
-  const el = document.getElementById('ex-earth-' + earth);
-  if (el) scrollToPart(el);
-};
+const goEarth = (earth: string) => goToPart(document.getElementById('ex-earth-' + earth));
 
 /** The hero's index in an explainer about one character (Every Spider-Man,
  *  the approved Option C): all their films and shows, grouped by Earth, each
@@ -1708,7 +2060,7 @@ function TitleIndex({ ex, phone, h }: { ex: Explainer; phone: boolean; h: Explai
   const style = phone ? undefined : { '--ex-pw': `min(${named ? '5rem' : '5.5rem'}, calc((min(100cqw, var(--content-max)) - ${fixed}px) / ${n}))` } as React.CSSProperties;
   return (
     <section className={cn('ex-index flex flex-col', phone ? 'gap-2.5' : 'gap-3')} aria-labelledby="ex-index-title">
-      <h2 id="ex-index-title" className="m-0 text-label font-semibold text-muted-foreground">{named ? tr('explainer.indexTitleOf', { name: loc(ex.subject!.name), n }) : tr('explainer.indexTitle', { earths: tr('explainer.earthsWord.' + groups.length), n })}</h2>
+      <h2 id="ex-index-title" className={EYEBROW}>{named ? tr('explainer.indexTitleOf', { name: loc(ex.subject!.name), n }) : tr('explainer.indexTitle', { earths: tr('explainer.earthsWord.' + groups.length), n })}</h2>
       <ul style={style} className={cn('m-0 flex list-none p-0',
         phone ? cn('-mr-4 overflow-x-auto pr-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden', named ? 'gap-4' : 'gap-5') : named ? 'gap-6' : 'gap-8')}>
         {groups.map(g => {
@@ -1749,13 +2101,17 @@ function earthPlace(ex: Explainer, earth: string): HTMLElement | null {
     || document.querySelector<HTMLElement>(`[data-group-earths~="${earth}"]`) || document.getElementById('ex-ch-' + (earthChapter(ex, earth) + 1));
 }
 
-/** Where a who's-who card goes: the person's profile (Every Loki), or their
+/** Where a who's-who card goes: the kind's chapter (How magic works), the
+ *  person's profile (Every Loki), or their
  *  Earth entry or glimpse, or, when
  *  First watch keeps the chapter to its summary, the chapter. */
-function goWho(ex: Explainer, c: WhoCard) {
-  const el = c.at ? document.getElementById('ex-person-' + c.at) : earthPlace(ex, c.earth);
-  if (el) scrollToPart(el);
+function goWho(ex: Explainer, c: WhoCard | KindCard) {
+  if ('chapter' in c) return goChapter(c.chapter);
+  goToPart(c.at ? document.getElementById('ex-person-' + c.at) : earthPlace(ex, c.earth));
 }
+
+/** A chapter, by its place (0-based). */
+const goChapter = (i: number) => goToPart(document.getElementById('ex-ch-' + (i + 1)));
 
 /** A spine Earth's trip down the page (Andre, 2026-12-17: "Maybe these
  *  should just link down the page as opposed to the Canvas view, that felt a
@@ -1764,10 +2120,7 @@ function goWho(ex: Explainer, c: WhoCard) {
 function goEarthOnPage(ex: Explainer, earth: string) {
   const el = earthPlace(ex, earth);
   if (!el) return;
-  scrollToPart(el);
-  const head = el.querySelector<HTMLElement>('h2, h3, h4') || el;
-  if (!head.hasAttribute('tabindex')) head.setAttribute('tabindex', '-1');
-  head.focus({ preventScroll: true });
+  goToPart(el);
   if (el.id) history.replaceState(history.state, '', '#' + el.id);
 }
 
@@ -1785,10 +2138,10 @@ function SpineEarth({ ex, earth, className = '' }: { ex: Explainer; earth: strin
 }
 
 /** The line under a who's-who name: the Earth's Reality tag, and for an
- *  animated Peter that the picture is art and the name is a voice; a visitor
- *  names their Earth in plain text. */
-function WhoLine({ c }: { c: WhoCard }) {
-  if (c.role === 'visitor') return <span className="text-caption text-muted-foreground">{tr('explainer.who.visitor', { earth: earthName(c.earth) })}</span>;
+ *  animated Peter that the picture is art and the name is a voice. */
+function WhoLine({ c }: { c: WhoCard | KindCard }) {
+  const sp = useSpoilers();
+  if ('chapter' in c) return <span className="text-caption text-muted-foreground">{loc(sp.pick(c.line, c.first?.line, c.first?.needs))}</span>;
   return (
     <>
       <window.RealityTag reality={c.earth} always className={cn('max-w-full items-start [&_.reality-dot]:mt-[calc((1lh-6px)/2)] [&_.reality-name]:whitespace-normal', c.at ? TAG_LINE : 'text-caption')}/>
@@ -1808,13 +2161,14 @@ function WhoStrip({ ex, phone }: { ex: Explainer; phone: boolean }) {
   const sp = useSpoilers();
   const who = ex.who;
   if (!who) return null;
-  const shown = who.cards.filter(c => sp.open(c.spoils));
+  const spoilsOf = (c: WhoCard | KindCard) => ('chapter' in c ? [] : c.spoils || []);
+  const shown = who.cards.filter(c => sp.open(spoilsOf(c)));
   const held = shown.length < who.cards.length ? who.held : undefined;
   const out = who.cards.length - shown.length;
   // Some shown, some still held: how many are left, and which series they
   // wait for.
-  const waits = held?.left && shown.some(c => c.spoils && c.spoils.length)
-    ? [...new Set(who.cards.filter(c => !shown.includes(c)).flatMap(c => c.spoils || []))].filter(id => !sp.open([id])) : null;
+  const waits = held?.left && shown.some(c => spoilsOf(c).length)
+    ? [...new Set(who.cards.filter(c => !shown.includes(c)).flatMap(spoilsOf))].filter(id => !sp.open([id])) : null;
   const left = waits ? held!.left!.bodies.find(b => waits.every(id => b.spoils.includes(id))) : null;
   const long = who.cards.length > 6;
   const width = phone ? 'w-31' : 'w-40';
@@ -1827,16 +2181,19 @@ function WhoStrip({ ex, phone }: { ex: Explainer; phone: boolean }) {
           // Room above and at the left for the lift and the focus ring, which
           // a scroll box would clip.
           : long ? '-mx-1.5 -my-2 gap-4 overflow-x-auto px-1.5 py-2 [scrollbar-width:thin]' : 'gap-4')}>
-        {shown.map(c => (
-          <li key={c.at || c.earth} className={cn('ex-who-card flex-none', width)} data-earth={c.earth} data-person={c.at}>
+        {shown.map(c => {
+          const kind = 'chapter' in c;
+          return (
+          <li key={kind ? c.chapter : c.at || c.earth} className={cn('ex-who-card flex-none', width)} data-earth={kind ? undefined : c.earth} data-person={kind ? undefined : c.at} data-kind={kind ? c.chapter + 1 : undefined}>
             <button type="button" onClick={() => goWho(ex, c)}
               className={cn('group flex w-full cursor-pointer flex-col items-start gap-1.5 rounded-lg text-left', FOCUS)}>
-              <span className={cn(ROUNDED, 'mb-0.5 aspect-[4/5] w-full', LIFT)}><img src={portraitURL(c.card)} alt="" loading="lazy"/></span>
+              <span className={cn(ROUNDED, 'mb-0.5 aspect-[4/5] w-full', LIFT)}><img src={portraitURL(kind ? sp.pick(c.card, c.first?.card, c.first?.needs) : c.card)} alt="" loading="lazy"/></span>
               <span className="text-body font-semibold text-foreground group-hover:text-(--brand-text)">{typeof c.name === 'string' ? c.name : loc(c.name)}</span>
               <WhoLine c={c}/>
             </button>
           </li>
-        ))}
+          );
+        })}
         {held && (
           <li className={cn('ex-who-held flex flex-none flex-col items-start gap-1.5', width)}>
             <span className="mb-0.5 flex aspect-[4/5] w-full flex-col justify-center gap-2.5 rounded-lg bg-muted px-3.5 py-1">
@@ -1860,7 +2217,7 @@ function EarthIndex({ ex, phone }: { ex: Explainer; phone: boolean }) {
   const words = tr('explainer.earthsWord.' + ex.index.length);
   return (
     <section className={cn('ex-index flex flex-col', phone ? 'gap-2.5' : 'gap-3')} aria-labelledby="ex-index-title">
-      <h2 id="ex-index-title" className="m-0 text-label font-semibold text-muted-foreground">{tr('explainer.indexTitle', { earths: words, n: total })}</h2>
+      <h2 id="ex-index-title" className={EYEBROW}>{tr('explainer.indexTitle', { earths: words, n: total })}</h2>
       <ul className={cn('m-0 list-none p-0', phone ? 'flex flex-col' : 'flex gap-4')}>
         {ex.index.map(it => {
           const count = countLine(earthTitles(it.earth));
@@ -1898,28 +2255,18 @@ export function ExplainerPage({ id, phone = false, inMain = false, onBack, ...h 
   // First watch: the titles each chapter was asked to show ("Show it", "Show
   // this chapter"), on this visit. It opens that chapter and no other.
   const [shownIn, setShownIn] = React.useState<Record<number, string[]>>({});
-  const asked = React.useRef<{ i: number; before: Set<Element> } | null>(null);
-  const partsOf = (i: number) => [...(document.getElementById('ex-ch-' + (i + 1))?.querySelectorAll<HTMLElement>('h3, article, aside, p') || [])];
+  const asked = React.useRef<Before | null>(null);
   const showIn = (i: number, ids: string[]) => {
-    asked.current = { i, before: new Set(partsOf(i)) };
+    asked.current = noteBefore(i);
     setShownIn(s => ({ ...s, [i]: [...new Set([...(s[i] || []), ...ids])] }));
   };
-  // The button leaves with what it held, so focus goes to the first thing that
-  // appeared, or to the chapter's heading when the whole chapter opened.
+  // The button leaves with what it held, so the focus goes to what opened, or
+  // to the chapter's heading when the whole chapter did. The page stays put.
   React.useLayoutEffect(() => {
     const a = asked.current;
     if (!a) return;
     asked.current = null;
-    const head = document.getElementById('ex-ch-title-' + (a.i + 1));
-    const c = ex?.chapters[a.i];
-    const whole = !!c && !!c.summaryFirst && opensNow(a.i);
-    const el = (!whole && partsOf(a.i).find(x => !a.before.has(x))) || head;
-    if (!el) return;
-    el.tabIndex = -1;
-    el.style.outline = 'none';
-    el.focus({ preventScroll: true });
-    const top = el.getBoundingClientRect().top;
-    if (top < 60 || top > window.innerHeight * 0.7) scrollToPart(el);
+    playOpening(a);
   }, [shownIn]);
   // Every Earth: whether Earth-1438 is unfolded.
   const [fold, showFold] = useFold();
@@ -1927,10 +2274,7 @@ export function ExplainerPage({ id, phone = false, inMain = false, onBack, ...h 
   const opensNow = (i: number) => { const c = ex!.chapters[i]; return sp.open(c.spoils) || (c.spoils || []).every(t => !sp.unseen([t]).length || (shownIn[i] || []).includes(t)); };
   if (!ex) return null;
   const title = loc(ex.title);
-  const go = (i: number) => {
-    const el = document.getElementById('ex-ch-' + (i + 1));
-    if (el) scrollToPart(el);
-  };
+  const go = goChapter;
   // More explainers: the two that share the most pages with this one, but the
   // one its last banner names (lib/explainer-links.ts), then what's coming
   // soon, two in all (the approved board).
@@ -1939,17 +2283,19 @@ export function ExplainerPage({ id, phone = false, inMain = false, onBack, ...h 
   // Every Earth's card names the four titles that matter most while one of
   // them is unseen, then the rest (the approved board).
   const earths = ex.layout === 'earths';
+  const kinds = ex.layout === 'kinds';
+  const guide = earths || kinds;
   const all = pageSpoils(ex);
   const spoils = ex.notice && sp.unseen(ex.notice).length ? ex.notice : all;
   const people = byPerson(ex);
   const opens = ex.chapters.map((_, i) => opensNow(i));
   // The Spoilers card (Round 3): at the right on desktop, level with the
   // headline's capitals when it fits; under the intro on phones.
-  const card = <SpoilerCard kind="explainer" spoils={spoils} folded={earths && !fold} onTitle={h.onTitle} big={phone} className={phone ? 'ex-spoilers' : 'ex-spoilers w-[21rem]'}/>;
+  const card = <SpoilerCard kind="explainer" spoils={spoils} folded={guide && !fold} onTitle={h.onTitle} big={phone} className={phone ? 'ex-spoilers rounded-[14px]' : 'ex-spoilers w-[21rem]'}/>;
   return (
     <div ref={pageRef} className="ex-page @container min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-(--grid-margin) pb-[72px] text-balance in-[.app.touch]:px-4 in-[.app.touch]:pb-6"
       role={inMain ? 'region' : 'main'} aria-labelledby="ex-title" data-explainer={ex.id}>
-      {earths && !phone && <ChapterMarks key={ex.id} ex={ex}/>}
+      {guide && !phone && <ChapterMarks key={ex.id} ex={ex}/>}
       <div className="mx-auto flex max-w-(--content-max) flex-col">
         {/* The hero every explainer shares (Every Loki's board, Round 4,
             approved 2026-12-20): the day it came out under the kicker, the
@@ -1968,7 +2314,7 @@ export function ExplainerPage({ id, phone = false, inMain = false, onBack, ...h 
                 <p className="ex-published m-0 text-label text-muted-foreground"><time dateTime={ex.published}>{tr('explainer.published', { date: dayLong(ex.published) })}</time>
                   {ex.updated && <> · <time className="ex-updated" dateTime={ex.updated}>{tr('page.updated', { date: dayLong(ex.updated) })}</time></>}</p>
               </div>
-              <h1 id="ex-title" className={cn('m-0 font-display text-explainer font-normal text-balance text-foreground', phone && !people && PHONE_INSET)}>{keepHyphens(title)}</h1>
+              <h1 id="ex-title" className={cn('max-[359px]:[&_.whitespace-nowrap]:whitespace-normal m-0 font-display text-explainer font-normal text-balance text-foreground', phone && !people && PHONE_INSET)}>{keepHyphens(title)}</h1>
               <p className={cn('ex-intro m-0 max-w-[47.5rem] text-dek text-pretty text-foreground', phone && !people && PHONE_INSET)}>{loc(sp.pick(ex.intro, ex.introFirst, ex.introSpoils))}</p>
             </div>
             {!phone && !ex.skyline && spoils.length > 0 && (
@@ -1980,20 +2326,20 @@ export function ExplainerPage({ id, phone = false, inMain = false, onBack, ...h 
           </div>
           {phone && !ex.skyline && card}
           {ex.who && <WhoStrip ex={ex} phone={phone}/>}
-          {ex.skyline ? <Skyline phone={phone} h={h}/> : ex.subject ? <TitleIndex ex={ex} phone={phone} h={h}/> : earths ? <EarthTiles phone={phone}/> : <EarthIndex ex={ex} phone={phone}/>}
+          {kinds || ex.subject?.noIndex ? null : ex.skyline ? <Skyline phone={phone} h={h}/> : ex.subject ? <TitleIndex ex={ex} phone={phone} h={h}/> : earths ? <EarthTiles phone={phone}/> : <EarthIndex ex={ex} phone={phone}/>}
           <div className="ex-actions flex flex-wrap gap-3">
-            {ex.skyline
+            {kinds ? null : ex.skyline
               ? <Button variant="outline" size="lg" className={cn('ex-skip px-5', phone && 'w-full')} onClick={() => go(ex.skyline!.skipTo)}>{tr('explainer.skipTo', { name: chapterTitle(ex.chapters[ex.skyline.skipTo], opens[ex.skyline.skipTo]) })}</Button>
               : ex.subject
               ? <Button variant="outline" size="lg" className={cn('ex-follow px-5', phone && 'w-full')} onClick={() => { h.onMap(); h.onChar(ex.subject!.char); }}>{tr('trail.pin', { name: loc(ex.subject.name) })}</Button>
               : <Button variant="outline" size="lg" className={cn('ex-map gap-1.5 px-5', phone && (earths ? 'px-3.5' : 'w-full'))} onClick={h.onMap}>{!(phone && earths) && <MapIcon/>}{tr('explainer.openMap')}</Button>}
-            <window.ShareButton className={cn('ex-share h-10 px-5', phone && (earths ? 'px-3.5' : 'w-full'))} label={tr('share.guideLabel', { name: title })}
+            <window.ShareButton className={cn('ex-share h-10 px-5', phone && (earths ? 'px-3.5' : !kinds && 'w-full'))} label={tr('share.guideLabel', { name: title })}
               payload={() => ({ params: { guide: ex.id }, text: tr('share.explainerText', { name: title }) })}/>
           </div>
         </div>
-        {earths ? <EarthsArticle ex={ex} phone={phone} h={h} fold={fold} onShow={showFold} shownIn={shownIn} showIn={showIn}/> : <article className={cn('ex-article mx-auto flex w-full max-w-[42.5rem] flex-col', phone ? 'gap-5 pt-8 pb-10' : 'gap-5 pt-10 pb-10')}>
-          <nav className="ex-contents flex flex-col" aria-labelledby="ex-contents">
-            <h2 id="ex-contents" className="m-0 pb-1 text-caption font-normal text-muted-foreground">{tr('explainer.contents')}</h2>
+        {earths ? <EarthsArticle ex={ex} phone={phone} h={h} fold={fold} onShow={showFold} shownIn={shownIn} showIn={showIn}/> : <article className={cn('ex-article flex w-full flex-col', isLong(ex) ? (phone ? 'pt-2 pb-14' : 'pb-24') : cn('mx-auto max-w-[42.5rem] gap-5 pb-10', phone ? 'pt-8' : 'pt-10'))}>
+          <nav className={cn('ex-contents flex flex-col', isLong(ex) && !phone && COLUMN)} aria-labelledby="ex-contents">
+            <h2 id="ex-contents" className={cn(EYEBROW, 'pb-1')}>{tr('explainer.contents')}</h2>
             <ol className="m-0 list-none p-0">
               {ex.chapters.map((c, i) => (
                 <li key={i} className="border-b py-1 last:border-b-0">
@@ -2010,18 +2356,10 @@ export function ExplainerPage({ id, phone = false, inMain = false, onBack, ...h 
           </nav>
           {ex.chapters.map((c, i) => (
             <section key={i} id={'ex-ch-' + (i + 1)} data-first={!opens[i] || undefined}
-              className={cn('ex-chapter flex scroll-mt-6 flex-col', people ? (phone ? 'gap-7 pt-9' : 'gap-9 pt-17') : cn('gap-5', phone ? 'pt-12' : 'pt-14'))} aria-labelledby={'ex-ch-title-' + (i + 1)}>
+              className={isLong(ex) ? cn(LONG_CHAPTER, peopleGap(phone), phone ? 'mt-18 pt-6' : 'mt-22 pt-7')
+                : cn('ex-chapter flex scroll-mt-6 flex-col', people ? cn(peopleGap(phone), phone ? 'pt-9' : 'pt-17') : cn(hasProfiles(c) ? peopleGap(phone) : 'gap-5', phone ? 'pt-12' : 'pt-14'))} aria-labelledby={'ex-ch-title-' + (i + 1)}>
               <ShowHere.Provider value={ids => showIn(i, ids)}><ShownTitles.Provider value={shownIn[i] || NONE}>
-              {people ? <PeopleChapter c={c} i={i} open={opens[i]} ex={ex} phone={phone} h={{ ...h, onGuides: onBack }}/> : <>
-              <p className="m-0 text-caption font-semibold text-(--brand-text)">{tr('explainer.chapter', { n: i + 1 })}</p>
-              <h2 id={'ex-ch-title-' + (i + 1)} className={cn(CHAPTER_TITLE, phone && PHONE_INSET)}>{chapterTitle(c, opens[i])}</h2>
-              {chapterBlocks(c, opens[i]).map((b, j) => (
-                <React.Fragment key={j}>
-                  <Block b={b} ex={ex} phone={phone} h={{ ...h, onGuides: onBack }}/>
-                  {!opens[i] && 'p' in b && b.p === c.summaryFirst && <ShowChapter c={c} phone={phone}/>}
-                </React.Fragment>
-              ))}
-              </>}
+              {React.createElement(people || hasProfiles(c) ? PeopleChapter : PlainChapter, { c, i, open: opens[i], ex, phone, h: { ...h, onGuides: onBack } })}
               </ShownTitles.Provider></ShowHere.Provider>
             </section>
           ))}
@@ -2029,7 +2367,7 @@ export function ExplainerPage({ id, phone = false, inMain = false, onBack, ...h 
         {others.length + soon.length > 0 && (
           <section className={cn('ex-more flex flex-col border-t', phone ? 'gap-3 pt-10 pb-8' : 'gap-5 py-20')} aria-labelledby="ex-more">
             <div className="flex items-center justify-between gap-3">
-              <h2 id="ex-more" className="m-0 text-label font-semibold tracking-[.04em] text-muted-foreground uppercase">{tr('explainer.more')}</h2>
+              <h2 id="ex-more" className={EYEBROW}>{tr('explainer.more')}</h2>
               <Button variant="ghost" size="xs" className="ex-more-all" onClick={onBack}>{tr('explainer.seeAll')}</Button>
             </div>
             <div className={cn('grid items-start', phone ? 'grid-cols-1 gap-3' : 'grid-cols-2 gap-6')}>
@@ -2039,13 +2377,14 @@ export function ExplainerPage({ id, phone = false, inMain = false, onBack, ...h 
           </section>
         )}
       </div>
-      {earths && phone && <ShownInChapters.Provider value={shownIn}><ChapterPill key={ex.id} ex={ex} fold={fold}/></ShownInChapters.Provider>}
+      {guide && phone && <ShownInChapters.Provider value={shownIn}><ChapterPill key={ex.id} ex={ex} fold={fold}/></ShownInChapters.Provider>}
     </div>
   );
 }
 
 /** Explainer tile: one poster (or a picture of who it's about), the read time
- *  and day, the title, its one line. */
+ *  and day, the title, its one line. On phones the title is larger and the
+ *  text runs the tile's full width (Andre, 2026-12-28). */
 export function ExplainerTile({ ex, onOpen }: { ex: Explainer; onOpen: (id: string) => void }) {
   window.useI18n();
   const sp = useSpoilers();
@@ -2059,12 +2398,12 @@ export function ExplainerTile({ ex, onOpen }: { ex: Explainer; onOpen: (id: stri
         ? <CoverArt art={sp.pick(ex.pictures.cover, ex.pictures.coverFirst, ex.pictures.spoils)} className={cn('w-full', LIFT)}/>
         : <AnyPoster id={ex.art[0]} className={cn('w-full', LIFT)}/>}
       <span className="h-1" aria-hidden="true"/>
-      <div className="flex flex-col gap-1.5 pr-4 text-balance">
+      <div className="flex flex-col gap-1.5 pr-4 text-balance in-[.app.touch]:pr-0">
         <p className="m-0 text-caption font-semibold text-(--brand-text)">{readAndDay(ex)}</p>
-        <h3 className="m-0 font-display text-tile font-normal text-foreground group-hover:text-(--brand-text)">
-          <button type="button" className="ex-tile-open cursor-pointer text-left outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-3 focus-visible:after:ring-ring/50" onClick={() => onOpen(ex.id)}>{loc(ex.title)}</button>
+        <h3 className="m-0 font-display text-tile font-normal text-foreground in-[.app.touch]:text-pullquote in-[.app.touch]:leading-[1.1] group-hover:text-(--brand-text)">
+          <button type="button" className="ex-tile-open cursor-pointer text-left outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-3 focus-visible:after:ring-ring/50" onClick={() => onOpen(ex.id)}>{keepHyphens(loc(ex.title))}</button>
         </h3>
-        <p className="m-0 text-caption text-muted-foreground">{loc(sp.pick(ex.dek, ex.dekFirst, ex.dekSpoils))}</p>
+        <p className="m-0 text-caption text-muted-foreground in-[.app.touch]:text-pretty">{loc(sp.pick(ex.dek, ex.dekFirst, ex.dekSpoils))}</p>
       </div>
     </article>
   );
@@ -2093,7 +2432,7 @@ export function ExplainerLinks({ page, wide = false, onLeave, className = '' }: 
       {list.map(ex => (
         <button key={ex.id} type="button" data-explainer-link={ex.id} onClick={() => go(ex.id)}
           className={cn('ex-link group flex min-w-0 cursor-pointer items-center gap-3 rounded-sm py-1.5 text-left', wide ? 'w-80 max-w-full' : 'w-full', FOCUS)}>
-          <span className="w-8 flex-none" aria-hidden="true"><CoverArt art={ex.pictures ? sp.pick(ex.pictures.cover, ex.pictures.coverFirst, ex.pictures.spoils) : ex.art[0]} className="w-full rounded-xs"/></span>
+          <span className="w-8 flex-none" aria-hidden="true"><CoverArt art={ex.pictures ? ex.pictures.small || sp.pick(ex.pictures.cover, ex.pictures.coverFirst, ex.pictures.spoils) : ex.art[0]} className="w-full rounded-xs"/></span>
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
             <span className="text-label font-semibold text-foreground group-hover:underline group-focus-visible:underline">{loc(ex.title)}</span>
             <span className="text-caption text-muted-foreground">{tr('explainer.one')}</span>

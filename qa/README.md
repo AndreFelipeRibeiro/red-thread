@@ -66,6 +66,10 @@ relative to `qa/`, and build it yourself first:
   a check. `QA_REBUILD=1` builds anyway; `node qa/run.js --build-key` prints
   the fingerprint; `qa/regress-frozen.sh` passes it to its copy as
   `QA_BUILD_KEY` and copies the worktree's matching `dist/` in.
+- **A double-tap** (2026-12-28): use `qa/ready.js`'s `doubleTap(page, x, y)`,
+  never two `touchscreen.tap` calls. On a busy computer those can arrive more
+  than the app's 300ms apart; the helper measures the gap and resends only
+  late taps.
 - **Waiting for the page, not the clock** (2026-12-06): `qa/ready.js`'s
   `settled(page, selectors)` resolves once no finite animation or transition
   is running and the given boxes haven't moved for a moment (300 ms by

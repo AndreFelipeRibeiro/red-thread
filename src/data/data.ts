@@ -419,8 +419,7 @@ window.BUDGETS = BUDGETS;
 // Brand New Day refreshed 2026-10-26 from indexed IMDb ratings-page evidence.
 // Sources, scopes and evidence limits: docs/CATALOG-AUDIT.md / CATALOG-SOURCES.json.
 // The specials (Notion "Every official release"): IMDb read from search
-// snapshots, 2026-12-06; One Last Kill's is left out until it can be read.
-// Doomsday's too (2026-12-23): reports ran from 6.9 to 7.1 in its first week.
+// snapshots, 2026-12-06.
 const IMDB_RATINGS: Record<string, number> = {
   // Agents of S.H.I.E.L.D. and Agent Carter, from IMDb's own ratings file,
   // checked 2026-12-28.
@@ -452,6 +451,8 @@ const IMDB_RATINGS: Record<string, number> = {
   'friendly-spidey': 7.5, 'cap-brave': 5.6, 'daredevil-born-again': 8.1, 'thunderbolts': 7.1,
   'ironheart': 4.5, 'fantastic-four': 6.8, 'eyes-of-wakanda': 6.2, 'marvel-zombies': 7.0,
   'wonder-man': 7.4, 'daredevil-born-again-s2': 8.1, 'brand-new-day': 7.9, 'visionquest': 8.0,
+  // Read on each title's own IMDb page, 2026-12-28.
+  'doomsday': 6.6, 'punisher-one-last-kill': 7.0,
 };
 
 // Rotten Tomatoes Tomatometer (critics), %, checked 2026-10-24.

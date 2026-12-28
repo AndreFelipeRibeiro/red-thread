@@ -7843,7 +7843,6 @@ function App() {
         style={fold ? { '--fold-h': fold.h + 'px' } : undefined}>
         {upAnnouncer}
         {homeAnnouncer}
-        {indexHeading}
         {themeAnnouncer}
         <window.MobileTopBar
           onHome={onHomeClick} pageNamed={pageNamed}
@@ -7863,6 +7862,7 @@ function App() {
             comes back on letting go. */}
         <div role="main" className={`${S.M_MAIN}${charPill || (guide && viewMode === 'spatial') ? ' has-pill' : ''}${barHold && viewMode === 'spatial' ? ' bar-held' : ''}`}
           style={highlightedChar || (phoneBarOn && viewMode === 'spatial') ? { ...(highlightedChar ? { '--cur-color': window.CHARACTERS[highlightedChar].color } : null), ...(phoneBarOn && viewMode === 'spatial' ? { '--time-bar-h': barRestPt / 16 + 'rem' } : null) } : undefined}>
+          {indexHeading}
           {guide && viewMode !== 'spatial' && (
             <window.GuideView guide={guide} surface="phone" includeOptional={guideOptional} setIncludeOptional={setGuideOptional}
               currentId={stepCurrent} onOpen={(id) => { setStepId(id); setDrawerId(id); }}
@@ -7994,7 +7994,8 @@ function App() {
     <div className={`${S.APP} ${drawerTitle || subjectShown ? 'drawer-open' : ''}`}>
       {upAnnouncer}
       {homeAnnouncer}
-      {indexHeading}
+      {/* The list holds it in its own main area. */}
+      {desktopView !== 'list' && indexHeading}
       {themeAnnouncer}
       <Toolbar
         onHome={onHomeClick} pageNamed={pageNamed}
@@ -8037,7 +8038,7 @@ function App() {
         : desktopView === 'list' && guidesPage
         ? <window.GuidesPage onPick={(id) => openGuide(id)} {...guidesPageProps}/>
         : desktopView === 'list'
-        ? <window.DesktopList upNext={upNextHeld ? null : upNext} titles={visible} floatingCard={charCard ? charCard(true) : compactCard && compactCard(true)}
+        ? <window.DesktopList heading={indexHeading} upNext={upNextHeld ? null : upNext} titles={visible} floatingCard={charCard ? charCard(true) : compactCard && compactCard(true)}
             myList={{ collection: collectionFilter, setCollection: setCollectionFilter,
               filters: { phaseFilter, setPhaseFilter, typeFilter, setTypeFilter, budgetFilter, setBudgetFilter, releaseFilter, setReleaseFilter, realityFilter, setRealityFilter } }}
             groupProgress={groupProgress} sort={sort} sortDir={sortDir} setSort={changeSort} setSortDir={setSortDir}

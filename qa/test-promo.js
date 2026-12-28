@@ -162,8 +162,8 @@ const layout = (page) => page.evaluate(() => {
   const out = {};
   const errors = [];
   const expect = (ok, msg) => { if (!ok) errors.push(msg); };
-  // Two parts in the full run, to stay clear of the runner's 300 s cap (PART=
-  // when or who, qa/checks.json); without PART, all of it.
+  // Three parts in the full run, to stay clear of the runner's 300 s cap (PART=
+  // when, turns or who, qa/checks.json); without PART, all of it.
   const part = (name) => !process.env.PART || process.env.PART === name;
 
   if (part('when')) {
@@ -187,6 +187,8 @@ const layout = (page) => page.evaluate(() => {
     await ctx.close();
   }));
 
+  }
+  if (part('turns')) {
   // ---- Three moments in the lead-up, once per guide after it; Start opens and
   // remembers it; resume; close forgets ; three visitors side by side ----------
   const moments = async () => {

@@ -270,7 +270,7 @@ export function CharPanel({ id, actor, photo, headingRef = null, headingId = 'dr
       </header>
       {intro && (
         <section className="flex flex-col gap-2" aria-labelledby="c-panel-about">
-          <h3 id="c-panel-about" className={h3}>{tr('char.about', { name })}</h3>
+          <h2 id="c-panel-about" className={h3}>{tr('char.about', { name })}</h2>
           <p className="m-0 text-body leading-[1.5] text-foreground">{intro}</p>
         </section>
       )}
@@ -283,7 +283,7 @@ export function CharPanel({ id, actor, photo, headingRef = null, headingId = 'dr
         <window.ShareButton className="c-share h-10 w-full px-2.5" label={shareLabel || tr('share.button')} payload={sharePayload}/>
       )}
       <section className="flex flex-col gap-1" aria-labelledby="c-panel-titles">
-        <h3 id="c-panel-titles" className={cn(h3, 'mb-2')}>{tr('char.appearances')}</h3>
+        <h2 id="c-panel-titles" className={cn(h3, 'mb-2')}>{tr('char.appearances')}</h2>
         <ol className="-mx-2 my-0 flex list-none flex-col gap-1 p-0">
           {list.map((t, i) => (
             <li key={t.id}>
@@ -302,7 +302,7 @@ export function CharPanel({ id, actor, photo, headingRef = null, headingId = 'dr
       </section>
       {shares.length > 0 && (
         <section className="flex flex-col gap-2" aria-labelledby="c-panel-shares">
-          <h3 id="c-panel-shares" className={h3}>{tr('char.sharesMost')}</h3>
+          <h2 id="c-panel-shares" className={h3}>{tr('char.sharesMost')}</h2>
           <div className="flex flex-wrap gap-2">
             {shares.map((s) => (
               <button key={s.id} type="button" onClick={() => onPin(s.id)} aria-label={tr('char.sharesAria', { name: I.charName(s.id), n: s.n })}
@@ -315,7 +315,7 @@ export function CharPanel({ id, actor, photo, headingRef = null, headingId = 'dr
       )}
       {guides.length > 0 && (
         <section className="flex flex-col gap-2" aria-labelledby="c-panel-guides">
-          <h3 id="c-panel-guides" className={h3}>{tr('char.inGuides')}</h3>
+          <h2 id="c-panel-guides" className={h3}>{tr('char.inGuides')}</h2>
           {guides.map((g) => (
             <button key={g.id} type="button" onClick={() => onOpenGuide(g.id)}
               className={cn('c-panel-guide flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-lg border border-border px-3 py-2 text-left hover:bg-accent', FOCUS)}>

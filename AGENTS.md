@@ -188,11 +188,15 @@ bite most often:
 - **American English everywhere**: the app, code, commits, docs, tickets,
   calendar and chat. Existing names aren't changed in passing.
 - **One name per idea**: docs/glossary.md. Add a row when you name something.
-- **Visitor-facing text is translated, never hard-coded**, and Andre approves
-  new Portuguese. Errors a visitor sees are plain sentences that name no
-  library, service or code; the detail goes to the console. How to add a
-  string, and why title ids never change: docs/STANDARDS.md, "Translated
-  text".
+- **Visitor-facing text is translated, never hard-coded.** New Portuguese
+  counts as approved (Andre, 2026-12-28), so don't ask for it line by line.
+  Ask only when there's a real question about what the translation should be:
+  a term the glossary doesn't settle, a new name for something, a title with
+  no confirmed Brazilian name, or two readings that say different things. Ask
+  about that line alone, with your pick. Errors a visitor sees are plain
+  sentences that name no library, service or code; the detail goes to the
+  console. How to add a string, and why title ids never change:
+  docs/STANDARDS.md, "Translated text".
 
 ## Secrets and privacy
 

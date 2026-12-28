@@ -423,19 +423,31 @@ eval(head + `
     // On empty canvas: a tap on a card zooms in part way toward it instead.
     const pt = await page.evaluate(() => { const vp = document.querySelector('.viewport').getBoundingClientRect(); for (let y = vp.top + 120; y < vp.bottom - 160; y += 14) for (let x = 40; x < vp.right - 40; x += 14) { const e = document.elementFromPoint(x, y); if (e && e.closest('.viewport') && !e.closest('.card')) return [x, y]; } return [200, 400]; });
     const tap = async () => { await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: pt[0], y: pt[1], id: 0 }] }); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); };
-    await page.evaluate(() => { window.__fl = []; const c = document.querySelector('.canvas'), t0 = performance.now(); const f = () => { window.__fl.push(new DOMMatrix(getComputedStyle(c).transform).a); if (performance.now() - t0 < 1200) requestAnimationFrame(f); }; requestAnimationFrame(f); });
-    await tap(); await page.waitForTimeout(80); await tap();
-    // The flight's first 450ms, still far out (it lands, with the canvas on
-    // its layer, after about 700ms).
-    await page.waitForTimeout(450);
-    const flight = lw.worst();
-    const mid = await page.evaluate(() => { const c = document.querySelector('.canvas'); return { a: new DOMMatrix(getComputedStyle(c).transform).a, layer: /translate3d/.test(c.style.transform) }; });
+    // On a busy computer the two taps can reach the page too far apart to be a
+    // double-tap (the app's limit is 300ms). The gap is measured where the page
+    // gets them, and only late taps are sent again, so a double-tap that did
+    // arrive in time and didn't fly still fails.
+    await page.evaluate(() => { window.__ups = []; addEventListener('touchend', () => window.__ups.push(performance.now()), true); });
+    let flight = 0, mid = null, gap = 0, tries = 0;
+    do {
+      if (tries) await page.waitForTimeout(1500);
+      tries += 1;
+      await page.evaluate(() => { window.__ups.length = 0; });
+      await page.evaluate(() => { window.__fl = []; const c = document.querySelector('.canvas'), t0 = performance.now(); const f = () => { window.__fl.push(new DOMMatrix(getComputedStyle(c).transform).a); if (performance.now() - t0 < 1200) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+      await tap(); await page.waitForTimeout(80); await tap();
+      // The flight's first 450ms, still far out (it lands, with the canvas on
+      // its layer, after about 700ms).
+      await page.waitForTimeout(450);
+      flight = lw.worst();
+      mid = await page.evaluate(() => { const c = document.querySelector('.canvas'); return { a: new DOMMatrix(getComputedStyle(c).transform).a, layer: /translate3d/.test(c.style.transform) }; });
+      gap = await page.evaluate(() => (window.__ups.length === 2 ? Math.round(window.__ups[1] - window.__ups[0]) : 9999));
+    } while (gap >= 280 && tries < 4);
     await page.waitForTimeout(1000);
     const fl = await page.evaluate(() => window.__fl);
     const s1 = +(await laneShot(page)).scale;
     const between = fl.filter(x => x > s0 * 1.05 && x < s1 * 0.95).length;
     await lw.close(); await cdp.detach();
-    out[key] = { from: s0, to: s1, mid, anims, flightMpx: +(flight / 1e6).toFixed(1), framesBetween: between };
+    out[key] = { from: s0, to: s1, gap, tries, mid, anims, flightMpx: +(flight / 1e6).toFixed(1), framesBetween: between };
     if (mid.layer && mid.a < 0.3) fails.push(key + 'mid-flight, under 30%, the canvas should move on a 2D transform: ' + JSON.stringify(mid));
     if (!(s0 <= 0.06)) fails.push(key + 'the pinches should reach the zoom floor: ' + s0);
     if (!anims.far || anims.n) fails.push(key + 'at rest far out the canvas should be cam-far with nothing in it animating: ' + JSON.stringify(anims));

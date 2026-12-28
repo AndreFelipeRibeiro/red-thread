@@ -278,6 +278,28 @@ const checks = {
     errors.push(...e.map(x => 'search console: ' + x));
     await ctx.close();
   },
+  // With Reduce motion on in Settings, nothing lifts, for the mouse or the
+  // keyboard; without it, both lift (Andre, 2026-12-28).
+  async lift(browser, errors) {
+    const { ctx, page, errors: e } = await open(browser, DESK, { mode: 'rewatch' });
+    const PARTS = ['.ex-index-item[data-earth]', '.ex-stop'];
+    for (const on of [false, true]) {
+      await page.evaluate(on => document.documentElement.classList.toggle('reduce-motion', on), on);
+      for (const sel of PARTS) for (const how of ['hover', 'keyboard']) {
+        const b = page.locator(sel).first();
+        await b.scrollIntoViewIfNeeded();
+        await page.mouse.move(2, 2);
+        await page.evaluate(() => document.activeElement?.blur());
+        if (how === 'hover') await b.hover();
+        else { await page.keyboard.press('Shift'); await b.evaluate(x => x.focus({ focusVisible: true })); }
+        await page.waitForTimeout(350);
+        const up = await b.evaluate(x => [...x.querySelectorAll('*')].some(y => { const t = getComputedStyle(y).translate; return t !== 'none' && parseFloat(t.split(' ')[1] || 0) <= -3; }));
+        if (up === on) errors.push(`lift: ${sel} ${on ? 'still lifts' : "doesn't lift"} on ${how} with Reduce motion ${on ? 'on' : 'off'}`);
+      }
+    }
+    errors.push(...e.map(x => 'lift console: ' + x));
+    await ctx.close();
+  },
   async phone(browser, errors) {
     for (const [width, lang] of [[390, 'en'], [320, 'pt-BR']]) {
       const label = `phone ${width} ${lang}`;

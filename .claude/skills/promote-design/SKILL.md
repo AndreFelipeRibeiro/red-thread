@@ -25,7 +25,7 @@ Moved verbatim from AGENTS.md ("Figma", "Keeping the library whole"), 2026-11-21
   - **Explorations are archived once a direction ships**, on their own
     page, which keeps its number and ✅ in the page list (Andre,
     2026-12-07): every earlier round goes inside the gray Iterations
-    section, the approved board stays on white on top with Changed in
+    section, the approved board stays on white on the left with Changed in
     build beside it, a named version is saved (by Andre: Figma's plugin
     API can't save versions), and one `Shipped` note names the chosen
     direction and links the ticket, the commit and the component. Never

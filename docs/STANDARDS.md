@@ -305,8 +305,9 @@ once (`/mcp`, then figma, then Authenticate). Codex adds it with
     under `EXPLAINERS`, since 2026-12-14) keeps its sections, and the
     newest page is on top within each section (Andre, 2026-11-28: "Keep
     its sections"); a piece of work spread over several pages (a storyboard's 16:9 and 9:16) shares
-    one number. Inside a page, rounds follow the same rule: the newest
-    round's section on top, 1500 px above the one before.
+    one number. That order is the page list's only: inside a page, the
+    boards run left to right, newest first
+    ([WORKFLOW.md](WORKFLOW.md), "How a page is laid out").
   - **Every new explainer is drawn where people find it** (Andre,
     2026-12-17: "For every new explainer, can we please make sure to
     explore also how they would look like on the guides page"). Its rounds
@@ -462,6 +463,21 @@ once (`/mcp`, then figma, then Authenticate). Codex adds it with
   inside the Spatial canvas uses `backdrop-filter` (keep Vega's default solid
   menus).
 
+## A shared pattern changes everywhere at once
+
+Andre, 2026-12-27: "Let's make sure that these types of change are incorporate
+into the DS and are cascade throughout the site." When a pattern that more than
+one page uses changes, the same ticket covers all of it:
+
+1. **The shared code**, not a copy on one page.
+2. **Every page that uses it**, in both languages, First watch and Rewatching,
+   desktop and phone, with a check that would notice one left behind.
+3. **The Design System**, then the App Screens that show it once Andre has
+   published ([figma-library.md](figma-library.md), "Upkeep").
+4. **The rule**, here or in [decisions.md](decisions.md).
+
+A page that has to differ says why in the ticket.
+
 ## The two mindsets: First watch and Rewatching
 
 Andre, 2026-12-16: "Lets use these two personas or mindsets as our lenses for
@@ -493,6 +509,42 @@ through both, and say in its ticket what each one sees:
 
 The names are in [glossary.md](glossary.md): First watch / Primeira vez and
 Rewatching / Revendo.
+
+**What an Explainer holds back, and "Show it"** (Andre, 2026-12-27: a "show it"
+that "feels more contextual to the module and content it will affect"; "I like
+A"). One behavior for every Explainer, drawn by `placeWaits` in
+`src/app/explainer.tsx`, so a new page gets it by using the shared modules:
+
+- **It sits on what it opens.** A card, a variant or a reworded note carries
+  "More after" and the title in its footer. A person or an Earth carries it as
+  the last row of its facts. Something left out altogether (a clip, a photo, a
+  person, a note) has a slim row in its own place, named by what it is, never
+  by what happens in it.
+- **Each title is offered once in a chapter**, on the first thing it opens.
+- **It always has the crossed-out eye**, and says which title to mark as Seen.
+- **It opens in place**: the page stays where it is, what's new fades in, and
+  reworded text is lit for a moment. With Reduce motion it's simply there.
+- "Show this chapter" is only for a chapter whose opening text is all that
+  waits. Nothing held back is ever without a button.
+
+**One look for every Explainer, and two lengths** (Andre, 2026-12-28; Explorations
+"Explainer parts · Round 2"). The shared parts carry it, so a new page gets it by
+using them; `qa/test-explainer.js` checks it on all of them.
+
+- **Small labels are in capitals** (`CAPITALS`, `EYEBROW`: "In this explainer",
+  "Comes from", "Key characters"). Titles, a note's title, captions, "Chapter 1",
+  "Seen in" and "More after" on a card stay in sentence case.
+- **Notes, clips and large pictures have 14 px corners**, on phones too
+  (`rounded-[14px]`; `rounded-xl` grows with the phone's text). Posters, small
+  cards, chips and buttons keep theirs.
+- **A long page** (Marvel's Earths, How magic works) opens each chapter with a
+  line and its large number (`ChapterOpening`), shows Where to start as large
+  posters (`StartPosters`), and has the section jumper. A short one has the
+  small "Chapter 1" and rows.
+- **A person's name opens their Character panel**, and hovering it shows their
+  card (`CharName`). A profile gets both by naming its `char`; `qa/test-magic.js`
+  checks it. A title that would give something away in First watch goes in
+  `useTitlesLine`'s `quiet` list.
 
 ## Search questions
 

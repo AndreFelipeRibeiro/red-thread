@@ -93,6 +93,18 @@ export const SEARCH_QUESTIONS: SearchQuestion[] = [
   { id: 'lokis', explainer: 'every-loki', q: { en: 'How many Lokis are there?', 'pt-BR': 'Quantos Lokis existem?' } },
   { id: 'sylvie', explainer: 'every-loki', chapter: 2, needs: ['loki-s1'], q: { en: 'Is Sylvie a Loki?', 'pt-BR': 'A Sylvie é uma Loki?' } },
   { id: 'void', explainer: 'every-loki', chapter: 3, needs: ['loki-s1'], q: { en: 'What is the Void?', 'pt-BR': 'O que é o Vazio?' } },
+  // How magic works in the MCU
+  { id: 'magic', explainer: 'how-magic-works', q: { en: 'How does magic work in the MCU?', 'pt-BR': 'Como funciona a magia no MCU?' } },
+  { id: 'magic-kinds', explainer: 'how-magic-works', q: { en: 'What kinds of magic are there?', 'pt-BR': 'Quais tipos de magia existem?' } },
+  { id: 'mystic-arts', explainer: 'how-magic-works', chapter: 1, q: { en: 'What are the mystic arts?', 'pt-BR': 'O que são as artes místicas?' } },
+  { id: 'dark-magic', explainer: 'how-magic-works', chapter: 2, q: { en: 'What is dark magic?', 'pt-BR': 'O que é a magia sombria?' } },
+  { id: 'witchcraft', explainer: 'how-magic-works', chapter: 3, q: { en: 'What is witchcraft?', 'pt-BR': 'O que é bruxaria?' } },
+  { id: 'chaos-magic', explainer: 'how-magic-works', chapter: 4, q: { en: 'What is chaos magic?', 'pt-BR': 'O que é a magia do caos?' } },
+  { id: 'asgardian-magic', explainer: 'how-magic-works', chapter: 5, q: { en: 'What is Asgardian magic?', 'pt-BR': 'O que é a magia asgardiana?' } },
+  { id: 'necromancy', explainer: 'how-magic-works', chapter: 6, q: { en: 'What is necromancy?', 'pt-BR': 'O que é necromancia?' } },
+  { id: 'divine-magic', explainer: 'how-magic-works', chapter: 7, q: { en: 'What is divine magic?', 'pt-BR': 'O que é a magia divina?' } },
+  { id: 'relics', explainer: 'how-magic-works', chapter: 8, q: { en: 'What is a relic?', 'pt-BR': 'O que é uma relíquia?' },
+    also: { en: ['What are relics?'], 'pt-BR': ['O que são relíquias?'] } },
   // The complete guide
   { id: 'what-counts', explainer: 'every-marvel-film-and-series', chapter: 1, q: { en: 'What counts as the MCU?', 'pt-BR': 'O que faz parte do MCU?' } },
   // No chapter is about watch order; the first one lists the seven eras in
@@ -149,6 +161,16 @@ export const QUESTION_TOPICS = {
   loki: ['lokis', 'sylvie', 'tva'],
   sylvie: ['sylvie', 'lokis', 'tva'],
   void: ['void', 'lokis', 'tva'],
+  magic: ['magic', 'magic-kinds', 'chaos-magic'],
+  magicKind: ['magic-kinds', 'magic', 'chaos-magic'],
+  mysticArts: ['mystic-arts', 'magic-kinds', 'magic'],
+  darkMagic: ['dark-magic', 'magic-kinds', 'magic'],
+  witchcraft: ['witchcraft', 'magic-kinds', 'magic'],
+  chaosMagic: ['chaos-magic', 'magic-kinds', 'magic'],
+  asgardianMagic: ['asgardian-magic', 'magic-kinds', 'magic'],
+  necromancy: ['necromancy', 'magic-kinds', 'magic'],
+  divineMagic: ['divine-magic', 'magic-kinds', 'magic'],
+  relics: ['relics', 'magic-kinds', 'magic'],
   order: ['watch-order', 'what-counts'],
   counts: ['what-counts', 'watch-order'],
 } satisfies Record<string, string[]>;
@@ -176,7 +198,7 @@ export const OPENING_SPELLINGS: Record<string, string> = { whats: 'what is', oq:
 /** Every question, in the order the list shows them. The guides' come last: a
  *  first word lists the Explainers' ("what"), and the guides' appear once the
  *  text is about watching ("what should i watch"). */
-export const QUESTION_ORDER = ['watch-order', 'tva', 'what-counts', 'sacred-timeline', 'multiverse-cause', 'void', 'universes', 'spider-men', 'which-earths', 'how-many-earths', 'earth-616', 'incursion', 'variants', 'peter-parkers', 'lokis', 'sylvie',
+export const QUESTION_ORDER = ['watch-order', 'tva', 'what-counts', 'sacred-timeline', 'multiverse-cause', 'void', 'universes', 'spider-men', 'which-earths', 'how-many-earths', 'earth-616', 'incursion', 'variants', 'peter-parkers', 'lokis', 'sylvie', 'magic', 'magic-kinds', 'chaos-magic', 'mystic-arts', 'dark-magic', 'witchcraft', 'asgardian-magic', 'necromancy', 'divine-magic', 'relics',
   ...SEARCH_QUESTIONS.filter((x) => x.guide).map((x) => x.id)];
 
 /** The question that follows when only one is left; else its topic's second,
@@ -218,6 +240,13 @@ export const QUESTION_WORDS = {
   sylvie: 'sylvie',
   gator: 'alligator crocodile gator jacare crocodilo',
   void: 'void vazio',
+  // Not "witch" or "feiticeira": both are half of a name (Scarlet Witch).
+  magic: 'magic magical magia magias magico magica sorcery sorcerer sorcerers feiticaria feiticeiro feiticeiros spell spells feitico feiticos',
+  witches: 'witchcraft witches bruxaria bruxas',
+  necromancy: 'necromancy necromancer necromancia necromante',
+  relic: 'relic relics reliquia reliquias',
+  chaos: 'chaos caos',
+  kind: 'kind kinds type types sort sorts tipo tipos',
   order: 'order ordem chronological chronologically cronologica sequence sequencia',
   watch: 'watch watching watched rewatch rewatching marathon assistir ver maratonar maratona',
   first: 'first start begin before need primeiro antes comecar comeco preciso',

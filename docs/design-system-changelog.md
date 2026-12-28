@@ -24,6 +24,69 @@ Those entries are rebuilt from CHANGELOG.md, the git history of
 Notion tickets. To see one of those states in Figma, open the file's version
 history (File → Show version history) at the entry's date.
 
+## DS · 2026-12-28 · Batch 10
+
+Published by Andre on 2026-12-28; all 15 new and changed components read Current.
+
+- **New:** Poster view (`1234:2987`; Desktop, Phone), the Details panel's
+  poster shown larger over the page, and `icon/expand` (`1234:1854`).
+- **Details panel:** a Poster hover switch, off by default.
+- **Explainers:**
+  - **Title rows** (`1236:1855`; Desktop, Phone) is new, in its own section on
+    Guides & Up next: a person's titles in labeled groups, with a line between
+    them. **Explainer profile** (`1053:1561`) gets a Titles switch, off by
+    default, that shows it.
+  - One look on every Explainer: 14 px corners on the profile and clip
+    pictures, the notes, the picture callouts and **Earth glimpse**
+    (`951:1292`); small labels in capitals, in a 128 px column (Profile fact,
+    Earth place, More after).
+  - **Explainer tile** (`887:1010`), Phone: the headline at 28, and the text
+    uses the full width.
+- **App Screens, Explainers:** updated 2026-12-28 to the approved pages, in
+  First watch as the site opens them, desktop and phone, Light and Dark (eight
+  frames, same ids). The Multiverse, explained: six chapters, with "What can
+  end a universe" as folded rows, a closed note in chapter 1, and the banner
+  to Marvel's Earths after chapter 3. Every Spider-Man in the MCU: each person
+  as an Explainer profile with Title rows, a clip, the Spider-People and the
+  films outside the MCU; the poster row under the title is gone. Counts read
+  99 titles.
+- **App Screens, also:** the larger poster (Desktop `833:60356` / `833:60391`,
+  Phone `833:61396` / `833:61420`) and How magic works, First watch (Desktop
+  `846:37082` / `846:40348`, Phone `847:25998` / `847:29390`).
+- **Ticket:** Notion "Details panel: press the poster to see it larger",
+  "Every Spider-Man" and "Explainer parts: one everywhere, or a choice", V7
+  Batch 10.
+
+## DS · 2026-12-27 · More after
+
+Published by Andre, checked 2026-12-28: every changed component reads Current.
+
+- **What changed:**
+  - **More after** (`1216:1871`, Place: Card, Fact × Size: Desktop, Phone;
+    properties Titles and Divider) is new, in its own section on Guides & Up
+    next: what a card, a person, an Earth or a note adds once a title is Seen,
+    with "Show it".
+  - **Earth glimpse** (`951:1292`), **Explainer profile** (`1053:1561`),
+    **Earth entry** (`851:1097`), **Explainer note** (`1053:1599`), **Variant
+    card** (`1109:1873`) and **Earth place** (`1109:1746`) have a More after
+    switch, off by default, so no instance changes.
+  - **Explainer note** has a State: Open (every note until now) and Closed, a
+    note that waits for its title in Rewatching too, with "Show it".
+  - **Held row, Show it** (`1197:1943`) is only for what is left out
+    altogether, and says "Opens once you mark … as Seen."
+  - **Explainer card** (`850:1040`), Small: the poster lines up with the top of
+    the text; the arrow stays centered.
+- **App Screens:** updated 2026-12-28. The Multiverse, explained and Every
+  Spider-Man in the MCU are drawn in First watch, desktop and phone, Light and
+  Dark (eight frames): More after and a Held row, Show it take the place of
+  their "Show this chapter" buttons, and sample posters left on some Earths are
+  hidden. How magic works in the MCU isn't there yet: it's drawn once its last
+  words and photos are approved. The other
+  Explainers are in Rewatching, where only the phone's Explainer card changes.
+- **Design:** Explorations "Show it · Round 1", A, picked by Andre on
+  2026-12-27.
+- **Ticket:** Notion "Explainer: magic in the MCU" (V7 Batch 10).
+
 ## DS · 2026-12-27 · Wrong address and Show it
 
 Published by Andre, checked 2026-12-27: all 219 components read Current.

@@ -83,7 +83,7 @@ const { appReady } = require('./ready');
       mode: localStorage.getItem('mcu.spoilers.v1'), doomsday: !!document.querySelector('[data-place="1438"]'),
     };
   });
-  const EXPLAINERS = [['every-loki', DESKTOP], ['every-loki', MOBILE], ['multiverse-explained', DESKTOP], ['every-spider-man', MOBILE], ['marvels-earths', DESKTOP], ['marvels-earths', MOBILE], ['every-marvel-film-and-series', DESKTOP]];
+  const EXPLAINERS = [['every-loki', DESKTOP], ['every-loki', MOBILE], ['multiverse-explained', DESKTOP], ['every-spider-man', MOBILE], ['marvels-earths', DESKTOP], ['marvels-earths', MOBILE], ['how-magic-works', DESKTOP], ['how-magic-works', MOBILE], ['every-marvel-film-and-series', DESKTOP]];
   EXPLAINERS.forEach(([slug, where]) => jobs.push(async () => {
     const at = slug + (where === MOBILE ? ' (phone)' : '');
     const { ctx, page } = await start(where, '/guides/' + slug, { ...seen(), 'mcu.spoilers.v1': 'first' });
@@ -96,24 +96,47 @@ const { appReady } = require('./ready');
     await page.locator('.ex-show, .ex-reveal').first().click(); await page.waitForTimeout(700);
     const one = await held(page);
     const others = before.chapters.filter(c => c !== chapter);
-    if (one.buttons !== before.buttons - 1) errors.push(at + ': one press left ' + one.buttons + ' of ' + before.buttons + ' buttons');
+    // The Multiverse's first press is "Show this chapter", which opens the
+    // chapter's Loki note too: the same season (its Round 3 board).
+    if (one.buttons !== before.buttons - (slug === 'multiverse-explained' ? 2 : 1)) errors.push(at + ': one press left ' + one.buttons + ' of ' + before.buttons + ' buttons');
     if (others.some(c => !one.chapters.includes(c))) errors.push(at + ': a press in ' + chapter + ' opened another chapter');
     if (one.focus !== chapter || one.top < 0 || one.top > where.viewport.height) errors.push(at + ': focus went to ' + one.focus + ' at ' + one.top);
     if (one.mode !== 'first') errors.push(at + ': a press changed the setting to ' + one.mode);
     let n = 1;
     while (n < 40 && await page.locator('.ex-show, .ex-reveal').count()) {
       const name = await page.locator('.ex-show, .ex-reveal').first().evaluate(b => b.getAttribute('aria-label') || b.textContent);
-      await page.locator('.ex-show, .ex-reveal').first().click(); await page.waitForTimeout(80); n++;
-      if (!/1438/.test(name) && (await held(page)).doomsday) errors.push(at + ': “' + name + '” showed Doomsday’s Earth');
+      const was = (await held(page)).doomsday;
+      // What a row opens comes in where it belongs, in view: what's in view
+      // before it stays.
+      const moved = await page.locator('.ex-show, .ex-reveal').first().evaluate(async b => {
+        const row = b.closest('.ex-held-show'), sec = b.closest('section[id^="ex-ch-"]');
+        b.scrollIntoView({ block: 'center' }); await new Promise(r => setTimeout(r, 200)); // the pinned ways catch up
+        const were = row && sec ? [...sec.querySelectorAll('p, h3, h4, figure, dl')].filter(e => !e.closest('.ex-held-show')).map(e => [e, e.getBoundingClientRect().top]) : [];
+        b.focus(); b.click(); await new Promise(requestAnimationFrame);
+        const on = document.activeElement, top = document.querySelector('.ex-page').getBoundingClientRect().top;
+        const pinned = e => !!e && e !== sec && (getComputedStyle(e).position === 'sticky' || pinned(e.parentElement));
+        const list = were.filter(([e]) => e.isConnected && !e.contains(on) && !pinned(e) && on.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_PRECEDING);
+        const prior = list.find(([, t]) => t >= top) || list[list.length - 1];
+        return prior && on !== document.body ? Math.round(prior[0].getBoundingClientRect().top - prior[1]) : 0;
+      });
+      await page.waitForTimeout(80); n++;
+      if (Math.abs(moved) > 3) errors.push(at + ': “' + name + '” moved the page ' + moved + ' px');
+      if (!was && !/1438/.test(name) && (await held(page)).doomsday) errors.push(at + ': “' + name + '” showed Doomsday’s Earth');
     }
     const all = await held(page);
     if (all.buttons || all.chapters.length) errors.push(at + ': still held back after every press: ' + JSON.stringify(all));
+    // Every press together says what Rewatching says, but for the reasons in
+    // Where to start and what waits for Avengers: Doomsday there too (its notes,
+    // and the chapter whose own row still waits).
+    const words = () => page.evaluate(() => [...document.querySelectorAll('.ex-article section :is(p, h3, h4, dd, figcaption)')].filter(e => !e.closest('.ex-stops, ol, .ex-held, .ex-fold, .ex-more-after') && !e.closest('section[id^="ex-ch-"]')?.querySelector('.ex-held-show')).map(e => e.textContent.trim()));
+    const opened = new Set(await words());
     out.explainers[at] = n;
     await page.reload(); await appReady(page); await page.waitForSelector('#ex-ch-1');
     if ((await held(page)).buttons !== before.buttons) errors.push(at + ': a reload kept what was shown');
     await page.evaluate(() => localStorage.setItem('mcu.spoilers.v1', 'rewatch')); await page.reload(); await appReady(page); await page.waitForSelector('#ex-ch-1');
-    const re = await held(page);
-    if (re.chapters.length || re.buttons > (slug === 'marvels-earths' ? 1 : 0)) errors.push(at + ': Rewatching holds something back: ' + JSON.stringify(re));
+    const re = await held(page), never = (await words()).filter(w => w && !opened.has(w));
+    if (never.length) errors.push(at + ': no button shows: ' + never.slice(0, 3).join(' | '));
+    if (re.chapters.length || re.buttons > ({ 'marvels-earths': 1, 'how-magic-works': 5, 'multiverse-explained': 2 }[slug] || 0)) errors.push(at + ': Rewatching holds something back: ' + JSON.stringify(re));
     await ctx.close();
   }));
 

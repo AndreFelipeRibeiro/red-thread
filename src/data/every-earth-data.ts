@@ -10,8 +10,9 @@
 //
 // First watch: every text, fact and poster that gives a title away says which
 // (`spoils`). Until those are Seen its `first` version stands in, and a piece
-// with none stays out. A whole piece waits on `needs`; the `held` rows say what
-// is waiting, and for which title. Earth-1438 (`fold`) is stricter: it waits
+// with none stays out. A whole piece waits on `needs`, and its row calls it by
+// `oneMore`; the page places every row and "Show it" (explainer.tsx,
+// placeWaits). Earth-1438 (`fold`) is stricter: it waits
 // for Avengers: Doomsday to be Seen in Rewatching too, or for its own "Show it"
 // (Andre, 2026-12-23: "Yes, add it folded", "Yes, add the button").
 //
@@ -81,17 +82,15 @@ export type EarthRow = { n: Loc; kind: NumberKind; text: Loc; film: Loc; poster:
 export type EarthWay = { id: string; title: Loc; text: Loc; from: { title: string; label: Loc }; clip: string; needs: string[] };
 
 /** A group in "Does everyone have a variant?". */
-export type VariantGroup = { id: string; title: Loc; picture: string; focus?: string; text: Loc; textFirst?: Loc; spoils: string[]; needs?: string[] };
-
-/** What First watch is still holding back: a name, a line, and the titles. */
-export type HeldRow = { name: Loc; note: Loc; needs: string[] };
+export type VariantGroup = { id: string; title: Loc; picture: string; focus?: string; text: Loc; textFirst?: Loc; spoils: string[]; needs?: string[]; oneMore?: Loc };
 
 /** The blocks only this layout draws (ExplainerBlock, explainers-data.ts). */
 export type EarthsBlock =
   | { read: { full: Loc; first?: Loc; spoils: string[] }[] }
   | { numberKey: { lead: Loc; rows: { kind: NumberKind; text: Loc }[] } }
-  | { places: EarthPlace[]; needs?: string[] }
-  | { ways: EarthWay[] }
+  | { places: EarthPlace[]; needs?: string[]; oneMore?: Loc }
+  /** `more`: what a row calls the ones it holds back, by how many. */
+  | { ways: EarthWay[]; more: Loc[] }
   /** A card with a picture on the left (Incursion). */
   | { callout: { title: Loc; text: Loc; strong?: Loc; picture: string; focus?: string }; needs: string[] }
   | { variants: VariantGroup[] }
@@ -99,7 +98,6 @@ export type EarthsBlock =
   | { moment: { title: Loc; text: Loc[]; clip: string; caption: Loc }; needs: string[] }
   | { wideStill: string }
   | { rows: { title: Loc; items: EarthRow[] }[] }
-  | { heldRows: HeldRow[] }
   /** Earth-1438: folded until `until` is Seen, in both modes. */
   | { fold: EarthPlace; until: string; from: Loc; note: Loc; noteFirst: Loc };
 
@@ -152,7 +150,7 @@ const NOT_SAID = t('Not said on screen. It comes from fan-run lists of Marvel’
 const FROM_THERE = t('From the comics, where this world comes from', 'Dos quadrinhos, de onde vem esse mundo');
 const IN_BOTH = t('Into the Spider-Verse and Across the Spider-Verse', 'Homem-Aranha no Aranhaverso e Homem-Aranha: Através do Aranhaverso');
 const IN_ACROSS = t('Across the Spider-Verse', 'Homem-Aranha: Através do Aranhaverso');
-const ONE_WAY = t('One more way', 'Mais um caminho');
+const MORE_WAYS = [t('one more way', 'mais um caminho'), t('two ways across', 'dois caminhos')];
 const N = (n: string): Loc => t('Earth-' + n, 'Terra-' + n);
 
 export const EVERY_EARTH: Explainer = {
@@ -248,10 +246,7 @@ export const EVERY_EARTH: Explainer = {
         { aside: {
           title: t('The Earth that wasn’t real', 'A Terra que não existia'),
           body: t('In Far From Home, Mysterio says he comes from Earth-833. He made it up, along with the rest of his story.', 'Em Longe de Casa, Mysterio diz que vem da Terra-833. Ele inventou isso, junto com o resto da história.'),
-        }, spoils: ['far-from-home'], needs: ['far-from-home'] },
-        { heldRows: [
-          { name: t('One more Earth', 'Mais uma Terra'), note: t('Shown here once you’ve seen Spider-Man: Far From Home.', 'Aparece aqui depois que você assistir a Homem-Aranha: Longe de Casa.'), needs: ['far-from-home'] },
-        ] },
+        }, spoils: ['far-from-home'], needs: ['far-from-home'], oneMore: t('one more Earth', 'mais uma Terra') },
       ],
     },
     // ---- 2 -----------------------------------------------------------------
@@ -372,10 +367,7 @@ export const EVERY_EARTH: Explainer = {
             'Fox’s X-Men films don’t always agree with each other, so the Marvel Database, a fan-run wiki, splits them into three Earths: 41578 for the first trilogy, 10005 from Days of Future Past on, and 17315 for Logan. Deadpool & Wolverine calls Fox’s world Earth-10005, so this page keeps them together.',
             'Os filmes dos X-Men da Fox nem sempre concordam entre si, então o Marvel Database, uma wiki de fãs, os divide em três Terras: 41578 para a primeira trilogia, 10005 a partir de Dias de um Futuro Esquecido e 17315 para Logan. Deadpool & Wolverine chama o mundo da Fox de Terra-10005, então esta página os mantém juntos.',
           ),
-        }, spoils: [DPW], needs: [DPW] },
-        { heldRows: [
-          { name: t('One Earth or three?', 'Uma Terra ou três?'), note: t('Shown here once you’ve seen Deadpool & Wolverine.', 'Aparece aqui depois que você assistir a Deadpool & Wolverine.'), needs: [DPW] },
-        ] },
+        }, spoils: [DPW], needs: [DPW], oneMore: t('one Earth or three?', 'uma Terra ou três?') },
         { places: [
           {
             id: '86445', look: 'split', earth: '86445', name: N('86445'), kind: 'books',
@@ -413,7 +405,7 @@ export const EVERY_EARTH: Explainer = {
           'Most people never leave the Earth they’re born on. The MCU has shown a few ways to do it, and each one opens here once you’ve seen its film.',
           'A maioria das pessoas nunca sai da Terra em que nasceu. O MCU já mostrou alguns jeitos de fazer isso, e cada um se abre aqui depois que você assistir ao filme dele.',
         ) }] },
-        { ways: [
+        { more: MORE_WAYS, ways: [
           { id: 'power', title: t('A power', 'Um poder'), clip: 'earths-power', needs: [MOM],
             text: t('America Chavez opens doors between universes. When she meets Doctor Strange, she has already been to 72 of them.', 'America Chavez abre portas entre universos. Quando conhece o Doutor Estranho, ela já passou por 72 deles.'),
             from: { title: MOM, label: t('Doctor Strange in the Multiverse of Madness', 'Doutor Estranho no Multiverso da Loucura') } },
@@ -429,13 +421,6 @@ export const EVERY_EARTH: Explainer = {
           { id: 'dream', title: t('A dream', 'Um sonho'), clip: 'earths-dream', needs: [MOM],
             text: t('Doctor Strange believes dreams are windows into the lives of our other selves. The Darkhold, a book of dark magic, goes further: it lets you take over another self’s body.', 'O Doutor Estranho acredita que os sonhos são janelas para a vida das nossas outras versões. O Darkhold, um livro de magia sombria, vai além: ele permite tomar o corpo de outra versão sua.'),
             from: { title: MOM, label: t('Doctor Strange in the Multiverse of Madness', 'Doutor Estranho no Multiverso da Loucura') } },
-        ] },
-        { heldRows: [
-          { name: t('Two ways across', 'Dois caminhos'), note: t('Shown here once you’ve seen Doctor Strange in the Multiverse of Madness.', 'Aparecem aqui depois que você assistir a Doutor Estranho no Multiverso da Loucura.'), needs: [MOM] },
-          { name: ONE_WAY, note: t('Shown here once you’ve seen Spider-Man: No Way Home.', 'Aparece aqui depois que você assistir a Homem-Aranha: Sem Volta para Casa.'), needs: [NWH] },
-          { name: ONE_WAY, note: t('Shown here once you’ve seen Loki, season 1.', 'Aparece aqui depois que você assistir à primeira temporada de Loki.'), needs: ['loki-s1'] },
-          // Not on the board, whose First watch page left this way out.
-          { name: ONE_WAY, note: t('Shown here once you’ve seen Thunderbolts*.', 'Aparece aqui depois que você assistir a *Os Novos Vingadores.'), needs: ['thunderbolts'] },
         ] },
         { callout: {
           title: t('Incursion', 'Incursão'), picture: 'incursion.jpg',
@@ -461,17 +446,13 @@ export const EVERY_EARTH: Explainer = {
           { id: 'belong', title: t('People who belong to one universe', 'Quem pertence a um universo'), picture: 'variants-belong.jpg', spoils: ['fantastic-four'],
             text: t('This is almost everybody, and not only humans. What If…? has a Thor who grew up without Loki as a brother. Even Galactus has turned up twice. One comes for Earth-828 in First Steps, and Fox’s first Fantastic Four faced another in 2007.', 'É quase todo mundo, e não só humanos. What If…? tem um Thor que cresceu sem Loki como irmão. Até Galactus já apareceu duas vezes. Um vem atrás da Terra-828 em Primeiros Passos, e o primeiro Quarteto Fantástico da Fox enfrentou outro em 2007.'),
             textFirst: t('This is almost everybody, and not only humans. What If…? has a Thor who grew up without Loki as a brother.', 'É quase todo mundo, e não só humanos. What If…? tem um Thor que cresceu sem Loki como irmão.') },
-          { id: 'none', title: t('The one who has none', 'A que não tem nenhuma'), picture: 'variants-none.jpg', spoils: [MOM], needs: [MOM],
+          { id: 'none', title: t('The one who has none', 'A que não tem nenhuma'), picture: 'variants-none.jpg', spoils: [MOM], needs: [MOM], oneMore: t('one exception', 'uma exceção'),
             text: t('America Chavez says no other universe has a version of her. She has looked. She also never dreams, and Doctor Strange believes dreams show us the lives of our other selves.', 'America Chavez diz que nenhum outro universo tem uma versão dela. Ela já procurou. Ela também nunca sonha, e o Doutor Estranho acredita que os sonhos mostram a vida das nossas outras versões.') },
-          { id: 'left', title: t('People who left their universe', 'Quem deixou seu universo'), picture: 'variants-left.jpg', spoils: ['loki-s1', 'loki-s2'], needs: ['loki-s1', 'loki-s2'],
+          { id: 'left', title: t('People who left their universe', 'Quem deixou seu universo'), picture: 'variants-left.jpg', spoils: ['loki-s1', 'loki-s2'], needs: ['loki-s1', 'loki-s2'], oneMore: t('one more group', 'mais um grupo'),
             text: t('The TVA’s workers believed they were created there. In fact they’re variants, with lives on the timeline they no longer remember. Mobius’s other self is Don, who sells Jet Skis in Cleveland and is raising his children alone. He Who Remains, who founded the TVA, began as a scientist in the 31st century. His own variants went to war with each other, and he built the TVA so it wouldn’t happen again.', 'Quem trabalha na AVT acreditava que tinha sido criado lá. Na verdade, são variantes, com vidas na linha do tempo de que não se lembram mais. A outra versão de Mobius é Don, que vende jet skis em Cleveland e cria os filhos sozinho. Aquele Que Permanece, que fundou a AVT, começou como cientista no século 31. As próprias variantes dele entraram em guerra umas com as outras, e ele construiu a AVT para que isso não se repetisse.') },
           { id: 'watch', title: t('Those who watch', 'Os que observam'), picture: 'variants-watch.jpg', spoils: ['what-if-s3'],
             text: t('The Watcher of What If…? observes every branch without belonging to any of them. He isn’t the only Watcher. Season 3 introduces three more, and tells us his name is Uatu. We’ve never been shown another version of him, and nobody has said if there is one.', 'O Vigia de What If…? observa todas as ramificações sem pertencer a nenhuma. Ele não é o único Vigia. A terceira temporada apresenta mais três e conta que o nome dele é Uatu. Nunca vimos outra versão dele, e ninguém disse se existe uma.'),
             textFirst: t('The Watcher of What If…? observes every branch without belonging to any of them.', 'O Vigia de What If…? observa todas as ramificações sem pertencer a nenhuma.') },
-        ] },
-        { heldRows: [
-          { name: t('One exception', 'Uma exceção'), note: t('Shown here once you’ve seen Doctor Strange in the Multiverse of Madness.', 'Aparece aqui depois que você assistir a Doutor Estranho no Multiverso da Loucura.'), needs: [MOM] },
-          { name: t('One more group', 'Mais um grupo'), note: t('Shown here once you’ve seen both seasons of Loki.', 'Aparece aqui depois que você assistir às duas temporadas de Loki.'), needs: ['loki-s1', 'loki-s2'] },
         ] },
       ],
     },
@@ -528,7 +509,7 @@ export const EVERY_EARTH: Explainer = {
             { k: 'see', v: t('The Marvels, in the scene during the credits', 'As Marvels, na cena durante os créditos') },
           ],
           posters: ['marvels'],
-        }], needs: ['marvels'] },
+        }], needs: ['marvels'], oneMore: t('one more Earth, in The Marvels', 'mais uma Terra, em As Marvels') },
         { places: [{
           id: 'void', look: 'split', right: true, name: t('The Void', 'O Vazio'), kind: 'none',
           short: { n: t('The Void', 'O Vazio') },
@@ -547,7 +528,7 @@ export const EVERY_EARTH: Explainer = {
             { k: 'see', v: t('Loki season 1, episode 5, and Deadpool & Wolverine', 'Loki, primeira temporada, episódio 5, e Deadpool & Wolverine'), first: t('Loki season 1, episode 5', 'Loki, primeira temporada, episódio 5'), spoils: [DPW] },
           ],
           posters: ['loki-s1', { id: DPW, spoils: [DPW] }],
-        }], needs: ['loki-s1'] },
+        }], needs: ['loki-s1'], oneMore: t('one more place', 'mais um lugar') },
         { places: [
           {
             id: '96283', look: 'card', number: '96283', kind: 'books', short: { n: same('96283'), name: t('Raimi’s Spider-Man', 'O Homem-Aranha de Raimi') },
@@ -573,7 +554,7 @@ export const EVERY_EARTH: Explainer = {
             ],
             posters: ['amazing-spider-man', 'amazing-spider-man-2', NWH],
           },
-        ], needs: [NWH] },
+        ], needs: [NWH], oneMore: t('visitors, in No Way Home', 'visitantes, em Sem Volta para Casa') },
         { places: [{
           id: '1127', look: 'split', right: true, name: N('1127'), kind: 'screen', short: { n: same('1127') },
           picture: '1127.jpg', focus: '50% 50%', caption: t('The TVA’s monitors, in Deadpool & Wolverine.', 'Os monitores da AVT, em Deadpool & Wolverine.'),
@@ -584,13 +565,7 @@ export const EVERY_EARTH: Explainer = {
             { k: 'number', v: t('On screen in that scene', 'Na tela, nessa cena') },
           ],
           posters: ['endgame'],
-        }], needs: ['endgame'] },
-        { heldRows: [
-          { name: t('One more Earth, in The Marvels', 'Mais uma Terra, em As Marvels'), note: t('The Marvels reaches one more Earth. Which one, and who lives there, is best left to the film.', 'As Marvels chega a mais uma Terra. Qual é, e quem vive lá, é melhor deixar para o filme.'), needs: ['marvels'] },
-          { name: t('Visitors, in No Way Home', 'Visitantes, em Sem Volta para Casa'), note: t('No Way Home brings visitors from other Earths onto the Sacred Timeline. Who they are is the film’s to tell.', 'Sem Volta para Casa traz visitantes de outras Terras para a Linha do Tempo Sagrada. Quem são, cabe ao filme contar.'), needs: [NWH] },
-          { name: t('One more place', 'Mais um lugar'), note: t('Shown here once you’ve seen Loki, season 1.', 'Aparece aqui depois que você assistir à primeira temporada de Loki.'), needs: ['loki-s1'] },
-          { name: t('One more Earth', 'Mais uma Terra'), note: t('Shown here once you’ve seen the Encore cut of Avengers: Endgame.', 'Aparece aqui depois que você assistir à versão Encore de Vingadores: Ultimato.'), needs: ['endgame'] },
-        ] },
+        }], needs: ['endgame'], oneMore: t('one more Earth', 'mais uma Terra') },
         { fold: {
           id: '1438', look: 'split', name: N('1438'), number: '1438', kind: 'screen', short: { n: same('1438') },
           picture: '1438.jpg', focus: '50% 50%',
@@ -807,6 +782,9 @@ export const EVERY_EARTH: Explainer = {
     },
   ],
 };
+
+/** Every title an entry gives away: its text, its facts and its posters. */
+export const placeSpoils = (p: EarthPlace): string[] => [...p.spoils, ...p.facts.flatMap((f) => f.spoils || []), ...p.posters.flatMap((x) => (typeof x === 'string' ? [] : x.spoils))];
 
 /** The places a chapter lists under its name in "In this explainer". `also`,
  *  `films`: its heading and the posters it shows, for the panel's search. */

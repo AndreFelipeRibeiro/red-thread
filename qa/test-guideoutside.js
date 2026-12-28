@@ -41,7 +41,7 @@ eval(head + `
     const all = [...document.querySelectorAll('.g-stop, .g-outside')];
     return {
       has: !!s,
-      title: s ? s.querySelector('h3').textContent : null,
+      title: s ? s.querySelector('h2').textContent : null,
       note: s ? s.querySelector('.g-outside-note').textContent : null,
       picks: s ? [...s.querySelectorAll('.g-pick')].map(li => li.getAttribute('data-outside-id')) : [],
       names: s ? [...s.querySelectorAll('.g-pick .g-title')].map(e => e.textContent) : [],

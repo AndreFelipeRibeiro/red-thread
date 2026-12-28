@@ -270,7 +270,7 @@ function GroupHeader({ g, prog, phone = false }) {
   );
 }
 
-function DesktopList({ titles, sort, sortDir, setSort, setSortDir, search, charMarks, openId, onOpen, onFollow, activeChar, activeChars, header, empty, orderKey, groupProgress, upNext, floatingCard }) {
+function DesktopList({ heading, titles, sort, sortDir, setSort, setSortDir, search, charMarks, openId, onOpen, onFollow, activeChar, activeChars, header, empty, orderKey, groupProgress, upNext, floatingCard }) {
   const I = window.MCU_I18N;
   const tr = I.tr;
   const { statusOf } = window.useCollection();
@@ -308,6 +308,7 @@ function DesktopList({ titles, sort, sortDir, setSort, setSortDir, search, charM
   return (
     <div className={cn('dlist @container relative min-h-0 flex-1 overflow-y-auto px-(--grid-margin) pt-3.5 pb-12 wide:in-[.app.drawer-open]:pr-[calc(var(--drawer-w)+var(--grid-margin))] [&>.m-flip-layer]:z-4', flat && 'ranked')}
       ref={flipRef} role="main" aria-label={tr('view.list')}>
+      {heading}
       {/* The compact card (All titles and Up next), in the same place as on
           Connections: the top-right corner (Andre, 2026-11-15: same card,
           same place). A zero-height sticky holder, so it takes no room and

@@ -84,7 +84,7 @@ const RECENT = 'mcu.searchRecent.v1';
 
   // Explainers: title in either language, key words, ranking.
   out.multi = await ask('multiverse');
-  if (!/^ {2}explainer: The Multiverse, explained \\| Explainer · 8 min read$/.test(under(out.multi, 'Explainers')[0] || '')) errors.push('"multiverse": no title match under Explainers: ' + JSON.stringify(out.multi));
+  if (!/^ {2}explainer: The Multiverse, explained \\| Explainer · 9 min read$/.test(under(out.multi, 'Explainers')[0] || '')) errors.push('"multiverse": no title match under Explainers: ' + JSON.stringify(out.multi));
   if (heads(out.multi).indexOf('Explainers') !== 0 || heads(out.multi).indexOf('Guides') !== 1) errors.push('"multiverse": Explainers is not first, right above Guides: ' + JSON.stringify(heads(out.multi)));
   // The word itself, and a character with a guide of their own: Explainers
   // found only through the character stay below the characters, and the
@@ -191,7 +191,7 @@ const RECENT = 'mcu.searchRecent.v1';
   // 2026-12-17, Seu Amigão da Vizinhança's season 2).
   if (!/(Filme|Série) · estreia /.test(under(out.ptFirst, 'Títulos')[0] || '')) errors.push('pt: the next release does not say when it opens: ' + under(out.ptFirst, 'Títulos')[0]);
   out.ptMulti = await pask('multiverso');
-  if (!under(out.ptMulti, 'Explicativos').some(x => x.includes('O Multiverso, explicado | Explicativo · 8 min de leitura'))) errors.push('pt: "multiverso" does not find O Multiverso, explicado: ' + JSON.stringify(out.ptMulti));
+  if (!under(out.ptMulti, 'Explicativos').some(x => x.includes('O Multiverso, explicado | Explicativo · 9 min de leitura'))) errors.push('pt: "multiverso" does not find O Multiverso, explicado: ' + JSON.stringify(out.ptMulti));
   out.ptTerraAll = await pask('terra');
   out.ptTerra = out.ptTerraAll.filter(x => x.startsWith('  earth:'));
   if (out.ptTerra.length < 12 || !out.ptTerra.some(x => /\| 1 título$/.test(x))) errors.push('pt: "terra" does not list every Earth: ' + JSON.stringify(out.ptTerra));

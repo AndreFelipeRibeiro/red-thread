@@ -361,7 +361,7 @@ export function DetailSection({ id, stateKey, label, note, labelClass = '', body
   return (
     <section className={cn('td-acc', `td-acc-${id}`, open && 'open', className)}>
       <div className="td-acc-head flex items-center gap-2.5">
-        <h3 className="td-acc-h m-0 min-w-0 flex-1">
+        <h2 className="td-acc-h m-0 min-w-0 flex-1">
           <button type="button" aria-expanded={open} aria-controls={bodyId} onClick={() => setOpen(!open)}
             className={cn('td-acc-btn flex min-h-9 w-full cursor-pointer items-center gap-2 rounded-md text-left text-body font-medium text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset [&:hover_.td-acc-label]:underline [&:hover_.td-acc-label]:underline-offset-4', labelClass)}>
             <span className="td-acc-label">{label}</span>
@@ -370,7 +370,7 @@ export function DetailSection({ id, stateKey, label, note, labelClass = '', body
             <svg className={cn('td-acc-chev flex-none', note ? 'ml-2' : 'ml-auto', 'text-muted-foreground transition-transform duration-200 motion-reduce:transition-none', open && 'rotate-180')}
               width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
           </button>
-        </h3>
+        </h2>
         {open && extra}
       </div>
       <div id={bodyId} className={cn('td-acc-body', bodyClass)} hidden={!open}>{children}</div>

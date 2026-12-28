@@ -1935,7 +1935,7 @@ function GuideAbout({ guide, phone }) {
   const paras = aboutParas(text);
   const shown = phone && !open ? paras.slice(0, 1) : paras;
   const facts = MCU_GUIDE.facts(guide);
-  const head = <h3 id={id + '-h'} className="m-0 text-body font-semibold text-foreground">{gtr('guide.about')}</h3>;
+  const head = <h2 id={id + '-h'} className="m-0 text-body font-semibold text-foreground">{gtr('guide.about')}</h2>;
   const body = (
     <div id={id} className="g-about-text flex flex-col gap-3">
       {shown.map((t, i) => <p key={i} className={cn('m-0 text-body leading-[1.5] text-foreground', phone && !open && 'line-clamp-3')}>{t}</p>)}
@@ -2089,7 +2089,7 @@ function GuideOutside({ guide, phone }) {
   return (
     <section className={cn('g-outside flex flex-col', phone ? 'mt-6' : 'mt-12')} aria-labelledby={'g-outside-' + guide.id}>
       <div className={cn('flex flex-col gap-1', phone ? 'pb-1' : 'px-3 pb-3')}>
-        <h3 id={'g-outside-' + guide.id} className={cn('m-0 leading-[1.4] font-semibold text-foreground', phone ? 'text-heading' : 'text-(length:--step-title)')}>{gtr('guide.outside.title')}</h3>
+        <h2 id={'g-outside-' + guide.id} className={cn('m-0 leading-[1.4] font-semibold text-foreground', phone ? 'text-heading' : 'text-(length:--step-title)')}>{gtr('guide.outside.title')}</h2>
         <p className="g-outside-note m-0 text-body leading-[1.45] text-muted-foreground">{note}</p>
       </div>
       <ul className="m-0 flex list-none flex-col p-0">
@@ -2348,7 +2348,7 @@ function GuidePanel({ guide, includeOptional = false, headingRef = null, heading
       </header>
       {guide.about && (
         <section className="flex flex-col gap-3" aria-labelledby="g-panel-about">
-          <h3 id="g-panel-about" className={h3}>{gtr('guide.about')}</h3>
+          <h2 id="g-panel-about" className={h3}>{gtr('guide.about')}</h2>
           {aboutParas(gloc(guide.about)).map((t, i) => <p key={i} className="m-0 text-body leading-[1.5] text-foreground">{t}</p>)}
         </section>
       )}
@@ -2374,7 +2374,7 @@ function GuidePanel({ guide, includeOptional = false, headingRef = null, heading
         </div>
       )}
       <section className="flex flex-col gap-1" aria-labelledby="g-panel-stops">
-        <h3 id="g-panel-stops" className={cn(h3, 'mb-2')}>{gtr('guide.theStops')}</h3>
+        <h2 id="g-panel-stops" className={cn(h3, 'mb-2')}>{gtr('guide.theStops')}</h2>
         <ol className="-mx-2 my-0 flex list-none flex-col gap-1 p-0">
           {stops.map(st => {
             const seen = statusOf(st.id) === 'seen';
