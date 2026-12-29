@@ -17,6 +17,58 @@ separate product releases. The merge checkpoint is included explicitly.
 
 V7 started on 2026-12-20 (Andre: "everything related to beyond the MCU as well as the explainers should be tagged as v7"). `version/7.0` was cut from the V6 tip, `fdbde89`, and V7 batches count from 1. That work began under V6, and those entries keep their V6 headings: the Explainers and the Guides page with Collections (V6 Batches 16, 17, 18, 20, 21 and 22), First watch and Rewatching and the X-Men list (Batch 19), and Outside the MCU (Batch 23). Notion lists those tickets as Version V7. `version/6.0` is frozen at Batch 14 with Batch 15 (Video Snippets and turning points) re-applied, tagged `v6-final`, at `red-thread-v6.vercel.app`.
 
+## V7 Batch 11 — The Explainers page
+
+Recorded: 2026-12-29 02:44 EST (-0500). Pushed to `version/7.0` (V7 staging)
+at 02:28 on 2026-12-29, [cad7ca0](https://github.com/AndreFelipeRibeiro/red-thread/commit/cad7ca0).
+Andre, on the built page: "Once this is done you can ship this batch" (staging
+and the merge to `main`). Merged to `main` (production) at 02:42 as
+[925206a](https://github.com/AndreFelipeRibeiro/red-thread/commit/925206a),
+the same tree as staging. IndexNow: 6 new or changed addresses sent and
+accepted. Notion "Explainers: a landing page of their own".
+
+- **New page, `/explainers` (`/pt/explicativos`):** every Explainer, newest
+  first, with a wide picture, the read time and day, its name and a longer
+  line. The newest runs at full width, then two side by side, repeating; none
+  is left alone in a row. Phones show one under the other. First watch says
+  what stays closed, with Change opening Settings. Design: Explorations
+  "50 · Explainers page", Round 3, approved by Andre 2026-12-29.
+- **Ways in:** "See all" on the Guides page's Explainers shelf and beside More
+  explainers, and the first row when someone searches for "explainers".
+  `/guides/explainers` redirects; `/guides#explainers` still opens the shelf.
+- **For search engines and AI:** page text and structured data in both
+  languages, sitemap, `llms.txt` and `llms-full.txt`, a link from the Guides
+  page's text. It shares the app-wide link preview, as Collections does.
+- **Covers and lines:** The Multiverse, explained has Doctor Strange in broken
+  glass, and Every Loki has the show's poster. The Guides page's shelf shows
+  longer lines under the names. Posters used as covers load at a sharper size.
+- **Fixed:** Every Loki says Alioth devours most of what lands in the Void, not
+  whatever lands there.
+- **Figma:** Design System `DS · 2026-12-29 · Explainers page` (Explainer
+  feature, two pictures in Explainer cover, two type sizes), then App Screens
+  the same day.
+- **Verified:** `qa/test-explainerspage.js` is new (the rows for 1 to 14
+  Explainers, both sizes, languages and modes, the ways in and out). The
+  related checks pass, one at a time where the Mac was busy. The question check
+  and the count check find nothing to do. The
+  full regression ran on a frozen copy (tree 6958401c), JOBS=6: 31m 6s, on a
+  very busy Mac. Seven of its 161 check runs failed (`test-undo`,
+  `test-labels`, `test-realities`, `test-motion`, `test-magic`, two parts of
+  `test-promo`); all passed unchanged at JOBS=3. After that copy only
+  README.md changed. On staging and production the smoke tests are clean, and
+  the page, its redirects, "See all", opening an Explainer and going back were
+  tried on both.
+- **What's new:** Version 7's Explainers line says they have a page of their
+  own. Andre approved it in both languages.
+- **Shipping** ([dac2e61](https://github.com/AndreFelipeRibeiro/red-thread/commit/dac2e61)):
+  the `ship-batch` skill searches App Screens for old counts when titles are
+  added or removed. App Screens itself was brought up to 99 titles on
+  2026-12-28. Notion "Figma: bring App Screens up to 99 titles (what Batch 10
+  left behind)".
+- **Limits:** not tried on a real iPhone or in Safari. The page doesn't
+  remember what someone has read, and an article's Guides link still goes to
+  the Guides page.
+
 ## V7 Batch 10 — 27 more titles in the MCU, a magic Explainer, and three Explainers rebuilt
 
 Recorded: 2026-12-28 17:06 EST (-0500). Pushed to `version/7.0` (V7 staging) at 16:59 on 2026-12-28, [b614d55](https://github.com/AndreFelipeRibeiro/red-thread/commit/b614d55). Andre: "Once the full test ended let's ship Batch 10" (staging and the merge to `main`), then "Approve it" for The Multiverse page and "DS · 2026-12-28 · Batch 10 — published". Merged to `main` (production) at 17:03 as [60a40b5](https://github.com/AndreFelipeRibeiro/red-thread/commit/60a40b5), the tested tree plus documentation. IndexNow: 1,644 new or changed addresses sent and accepted.
