@@ -36,6 +36,13 @@ Recorded: 2026-12-28 17:06 EST (-0500). Pushed to `version/7.0` (V7 staging) at 
 **Figma gate**
 - "DS · 2026-12-28 · Batch 10": published by Andre on 2026-12-28; all 15 new and changed components read Current.
 - App Screens: "Screens · 2026-12-28 · Batch 10": the larger poster (Desktop and Phone), The Multiverse, explained and Every Spider-Man (eight frames). New: How magic works in the MCU (four frames).
+- **Correction, 2026-12-28, after the push:** part of the gate was missed. App
+  Screens still showed 72 titles. The same evening every screen was brought up
+  to 99: the counts, the complete guide's chart, the Connections, Multiverse
+  and Titles screens (Design System releases `DS · 2026-12-28 · 99 titles`
+  and `DS · 2026-12-28 · Time bar`). Six phone frames of
+  views that aren't on the site moved to an Archive page. Notion "Figma: bring App Screens up to 99
+  titles (what Batch 10 left behind)".
 - Counts in copy: `tools/release-check.cjs --copy` and `tools/question-check.cjs` are clean.
 
 - Verified:
