@@ -930,6 +930,9 @@ window.MCU_LOCALES.en = {
     // src/data/explainers-data.ts. Editorial copy says "films and shows".
     'guide.collections': 'Collections',
     'guide.explainers': 'Explainers',
+    // The Explainers page, /explainers.
+    'explainers.intro': 'Each one takes a single question about Marvel, like who every Loki is or how magic works, and answers it from the start.',
+    'explainers.firstNote': 'You’re on First watch, so anything from a film or show you haven’t marked Seen stays closed.',
     'explainer.kicker': 'Explainer · {n} min read',
     // Under an Explainer's name, where a title, character or guide links to it.
     'explainer.one': 'Explainer',

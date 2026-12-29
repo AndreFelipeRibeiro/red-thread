@@ -56,6 +56,10 @@ never assumed.
      Changelog page and an entry in `docs/design-system-changelog.md`
      ([docs/WORKFLOW.md](../../../docs/WORKFLOW.md), "Design system releases").
 
+   **When titles were added or removed**, search App Screens (Desktop and
+   Phone, inside components too) for the old counts, and compare the cards'
+   connection numbers with the site. Fix what's outdated before the push.
+
    A ticket that fails the gate doesn't ship: fix it, or ask Andre whether
    to hold it back to the next push. Say on the ticket that the gate
    passed, or why the ticket changes nothing in Figma.

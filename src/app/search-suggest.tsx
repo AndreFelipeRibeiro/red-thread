@@ -61,7 +61,8 @@ const SS_PLACES = ['earth', 'era', 'moment'];
 // Nothing else answers that word, and the list scrolls, so no "Show all" row.
 const ssEarthWord = q => q != null && /^(earths?|terras?)[\s-]*$/.test(q);
 
-// "explainers", "explicativos": all of them, newest first.
+// "explainers", "explicativos": their page (/explainers), then all of them,
+// newest first.
 const ssExplainerWord = q => q != null && /^(explainers?|explicativos?)\s*$/.test(q);
 
 // "guides", "collections", "guias", "coleções": every guide, as the
@@ -268,6 +269,9 @@ function ssExplainers(q) {
   // comes first; else the newest.
   const topic = q && !ssEarthWord(q) ? askTopic(q) : null;
   const lead = topic && SEARCH_QUESTIONS.find(x => x.id === QUESTION_TOPICS[topic][0]);
+  // Their page leads: its posters are the newest one's (Andre approved the
+  // page, 2026-12-29).
+  if (EXPLAINERS.length && ssExplainerWord(q)) out.push({ kind: 'explainer', key: 'x:explainers', id: 'explainers', all: true, ex: EXPLAINERS[0], label: tr('guide.explainers'), n: 0, ord: -2, score: 0 });
   EXPLAINERS.forEach((ex, i) => {
     const ord = lead && lead.explainer === ex.id ? -1 : i;
     const base = { kind: 'explainer', key: 'x:' + ex.id, id: ex.id, ex, label: ex.title[lang], n: 0, ord };
@@ -1186,6 +1190,7 @@ function SearchInput({ value, onChange, onPickTitle, onPickPerson, onSubmit, pla
     if (item.kind === 'question') return <span className="truncate">{item.about ? item.sub : item.guide ? window.MCU_GUIDE.name(item.guide) : item.ex.title[ssLang()]}</span>;
     // An Explainer found by a key word says why, the typed part in bold.
     if (item.kind === 'explainer') {
+      if (item.all) return tr('guide.shelf.seeAll');
       if (item.covers) return tr('suggest.covers', { n: item.covers });
       if (!item.match) return tr('explainer.kicker', { n: item.ex.minutes });
       const [pre, post] = tr('suggest.matches', { name: '\u0001' }).split('\u0001');

@@ -6,6 +6,7 @@
 // (src/lib/later.ts). Import from here only through that file, so the first
 // download never picks it up again.
 export { ExplainerLinks } from './explainer';
+export { ExplainersPage } from './explainers-page';
 export { OutsideBody, isOutside, outsideLabel, outsidePageTitle, outsideTouches } from './outside-panel';
 export { EXPLAINERS, STUDIO_LINES } from '../data/explainers-data';
 export { chapterPlaces } from '../data/every-earth-data';

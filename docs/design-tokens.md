@@ -190,6 +190,10 @@ them already gives (2026-11-26, Notion "Tokens: second consolidation pass").
   upright, 2026-12-28), `text-promo` (the Explainer promo's title, 56 / 40, 1.05),
   `text-banner` (the complete guide banner's title after an explainer's
   studio lines, 52 / 40, 1.05; 2026-12-17),
+  `text-feature` (a name on the Explainers page at full width, and the newest
+  one on phones, 56 / 44, 1.05) and `text-feature-half` (the ones side by
+  side, and the rest on phones, 44 / 34, 1.05; both 2026-12-29, in Figma as
+  `fs-feature` and `fs-feature-half`),
   `text-dek` (the standfirst under a title, in Inter, 20 / 16, 1.3 / 1.45) and
   `text-read` (the article's running text, in Inter, 17 / 15, 1.6 / 1.55).
   `text-earth` (an Earth's number over a wide picture, 180 / 112, 0.85),

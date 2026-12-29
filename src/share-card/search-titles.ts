@@ -41,5 +41,6 @@ export const SEARCH_TITLES: Record<string, Localized> = {
   'multiverse-explained': { en: 'The MCU multiverse explained: timelines and Earths', 'pt-BR': 'O multiverso da Marvel explicado: linhas do tempo e Terras' },
   'marvels-earths': { en: 'Marvel’s Earths explained: 616, 838 and more', 'pt-BR': 'As Terras da Marvel explicadas: 616, 838 e mais' },
   'every-marvel-film-and-series': { en: 'Every Marvel film and series: the complete list', 'pt-BR': 'Todos os filmes e séries da Marvel: a lista completa' },
+  explainers: { en: 'Marvel explainers: Earths, Lokis, magic and more', 'pt-BR': 'Explicativos da Marvel: Terras, Lokis, magia e mais' },
   collections: { en: 'Marvel watch orders by character, team and saga', 'pt-BR': 'Marvel por personagem, equipe e saga: o que ver' },
 };

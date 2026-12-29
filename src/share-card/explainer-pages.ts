@@ -1,12 +1,13 @@
 // The build's pages for the explainers and Collections (Notion "A multiverse
-// explainer guide", V6 Batch 16): /guides/<explainer id> and
-// /guides/collections, in English and Portuguese (/pt/guias/<slug>). Like the
-// guide pages (page-text.ts), each carries the readable text of what the app
-// shows there, visually hidden until the app starts. Each explainer has a link
-// preview of its own (explainerPreviews below; Notion "Explainers: a link
-// preview image for each one"); Collections shares the app-wide card. Plain
-// data in, strings out: scripts/og-previews.js writes the files, the images,
-// the sitemap and llms.txt.
+// explainer guide", V6 Batch 16): /guides/<explainer id>, /guides/collections
+// and /explainers, which lists every explainer, in English and Portuguese
+// (/pt/guias/<slug>, /pt/explicativos). Like the guide pages (page-text.ts),
+// each carries the readable text of what the app shows there, visually hidden
+// until the app starts. Each explainer has a link preview of its own
+// (explainerPreviews below; Notion "Explainers: a link preview image for each
+// one"); the other two share the app-wide card. Plain data in, strings out:
+// scripts/og-previews.js writes the files, the images, the sitemap and
+// llms.txt.
 import type { Title } from '../types/catalog';
 import { makeTr, type Catalog, type LocaleTables } from './previews';
 import { thingPath, indexPath, type AddressLang } from './addresses';
@@ -169,6 +170,28 @@ export function guidesExtraPages(site: string, cat: Catalog, loc: LocaleTables, 
       isPartOf: { '@type': 'WebSite', name: app, url: site + '/' },
     },
   });
+  // The page of all the Explainers, /explainers (Notion "Explainers: a landing
+  // page of their own"): the same names and longer lines as on screen, in
+  // their First watch wording.
+  const all = tr('guide.explainers');
+  const allUrl = site + thingPath('guide', 'explainers', lang);
+  const allBody = `<h1>${esc(all)}</h1><p>${esc(tr('explainers.intro'))}</p>` + explainers.map((ex) =>
+    `<section><h2><a href="${thingPath('guide', ex.id, lang)}">${esc(L(ex.title))}</a></h2><p>${esc(L(ex.promoFirst || ex.promo))} (${esc(tr('explainer.kicker', { n: ex.minutes }))})</p></section>`).join('');
+  out.push({
+    key: 'guide/explainers',
+    title: handPageTitle('explainers', all, lang, cat.titles.length, tr),
+    description: handDescription('explainers', lang, slots) || tr('explainers.intro'),
+    url: allUrl, body: allBody, text: wrap(allBody),
+    jsonLd: {
+      '@context': 'https://schema.org', '@type': 'CollectionPage', name: all, description: tr('explainers.intro'),
+      inLanguage: pt ? 'pt-BR' : 'en', url: allUrl,
+      isPartOf: { '@type': 'WebSite', name: app, url: site + '/' },
+      mainEntity: {
+        '@type': 'ItemList', numberOfItems: explainers.length,
+        itemListElement: explainers.map((ex, i) => ({ '@type': 'ListItem', position: i + 1, name: L(ex.title), url: site + thingPath('guide', ex.id, lang) })),
+      },
+    },
+  });
   return out;
 }
 
@@ -252,6 +275,11 @@ export function explainersLlms(site: string, explainers: Explainer[]): string[] 
   return explainers.map((ex) => `- [${ex.title.en}](${site}${thingPath('guide', ex.id)}): ${(ex.dekFirst || ex.dek).en}`);
 }
 
+/** llms.txt's Indexes line for the page of all the Explainers. */
+export function allExplainersLlms(site: string): string {
+  return `- [Every explainer, newest first](${site}${thingPath('guide', 'explainers')})`;
+}
+
 /** llms.txt's Indexes line for Collections, every guide by kind. */
 export function collectionsLlms(site: string): string {
   return `- [Every watch guide, by kind (Collections)](${site}${thingPath('guide', 'collections')})`;
@@ -266,7 +294,7 @@ export function guidesIndexExtra(loc: LocaleTables, explainers: Explainer[], lan
   const L = (l: Loc) => (lang === 'pt-BR' ? l['pt-BR'] : l.en);
   const coll = tr('guide.collections');
   return (explainers.length
-    ? `<h2>${esc(tr('guide.explainers'))}</h2><ul>${explainers.map((ex) =>
+    ? `<h2><a href="${thingPath('guide', 'explainers', lang)}">${esc(tr('guide.explainers'))}</a></h2><ul>${explainers.map((ex) =>
       `<li><a href="${thingPath('guide', ex.id, lang)}">${esc(L(ex.title))}</a>: ${esc(L(ex.dekFirst || ex.dek))} (${esc(tr('explainer.kicker', { n: ex.minutes }))})</li>`).join('')}</ul>`
     : '')
     + `<h2>${esc(coll)}</h2><p><a href="${thingPath('guide', 'collections', lang)}">${esc(coll)}</a>: ${esc(tr('page.guidesDesc'))}</p>`;

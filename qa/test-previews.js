@@ -633,15 +633,16 @@ const tagErrors = (html, label, url) => {
     expect(locs.every(l => (l.alt.match(/hreflang="(en|pt-BR|x-default)"/g) || []).length === 3), 'sitemap.xml: an entry without its three hreflang alternates');
     // The pages within Guides that aren't guides (Notion "A multiverse
     // explainer guide"): Collections and each explainer.
-    const inGuides = ['collections', ...[...explainerPagesSrc().matchAll(/^\s*id: '([a-z0-9-]+)',/gm)].map(m => m[1])];
-    want.push(...inGuides.map(id => `${PUBLIC}/guides/${id}`));
-    wantPt.push(...inGuides.map(id => `${PUBLIC}/pt/guias/${PT_SLUGS.guide[id]}`));
+    // And the page that lists every explainer, at /explainers.
+    const inGuides = ['collections', 'explainers', ...[...explainerPagesSrc().matchAll(/^\s*id: '([a-z0-9-]+)',/gm)].map(m => m[1])];
+    want.push(...inGuides.map(id => id === 'explainers' ? `${PUBLIC}/explainers` : `${PUBLIC}/guides/${id}`));
+    wantPt.push(...inGuides.map(id => id === 'explainers' ? `${PUBLIC}/pt/explicativos` : `${PUBLIC}/pt/guias/${PT_SLUGS.guide[id]}`));
     expect(inGuides.every(id => fs.existsSync(path.join(SITE, 'og', 'guide', id + '.html')) && fs.existsSync(path.join(SITE, 'og', 'pt', 'guide', PT_SLUGS.guide[id] + '.html'))), 'Collections or an explainer has no page of its own in the build');
     // Each explainer has a preview image of its own, in both languages
     // (Notion "Explainers: a link preview image for each one"); Collections
     // shares the app-wide card.
     for (const id of inGuides) {
-      const own = id !== 'collections';
+      const own = id !== 'collections' && id !== 'explainers';
       const file = path.join(SITE, 'og', 'guide', id + '.jpg');
       const image = own ? `${PUBLIC}/og/guide/${id}.jpg` : PUBLIC + '/og/default.jpg';
       if (own) {
@@ -659,7 +660,7 @@ const tagErrors = (html, label, url) => {
     // ...and the Guides index pages link each of them in plain HTML (Notion
     // "Findability: link the explainer and Collections from the Guides index
     // pages").
-    for (const [file, href] of [['og/index/guides.html', id => `/guides/${id}`], ['og/pt/index/guides.html', id => `/pt/guias/${PT_SLUGS.guide[id]}`]]) {
+    for (const [file, href] of [['og/index/guides.html', id => id === 'explainers' ? '/explainers' : `/guides/${id}`], ['og/pt/index/guides.html', id => id === 'explainers' ? '/pt/explicativos' : `/pt/guias/${PT_SLUGS.guide[id]}`]]) {
       const html = fs.existsSync(path.join(SITE, file)) ? fs.readFileSync(path.join(SITE, file), 'utf8') : '';
       const text = (/<article id="mcu-page-text"[\s\S]*?<\/article>/.exec(html) || [''])[0];
       const missing = inGuides.filter(id => !text.includes(`href="${href(id)}"`));
@@ -773,8 +774,8 @@ const tagErrors = (html, label, url) => {
   };
   const middleware = (await import(pathToFileURL(tmp).href)).default;
   const config = (await import(pathToFileURL(tmp).href)).config;
-  expect(config && JSON.stringify(config.matcher) === JSON.stringify(['/', '/titles', '/guides', '/characters', '/titles/:id', '/guides/:id', '/characters/:id', '/pt', '/pt/:segment', '/pt/:segment/:slug']),
-    'middleware: matcher is not the home page, the three indexes, the three page addresses and their Portuguese twins: ' + JSON.stringify(config && config.matcher));
+  expect(config && JSON.stringify(config.matcher) === JSON.stringify(['/', '/explainers', '/titles', '/guides', '/characters', '/titles/:id', '/guides/:id', '/characters/:id', '/pt', '/pt/:segment', '/pt/:segment/:slug']),
+    'middleware: matcher is not the home page, the Explainers page, the three indexes, the three page addresses and their Portuguese twins: ' + JSON.stringify(config && config.matcher));
   const run = async (p) => { const r = await middleware(new Request(PUBLIC + p)); return r ? { status: r.status, type: r.headers.get('content-type'), location: r.headers.get('location'), html: r.status === 308 ? '' : await r.text() } : null; };
   // A page's address gets its page.
   for (const [p, kind, id] of [['/titles/x-men-2000', 'title', 'x-men-2000'], ['/characters/charles-xavier-stewart', 'char', 'charles-xavier-stewart'], ['/titles/iron-man', 'title', 'iron-man'], ['/characters/peggy', 'char', 'peggy'], ['/guides/before-doomsday', 'guide', 'before-doomsday'], ['/guides/before-doomsday?view=list', 'guide', 'before-doomsday'], ['/titles/endgame/', 'title', 'endgame']]) {
@@ -788,10 +789,15 @@ const tagErrors = (html, label, url) => {
     const name = seg.replace('/', '');
     expect(r && r.status === 200 && canonical(r.html) === `${PUBLIC}/${name}` && pageText(r.html), `middleware /${seg}: did not serve the ${name} index`);
   }
+  // The page of all the Explainers.
+  for (const p of ['/explainers', '/explainers/', '/explainers?utm_source=x']) {
+    const r = await run(p);
+    expect(r && r.status === 200 && canonical(r.html) === `${PUBLIC}/explainers` && pageText(r.html), `middleware ${p}: did not serve the Explainers page`);
+  }
   // The Portuguese addresses (Findability 6): their own pages, in Portuguese,
   // each naming its English twin; an unknown slug gets the Portuguese home
   // with a 404.
-  for (const [p, canon, twin] of [['/pt', '/pt', '/'], ['/pt/guias', '/pt/guias', '/guides'], ['/pt/titulos/homem-de-ferro', '/pt/titulos/homem-de-ferro', '/titles/iron-man'], ['/pt/titulos/vingadores-doutor-destino/', '/pt/titulos/vingadores-doutor-destino', '/titles/doomsday'], ['/pt/personagens/peter-parker', '/pt/personagens/peter-parker', '/characters/peter'], ['/pt/titulos/x-men-o-filme', '/pt/titulos/x-men-o-filme', '/titles/x-men-2000']]) {
+  for (const [p, canon, twin] of [['/pt', '/pt', '/'], ['/pt/explicativos', '/pt/explicativos', '/explainers'], ['/pt/guias', '/pt/guias', '/guides'], ['/pt/titulos/homem-de-ferro', '/pt/titulos/homem-de-ferro', '/titles/iron-man'], ['/pt/titulos/vingadores-doutor-destino/', '/pt/titulos/vingadores-doutor-destino', '/titles/doomsday'], ['/pt/personagens/peter-parker', '/pt/personagens/peter-parker', '/characters/peter'], ['/pt/titulos/x-men-o-filme', '/pt/titulos/x-men-o-filme', '/titles/x-men-2000']]) {
     const r = await run(p);
     expect(r && r.status === 200 && /<html lang="pt-BR">/.test(r.html) && canonical(r.html) === PUBLIC + canon && pageText(r.html)
       && r.html.includes(`hreflang="en" href="${PUBLIC}${twin}"`) && r.html.includes(`hreflang="pt-BR" href="${PUBLIC}${canon}"`),
@@ -837,6 +843,8 @@ const tagErrors = (html, label, url) => {
     ['/guides/complete-guide/', '/guides/every-marvel-film-and-series'],
     ['/guides/complete-guide?utm_source=x', '/guides/every-marvel-film-and-series?utm_source=x'],
     ['/pt/guias/guia-completo', '/pt/guias/todos-os-filmes-e-series-da-marvel'],
+    ['/guides/explainers', '/explainers'],
+    ['/pt/guias/explicativos', '/pt/explicativos'],
   ]) {
     const r = await run(q);
     expect(r && r.status === 308 && r.location === PUBLIC + to, `middleware ${q}: answered ${r && r.status} ${r && r.location}, not 308 to ${to}`);
@@ -867,7 +875,7 @@ const tagErrors = (html, label, url) => {
     const A = await import(pathToFileURL(path.join(dirA, 'addresses.mjs')).href);
     fs.rmSync(dirA, { recursive: true, force: true });
     // Portuguese: every address it writes is a page the build wrote, and reads back.
-    for (const q of ['?title=endgame&guide=before-doomsday&view=list', '?char=peggy&sort=phase', '?guide=before-doomsday', '?view=guides', '']) {
+    for (const q of ['?title=endgame&guide=before-doomsday&view=list', '?char=peggy&sort=phase', '?guide=before-doomsday', '?guide=explainers', '?view=guides', '']) {
       const a = A.addressFor(new URLSearchParams(q), 'pt-BR');
       const r = await run(a.pathname);
       expect(r && r.status === 200 && /<html lang="pt-BR">/.test(r.html), `addresses.ts writes ${a.pathname} for ${q || 'home'} in Portuguese, which the middleware doesn't serve`);

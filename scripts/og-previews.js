@@ -51,7 +51,7 @@ import { pageTexts, INDEXES } from '../src/share-card/page-text.ts';
 import { thingPath, indexPath, homePath, ptSlug } from '../src/share-card/addresses.ts';
 import { robotsTxt, sitemapXml, sitemapPairs, llmsTxt, llmsFullTxt } from '../src/share-card/site-files.ts';
 import { datePages, readPageDates, pageFingerprint } from '../src/share-card/page-dates.ts';
-import { guidesExtraPages, explainersLlms, collectionsLlms, guidesIndexExtra, explainerLlmsFull, explainerPreviews } from '../src/share-card/explainer-pages.ts';
+import { guidesExtraPages, explainersLlms, collectionsLlms, allExplainersLlms, guidesIndexExtra, explainerLlmsFull, explainerPreviews } from '../src/share-card/explainer-pages.ts';
 import { EXPLAINERS } from '../src/data/explainers-data.ts';
 import { OUTSIDE_PAGE_WORKS, OUTSIDE_PAGE_CHARS, OUTSIDE_PAGE_KEYS, outsidePreviewEntries, outsidePageTexts, outsideStructuredData, addOutsideToIndexes, outsideLlms, outsideLlmsFull } from '../src/share-card/outside-pages.ts';
 import { CHAR_PORTRAITS } from '../src/data/portraits.ts';
@@ -380,9 +380,9 @@ export async function buildPreviews({ root, outDir }) {
     }), 'index/' + i.segment, pair, 'pt-BR'));
   }
   // Collections and the explainers (Notion "A multiverse explainer guide"):
-  // pages of their own at /guides/<id> and /pt/guias/<slug>, with their text
-  // and their preview: each explainer's own image, the app-wide card for
-  // Collections (src/share-card/explainer-pages.ts).
+  // pages of their own at /guides/<id> and /pt/guias/<slug>, and the page of
+  // all the Explainers at /explainers, with their text and their preview: each
+  // explainer's own image, the app-wide card for the other two (src/share-card/explainer-pages.ts).
   const extraKeys = [];
   for (const [list, lang] of [[guidesExtraPages(SITE, catalog, en, EXPLAINERS, 'en'), 'en'], [guidesExtraPages(SITE, catalog, pt, EXPLAINERS, 'pt-BR'), 'pt-BR']]) {
     for (const p of list) {
@@ -427,7 +427,7 @@ export async function buildPreviews({ root, outDir }) {
     }
   };
   for (const key of OUTSIDE_PAGE_KEYS) addEarly(...key.split('/'), early);
-  for (const e of EXPLAINERS) addEarly('guide', e.id, early + serif);
+  for (const id of ['explainers', ...EXPLAINERS.map((e) => e.id)]) addEarly('guide', id, early + serif);
   // robots.txt and the sitemap of the pages just written (Notion
   // "Findability 1"; src/share-card/site-files.ts), each entry dated by when
   // its page last changed (Findability 17): unchanged pages keep production's
@@ -449,7 +449,7 @@ export async function buildPreviews({ root, outDir }) {
   // The pages outside the MCU have a section of their own, before Optional.
   const mcuPages = pages.filter((k) => !OUTSIDE_PAGE_KEYS.has(k));
   writeFileSync(join(outDir, 'llms.txt'), llmsTxt(SITE, catalog, en, mcuPages)
-    .replace(`- [Every watch guide](${SITE}/guides)`, (m) => m + '\n' + collectionsLlms(SITE))
+    .replace(`- [Every watch guide](${SITE}/guides)`, (m) => m + '\n' + collectionsLlms(SITE) + '\n' + allExplainersLlms(SITE))
     .replace('## Titles, in release order', () => ['## Explainers', '', ...explainersLlms(SITE, EXPLAINERS), '', '## Titles, in release order'].join('\n'))
     .replace('## Optional', () => [...outsideLlms(SITE, catalog, en), '## Optional'].join('\n')));
   // llms-full.txt also carries each explainer's text, after the guides (same

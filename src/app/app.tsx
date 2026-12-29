@@ -1636,8 +1636,9 @@ function readURLState() {
   }
   const g = q.get('guide'); if (g && (window.GUIDES || []).some(x => x.id === g)) out.guide = g;
   // A page within Guides (Notion "A multiverse explainer guide"): Collections
-  // or an explainer, at /guides/<id> as a guide is, on the Guides tab.
-  else if (g && (g === 'collections' || (window.MCU_EXPLAINERS || []).some(x => x.id === g))) { out.guidesSub = g; out.view = 'guides'; }
+  // or an explainer, at /guides/<id> as a guide is, or the page of all the
+  // Explainers, at /explainers; on the Guides tab.
+  else if (g && (g === 'collections' || g === 'explainers' || (window.MCU_EXPLAINERS || []).some(x => x.id === g))) { out.guidesSub = g; out.view = 'guides'; }
   // ?title=…&explore=thread opens that title's Follow the thread (Notion
   // "Link straight to a title's Follow the thread view"); only with a title.
   if (out.title && q.get('explore') === 'thread') out.explore = 'thread';
@@ -1856,7 +1857,7 @@ function App() {
   // dims the rest of the canvas, steps through its stops) but in its own
   // order, with optional stops behind a switch. One of the two at a time.
   const [guideId, setGuideId] = useState(() => readURLState().guide || null);
-  // The page within Guides: 'collections', an explainer's id, or null for the
+  // The page within Guides: 'collections', 'explainers', an explainer's id, or null for the
   // Guides page itself (Notion "A multiverse explainer guide").
   const [guidesSub, setGuidesSub] = useState(() => readURLState().guidesSub || null);
   // A folded sheet closes when what it shows goes away.
@@ -5503,6 +5504,7 @@ function App() {
   const guidesPageProps = {
     sub: guidesSub, onSub: openGuidesSub, onTitle: (id) => pickTitle(id),
     onChar: (id) => pickPerson({ kind: 'character', id }), onMap: () => goSection('explore'),
+    onSettings: () => { if (isTouch) setSheet('settings'); else setSettingsOpen(true); },
   };
   const closeGuide = (opts) => {
     if (guideId && !(opts && opts.fromURL)) window.MCU_GUIDE.forget(guideId);
@@ -6730,7 +6732,7 @@ function App() {
     // does: /guides and what sits in it, and /titles where the list is asked for.
     else if (section === 'guides' && guidesSub) {
       const ex = (window.MCU_EXPLAINERS || []).find(x => x.id === guidesSub);
-      title = ex ? hand(ex.id, ex.title[lang === 'pt-BR' ? 'pt-BR' : 'en']) : guidesSub === 'collections' ? hand('collections', tr('guide.collections')) : hand('guides', tr('page.guidesName'));
+      title = ex ? hand(ex.id, ex.title[lang === 'pt-BR' ? 'pt-BR' : 'en']) : guidesSub === 'collections' ? hand('collections', tr('guide.collections')) : guidesSub === 'explainers' ? hand('explainers', tr('guide.explainers')) : hand('guides', tr('page.guidesName'));
     } else if (section === 'guides') title = hand('guides', tr('page.guidesName'));
     else if (indexShown) title = hand(indexShown, tr('page.' + indexShown + 'Name'));
     document.title = title || tr('page.homeTitle');
