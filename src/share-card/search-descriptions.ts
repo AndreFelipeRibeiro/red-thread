@@ -143,6 +143,11 @@ export const SEARCH_DESCRIPTIONS: Record<string, Localized> = {
     en: 'All {mcu_total} MCU titles and {outside_total} more from other studios, from Fox’s X-Men to Sony’s Spider-Man, grouped by studio.',
     'pt-BR': 'Os {mcu_total} títulos do MCU e mais {outside_total} de outros estúdios, dos X-Men da Fox ao Homem-Aranha da Sony, agrupados por estúdio.',
   },
+  // The page's own first paragraph (locales, explainers.intro).
+  explainers: {
+    en: 'Each one takes a single question about Marvel, like who every Loki is or how magic works, and answers it from the start.',
+    'pt-BR': 'Cada um parte de uma só pergunta sobre a Marvel, como quem é cada Loki ou como funciona a magia, e responde desde o começo.',
+  },
   collections: {
     en: 'Pick a character, a team or a saga and get a short MCU watch order, from 3 to 12 films and series each.',
     'pt-BR': 'Escolha um personagem, uma equipe ou uma saga e veja uma ordem curta para assistir ao MCU, de 3 a 12 filmes e séries cada.',

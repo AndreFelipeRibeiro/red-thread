@@ -18,6 +18,10 @@
 //   /guides  is the Guides tab (?view=guides), both ways;
 //   /titles  is the Titles list (?view=list), both ways (Connections is the
 //            default view on every screen, so the list is always asked for);
+//   /explainers  every Explainer (Notion "Explainers: a landing page of
+//            their own"). A page within Guides, as Collections is, so it's
+//            kept as the guide 'explainers'; only its address is shorter.
+//            /guides/explainers is read the same way.
 //   /characters  opens the home view; the app has no characters section, so
 //            nothing in the app writes it. Its HTML lists every character.
 // A thing's path wins over an index: /titles/endgame?view=list.
@@ -43,6 +47,11 @@ export const SEGMENT: Record<ThingKind, string> = { title: 'titles', guide: 'gui
 
 /** What an id may look like; anything else stays in the query, as before. */
 export const THING_ID = /^[a-z0-9-]{1,80}$/;
+
+/** The page of all the Explainers: its id among the guides, and its address
+ *  in each language. */
+export const EXPLAINERS_ID = 'explainers';
+const EXPLAINERS_PATH: Record<AddressLang, string> = { en: '/explainers', 'pt-BR': '/pt/explicativos' };
 
 const PATH = /^\/(titles|guides|characters)\/([^/]+)\/?$/;
 
@@ -92,12 +101,14 @@ const KIND_OF: Record<string, ThingKind> = { titles: 'title', guides: 'guide', c
 
 /** /guides/before-doomsday for ('guide', 'before-doomsday'). */
 export function thingPath(kind: ThingKind, id: string, lang: AddressLang = 'en'): string {
+  if (kind === 'guide' && id === EXPLAINERS_ID) return EXPLAINERS_PATH[lang];
   if (lang === 'pt-BR') return `/pt/${PT_SEGMENT[SEGMENT[kind]]}/${ptSlug(kind, id)}`;
   return `/${SEGMENT[kind]}/${id}`;
 }
 
 /** The thing an address's path names, or null for any other path. */
 export function parseThingPath(pathname: string): { kind: ThingKind; id: string } | null {
+  if (Object.values(EXPLAINERS_PATH).includes(pathname.replace(/\/$/, ''))) return { kind: 'guide', id: EXPLAINERS_ID };
   const m = PATH.exec(pathname);
   if (m) return THING_ID.test(m[2]) ? { kind: KIND_OF[m[1]], id: m[2] } : null;
   const p = PT_PATH.exec(pathname);

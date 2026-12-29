@@ -24,6 +24,72 @@ Those entries are rebuilt from CHANGELOG.md, the git history of
 Notion tickets. To see one of those states in Figma, open the file's version
 history (File → Show version history) at the entry's date.
 
+## DS · 2026-12-29 · Explainers page
+
+Published by Andre on 2026-12-29. Every new and changed part reads Current.
+
+- **Explainer feature** (`1272:1862`; Size: Large, Half, Lead, Phone × State:
+  Rest, Hover, on desktop only) is new, in its own section on Guides & Up next:
+  an Explainer on the page that lists them all, `/explainers`, with a wide
+  picture, the read time and day, the name and a longer line.
+- **Explainer cover** (`1152:1760`) gets two pictures, `multiverse-cover` and
+  `magic-cover`. The three it had don't change.
+- **Type:** `fs-feature` (56, phones 44) and `fs-feature-half` (44, phones 34),
+  with the text styles `text-feature` and `text-feature-half`, each with a row
+  on **Typography** (`253:647`).
+- **App Screens:** updated the same day. New: Explainers page · First watch
+  (Desktop `901:42092`, `901:42246`; Phone `902:69561`, `902:69683`). Guides
+  with Explainers: How magic works first, longer lines, new covers and "See
+  all"; its phone tiles take the current Explainer tile. Phone: the small Every
+  Loki and Multiverse cards under More explainers take the same covers.
+- **Ticket:** Notion "Explainers: a landing page of their own".
+
+## DS · 2026-12-28 · Time bar
+
+Published by Andre on 2026-12-28; all 223 components read Current.
+
+- **Time bar** (`404:1028`) and **Time bar · Phone** (`612:1198`): one dot per
+  title for the 99 titles (they drew 65), with the lanes, the eras and their
+  ticks where the live site has them. Pinned draws only the character's titles,
+  evenly spaced from end to end (Loki's 12), as the site does.
+- **App Screens** (Desktop and Phone, Light and Dark): every bar updated, and
+  the phone's window at its live size and place. Character lens · Thor and
+  Watchlist lens, the Multiverse draw only the filtered titles; Watchlist lens,
+  Release date has no time bar, and its zoom control is at the bottom left.
+- **Archived** from Phone, as they aren't on the site: Connections in Story
+  order (`305:9041`, `305:9214`), and the lens (`382:12822`, `382:13078`,
+  `383:13285`, `383:13720`), which never shipped (Andre, 2026-12-07: "Keep the
+  ring").
+- **Ticket:** "Figma: bring App Screens up to 99 titles (what Batch 10 left
+  behind)". No code.
+
+## DS · 2026-12-28 · 99 titles
+
+Published by Andre on 2026-12-28; all 223 components read Current.
+
+- **Cards & posters:** Poster has 27 new titles, 99 in all (Netflix's series,
+  Agents of S.H.I.E.L.D., Agent Carter and the One-Shots). Outside poster has
+  Early Marvel TV (12) and Frost Fight, 78 works; the eight shows that joined
+  the MCU are marked retired, to delete once no file uses them.
+- **Filters panel and Filter sheet:** a Shorts option in the type switch, as
+  the site has had since Batch 10.
+- **Studio line row:** Show about (off by default) adds the line that says what
+  the studio's world is about; the desktop row grows with it, and phones show
+  "+N" after the posters.
+- **Skyline legend, Explainer card, Chapter opening:** the examples use today's
+  counts.
+- **App Screens, before the publish:** 478 text layers on Desktop and Phone
+  moved to the live site's numbers (connected titles, card badges, places in
+  Story order, cast counts, realities, seen totals).
+- **App Screens, after the publish** (Desktop and Phone, Light and Dark): the
+  complete guide's chart (177 posters), the Connections overview, Title (A–Z),
+  Captain America: Civil War open, the first view behind the welcome,
+  welcome-back, About and Wrong address screens, and the Titles lists.
+  "Connections · The Avengers open" (`379:18094`, `379:18592`) takes the place
+  of the desktop lens: the site spreads an open title's connections in rings.
+- **Ticket:** "Figma: bring App Screens up to 99 titles (what Batch 10 left
+  behind)". No code.
+
 ## DS · 2026-12-28 · Batch 10
 
 Published by Andre on 2026-12-28; all 15 new and changed components read Current.

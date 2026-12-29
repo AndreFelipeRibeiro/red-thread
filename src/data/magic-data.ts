@@ -60,6 +60,7 @@ const ONE_SORCERER = t('one more sorcerer', 'mais um feiticeiro');
 
 export const MAGIC: Explainer = {
   id: 'how-magic-works',
+  wide: { file: 'wide-magic', y: 12 },
   layout: 'kinds',
   published: '2026-12-28',
   minutes: 15,
@@ -76,8 +77,8 @@ export const MAGIC: Explainer = {
   ),
   dekSpoils: [],
   promo: t(
-    'Sorcerers, witches and everyone else with a spell to cast, and where their power comes from.',
-    'Feiticeiros, bruxas e todos os outros que lançam feitiços, e de onde vem o poder deles.',
+    'Sorcerers, witches and everyone else with a spell to cast: where their power comes from, what it can do, and what it costs.',
+    'Feiticeiros, bruxas e todos os outros que lançam feitiços: de onde vem o poder deles, o que ele faz e quanto custa.',
   ),
   promoSpoils: [],
   // The Spoilers card names these; the rest of what the page gives away is

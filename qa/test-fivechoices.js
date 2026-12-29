@@ -53,7 +53,7 @@ const { appReady } = require('./ready');
   }));
   jobs.push(async () => {
     const { ctx, page } = await start(DESKTOP, '/', seen());
-    const paths = await page.evaluate(() => ['/', '/guides', '/titles', '/pt', '/pt/guias', '/guides/collections', '/titles/iron-man', '/titles/venom-2018', '/characters/tony', '/guides/every-loki', '/guides/' + window.GUIDES[0].id, '/?title=iron-man']);
+    const paths = await page.evaluate(() => ['/', '/guides', '/titles', '/pt', '/pt/guias', '/guides/collections', '/explainers', '/pt/explicativos', '/titles/iron-man', '/titles/venom-2018', '/characters/tony', '/guides/every-loki', '/guides/' + window.GUIDES[0].id, '/?title=iron-man']);
     for (const p of paths) {
       await page.goto(HOME + p); await appReady(page);
       if (await page.evaluate(() => !!document.querySelector('.lost'))) errors.push(p + ' is a real address, and says it isn’t'); else out.real++;
@@ -164,7 +164,7 @@ const { appReady } = require('./ready');
 
   const next = async () => { while (jobs.length) await jobs.shift()().catch(e => errors.push(e.message.split('\\n')[0])); };
   await Promise.all([next(), next(), next(), next()]);
-  if (out.real !== 12) errors.push('checked ' + out.real + ' of 12 real addresses');
+  if (out.real !== 14) errors.push('checked ' + out.real + ' of 14 real addresses');
   await browser.close(); server.close();
   console.log(JSON.stringify({ ...out, errors }, null, 1));
   if (errors.length) process.exitCode = 1;

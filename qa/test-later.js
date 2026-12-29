@@ -32,7 +32,7 @@ const zlib = require('zlib');
   const code = { main: fs.readFileSync(path.join(A, main[0]), 'utf8'), later: fs.readFileSync(path.join(A, later[0]), 'utf8') };
   out.kb = Object.fromEntries(Object.entries(code).map(([k, v]) => [k, Math.round(zlib.gzipSync(v).length / 1024)]));
   // A line from each: an Explainer, the Earths page, a film outside the MCU, a typed question.
-  const LINES = { explainers: 'Every way the story could have gone, and the six Earths the ', earths: 'Hunts variants for the TVA', outside: 'Rise of the Silver Surfer', questions: 'Is Sylvie a Loki?' };
+  const LINES = { explainers: 'How one timeline became many, the Earths the MCU visits, what ', earths: 'Hunts variants for the TVA', outside: 'Rise of the Silver Surfer', questions: 'Is Sylvie a Loki?' };
   Object.entries(LINES).forEach(([k, line]) => {
     bad(!code.main.includes(line), 'the first download holds the ' + k + ' again: "' + line + '"');
     bad(code.later.includes(line), 'the second download lost the ' + k + ': "' + line + '"');

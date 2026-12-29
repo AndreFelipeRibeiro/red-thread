@@ -166,6 +166,7 @@ title later never breaks a link.
 | Home | `/` | `/pt` |
 | Guides | `/guides`, `/guides/<id>` | `/pt/guias`, `/pt/guias/<slug>` |
 | Collections, and each explainer (pages within Guides, in the guides' slug table) | `/guides/collections`, `/guides/multiverse-explained` | `/pt/guias/colecoes`, `/pt/guias/multiverso-explicado` |
+| The page of all the Explainers | `/explainers` | `/pt/explicativos` |
 | Titles | `/titles`, `/titles/<id>` | `/pt/titulos`, `/pt/titulos/<slug>` |
 | Characters | `/characters`, `/characters/<id>` | `/pt/personagens`, `/pt/personagens/<slug>` |
 

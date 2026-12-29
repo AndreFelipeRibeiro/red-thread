@@ -28,6 +28,9 @@
 //         slug with no page gets the Portuguese home page with a 404. The
 //         slugs are frozen in src/share-card/pt-slugs.ts; this file needs
 //         only the files' names.
+//   /explainers, /pt/explicativos (Notion "Explainers: a landing page of
+//   their own") → the page of all the Explainers. The build writes it among
+//     the guides (og/guide/explainers.html, og/pt/guide/explicativos.html).
 //   A page whose address was renamed (RENAMED) → a permanent redirect to its
 //     new address, the query kept.
 //   Anything else passes through untouched.
@@ -40,7 +43,7 @@
 // Configured here and in vercel.json only: dashboard settings apply to every
 // branch, including main (docs/V4-PLAN.md).
 
-export const config = { matcher: ['/', '/titles', '/guides', '/characters', '/titles/:id', '/guides/:id', '/characters/:id', '/pt', '/pt/:segment', '/pt/:segment/:slug'] };
+export const config = { matcher: ['/', '/explainers', '/titles', '/guides', '/characters', '/titles/:id', '/guides/:id', '/characters/:id', '/pt', '/pt/:segment', '/pt/:segment/:slug'] };
 
 // The project's own *.vercel.app production address, kept by Vercel through
 // the project rename (red-thread.vercel.app belongs to someone else), sends
@@ -70,10 +73,19 @@ const INDEX_VIEW: Record<string, string | null> = { guides: 'guides', titles: 'l
  *  The complete guide was live at these for three days, and both were sent to
  *  Google (Andre, 2026-12-21: "Add the redirect"). */
 const RENAMED: Record<string, string> = {
+  // Kept among the guides, at a shorter address of its own.
+  '/guides/explainers': '/explainers',
+  '/pt/guias/explicativos': '/pt/explicativos',
   '/guides/complete-guide': '/guides/every-marvel-film-and-series',
   '/pt/guias/guia-completo': '/pt/guias/todos-os-filmes-e-series-da-marvel',
   // Its Brazilian title, as Disney+ gives it (Andre, 2026-12-26).
   '/pt/titulos/foi-sempre-a-agatha': '/pt/titulos/agatha-desde-sempre',
+};
+
+/** The page of all the Explainers, by address: the file the build writes. */
+const EXPLAINERS_PAGE: Record<string, string> = {
+  '/explainers': '/og/guide/explainers.html',
+  '/pt/explicativos': '/og/pt/guide/explicativos.html',
 };
 
 const HTML_HEADERS = {
@@ -102,6 +114,8 @@ export default async function middleware(request: Request): Promise<Response | u
     const page = await fetch(new URL(file, url.origin));
     return page.ok ? new Response(page.body, { status, headers: headersFor(url.hostname) }) : undefined;
   };
+  const explainers = EXPLAINERS_PAGE[url.pathname.replace(/\/$/, '')];
+  if (explainers) return serve(explainers);
   if (PT_HOME.test(url.pathname)) return serve('/og/pt/home.html');
   const ptPath = PT_PATH.exec(url.pathname);
   if (ptPath) {

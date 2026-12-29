@@ -192,6 +192,9 @@ It is switched on in the Vercel project's Analytics tab.
   `/?guide=…`, `/?title=…` and `/?char=…` links redirect (308) to the new
   address with the rest of the query kept; an unknown id at a page's
   address gets the home page with a 404.
+- The Explainers page, `/explainers` (`/pt/explicativos`), lists every
+  Explainer, newest first (`src/app/explainers-page.tsx`). The Explainers
+  themselves stay at `/guides/<name>`.
 - Index addresses (Findability 4): `/guides` is the Guides tab and
   `/titles` the Titles list (on phones, where the list is the default view,
   the address stays `/`); `/characters` opens the home view. Their HTML lists

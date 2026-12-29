@@ -63,6 +63,7 @@ const ALL_COUNT = new RegExp('^' + require('./load-catalog').loadCatalog().TITLE
     ['Earth-65', 'Explainers', 'A comprehensive guide to Marvel’s Earths | Explainer · matches Earth-65'],
     ['earth 65', 'Outside the MCU', 'Earth-65 | Gwen Stacy’s Earth'],
     ['Terra-65', 'Explainers', 'A comprehensive guide to Marvel’s Earths | Explainer · matches Earth-65'],
+    ['explainers', 'Explainers', 'Explainers | See all'], ['explicativos', 'Explainers', 'Explainers | See all'],
     ['explainers', 'Explainers', 'The Multiverse, explained | Explainer'],
     ['explicativos', 'Explainers', 'Every Loki in the MCU | Explainer'],
     // The kind's own word lists every guide (site audit, 2026-12-26).

@@ -317,7 +317,9 @@ once (`/mcp`, then figma, then Authenticate). Codex adds it with
     the catalog (the complete guide, Every Earth), the round also explores
     its thumbnail, since one catalog poster would undersell it. It also
     needs a link preview picture (`EXPLAINER_PICTURES` in
-    `src/share-card/explainer-pages.ts`; the build fails without one). An
+    `src/share-card/explainer-pages.ts`; the build fails without one), and a
+    wide picture for the Explainers page (`wide`, in its data; since
+    2026-12-29): designed art with one strong idea, not a plain film still. An
     explainer about one character takes the three pictures on the red thread
     (Andre, 2026-12-21: "for consistency").
   - **Mockup frames are outlined and their text is kept clear** (Andre,

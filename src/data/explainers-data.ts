@@ -387,11 +387,12 @@ export type Explainer = {
   intro: Loc;
   introFirst?: Loc;
   introSpoils: string[];
-  /** One line, for tiles, cards and the promo. */
+  /** One line, for cards and page descriptions. */
   dek: Loc;
   dekFirst?: Loc;
   dekSpoils: string[];
-  /** The promo's blurb (Explainer promo, switched off for now). */
+  /** The longer line, for the Guides page's tiles (Andre, 2026-12-29: "Let's
+   *  make all these sub headers a bit longer") and the promo, switched off. */
   promo: Loc;
   promoFirst?: Loc;
   promoSpoils: string[];
@@ -448,6 +449,12 @@ export type Explainer = {
     /** One poster for the phone card and a page's link, where `cover` is too
      *  busy to read. */
     small?: string };
+  /** Its wide picture on the Explainers page: two sizes in
+   *  src/assets/portraits/, `<file>.jpg` and `<file>-small.jpg` (1120 wide),
+   *  and how far down the part to keep sits when the picture is cropped wider
+   *  still, in %. Official art from TMDB, picked by Andre (2026-12-29).
+   *  `width` where the large one isn't 1920. */
+  wide: { file: string; y: number; width?: number };
   /** Four posters, 2 by 2, for its Explainer tile (catalog or OUTSIDE_MCU
    *  ids); without it the tile shows art[0]. */
   tileArt?: string[];
@@ -462,6 +469,7 @@ export const OUTSIDE_MCU: OutsideFilm[] = OUTSIDE_WORKS;
 
 export const MULTIVERSE: Explainer = {
   id: 'multiverse-explained',
+  wide: { file: 'wide-multiverse', y: 49 },
   published: '2026-12-14',
   updated: '2026-12-28',
   minutes: 9,
@@ -478,11 +486,19 @@ export const MULTIVERSE: Explainer = {
   },
   dekSpoils: [],
   promo: {
-    en: 'Every way the story could have gone, and the six Earths the MCU follows.',
-    'pt-BR': 'Cada caminho que a história poderia ter seguido, e as seis Terras que o MCU acompanha.',
+    en: 'How one timeline became many, the Earths the MCU visits, what can end a universe, and where to start watching.',
+    'pt-BR': 'Como uma linha do tempo virou muitas, as Terras que o MCU visita, o que pode acabar com um universo e por onde começar a assistir.',
   },
   promoSpoils: [],
   art: ['loki-s1', 'multiverse-madness', 'deadpool-3'],
+  // The tile is Doctor Strange in broken glass, official art for Multiverse of
+  // Madness (Andre, 2026-12-28).
+  pictures: {
+    cover: 'multiverse-cover.jpg', coverFirst: 'multiverse-cover.jpg',
+    card: ['loki-s1', 'multiverse-madness', 'deadpool-3'],
+    cardFirst: ['loki-s1', 'multiverse-madness', 'deadpool-3'],
+    spoils: [],
+  },
   index: [
     { earth: '616', poster: 'endgame' },
     { earth: 'tva', poster: 'loki-s1' },
@@ -889,6 +905,7 @@ const THAMES: Loc = { en: 'Voiced by Hudson Thames', 'pt-BR': 'Voz de Hudson Tha
 
 export const SPIDER_MAN: Explainer = {
   id: 'every-spider-man',
+  wide: { file: 'wide-spider', y: 75 },
   published: '2026-12-15',
   updated: '2026-12-28',
   minutes: 7,
@@ -912,12 +929,12 @@ export const SPIDER_MAN: Explainer = {
   },
   dekSpoils: ['no-way-home'],
   promo: {
-    en: 'Five Peter Parkers on five Earths, before Your Friendly Neighborhood Spider-Man Season 2.',
-    'pt-BR': 'Cinco Peter Parkers em cinco Terras, antes da segunda temporada de Seu Amigão da Vizinhança: Homem-Aranha.',
+    en: 'Five Peter Parkers and the Earths they swing through, plus the Spider-People outside the MCU, like Miles and Gwen.',
+    'pt-BR': 'Cinco Peter Parkers e as Terras por onde eles se balançam, além das Pessoas-Aranha fora do MCU, como Miles e Gwen.',
   },
   promoFirst: {
-    en: 'Every Peter Parker and his Earth, before Your Friendly Neighborhood Spider-Man Season 2.',
-    'pt-BR': 'Cada Peter Parker e sua Terra, antes da segunda temporada de Seu Amigão da Vizinhança: Homem-Aranha.',
+    en: 'Every Peter Parker and the Earths they swing through, plus the Spider-People outside the MCU, like Miles and Gwen.',
+    'pt-BR': 'Todos os Peter Parkers e as Terras por onde eles se balançam, além das Pessoas-Aranha fora do MCU, como Miles e Gwen.',
   },
   promoSpoils: ['no-way-home'],
   art: ['homecoming', 'no-way-home', 'friendly-spidey'],
@@ -1168,6 +1185,7 @@ export const COMPLETE: Explainer = {
   // about this page yet"). Google had been sent the old addresses, so
   // middleware.ts redirects them (2026-12-21). Permanent from here on.
   id: 'every-marvel-film-and-series',
+  wide: { file: 'wide-guide', y: 20 },
   published: '2026-12-17',
   minutes: 10,
   title: { en: 'The complete guide to every Marvel film and series', 'pt-BR': 'O guia completo de todos os filmes e séries da Marvel' },
@@ -1182,8 +1200,8 @@ export const COMPLETE: Explainer = {
   },
   dekSpoils: [],
   promo: {
-    en: 'Every Marvel film and series in one place: the MCU’s 99 titles first, then 78 more from 12 other studio lines.',
-    'pt-BR': 'Todos os filmes e séries da Marvel em um só lugar: primeiro os 99 títulos do MCU, depois mais 78 de 12 outras linhas de estúdio.',
+    en: 'The MCU’s 99 titles first, then 78 more from 12 other studio lines, from Blade and the X-Men to the Spider-Verse.',
+    'pt-BR': 'Primeiro os 99 títulos do MCU, depois mais 78 de 12 outras linhas de estúdio, de Blade e dos X-Men ao Aranhaverso.',
   },
   promoSpoils: [],
   art: ['iron-man', 'x-men-2000', 'spider-man-2002'],
@@ -1332,6 +1350,7 @@ const LOKI_BY = {
 
 export const LOKI: Explainer = {
   id: 'every-loki',
+  wide: { file: 'wide-loki', y: 5 },
   published: '2026-12-21',
   minutes: 6,
   title: { en: 'Every Loki in the MCU', 'pt-BR': 'Todos os Lokis do MCU' },
@@ -1348,17 +1367,19 @@ export const LOKI: Explainer = {
   dekFirst: { en: 'Who each Loki is, and where to meet them.', 'pt-BR': 'Quem é cada Loki, e onde conhecê-los.' },
   dekSpoils: ['loki-s1'],
   promo: {
-    en: 'Eleven Lokis, from Thor’s brother to an alligator, and how each one ended up where they are.',
-    'pt-BR': 'Onze Lokis, do irmão de Thor a um jacaré, e como cada um foi parar onde está.',
+    en: 'Eleven Lokis, from Thor’s brother to an alligator: who each one is, what they can do, and how they ended up where they are.',
+    'pt-BR': 'Onze Lokis, do irmão de Thor a um jacaré: quem é cada um, o que sabem fazer e como foram parar onde estão.',
   },
   promoFirst: {
-    en: 'Who each Loki in the films and series is, and where to meet them.',
-    'pt-BR': 'Quem é cada Loki dos filmes e das séries, e onde conhecê-los.',
+    en: 'Thor’s brother, the Loki who leads the series, and others along the way: who each one is, and where to meet them.',
+    'pt-BR': 'O irmão de Thor, o Loki que protagoniza a série e outros pelo caminho: quem é cada um, e onde conhecê-los.',
   },
   promoSpoils: ['loki-s1'],
   art: ['loki-s1', 'avengers', 'endgame'],
   pictures: {
-    cover: 'loki-original.jpg', coverFirst: 'loki-original.jpg',
+    // The series' own poster (Andre, 2026-12-29: "go back and use the show
+    // poster").
+    cover: 'loki-s1', coverFirst: 'loki-s1',
     card: ['loki-original.jpg', 'loki-classic.jpg', 'loki-ruler.jpg'],
     cardFirst: ['loki-original.jpg', 'loki-tva.jpg', 'what-if'],
     spoils: ['loki-s1', 'what-if'],
@@ -1530,8 +1551,8 @@ export const LOKI: Explainer = {
       },
       blocks: [
         { p: {
-          en: 'The Void is a place at the end of time. The TVA sends everything it prunes there, from people and buildings to whole branches of time. Alioth, a creature like a giant storm cloud, eats whatever lands there.',
-          'pt-BR': 'O Vazio é um lugar no fim dos tempos. É para lá que a AVT manda tudo o que poda, de pessoas e prédios a ramificações inteiras do tempo. Alioth, uma criatura que parece uma nuvem de tempestade gigante, devora o que chega.',
+          en: 'The Void is a place at the end of time. The TVA sends everything it prunes there, from people and buildings to whole branches of time. Alioth, a creature like a giant storm cloud, eats most of what lands there.',
+          'pt-BR': 'O Vazio é um lugar no fim dos tempos. É para lá que a AVT manda tudo o que poda, de pessoas e prédios a ramificações inteiras do tempo. Alioth, uma criatura que parece uma nuvem de tempestade gigante, devora quase tudo o que chega.',
         } },
         { p: {
           en: 'A few Lokis survive underground, in what’s left of a bowling alley. All five below appear in season 1, episode 5.',

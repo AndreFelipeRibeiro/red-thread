@@ -66,8 +66,7 @@ export type ExplainerHandlers = {
   onGuide?: (id: string) => void;
   /** Another explainer. */
   onExplainer: (id: string) => void;
-  /** Back to the Guides page (the Back link's handler): More explainers'
-   *  See all. */
+  /** Back to the Guides page (the Back link's handler). */
   onGuides?: () => void;
 };
 
@@ -130,21 +129,22 @@ function dayShort(iso: string) {
   return [part('day'), month.charAt(0).toUpperCase() + month.slice(1), part('year')].join(' ');
 }
 /** "6 min read · Dec 21, 2026", over a tile's and a card's title. */
-const readAndDay = (ex: Explainer) => tr('explainer.minutesDate', { n: ex.minutes, date: dayShort(ex.published) });
+export const readAndDay = (ex: Explainer) => tr('explainer.minutesDate', { n: ex.minutes, date: dayShort(ex.published) });
 
 // ---- Small parts ----------------------------------------------------------
 
 /** Rounded poster: the catalog poster, 8 px corners and a hairline edge (DS
  *  "Rounded poster", with its 1 px border inside). */
 const ROUNDED = 'relative block overflow-hidden rounded-lg bg-muted after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:border after:border-border [&>:first-child]:block [&>:first-child]:size-full [&>:first-child_img]:size-full [&>:first-child_img]:object-cover [&>:first-child_svg]:size-full';
-function RoundedPoster({ id, className = '' }: { id: string; className?: string }) {
+function RoundedPoster({ id, className = '', large = false }: { id: string; className?: string; large?: boolean }) {
   const t = titleById(id);
   if (!t) return null;
-  return <span className={cn(ROUNDED, 'aspect-[2/3]', className)}><window.PosterArt title={t}/></span>;
+  return <span className={cn(ROUNDED, 'aspect-[2/3]', className)}><window.PosterArt title={t} large={large}/></span>;
 }
 /** A picture for an explainer's tile or card: a file in
  *  src/assets/portraits/, cropped to a poster's shape, or a catalog title. */
 function CoverArt({ art, className = '' }: { art: string; className?: string }) {
+  if (titleById(art)) return <RoundedPoster id={art} className={className} large/>;
   if (!art.endsWith('.jpg')) return <AnyPoster id={art} className={className}/>;
   return <span className={cn(ROUNDED, 'aspect-[2/3]', className)}><img src={portraitURL(art)} alt="" loading="lazy" className="object-cover object-top"/></span>;
 }
@@ -2368,7 +2368,7 @@ export function ExplainerPage({ id, phone = false, inMain = false, onBack, ...h 
           <section className={cn('ex-more flex flex-col border-t', phone ? 'gap-3 pt-10 pb-8' : 'gap-5 py-20')} aria-labelledby="ex-more">
             <div className="flex items-center justify-between gap-3">
               <h2 id="ex-more" className={EYEBROW}>{tr('explainer.more')}</h2>
-              <Button variant="ghost" size="xs" className="ex-more-all" onClick={onBack}>{tr('explainer.seeAll')}</Button>
+              <Button variant="ghost" size="xs" className="ex-more-all" onClick={() => h.onExplainer('explainers')}>{tr('explainer.seeAll')}</Button>
             </div>
             <div className={cn('grid items-start', phone ? 'grid-cols-1 gap-3' : 'grid-cols-2 gap-6')}>
               {others.slice(0, 2).map(o => <ExplainerCard key={o.id} ex={o} phone={phone} onOpen={h.onExplainer}/>)}
@@ -2383,7 +2383,7 @@ export function ExplainerPage({ id, phone = false, inMain = false, onBack, ...h 
 }
 
 /** Explainer tile: one poster (or a picture of who it's about), the read time
- *  and day, the title, its one line. On phones the title is larger and the
+ *  and day, the title, its longer line. On phones the title is larger and the
  *  text runs the tile's full width (Andre, 2026-12-28). */
 export function ExplainerTile({ ex, onOpen }: { ex: Explainer; onOpen: (id: string) => void }) {
   window.useI18n();
@@ -2403,7 +2403,7 @@ export function ExplainerTile({ ex, onOpen }: { ex: Explainer; onOpen: (id: stri
         <h3 className="m-0 font-display text-tile font-normal text-foreground in-[.app.touch]:text-pullquote in-[.app.touch]:leading-[1.1] group-hover:text-(--brand-text)">
           <button type="button" className="ex-tile-open cursor-pointer text-left outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-3 focus-visible:after:ring-ring/50" onClick={() => onOpen(ex.id)}>{keepHyphens(loc(ex.title))}</button>
         </h3>
-        <p className="m-0 text-caption text-muted-foreground in-[.app.touch]:text-pretty">{loc(sp.pick(ex.dek, ex.dekFirst, ex.dekSpoils))}</p>
+        <p className="m-0 text-caption text-muted-foreground in-[.app.touch]:text-pretty">{keepHyphens(loc(sp.pick(ex.promo, ex.promoFirst, ex.promoSpoils)))}</p>
       </div>
     </article>
   );

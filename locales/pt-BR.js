@@ -871,6 +871,9 @@ window.MCU_LOCALES['pt-BR'] = {
     // Explicativos (Notion "A multiverse explainer guide", V6 Batch 16).
     'guide.collections': 'Coleções',
     'guide.explainers': 'Explicativos',
+    // A página de explicativos, /pt/explicativos.
+    'explainers.intro': 'Cada um parte de uma só pergunta sobre a Marvel, como quem é cada Loki ou como funciona a magia, e responde desde o começo.',
+    'explainers.firstNote': 'Você está em Primeira vez, então tudo o que vem de um filme ou série que você não marcou como visto fica fechado.',
     'explainer.kicker': 'Explicativo · {n} min de leitura',
     'explainer.one': 'Explicativo',
     'explainer.minutes': '{n} min de leitura',

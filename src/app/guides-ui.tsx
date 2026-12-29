@@ -1164,8 +1164,12 @@ function ContinueShelf({ heroId, onPick, phone }) {
 // is switched on), the Continue shelf, one Collections row with a centered
 // "See all", then the Explainers shelf. "See all" opens Collections, every
 // guide by kind (App Screens "Collections"). `sub` is the page within Guides
-// that app.tsx keeps in the address: 'collections' or an explainer's id.
+// that app.tsx keeps in the address: 'collections', 'explainers' (the page
+// that lists them all, explainers-page.tsx) or an explainer's id.
 let guidesPageScroll = 0;
+// Where the Explainers page was scrolled to, for Back from an Explainer; it
+// starts at the top again after a visit to the Guides page.
+const explainersPlace = { top: 0 };
 // A link to /guides#explainers (the Explainers launch posts; Notion "Guides
 // page: a #explainers link opens the page at the Explainers shelf") opens the
 // page at the Explainers shelf. It's used once, then the hash leaves the
@@ -1177,7 +1181,7 @@ function takeExplainersHash() {
   } catch (e) { /* the hash staying in the address is harmless */ }
   return true;
 }
-function GuidesPage({ onPick, inMain = false, sub = null, onSub = () => {}, onTitle = () => {}, onChar = () => {}, onMap = () => {} }) {
+function GuidesPage({ onPick, inMain = false, sub = null, onSub = () => {}, onTitle = () => {}, onChar = () => {}, onMap = () => {}, onSettings = () => {} }) {
   window.useI18n();
   useLater(); // the Explainers
   const ex = sub && sub !== 'collections' && window.ExplainerPage ? (window.MCU_EXPLAINERS || []).find(e => e.id === sub) : null;
@@ -1185,6 +1189,9 @@ function GuidesPage({ onPick, inMain = false, sub = null, onSub = () => {}, onTi
     return <window.ExplainerPage id={ex.id} phone={inMain} inMain={inMain} onBack={() => onSub(null)}
       onTitle={onTitle} onChar={onChar} onMap={onMap} onExplainer={(id) => onSub(id)}
       onGuide={(id) => onPick(id)}/>;
+  }
+  if (sub === 'explainers' && window.ExplainersPage) {
+    return <window.ExplainersPage inMain={inMain} onBack={() => onSub(null)} onOpen={(id) => onSub(id)} onSettings={onSettings} place={explainersPlace}/>;
   }
   if (sub === 'collections') return <CollectionsPage onPick={onPick} inMain={inMain} onBack={() => onSub(null)}/>;
   return <GuidesIndex onPick={onPick} inMain={inMain} onSub={onSub}/>;
@@ -1196,6 +1203,7 @@ function GuidesIndex({ onPick, inMain, onSub }) {
   // Restored on mount; kept as it scrolls (a detached element reads 0).
   // A #explainers link starts at the Explainers shelf instead.
   React.useLayoutEffect(() => {
+    explainersPlace.top = 0;
     const page = pageRef.current;
     if (!page) return;
     const shelf = takeExplainersHash() ? page.querySelector('#explainers') : null;
@@ -1249,6 +1257,9 @@ function GuidesIndex({ onPick, inMain, onSub }) {
                 (Every Loki's board, Round 4). */}
             <div className="grid grid-cols-4 gap-6 max-[900px]:grid-cols-3 max-[600px]:grid-cols-2 in-[.app.touch]:-mx-4 in-[.app.touch]:flex in-[.app.touch]:gap-3 in-[.app.touch]:overflow-x-auto in-[.app.touch]:px-4 in-[.app.touch]:[scrollbar-width:none] in-[.app.touch]:[&::-webkit-scrollbar]:hidden in-[.app.touch]:[&>*]:w-[12.5625rem] in-[.app.touch]:[&>*]:flex-none">
               {explainers.map(e => <window.ExplainerTile key={e.id} ex={e} onOpen={(id) => onSub(id)}/>)}
+            </div>
+            <div className="flex justify-center">
+              <Button variant="outline" className="g-explainers-all px-5 in-[.app.touch]:w-full" onClick={() => onSub('explainers')}>{gtr('guide.shelf.seeAll')}</Button>
             </div>
           </section>
         )}

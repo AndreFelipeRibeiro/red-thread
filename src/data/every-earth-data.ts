@@ -155,6 +155,7 @@ const N = (n: string): Loc => t('Earth-' + n, 'Terra-' + n);
 
 export const EVERY_EARTH: Explainer = {
   id: 'marvels-earths',
+  wide: { file: 'wide-earths', y: 40, width: 1280 },
   layout: 'earths',
   published: '2026-12-25',
   minutes: 19,
